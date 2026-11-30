@@ -1,0 +1,5 @@
+/* The reservation component owns one responsive layout for web and H5. */
+html.campus-web[data-web-page="reservations-detail"] :is(#app,uni-app,uni-page,uni-page-wrapper,uni-page-body){min-height:0!important;height:auto!important}
+html.campus-web[data-web-page="reservations-detail"] .page.reservation-detail{width:min(1180px,calc(100% - 64px));max-width:1180px;margin:28px auto 48px!important;padding:0;border:0;border-radius:0;background:var(--brand-paper);box-shadow:none}
+html.campus-web[data-web-page="reservations-detail"] .reservation-detail :is(button,input,textarea){scroll-margin-top:calc(var(--web-header-height) + 24px)}
+@media(max-width:767px){html.campus-web[data-web-page="reservations-detail"] .page.reservation-detail{width:100%;margin:0 auto!important;padding:14px 16px 28px}html.campus-web[data-web-page="reservations-detail"] .page.reservation-detail.has-trade-bar{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}

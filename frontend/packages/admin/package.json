@@ -1,0 +1,49 @@
+{
+  "name": "@campus/admin",
+  "version": "1.0.0",
+  "description": "校园轻享集市 - 管理端（PC Web 后台管理系统）",
+  "author": "BaSui 😎",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf dist node_modules"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.1.0",
+    "@campus/shared": "workspace:*",
+    "@emotion/styled": "^11.11.5",
+    "@tanstack/react-query": "^5.51.0",
+    "antd": "^5.27.6",
+    "axios": "^1.7.2",
+    "dayjs": "^1.11.12",
+    "echarts": "^5.4.3",
+    "echarts-for-react": "^3.0.5",
+    "jotai": "^2.8.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.0",
+    "react-transition-group": "^4.4.5",
+    "zustand": "^4.5.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.9.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/react-transition-group": "^4.4.10",
+    "@vitejs/plugin-react": "^4.3.1",
+    "eslint": "^9.9.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
+    "eslint-plugin-react-refresh": "^0.4.9",
+    "globals": "^15.9.0",
+    "typescript": "^5.5.3",
+    "typescript-eslint": "^8.0.1",
+    "vite": "^5.4.1"
+  }
+}

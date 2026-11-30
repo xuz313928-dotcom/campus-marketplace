@@ -1,0 +1,43 @@
+.form-field {
+  margin-bottom: 16px;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: #595959;
+}
+
+.form-field-error {
+  margin-top: 4px;
+  color: #ff4d4f;
+}
+
+.form-field-success {
+  margin-top: 4px;
+  color: #52c41a;
+}
+
+.verification-code-field {
+  display: flex;
+  gap: 8px;
+}
+
+.send-code-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.send-code-btn:disabled {
+  color: #bfbfbf;
+  cursor: not-allowed;
+}
+
+.register-footer {
+  margin-top: 16px;
+}

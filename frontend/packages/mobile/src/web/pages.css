@@ -1,0 +1,462 @@
+/* Desktop page composition, matched to the actual UniApp component classes.
+   Promotional browsing follows the user's photographic storefront; account tools retain a working layout. */
+@media(min-width:1024px){
+ html.campus-web{--web-workspace-width:var(--web-content-width);--web-rail-width:196px;--web-workspace-gap:32px;--web-edge:calc((100vw - var(--web-content-width))/2)}
+ html.campus-web .web-breadcrumb{top:calc(var(--web-header-height) + 22px);height:42px;gap:18px;right:var(--web-edge)}
+ html.campus-web .web-breadcrumb .web-route-title{font-size:26px;line-height:38px;font-weight:500;letter-spacing:-.6px}
+ html.campus-web .web-breadcrumb-separator{color:var(--brand-muted)}
+ html.campus-web[data-web-layout="account"] .web-breadcrumb{left:calc(var(--web-edge) + var(--web-rail-width) + var(--web-workspace-gap))}
+ html.campus-web .web-account-rail{top:calc(var(--web-header-height) + 32px);max-height:calc(100dvh - var(--web-header-height) - 56px);border:0!important;padding:20px 16px!important;background:transparent!important}
+ html.campus-web .web-workspace-identity{padding:0 6px 22px;border-bottom:1px solid var(--web-line)}
+ html.campus-web .web-workspace-group{margin-top:22px}
+ html.campus-web .web-workspace-group a{min-height:42px;font-size:14px;padding:0 10px;gap:12px}
+ html.campus-web .web-workspace-group a.is-current{background:var(--brand-fill);color:var(--web-ink)}
+ html.campus-web[data-web-layout="account"] .page{padding:28px;min-height:0;margin-bottom:48px;border:0;background:var(--web-paper)}
+ html.campus-web[data-web-layout="account"] .page .page-heading{display:flex;justify-content:flex-end;min-height:0;margin:0 0 16px;padding:0;background:none;border:0;box-shadow:none}
+ html.campus-web[data-web-layout="account"] .page :is(.page-heading-icon,.page-heading-copy){display:none}
+ html.campus-web .page:not(.home-page) .state-panel{padding:40px 24px;min-height:0;gap:12px;margin:0;background:transparent}
+ html.campus-web .page:not(.home-page) .state-panel .state-title{font-size:16px;color:var(--web-ink);font-weight:450}
+ html.campus-web .page:not(.home-page) .state-panel .state-description{font-size:13px;color:var(--web-muted);line-height:1.8;max-width:48ch}
+ html.campus-web .page:not(.home-page) .state-panel .state-action{border:1px solid var(--web-line);background:var(--web-paper);font-size:13px;min-height:40px;border-radius:0;padding:10px 22px}
+ html.campus-web .page:not(.home-page) .state-panel-error{background:var(--brand-canvas)}
+ html.campus-web .page:not(.home-page) .state-panel-compact{padding:22px 18px}
+ html.campus-web .page:not(.home-page) :is(.primary,.secondary,.save-button,.publish-link){transition:background-color .16s,color .16s,border-color .16s}
+ html.campus-web .page:not(.home-page) :is(.primary,.save-button)[disabled]{background:var(--brand-fill);color:var(--brand-ink);cursor:not-allowed}
+ /* The catalogue is a real browse destination, including when no keyword is supplied. */
+ html.campus-web .page.search-page{margin:32px auto 48px!important;width:var(--web-content-width);max-width:var(--web-content-width);padding:0;min-height:0;overflow:visible;background:var(--web-paper)}
+ html.campus-web .catalogue-intro{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:116px;box-sizing:border-box;padding:30px 32px;background:var(--web-fill);overflow:hidden}
+ html.campus-web .catalogue-intro.has-photograph{min-height:188px;color:var(--brand-paper)}
+ html.campus-web .catalogue-photograph{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+ html.campus-web .catalogue-intro.has-photograph:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(var(--brand-ink-rgb), 0.651),rgba(var(--brand-ink-rgb), 0.051) 80%);pointer-events:none}
+ html.campus-web .catalogue-intro-copy{display:flex;align-items:baseline;gap:20px;min-width:0}
+ html.campus-web .catalogue-title{font-size:34px;line-height:1.4;font-weight:500;letter-spacing:-.8px;overflow-wrap:anywhere}
+ html.campus-web .catalogue-quantity{font-size:13px;white-space:nowrap}
+ html.campus-web .catalogue-publish{margin:0;min-height:42px;padding:10px 20px;background:var(--web-ink);color:var(--brand-paper);font-size:13px;line-height:20px;border-radius:0;flex-shrink:0}
+ html.campus-web .has-photograph .catalogue-publish{background:var(--brand-paper);color:var(--web-ink)}
+ html.campus-web .catalogue-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:12px;padding:24px 20px 18px;border-bottom:1px solid var(--web-line)}
+ html.campus-web .catalogue-category{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:0 4px 10px;margin:0;border-radius:0;background:transparent;position:relative;font-size:13px;font-weight:400;line-height:1.4;color:var(--web-muted)}
+ html.campus-web .catalogue-category>uni-image,html.campus-web .catalogue-category-all{width:54px;height:54px;display:flex;align-items:center;justify-content:center;transition:transform .2s ease}
+ html.campus-web .catalogue-category.is-current{color:var(--web-ink);font-weight:550}
+ html.campus-web .catalogue-category.is-current:after{content:'';position:absolute;bottom:0;left:calc(50% - 12px);width:24px;height:2px;background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .catalogue-category:hover>uni-image{transform:scale(1.07)}
+ html.campus-web .catalogue-category-error{display:flex;justify-content:space-between;gap:20px;padding:12px 24px;color:var(--brand-danger);font-size:13px}
+ html.campus-web .catalogue-category-error button{margin:0;padding:0;background:transparent;color:inherit;font-size:13px}
+ html.campus-web .search-page .search-results{padding:12px 24px 28px}
+ html.campus-web .search-page .result-toolbar{margin:0;min-height:48px;padding:0 0 8px;border:0}
+ html.campus-web .search-page .result-summary{padding:4px 0 14px;margin:0;border:0;font-size:13px}
+ html.campus-web .search-page .search-goods-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 20px}
+ html.campus-web .search-goods-grid .goods-card{border:0;background:var(--web-paper);border-radius:0}
+ html.campus-web .search-goods-grid .goods-photo-wrap{height:0;padding-bottom:100%;aspect-ratio:auto;overflow:hidden;border-radius:0}
+ html.campus-web .search-goods-grid .goods-name{font-size:14px;line-height:1.6;font-weight:450}
+ html.campus-web .search-goods-grid .goods-copy{padding:12px 0}
+ /* Personal overview, publications and saved items use real content instead of oversized intro cards. */
+ html.campus-web :is(.publications-page,.favorites-page,.history-page) :is(.publication-note,.favorite-subtitle,.history-note,.history-footer){display:none}
+ html.campus-web :is(.publications-page,.favorites-page,.history-page) :is(.publish-heading,.favorite-heading,.history-header){min-height:44px;margin:0 0 22px;padding:0;align-items:center}
+ html.campus-web .favorites-page .favorite-heading>view,html.campus-web .history-page .history-header>view{display:none}
+ html.campus-web .favorites-page .favorite-heading,html.campus-web .history-page .history-header{justify-content:flex-end}
+ html.campus-web .publications-page .publication-title>uni-text:first-child{display:none}
+ html.campus-web :is(.publications-page,.favorites-page,.history-page) :is(.mine-goods-grid,.favorite-grid,.history-grid){grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px}
+ html.campus-web .publications-page .mine-product{border:0;border-radius:0;background:var(--web-paper);overflow:visible}
+ html.campus-web .publications-page .mine-product-cover{aspect-ratio:1;overflow:hidden;border-radius:0}
+ html.campus-web .publications-page .mine-product-body{padding:12px 0}
+ html.campus-web .publications-page .mine-product-title{font-size:14px;font-weight:450;line-height:1.6;min-height:0}
+ html.campus-web .favorites-page .favorite-actions{padding:10px 0;border-color:var(--web-line);font-size:12px}
+ /* Profile editing has a working form column and a separate account/security column. */
+ html.campus-web .page.settings-page{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(240px,1fr);gap:32px;align-items:start}
+ html.campus-web .settings-page>.settings-section{min-width:0;padding:0;border:0}
+ html.campus-web .settings-page>.settings-section:not(.account-section):not(.password-section){grid-column:1;grid-row:1/span 2;padding-right:32px;border-right:1px solid var(--web-line)}
+ html.campus-web .settings-page>.account-section{grid-column:2;grid-row:1}
+ html.campus-web .settings-page>.password-section{grid-column:2;grid-row:2;padding-top:24px;border-top:1px solid var(--web-line)}
+ html.campus-web .settings-page>.state-panel{grid-column:1/-1}
+ html.campus-web .settings-page .section-heading>uni-text:first-child{font-size:18px;font-weight:500}
+ html.campus-web .settings-page .form-field{max-width:none;padding:16px 0}
+ html.campus-web .settings-page :is(.field-heading,.field-title,.account-row){font-size:13px;line-height:1.7}
+ html.campus-web .settings-page .account-row{max-width:none;padding:12px 0;gap:16px;overflow-wrap:anywhere}
+ html.campus-web .settings-page .avatar-row{padding:4px 0 20px;min-height:76px}
+ html.campus-web .settings-page .avatar-preview{width:56px;height:56px}
+ html.campus-web .settings-page .save-button{min-height:42px;max-width:none;min-width:120px;border-radius:0;padding:10px 22px;font-size:13px}
+ /* Orders and reservations are horizontal transaction rows on desktop, not enlarged phone cards. */
+ html.campus-web :is(.reservation-page,.refund-page,.dispute-page){overflow:visible;border:0;border-radius:0}
+ html.campus-web :is(.order-controls,.reservation-controls,.refund-controls){position:static;top:auto;background:var(--web-paper);padding:0;margin:0 0 20px;border:0;border-bottom:1px solid var(--web-line)}
+ html.campus-web :is(.order-toolbar,.reservation-toolbar,.refund-heading,.dispute-heading){min-height:48px;padding:0;margin-bottom:14px;border:0}
+ html.campus-web .reservation-page .channel-copy,html.campus-web .refund-heading>uni-text,html.campus-web .dispute-heading>uni-text{display:none}
+ html.campus-web :is(.reservation-toolbar,.refund-heading,.dispute-heading){justify-content:flex-end}
+ html.campus-web :is(.status-filters,.status-tabs){padding:8px 0 14px;gap:12px}
+ html.campus-web :is(.filter-option,.status-tab){min-height:36px;border-radius:0;font-size:13px;background:transparent}
+ html.campus-web :is(.filter-option.is-selected,.status-tab.is-selected){background:var(--web-fill);color:var(--web-ink);font-weight:500}
+ html.campus-web .reservation-page .reservation-card{padding:20px;margin:0 0 18px;border:1px solid var(--web-line);border-radius:0;background:var(--web-paper);box-shadow:none}
+ html.campus-web .reservation-page .product-photo{width:88px;height:88px;border-radius:0}
+ html.campus-web .reservation-page .party-avatar{width:28px;height:28px}
+ html.campus-web .reservation-page :is(.product-title,.goods-title){font-size:16px;line-height:1.6;font-weight:500}
+ html.campus-web .reservation-page :is(.reservation-footer,.reservation-place,.meeting-summary){border-radius:0;border-color:var(--web-line)}
+ html.campus-web .reservation-page .reservation-card{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px 24px}
+ html.campus-web .reservation-page .reservation-header{grid-column:1/-1;margin:0;padding:0 0 14px;border-bottom:1px solid var(--web-line)}
+ html.campus-web .reservation-page .product-main{grid-column:1;grid-row:2;padding:0;gap:18px;margin:0;min-width:0;background:transparent}
+ html.campus-web .reservation-page .meeting-details{grid-column:2;grid-row:2;padding:14px 16px;margin:0;border:0;border-radius:0;background:var(--web-fill)}
+ html.campus-web .reservation-page .meeting-row{font-size:12px;line-height:1.7;gap:8px}
+ html.campus-web .reservation-page .reservation-footer{grid-column:1/-1;padding:16px 0 0;margin:0;border-top:1px solid var(--web-line)}
+ html.campus-web .reservation-page :is(.detail-button,.contact-button){font-size:13px;min-height:38px;border-radius:0;padding:9px 16px}
+ html.campus-web .reservation-page .role-tabs{padding:0;gap:28px;justify-content:flex-start}
+ html.campus-web .reservation-page .role-tab{flex:none;min-height:44px;padding:0;font-size:15px}
+ html.campus-web .reservation-page .tab-indicator{height:2px;border-radius:0;background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .refund-page .refund-card,html.campus-web .dispute-page>.card{padding:22px;margin-bottom:18px;border:1px solid var(--web-line);border-radius:0;box-shadow:none;background:var(--web-paper)}
+ html.campus-web .refund-page .refund-search{padding:0 0 18px;gap:12px}
+ html.campus-web .refund-page .refund-heading{justify-content:flex-end}
+ html.campus-web .refund-page :is(.refund-reason,.refund-guidance),html.campus-web .dispute-page .safe-text{font-size:14px;line-height:1.9}
+ html.campus-web .dispute-page .evidence-card{border:1px solid var(--web-line);border-radius:0;display:grid;grid-template-columns:88px 1fr;gap:14px;padding:14px}
+ html.campus-web .dispute-page .evidence-card .thumb{width:88px;height:88px;grid-row:1/span 2}
+ html.campus-web .dispute-page .evidence-card .gap{margin:0}
+ /* Detail pages keep the real confirmation, payment, review and credit controls in a main column. */
+ html.campus-web .page.order-detail-page{display:grid;grid-template-columns:minmax(0,1fr) 284px;grid-auto-flow:row dense;align-items:start;gap:22px;padding-bottom:0}
+ html.campus-web .order-detail-page>*{grid-column:1;min-width:0}
+ html.campus-web .order-detail-page>.order-state,html.campus-web .order-detail-page>.state-panel,html.campus-web .order-detail-page>.inline-notice,html.campus-web .order-detail-page>.action-error{grid-column:1/-1}
+ html.campus-web .order-detail-page .order-state{padding:24px;margin:0;border:0;background:var(--web-fill)}
+ html.campus-web .order-detail-page>.product-card{grid-column:2;grid-row:auto;align-self:start;position:sticky;top:calc(var(--web-header-height) + 24px)}
+ html.campus-web .order-detail-page .order-card{padding:22px;margin:0;border:1px solid var(--web-line);border-radius:0;background:var(--web-paper)}
+ html.campus-web .order-detail-page .party-row{flex-wrap:wrap;gap:12px;padding-bottom:16px}
+ html.campus-web .order-detail-page .product-link{gap:14px;flex-wrap:wrap;align-items:flex-start}
+ html.campus-web .order-detail-page .goods-image{width:100%;height:180px;border-radius:0}
+ html.campus-web .order-detail-page .goods-copy{width:100%;min-width:0}
+ html.campus-web .order-detail-page .goods-title{font-size:15px;line-height:1.7}
+ html.campus-web .order-detail-page .goods-arrow{display:none}
+ html.campus-web .order-detail-page .order-action-bar{grid-column:1/-1;position:sticky;bottom:0;left:auto;right:auto;width:auto;margin:0;padding:18px 0;border:0;border-top:1px solid var(--web-line);background:var(--web-paper);z-index:5}
+ html.campus-web .order-detail-page .action-bar-inner{max-width:none;width:100%;gap:20px}
+ html.campus-web :is(.order-detail-page) :is(.review-textarea,.review-section textarea){min-height:110px;line-height:1.8}
+ html.campus-web .page.credit-page{grid-template-columns:260px minmax(0,1fr);gap:24px;padding:28px}
+ html.campus-web .credit-page>.credit-toolbar{grid-column:1/-1;margin:0;justify-content:flex-end}
+ html.campus-web .credit-page .credit-brand{display:none}
+ html.campus-web .credit-page>.credit-card{grid-column:1;grid-row:2;position:sticky;top:calc(var(--web-header-height) + 24px);padding:24px;border:0;background:var(--web-fill);border-radius:0}
+ html.campus-web .credit-page>.credit-content{grid-column:2;grid-row:2;border:0;min-height:0}
+ html.campus-web .credit-page .score-value>uni-text:first-child{font-size:48px;font-weight:500;letter-spacing:-1px}
+ html.campus-web .credit-page .score-bottom{flex-wrap:wrap;gap:16px}
+ html.campus-web .credit-page .record-tabs{padding:0 0 15px;min-height:44px}
+ html.campus-web .credit-page .ledger-row,html.campus-web .credit-page .pending-row{padding:20px 0;border-radius:0;background:var(--web-paper)}
+ /* Content-led community and a reading page, rather than stretched mobile tiles. */
+ html.campus-web .web-community-intro{top:calc(var(--web-header-height) + 32px);left:var(--web-edge);width:var(--web-content-width);height:224px;border:0}
+ html.campus-web .web-community-intro .brand-stage{height:224px}
+ html.campus-web[data-web-experience="community"] .web-community-rail{position:absolute;top:calc(var(--web-header-height) + 288px);right:var(--web-edge);left:auto;width:284px;border:0}
+ html.campus-web[data-web-experience="community"][data-web-promo="hidden"] .web-community-rail{top:calc(var(--web-header-height) + 32px)}
+ html.campus-web .web-creator-card,html.campus-web .web-community-links,html.campus-web .web-community-market{border:0;border-radius:0;background:var(--web-paper);box-shadow:none}
+ html.campus-web .web-creator-actions .el-button{border-radius:0;min-height:40px}
+ /* Keep photo search focused on one centered upload action and its results. */
+ html.campus-web .page.image-search-page{width:var(--web-content-width);max-width:var(--web-content-width);display:block;margin:32px auto 48px!important;padding:32px;background:var(--web-paper);min-height:0}
+ html.campus-web .image-search-page>.image-search-header{width:min(100%,640px);max-width:640px;margin:0 auto 28px;padding:0;border:0;background:transparent}
+ html.campus-web .image-search-page .image-search-header .heading{font-size:32px;line-height:1.2;font-weight:650;color:var(--web-ink)}
+ html.campus-web .image-search-page :is(.eyebrow,.camera-mark){display:none}
+ html.campus-web .image-search-page .intro{font-size:16px;color:var(--web-muted);margin-top:8px}
+ html.campus-web .image-search-page>.image-workspace{width:min(100%,640px);max-width:640px;margin:0 auto;padding:0;border:0;border-radius:0;background:var(--web-paper)}
+ html.campus-web .image-search-page>.visual-results{min-width:0;margin:32px 0 0;padding:0;background:var(--web-paper);border:0}
+ html.campus-web .image-search-page>.state-panel{max-width:640px;margin:28px auto 0}
+ html.campus-web .image-search-page>.text-search-link{text-align:center;justify-content:center;margin:24px auto 0;padding:0;min-height:40px}
+ html.campus-web .image-search-page :is(.image-dropzone,.query-photo){height:288px;border:1px solid var(--web-line);border-radius:16px;background:var(--web-fill)}
+ html.campus-web .image-search-page .image-pick-actions{gap:12px;margin-top:16px}
+ html.campus-web .image-search-page .image-pick-actions button{border-radius:999px;min-height:48px;font-size:15px}
+ html.campus-web .image-search-page .take-photo{background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .image-search-page .tip-number{display:none}
+ html.campus-web .image-search-page .photo-tips>view{padding:16px 0;font-size:14px;line-height:1.9;border-bottom:1px solid var(--web-line)}
+ html.campus-web .image-search-page .image-results-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}
+ html.campus-web .page.publish-page,html.campus-web .page.community-publish{max-width:var(--web-content-width);width:var(--web-content-width);padding:32px;grid-template-columns:minmax(280px,.9fr) minmax(0,1.25fr);gap:28px 40px;border:0}
+ html.campus-web .publish-page .information-card{min-width:0;padding:0 0 0 32px;border-left:1px solid var(--web-line);border-radius:0}
+ html.campus-web .publish-page .photo-card{padding:0;border:0;border-radius:0;background:var(--web-paper)}
+ html.campus-web .publish-page .publish-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ html.campus-web .publish-page :is(.publish-photo,.photo-add){aspect-ratio:1;border-radius:0}
+ html.campus-web .publish-page :is(.field-label,.section-title){font-size:15px;font-weight:500}
+ html.campus-web .community-publish .publish-title{font-size:22px;font-weight:500}
+ html.campus-web .community-publish .writing-card{padding:12px 22px;border:1px solid var(--web-line);border-radius:0}
+ html.campus-web .community-publish .cover-picker{background:var(--web-fill);border:1px dashed var(--brand-line);border-radius:0}
+ html.campus-web .community-publish .video-empty{height:300px;background:var(--brand-fill);border:1px solid var(--web-line);border-radius:0}
+ html.campus-web .community-publish .video-empty-title{font-size:17px;font-weight:500}
+ html.campus-web .community-publish .video-empty-icon{width:54px;height:54px;border-radius:0;background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .community-publish .video-empty-icon .uni-icons{color:var(--brand-paper)!important}
+ html.campus-web .community-publish .video-preview{border-radius:0;background:var(--brand-ink);color:var(--brand-paper)}
+ html.campus-web .community-publish .video-actions{background:var(--web-paper);border:1px solid var(--web-line);border-top:0}
+ html.campus-web .community-publish .publish-bottom{position:sticky;bottom:0;padding:18px 0;border-color:var(--web-line)}
+ /* Conversation rooms keep their timeline/composer visible; secondary explanations stay secondary. */
+ html.campus-web :is(.chat-page,.assistant-page) :is(.chat-heading,.assistant-topbar){min-height:64px;padding:14px 24px}
+ html.campus-web :is(.chat-page,.assistant-page) :is(.chat-body,.dialogue-body){padding:24px 32px}
+ html.campus-web :is(.chat-page,.assistant-page) :is(.composer-wrap){padding:16px 24px}
+ html.campus-web :is(.chat-page,.assistant-page) :is(.chat-bubble,.greeting-bubble,.assistant-message){border-radius:2px;box-shadow:none;font-size:15px;line-height:1.85}
+ html.campus-web .assistant-page .context-panel{border:1px solid var(--web-line);border-radius:0;box-shadow:none;background:var(--web-paper)}
+ html.campus-web .assistant-page .starter-replies button{border:1px solid var(--web-line);border-radius:0;background:var(--web-paper)}
+ /* Notices and published knowledge are readable records, not promotional tiles. */
+ html.campus-web .notifications-page .notification-summary{padding:18px 0;margin:0 0 18px;border-bottom:1px solid var(--web-line);border-radius:0;background:var(--web-paper)}
+ html.campus-web .notifications-page .summary-symbol{width:38px;height:38px;border-radius:0;background:var(--web-fill)}
+ html.campus-web .notifications-page .notification-card{padding:0;border:0;border-bottom:1px solid var(--web-line);border-radius:0;background:var(--web-paper)}
+ html.campus-web .notifications-page .notification-card.is-unread{border-left:2px solid var(--web-accent);padding-left:18px}
+ html.campus-web .notifications-page .notification-title{font-size:15px;font-weight:500;line-height:1.7}
+ html.campus-web .notifications-page .notification-content{font-size:14px;line-height:1.9;padding:0 0 22px}
+ html.campus-web .page.knowledge-page{width:min(960px,var(--web-content-width));max-width:960px;padding:36px 48px;margin-bottom:48px;border:0;border-radius:0;background:var(--web-paper)}
+ html.campus-web .knowledge-page .document-title{font-size:29px;line-height:1.6;font-weight:500;color:var(--web-ink)}
+ html.campus-web .knowledge-page .document-kind{background:transparent;padding:0;color:var(--web-muted)}
+ html.campus-web .knowledge-page .document-notice{background:var(--web-fill);border:0;border-radius:0;font-size:13px;padding:16px 20px}
+ html.campus-web .knowledge-page .document-chunk{padding:26px 0;border:0;border-bottom:1px solid var(--web-line);border-radius:0;background:var(--web-paper)}
+ html.campus-web .knowledge-page .chunk-text{font-size:15px;line-height:2.1;color:var(--web-ink);max-width:76ch;overflow-wrap:anywhere}
+ html.campus-web .page.support-redirect{max-width:640px;margin:80px auto 40px!important;padding:28px;background:var(--web-paper);min-height:0}
+ @media(max-width:1199px){
+  html.campus-web{--web-rail-width:164px;--web-workspace-gap:22px}
+  html.campus-web .web-account-rail{padding:16px 0!important}
+  html.campus-web .web-workspace-group a{font-size:13px;gap:9px}
+  html.campus-web .page.settings-page{grid-template-columns:minmax(0,1.15fr) minmax(200px,1fr);gap:24px}
+  html.campus-web .settings-page>.settings-section:first-child{padding-right:24px}
+  html.campus-web :is(.publications-page,.favorites-page,.history-page) :is(.mine-goods-grid,.favorite-grid,.history-grid){grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 16px}
+  html.campus-web .page.order-detail-page{grid-template-columns:minmax(0,1fr) 230px;gap:18px}
+  html.campus-web .reservation-page .reservation-card{grid-template-columns:minmax(0,1fr) 220px;gap:16px}
+  html.campus-web .page.credit-page{grid-template-columns:220px minmax(0,1fr);gap:20px}
+  html.campus-web .image-search-page .image-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.campus-web .page.publish-page,html.campus-web .page.community-publish{gap:24px;grid-template-columns:minmax(260px,.85fr) minmax(0,1.1fr)}
+ }
+ @media(prefers-reduced-motion:reduce){
+  html.campus-web .catalogue-category>uni-image,html.campus-web .page:not(.home-page) :is(.primary,.secondary,.save-button,.publish-link){transition:none}
+ }
+}
+
+/* Personal home is a consumer profile hub, not an operations dashboard.
+   Keep the page generous and editorial while leaving the mobile composition untouched. */
+
+@media(min-width:1024px){
+ html.campus-web[data-web-layout="account"] .web-account-rail{top:calc(var(--web-header-height) + 64px);max-height:calc(100dvh - var(--web-header-height) - 88px);padding:0 10px 18px 0!important;overflow:auto;background:transparent!important;border:0!important}
+ html.campus-web[data-web-layout="account"] .web-account-heading{display:flex;align-items:center;gap:10px;padding:0 12px 18px;border-bottom:1px solid var(--web-line);color:var(--web-ink)}
+ html.campus-web[data-web-layout="account"] .web-account-heading>div{display:flex;flex-direction:column;min-width:0}
+ html.campus-web[data-web-layout="account"] .web-account-heading strong{font-size:15px;font-weight:500;line-height:1.5}
+ html.campus-web[data-web-layout="account"] .web-account-heading span{margin-top:2px;color:var(--web-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html.campus-web[data-web-layout="account"] .web-account-links{display:flex;flex-direction:column;gap:2px;padding-top:16px}
+ html.campus-web[data-web-layout="account"] .web-account-links a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;color:var(--web-muted);font-size:13px;text-decoration:none;border-radius:2px;transition:background-color .16s,color .16s}
+ html.campus-web[data-web-layout="account"] .web-account-links a:hover{background:var(--web-fill);color:var(--web-ink)}
+ html.campus-web[data-web-layout="account"] .web-account-links a.is-current{background:var(--web-accent-soft);color:var(--web-ink);font-weight:500}
+ html.campus-web[data-web-layout="account"] .web-account-links .el-icon{font-size:16px}
+}
+
+/* Inbox pages use the same desktop workspace rhythm as orders and the profile. */
+@media(min-width:1024px){
+ html.campus-web[data-web-layout="orders"] .web-orders-rail{position:fixed;top:calc(var(--web-header-height) + 64px);left:var(--web-edge);width:var(--web-rail-width);max-height:calc(100dvh - var(--web-header-height) - 88px);box-sizing:border-box;padding:0 10px 18px 0;overflow:auto;scrollbar-width:thin}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-heading{display:flex;align-items:center;gap:10px;padding:0 12px 18px;border-bottom:1px solid var(--web-line);color:var(--web-ink)}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-heading .el-icon{font-size:18px;color:var(--web-accent)}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-heading strong{font-size:15px;font-weight:500}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links{display:flex;flex-direction:column;gap:2px;padding-top:16px}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;color:var(--web-muted);font-size:13px;text-decoration:none;border-radius:2px;transition:background-color .16s,color .16s}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links a:hover{background:var(--web-fill);color:var(--web-ink)}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links a.is-current{background:var(--web-accent-soft);color:var(--web-ink);font-weight:500}
+ html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links .el-icon{font-size:16px}
+ html.campus-web[data-web-layout="orders"] .web-quickbar{display:none}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-rail{position:fixed;top:calc(var(--web-header-height) + 64px);left:var(--web-edge);width:var(--web-rail-width);max-height:calc(100dvh - var(--web-header-height) - 88px);box-sizing:border-box;padding:0 10px 18px 0;overflow:auto;scrollbar-width:thin}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-heading{display:flex;align-items:center;gap:10px;padding:0 12px 18px;border-bottom:1px solid var(--web-line);color:var(--web-ink)}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-heading .el-icon{font-size:18px;color:var(--web-accent)}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-heading strong{font-size:15px;font-weight:500}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-links{display:flex;flex-direction:column;gap:2px;padding-top:16px}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-links a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;color:var(--web-muted);font-size:13px;text-decoration:none;border-radius:2px;transition:background-color .16s,color .16s}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-links a:hover{background:var(--web-fill);color:var(--web-ink)}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-links a.is-current{background:var(--web-accent-soft);color:var(--web-ink);font-weight:500}
+ html.campus-web[data-web-layout="inbox"] .web-inbox-links .el-icon{font-size:16px}
+ html.campus-web[data-web-layout="inbox"] .web-quickbar{display:none}
+ html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page,.page.dispute-page){width:calc(var(--web-workspace-width) - var(--web-rail-width) - var(--web-workspace-gap));max-width:none;margin:32px var(--web-edge) 48px calc(var(--web-edge) + var(--web-rail-width) + var(--web-workspace-gap))!important;border:1px solid var(--brand-line);border-radius:2px;background:var(--web-paper);overflow:visible}
+}
+
+/* Reservation view: keep the homepage's editorial rhythm after all desktop overrides. */
+
+/* Refund center: use the same full-width transaction workspace as orders. */
+@media(min-width:1024px){
+ html.campus-web[data-web-layout="orders"] .page.refund-page{width:calc(var(--web-workspace-width) - var(--web-rail-width) - var(--web-workspace-gap));max-width:none!important;margin:32px var(--web-edge) 48px calc(var(--web-edge) + var(--web-rail-width) + var(--web-workspace-gap))!important;padding:0 24px 30px!important;border:1px solid var(--brand-line);border-radius:2px;background:var(--web-paper);overflow:visible}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-controls{position:static;margin:0 -24px 18px!important;padding:0 24px!important;background:var(--web-paper);border-bottom:1px solid var(--web-line)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-heading{display:flex;align-items:center;justify-content:space-between!important;min-height:64px;margin:0!important;padding:0!important;border:0;font-size:24px;line-height:1.35;font-weight:500;color:var(--web-ink)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-heading>uni-text{display:block!important;color:var(--web-ink);font-size:24px;font-weight:500}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refresh-button{display:flex;align-items:center;gap:5px;min-height:34px;margin:0;padding:7px 11px;border:1px solid var(--web-line);border-radius:0;background:transparent;color:var(--web-muted);font-size:12px;font-weight:400;transition:background-color .16s,border-color .16s,color .16s}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-search{display:flex;align-items:center;gap:12px;padding:0 0 16px!important}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-search .uni-searchbar{flex:1;min-width:0;padding:0}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .search-button{min-height:38px;margin:0;padding:9px 18px;border-radius:0;background:var(--web-ink);color:var(--brand-paper);font-size:13px;font-weight:450}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .status-filters{display:flex;gap:8px;padding:0 0 16px}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .filter-option{min-height:32px;padding:6px 14px;border:1px solid var(--web-line);border-radius:999px;background:transparent;color:var(--web-muted);font-size:12px;transition:background-color .16s,border-color .16s,color .16s,transform .16s}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .filter-option.is-selected{border-color:transparent;background:var(--web-accent-soft);color:var(--web-ink);font-weight:500}
+ html.campus-web[data-web-layout="orders"] .page.refund-page>.state-panel{min-height:300px;padding:54px 28px!important;background:transparent}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top amount" "reason amount" "guidance guidance" "error error" "footer footer";gap:0 24px;padding:22px!important;margin:0 0 16px!important;border:1px solid var(--web-line);border-radius:0;background:var(--web-paper);box-shadow:none;transition:border-color .16s,box-shadow .16s,transform .16s}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-card-top{grid-area:top}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-number{font-size:12px;color:var(--web-muted)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-reason{grid-area:reason;margin-top:12px;font-size:16px;line-height:1.6;font-weight:500;color:var(--web-ink)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-amount{grid-area:amount;align-items:flex-end;justify-content:center;min-width:150px;margin:0;font-size:12px;color:var(--web-muted)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-amount>view{font-size:24px;color:var(--web-ink);font-weight:500}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-guidance{grid-area:guidance;margin-top:18px;padding:12px 14px;border-radius:0;background:var(--web-fill);font-size:13px;line-height:1.7;color:var(--web-muted)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-error{grid-area:error;margin-top:12px}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-footer{grid-area:footer;margin-top:18px;padding-top:14px;border-top:1px solid var(--web-line);font-size:12px;color:var(--web-muted)}
+ html.campus-web[data-web-layout="orders"] .page.refund-page .refund-footer button{min-height:36px;border-radius:0;border-color:var(--web-line);background:var(--web-paper);color:var(--web-ink);font-size:12px;transition:background-color .16s,border-color .16s}
+ @media(hover:hover){
+  html.campus-web[data-web-layout="orders"] .page.refund-page .refresh-button:hover,html.campus-web[data-web-layout="orders"] .page.refund-page .refund-footer button:hover{border-color:var(--web-ink);background:var(--web-fill);color:var(--web-ink)}
+  html.campus-web[data-web-layout="orders"] .page.refund-page .filter-option:hover{border-color:var(--web-accent);color:var(--web-ink);transform:translateY(-1px)}
+  html.campus-web[data-web-layout="orders"] .page.refund-page .refund-card:hover{border-color:var(--brand-line);box-shadow:0 8px 20px rgba(var(--brand-ink-rgb), 0.06);transform:translateY(-1px)}
+ }
+}
+
+/* Order list: keep the page title inside the transaction panel, beside the role switch. */
+@media(min-width:1024px){
+}
+
+/* Desktop entry ownership: the global nav selects the workspace, the left rail
+   selects the local feature, and the content header only keeps page actions. */
+@media(min-width:1024px){
+ html.campus-web[data-web-layout="account"] .web-quickbar{
+  display:none;
+ }
+}
+
+/* Final desktop composition for the personal landing page.  This block stays
+   last so older account overrides cannot turn it back into a dashboard. */
+@media (min-width: 1024px) {
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-banner {
+    grid-area: editorial;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    min-height: 150px;
+    box-sizing: border-box;
+    padding: 28px 34px;
+    border-radius: 18px;
+    background: var(--brand-accent);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-kicker {
+    color: rgba(var(--brand-ink-rgb), 0.62);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: .16em;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-title {
+    max-width: 22ch;
+    color: var(--brand-ink);
+    font-size: 30px;
+    font-weight: 560;
+    letter-spacing: -.05em;
+    line-height: 1.16;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-description {
+    color: rgba(var(--brand-ink-rgb), 0.7);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 520;
+    transition: transform .18s ease, background-color .18s ease, color .18s ease;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-primary {
+    border: 1px solid var(--brand-ink);
+    background: var(--brand-ink);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-secondary {
+    border: 1px solid rgba(var(--brand-ink-rgb), 0.34);
+    background: transparent;
+    color: var(--brand-ink);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-actions button:hover {
+    transform: translateY(-2px);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-panel {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview {
+    grid-area: publications;
+    min-width: 0;
+    padding: 26px 0 8px;
+    border-top: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .publications-panel {
+    min-width: 0;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .publish-heading {
+    min-height: 48px;
+    margin: 0 0 14px;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .publication-title {
+    color: var(--web-ink);
+    font-size: 22px;
+    font-weight: 540;
+    letter-spacing: -.035em;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .publication-note {
+    display: none;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-goods-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    transition: transform .2s ease;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product:hover {
+    transform: translateY(-3px);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product-cover {
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--web-fill);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product-body {
+    padding: 12px 0 0;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product-title {
+    min-height: 42px;
+    color: var(--web-ink);
+    font-size: 14px;
+    font-weight: 450;
+    line-height: 1.55;
+  }
+
+  html.campus-web[data-web-page="mine-index"] .mine-publications-preview .mine-product-price {
+    color: var(--web-ink);
+    font-size: 19px;
+    font-weight: 560;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-page="mine-index"] .mine-editorial-actions button {
+    transition: none !important;
+  }
+}

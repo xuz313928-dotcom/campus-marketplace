@@ -1,0 +1,130 @@
+/* Department-store direction, based on Selfridges' media-led merchandising.
+   All catalogue, category and promotion content still comes from the platform APIs. */
+@media(min-width:1024px){
+ html.campus-web{--web-content-width:min(1360px,calc(100vw - 96px));--web-header-height:116px}
+ html.campus-web body{padding-top:var(--web-header-height);background:var(--brand-paper)}
+ html.campus-web uni-app{--window-top:var(--web-header-height)!important}
+ html.campus-web #app,html.campus-web uni-app,html.campus-web uni-page-wrapper{min-height:calc(100vh - var(--web-header-height))}
+ html.campus-web .web-header{background:var(--brand-accent);border-bottom:1px solid var(--brand-line)}
+ .web-utility{display:none;height:27px;background:var(--brand-fill);font-size:10px;color:var(--brand-muted);border-bottom:1px solid var(--brand-line)}
+ .web-utility>div{max-width:var(--web-content-width);height:100%;margin:auto;display:flex;align-items:center;justify-content:space-between}
+ .web-utility nav{display:flex;gap:23px}.web-utility a{color:inherit;text-decoration:none}.web-utility a:hover{color:var(--brand-ink)}
+ html.campus-web .web-header-main{height:72px;gap:32px}
+ html.campus-web .web-brand{flex-basis:225px;font-size:27px;letter-spacing:-1px;font-weight:650}
+ html.campus-web .web-brand-logo{width:37px;height:37px}
+ html.campus-web .web-search{max-width:610px;height:39px;border:0;border-bottom:1px solid var(--brand-line);border-radius:0;background:var(--brand-paper);padding:0}
+ html.campus-web .web-search .web-search-submit{height:34px;border-radius:0;background:var(--brand-paper);color:var(--brand-ink);font-size:12px;padding:0 18px}
+ html.campus-web .web-search .web-search-submit:hover{background:var(--brand-fill)}
+ html.campus-web .web-search .web-image-search{border-color:var(--brand-line)}
+ html.campus-web .web-header .web-publish{height:35px;background:var(--brand-paper);border-color:var(--brand-paper);color:var(--brand-accent-ink);padding:0 19px;border-radius:0;font-size:12px}
+ html.campus-web .web-header .web-login{font-size:13px;color:var(--brand-paper)}
+ html.campus-web .web-nav{height:43px;gap:28px;align-items:stretch}
+ html.campus-web .web-nav>a{font-size:13px;font-weight:450;letter-spacing:0;color:var(--brand-paper)}
+ .web-nav-divider{height:13px;align-self:center;border-left:1px solid var(--brand-line);margin:0 0 0 auto}
+ .web-categories-trigger{display:flex;align-items:center;gap:9px;background:transparent;border:0;padding:0 0 0 1px;margin-right:2px;white-space:nowrap;font-size:12px;color:var(--brand-paper);cursor:pointer}
+ .web-categories-trigger[aria-expanded="true"]{box-shadow:inset 0 -2px var(--brand-ink)}
+ .web-category-menu{position:absolute;top:100%;left:0;right:0;background:var(--brand-paper);border-top:1px solid var(--brand-line);box-shadow:0 17px 24px rgba(var(--brand-ink-rgb), 0.051);z-index:5}
+ .web-category-menu-inner{display:grid;grid-template-columns:1fr 300px;gap:60px;max-width:var(--web-content-width);margin:0 auto;padding:30px 0 34px}
+ .web-category-menu h2{font-size:13px;font-weight:550;margin:0 0 20px}
+ .web-category-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 22px}
+ .web-category-menu-grid>a{display:flex;align-items:center;gap:12px;min-height:54px;color:var(--brand-muted);font-size:12px;text-decoration:none;border-bottom:1px solid var(--brand-line)}
+ .web-category-menu-grid>a:hover{color:var(--brand-ink);background:var(--brand-canvas)}
+ .web-category-menu-grid img{width:44px;height:44px;object-fit:contain}
+ .web-menu-editorial{position:relative;display:block;height:215px;overflow:hidden;text-decoration:none}
+ .web-menu-editorial>img{width:100%;height:100%;object-fit:cover}
+ .web-menu-editorial>span{position:absolute;inset:auto 0 0;padding:30px 18px 15px;background:linear-gradient(transparent,rgba(var(--brand-ink-rgb), 0.467));color:var(--brand-paper);font-size:15px;display:flex;justify-content:space-between}
+ html.campus-web .web-breadcrumb{top:134px}
+ html.campus-web .page.home-page{max-width:none;margin:0 auto;width:100%;background:var(--brand-paper)}
+ html.campus-web .home-page>.discovery-panel,html.campus-web .home-page>.campaign-hero,html.campus-web .home-page>.category-tabs-panel,html.campus-web .home-page>.category-panel,html.campus-web .home-page>.video-shelf,html.campus-web .home-page>.market-feed{display:none!important}
+ html.campus-web .web-community-intro{margin-top:28px;border:0}
+ html.campus-web .brand-stage--community{min-height:210px}.brand-stage--community .brand-stage-copy{max-width:65%}
+ html.campus-web .web-community-intro .brand-stage-photo{width:100%;object-position:center;filter:none!important}
+ html.campus-web .web-auth-stage{top:calc(var(--web-header-height) + 32px)}
+ html.campus-web .web-breadcrumb+*{scroll-margin-top:var(--web-header-height)}
+ html.campus-web .page:not(.home-page){--web-radius:0;box-shadow:none}.web-workspace-identity{border-color:var(--brand-line)!important}
+ html.campus-web .web-account-rail{border:0!important;background:var(--brand-paper)!important;padding:26px 24px!important}
+ html.campus-web .web-workspace-group a{min-height:38px;font-size:12px}.web-workspace-group a:hover{background:var(--brand-fill)}
+ html.campus-web .web-quickbar{border:1px solid var(--brand-line);right:14px;bottom:28px}.web-quickbar .el-button:hover{background:var(--brand-fill)!important}
+ .web-footer{position:relative;background:var(--brand-fill);border-top:1px solid var(--brand-line);color:var(--brand-ink);padding:52px max(48px,calc((100vw - 1360px)/2)) 0;margin-top:0}
+ .web-footer-top{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:55px;padding-bottom:40px}
+ .web-footer-top>div{display:flex;flex-direction:column;gap:12px}.web-footer h2{font-size:12px;font-weight:600;margin:0 0 6px}
+ .web-footer a{font-size:11px;line-height:1.4;color:var(--brand-ink);text-decoration:none}.web-footer a:hover{color:var(--brand-accent-ink);text-decoration:underline;text-underline-offset:3px}
+ .web-footer .web-footer-brand{font-size:28px;letter-spacing:-1px;font-weight:650;color:var(--brand-ink);display:flex;flex-direction:column;gap:16px;align-items:flex-start}.web-footer-brand span{font-size:12px;letter-spacing:0;font-weight:400;color:var(--brand-ink)}
+ .web-footer-bottom{padding:22px 0;display:flex;justify-content:space-between;border-top:1px solid var(--brand-line);font-size:10px;color:var(--brand-muted)}
+ html.campus-web .search-page .search-results{background:var(--brand-paper)}.search-page .result-toolbar{border-bottom:1px solid var(--brand-line)}
+ html.campus-web .page .card{border-radius:0!important;box-shadow:none!important}
+ @media(max-width:1200px){.web-category-menu-inner{grid-template-columns:1fr 240px;gap:28px}.web-category-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.campus-web .web-nav{gap:21px}html.campus-web .web-nav>a{font-size:11px}html.campus-web .web-header-main{gap:22px}.web-footer-top{gap:32px}html.campus-web .web-brand{flex-basis:185px;font-size:24px}}
+}
+@media(max-width:1023px){.web-utility,.web-footer,.web-category-menu{display:none}}
+@media(prefers-reduced-motion:reduce){.web-category-menu,.web-header *{transition:none!important;animation:none!important}}
+
+@media(min-width:1024px){html.campus-web .web-search .el-input__inner{font-size:14px}html.campus-web .web-search{background:var(--brand-fill);border:0;padding:0 10px}html.campus-web .web-footer{padding-top:38px}html.campus-web .web-footer-top{padding-bottom:28px}}
+
+/* Catalog-first desktop direction: keep the editorial campaign, but make the
+   shopping task visible before the fold instead of letting the hero consume it. */
+@media(min-width:1024px){
+ html.campus-web{--web-content-width:min(1400px,calc(100vw - 72px));--web-header-height:118px}
+ html.campus-web body{padding-top:var(--web-header-height);background:var(--brand-paper)}
+ html.campus-web .web-header-main{height:72px;gap:28px}
+ html.campus-web .web-brand{flex-basis:238px;font-size:27px}
+ html.campus-web .web-search{max-width:680px;height:42px;border:1px solid var(--brand-paper);background:var(--brand-canvas);padding:2px 3px}
+ html.campus-web .web-search:focus-within{border-color:var(--brand-line);box-shadow:0 0 0 2px rgba(var(--brand-ink-rgb), 0.078)}
+ html.campus-web .web-search .web-search-submit{height:36px;background:var(--web-ink);color:var(--brand-paper);padding:0 24px;font-size:13px}
+ html.campus-web .web-search .web-search-submit:hover{background:var(--brand-ink);color:var(--brand-paper)}
+ html.campus-web .web-header .web-publish{height:38px;min-width:92px;background:var(--brand-paper);border-color:var(--brand-paper);color:var(--brand-accent-ink);font-size:13px}
+ html.campus-web .web-header .web-publish:hover{background:var(--brand-paper);border-color:var(--brand-paper);color:var(--brand-accent-ink)}
+ html.campus-web .web-nav{height:46px;gap:30px;border-top:1px solid var(--brand-line)}
+ html.campus-web .web-nav>a{font-size:14px}
+ .department-home .dept-hero{max-width:none;margin:0;height:clamp(380px,36vw,520px);border-radius:0}
+ .department-home .dept-hero.has-movie{height:clamp(380px,36vw,520px);min-height:380px}
+ .department-home .dept-category-shortcuts{max-width:none;justify-content:flex-start;gap:22px;padding:18px 0 14px;border-bottom:1px solid var(--brand-line)}
+ .department-home .dept-category-shortcuts>button{flex:0 0 94px;min-width:94px;padding:5px 0 12px;color:var(--brand-ink)}
+ .department-home .dept-category-shortcuts>button.selected{color:var(--brand-accent-ink)}
+ .department-home .dept-category-shortcuts>button.selected:after{left:31px;right:31px;background:var(--brand-accent);color:var(--brand-paper)}
+ .department-home .dept-category-shortcuts>button:hover{color:var(--brand-accent-ink)}
+ .department-home .dept-editorials{max-width:1400px;padding-top:54px;padding-bottom:48px}
+ .department-home .dept-editorial-heading{margin-bottom:28px}
+ .department-home .dept-editorial-heading h2{font-size:30px;letter-spacing:-.7px}
+ .department-home .dept-editorial-heading>a{font-size:13px;color:var(--brand-muted)}
+ .department-home .dept-catalog{max-width:1400px;margin:0 auto 48px;padding:var(--catalog-padding,24px 28px 28px);background:var(--brand-canvas);border-top:1px solid var(--brand-line);border-bottom:1px solid var(--brand-line);box-sizing:border-box}
+ .department-home .dept-section-heading{padding-bottom:20px;border-bottom:1px solid var(--brand-line)}
+ .department-home .dept-section-heading h2{font-size:27px;font-weight:600}
+ .department-home .dept-catalog-grid{padding-top:0;gap:var(--catalog-row-gap,22px) var(--catalog-column-gap,16px)}
+ .department-home .dept-empty{background:var(--brand-paper);min-height:210px;border:1px solid var(--brand-line)}
+ .department-home .dept-stories,.department-home .dept-service{max-width:1400px}
+ .department-home .dept-stories{margin-top:24px}
+}
+
+@media(max-width:1439px) and (min-width:1024px){
+ .department-home .dept-hero{max-width:none}
+ .department-home .dept-category-shortcuts{max-width:none}
+ .department-home .dept-editorials,
+.department-home .dept-catalog,
+.department-home .dept-stories,
+.department-home .dept-service{max-width:calc(100vw - 48px)}
+ .department-home .dept-category-shortcuts{overflow-x:auto;padding-left:4px;padding-right:4px}
+}
+
+/* Marketplace-first composition: put the real catalogue immediately after
+   navigation, then keep the editorial campaigns as discovery modules. This
+   keeps the Depop-like browsing energy and the eBay-like shopping hierarchy
+   without changing the API-driven data or mobile composition. */
+@media(min-width:1024px){
+ html.campus-web .department-home{display:flex;flex-direction:column;background:var(--brand-paper)}
+ html.campus-web .department-home>.dept-hero{height:clamp(320px,28vw,410px);min-height:320px;margin-top:0}
+ html.campus-web .department-home>.dept-hero.has-movie{height:clamp(320px,28vw,410px);min-height:320px}
+ html.campus-web .department-home>.dept-catalog{margin-top:22px;margin-bottom:22px;padding:var(--catalog-padding,24px 28px 28px);background:var(--brand-canvas)}
+ html.campus-web .department-home>.dept-catalog .dept-section-heading{padding-bottom:16px}
+ html.campus-web .department-home>.dept-catalog .dept-section-heading h2{font-size:24px}
+ html.campus-web .department-home>.dept-catalog .dept-empty{min-height:142px;padding:22px;gap:12px}
+ html.campus-web .department-home>.dept-catalog .dept-empty h3{font-size:16px}
+ html.campus-web .department-home>.dept-catalog .dept-catalog-grid{padding-top:0;gap:var(--catalog-row-gap,22px) var(--catalog-column-gap,16px)}
+ html.campus-web .department-home>.dept-category-shortcuts{width:100%;align-self:center;box-sizing:border-box}
+ html.campus-web .department-home>.dept-catalog,
+html.campus-web .department-home>.showcase,
+html.campus-web .department-home>.dept-editorials,
+html.campus-web .department-home>.dept-stories,
+html.campus-web .department-home>.dept-community,
+html.campus-web .department-home>.dept-service{width:min(1400px,calc(100% - 48px));align-self:center;box-sizing:border-box}
+ html.campus-web .department-home>.showcase{max-width:1400px;box-sizing:border-box}
+}

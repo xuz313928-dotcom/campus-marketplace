@@ -1,0 +1,22 @@
+import fs from 'node:fs/promises';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SQLiteD1} from './sqlite-d1.mjs';
+import {commerceRoutes,autoCompleteVirtual} from '../src/commerce.mjs';
+import {creditAccount,settle} from '../src/credit.mjs';
+const DAY=86400000;
+
+// Paid records and historical timestamps exist only in this in-memory test database.
+async function fixture(t,virtual=false){
+ const db=new SQLiteD1(await fs.readFile(new URL('../schema.sql',import.meta.url),'utf8'));t.after(()=>db.close());const now=new Date().toISOString();
+ for(const id of [1,2,3])db.db.prepare('INSERT INTO users(id,username,email,password_hash,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(id,'fixture'+id,'fixture'+id+'@example.edu','ISOLATED_ONLY',now,now);
+ const insert=(id,kind,state,body,owner,peer=null,goods=null)=>db.db.prepare('INSERT INTO records(id,kind,state,title,body,owner_id,peer_id,goods_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,kind,state,'隔离测试商品',JSON.stringify(body),owner,peer,goods,now,now);
+ insert(10,'goods','APPROVED',{price:1},1);insert(20,'order','PAID',{orderNo:'ISOLATED-PAID',actualAmount:1,goodsType:virtual?'VIRTUAL':'PHYSICAL',deliveryMethod:virtual?'VIRTUAL':'EXPRESS',pendingCaseCount:0,paidAt:now},2,1,10);
+ const call=(action,user,body={})=>commerceRoutes({db,path:'/orders/ISOLATED-PAID'+(action?'/'+action:''),method:action?'POST':'GET',body,params:new URLSearchParams(),user:{id:user,roles:['USER']}});
+ return{db,call};
+}
+test('隔离已付款订单：卖家发货、买家收货、重复确认不重复记账',async t=>{const{db,call}=await fixture(t);let r=await call('ship',1,{company:'隔离承运商',trackingNumber:'ISOLATED12345'});assert.equal(r.status,'SHIPPED');await assert.rejects(()=>call('confirm-receipt',1),e=>e.status===409);r=await call('confirm-receipt',2);assert.equal(r.status,'COMPLETED');assert.equal((await creditAccount(db,2)).bayesianScore,50);assert.equal(db.db.prepare('SELECT COUNT(*) n FROM credit_events').get().n,2);await assert.rejects(()=>call('confirm-receipt',2),e=>e.status===409);assert.equal(db.db.prepare('SELECT COUNT(*) n FROM credit_events').get().n,2);});
+test('隔离虚拟订单：卖家交付后买家确认收货',async t=>{const{call}=await fixture(t,true);await assert.rejects(()=>call('virtual-delivery',2,{deliveryNote:'买家不能代替卖家提交交付'}),e=>e.status===409);let r=await call('virtual-delivery',1,{deliveryNote:'隔离测试数字文件已交付'});assert.equal(r.status,'DELIVERED');assert.equal(Date.parse(r.autoReceiptAt)-Date.parse(r.deliveredAt),7*DAY);r=await call('confirm-receipt',2);assert.equal(r.status,'COMPLETED');});
+test('隔离时间边界：虚拟商品未满七天不自动收货，争议阻止到期收货',async t=>{const{db,call}=await fixture(t,true);await call('virtual-delivery',1,{deliveryNote:'隔离交付测试'});assert.equal(await autoCompleteVirtual(db),0);let body=JSON.parse(db.db.prepare('SELECT body FROM records WHERE id=20').get().body);body.deliveredAt=new Date(Date.now()-8*DAY).toISOString();body.autoReceiptAt=new Date(Date.now()-DAY).toISOString();body.pendingCaseCount=1;db.db.prepare('UPDATE records SET body=? WHERE id=20').run(JSON.stringify(body));assert.equal(await autoCompleteVirtual(db),0);body.pendingCaseCount=0;db.db.prepare('UPDATE records SET body=? WHERE id=20').run(JSON.stringify(body));assert.equal(await autoCompleteVirtual(db),1);assert.equal(await autoCompleteVirtual(db),0);assert.equal((await call('',2)).status,'COMPLETED');assert.equal(db.db.prepare('SELECT COUNT(*) n FROM credit_events').get().n,2);});
+test('隔离信用观察期：未成熟不结算，到期仅结算一次',async t=>{const{db,call}=await fixture(t);await call('ship',1,{company:'隔离承运商',trackingNumber:'ISOLATED12345'});await call('confirm-receipt',2);assert.equal(await settle(db),0);assert.equal((await creditAccount(db,2)).bayesianScore,50);db.db.prepare('UPDATE credit_events SET mature_at=?,completed_at=?').run(new Date(Date.now()-1000).toISOString(),new Date(Date.now()-8*DAY).toISOString());assert.equal(await settle(db),2);assert.equal(await settle(db),0);assert.ok((await creditAccount(db,2)).bayesianScore>50);});
+test('隔离退款申请：仅买家可申请，重复申请被拒绝且暂停收货',async t=>{const{call}=await fixture(t);await assert.rejects(()=>call('refunds',1,{note:'卖家不得代替买家申请退款'}),e=>e.status===409);const r=await call('refunds',2,{note:'隔离测试申请退款，不调用支付渠道'});assert.equal(r.status,'PENDING');assert.equal(r.refundAmount,1);await assert.rejects(()=>call('refunds',2,{note:'重复退款申请应当被阻止'}),e=>e.status===409);await assert.rejects(()=>call('ship',1,{company:'隔离承运商',trackingNumber:'ISOLATED12345'}),e=>e.status===409);});

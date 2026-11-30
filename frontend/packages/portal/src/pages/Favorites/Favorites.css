@@ -1,0 +1,366 @@
+/**
+ * 收藏页面样式 - 珍藏每一个心动瞬间!🌟
+ * @author BaSui 😎
+ * @description 美观的收藏列表界面设计(金黄主题)
+ */
+
+.favorites-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding: 20px 0;
+}
+
+.favorites-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ==================== 头部 ==================== */
+
+.favorites-header {
+  text-align: center;
+  margin-bottom: 32px;
+  padding: 32px 24px;
+  background: #ffeaa7;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(253, 203, 110, 0.3);
+}
+
+.favorites-header__title {
+  font-size: 32px;
+  font-weight: bold;
+  margin: 0 0 12px 0;
+  color: #2d3436;
+}
+
+.favorites-header__subtitle {
+  font-size: 16px;
+  color: #636e72;
+  margin: 0;
+}
+
+/* ==================== 统计卡片 ==================== */
+
+.favorites-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: bold;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #636e72;
+}
+
+/* 不同状态的卡片颜色 */
+.stat-card--total {
+  border-left: 4px solid #fdcb6e;
+}
+
+.stat-card--total .stat-value {
+  color: #fdcb6e;
+}
+
+.stat-card--onsale {
+  border-left: 4px solid #00b894;
+}
+
+.stat-card--onsale .stat-value {
+  color: #00b894;
+}
+
+.stat-card--soldout {
+  border-left: 4px solid #0984e3;
+}
+
+.stat-card--soldout .stat-value {
+  color: #0984e3;
+}
+
+.stat-card--offshelf {
+  border-left: 4px solid #b2bec3;
+}
+
+.stat-card--offshelf .stat-value {
+  color: #b2bec3;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .favorites-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .stat-card {
+    padding: 16px;
+  }
+  
+  .stat-icon {
+    font-size: 32px;
+  }
+  
+  .stat-value {
+    font-size: 24px;
+  }
+}
+
+/* ==================== 工具栏（排序） ==================== */
+
+.favorites-toolbar {
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.sort-buttons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sort-btn {
+  padding: 8px 20px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #636e72;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sort-btn:hover {
+  border-color: #fdcb6e;
+  color: #fdcb6e;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(253, 203, 110, 0.2);
+}
+
+.sort-btn.active {
+  border-color: #fdcb6e;
+  background: #ffeaa7;
+  color: #2d3436;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(253, 203, 110, 0.3);
+}
+
+.sort-icon {
+  font-size: 16px;
+  font-weight: bold;
+  margin-left: 4px;
+}
+
+/* ==================== 内容区域 ==================== */
+
+.favorites-content {
+  min-height: 400px;
+}
+
+.favorites-loading {
+  padding: 20px 0;
+}
+
+.favorites-empty {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 80px 20px;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.favorites-empty .empty-icon {
+  font-size: 80px;
+  margin-bottom: 20px;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.favorites-empty .empty-text {
+  font-size: 24px;
+  color: #2d3436;
+  font-weight: bold;
+  margin: 0 0 12px 0;
+}
+
+.favorites-empty .empty-tip {
+  font-size: 16px;
+  color: #636e72;
+  margin: 0 0 32px 0;
+}
+
+/* ==================== 收藏网格 ==================== */
+
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.favorite-item {
+  position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.favorite-item:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transform: translateY(-4px);
+}
+
+.favorite-item__actions {
+  padding: 12px 16px;
+  display: flex;
+  gap: 8px;
+  background: #fafafa;
+  border-top: 1px solid #f0f0f0;
+}
+
+.favorite-item__actions button {
+  flex: 1;
+}
+
+/* ==================== 分页 ==================== */
+
+.favorites-pagination {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+/* ==================== 响应式适配 ==================== */
+
+@media (max-width: 1024px) {
+  .favorites-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .favorites-page {
+    padding: 10px 0;
+  }
+
+  .favorites-container {
+    padding: 0 10px;
+  }
+
+  .favorites-header {
+    padding: 24px 20px;
+    margin-bottom: 24px;
+  }
+
+  .favorites-header__title {
+    font-size: 28px;
+  }
+
+  .favorites-header__subtitle {
+    font-size: 14px;
+  }
+
+  .favorites-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+  }
+
+  .favorite-item__actions {
+    flex-direction: column;
+  }
+
+  .favorites-empty .empty-icon {
+    font-size: 64px;
+  }
+
+  .favorites-empty .empty-text {
+    font-size: 20px;
+  }
+
+  .favorites-empty .empty-tip {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .favorites-header {
+    padding: 20px 16px;
+  }
+
+  .favorites-header__title {
+    font-size: 24px;
+  }
+
+  .favorites-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .favorite-item__actions {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .favorites-empty {
+    padding: 60px 16px;
+  }
+
+  .favorites-empty .empty-icon {
+    font-size: 56px;
+  }
+
+  .favorites-empty .empty-text {
+    font-size: 18px;
+  }
+}

@@ -1,0 +1,87 @@
+/* Dedicated customer frames replace legacy workspace layout rules. */
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) body{display:flex;flex-direction:column;min-height:100dvh;height:auto!important;box-sizing:border-box;background:var(--brand-paper)}
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) :is(#campus-desktop-shell,#campus-shell-tools){display:contents!important}
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) #app{flex:1 0 auto;width:100%;min-height:0!important}
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) :is(uni-app,uni-page,uni-page-wrapper,uni-page-body){position:relative!important;height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important}
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) :is(.web-breadcrumb,.web-account-rail,.web-orders-rail,.web-inbox-rail){display:none!important}
+html.campus-web:is([data-web-page="refunds-index"],[data-web-page="disputes-index"],[data-web-page="notifications-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"],[data-web-page="mine-publications"],[data-web-page="mine-settings"],[data-web-page="publish-index"],[data-web-page="community-publish"],[data-web-page="credit-index"],[data-web-page="orders-detail"],[data-web-page="knowledge-detail"],[data-web-page="search-image"],[data-web-page="reservations-index"]) .web-footer{flex:none;position:relative;width:100%;box-sizing:border-box;margin-top:0}
+html.campus-web[data-web-page] .page.customer-page{display:block!important;width:calc(100% - 96px)!important;max-width:1180px!important;min-height:0!important;height:auto!important;margin:44px auto 64px!important;padding:0!important;border:0!important;border-radius:0!important;background:var(--brand-paper)!important;box-shadow:none!important;overflow:visible!important}
+html.campus-web[data-web-page] .customer-page .page-heading{display:flex!important;min-height:0!important;padding:0 0 26px!important;margin:0 0 30px!important;border:0!important;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;background:transparent!important;color:var(--brand-ink)!important;box-shadow:none!important}
+html.campus-web[data-web-page] .customer-page .page-heading-copy{display:block!important;position:static!important;width:auto!important;height:auto!important;margin:0!important;clip-path:none!important;overflow:visible!important}
+html.campus-web[data-web-page] .customer-page .page-heading-title{font-size:42px!important;font-weight:750!important;letter-spacing:-.04em!important;color:var(--brand-ink)!important}
+html.campus-web[data-web-page] .customer-page .page-heading-actions button{font-size:15px!important;min-height:44px!important;background:transparent!important;color:var(--brand-ink)!important}
+html.campus-web[data-web-page] .customer-page .state-panel{border:0!important;border-radius:0!important;min-height:220px!important;padding:36px 24px!important;background:var(--brand-accent-soft)!important;box-shadow:none!important}
+html.campus-web[data-web-page] .customer-page .state-panel-loading,html.campus-web[data-web-page] .customer-page .state-panel-compact{background:transparent!important}
+html.campus-web[data-web-page] .customer-page .state-panel .state-symbol{display:none!important}
+html.campus-web[data-web-page] .customer-page .state-panel .state-title{font-size:24px!important;font-weight:650!important}
+html.campus-web[data-web-page] .customer-page .state-panel .state-description{font-size:15px!important}
+html.campus-web[data-web-page] .customer-page .state-panel .state-action{font-size:15px!important;min-height:46px!important;padding:11px 24px!important;border:0!important;border-radius:24px!important;background:var(--brand-ink)!important;color:var(--brand-paper)!important}
+html.campus-web[data-web-page] .customer-page :is(.card,.settings-section,.refund-card,.notification-card,.reservation-card,.order-card){border-radius:0!important;box-shadow:none!important}
+html.campus-web[data-web-page] .customer-page :is(.publication-note,.history-footer,.favorite-subtitle){display:none!important}
+html.campus-web[data-web-page] .customer-page :is(.favorite-grid,.history-grid,.mine-goods-grid){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:36px 24px!important}
+html.campus-web[data-web-page] .customer-page :is(.mine-product,.favorite-card,.goods-card,.history-item){background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html.campus-web[data-web-page] .customer-page :is(.goods-name,.mine-product-title){font-size:16px!important;font-weight:500!important;line-height:1.55!important}
+html.campus-web[data-web-page] .customer-page :is(.goods-price,.mine-product-price){font-size:19px!important;color:var(--brand-ink)!important}
+html.campus-web[data-web-page] .customer-page .goods-photo-wrap{height:auto!important;padding-bottom:0!important;aspect-ratio:1!important;border-radius:0!important}
+html.campus-web[data-web-page] .customer-page .mine-product-cover{border-radius:0!important}
+html.campus-web[data-web-page] .customer-page .goods-copy{padding:12px 0 0!important}
+html.campus-web[data-web-page] .page.purchase-page{max-width:1060px!important}
+html.campus-web[data-web-page] .purchase-page .order-card{display:block!important;width:100%!important;margin:0!important;padding:28px 0!important;border:0!important;border-bottom:1px solid var(--brand-line)!important;grid-column:auto!important;grid-row:auto!important}
+html.campus-web[data-web-page] .purchase-page .order-state{margin:0!important;padding:28px 32px!important;border:0!important;background:var(--brand-accent-soft)!important}
+html.campus-web[data-web-page] .purchase-page .state-title{font-size:36px!important;font-weight:700!important}
+html.campus-web[data-web-page] .purchase-page .product-link{display:flex!important;gap:28px!important;width:100%!important;padding:24px 0 0!important;background:transparent!important;text-align:left!important}
+html.campus-web[data-web-page] .purchase-page .product-link .goods-image{width:180px!important;height:200px!important;border-radius:0!important}
+html.campus-web[data-web-page] .purchase-page .goods-title{font-size:28px!important;font-weight:650!important}
+html.campus-web[data-web-page] .purchase-page :is(.party-row,.state-topline,.meta-row,.section-heading){display:flex!important;align-items:center;justify-content:space-between;gap:20px}
+html.campus-web[data-web-page] .purchase-page .section-heading{justify-content:flex-start}
+html.campus-web[data-web-page] .purchase-page .order-action-bar{position:static!important;display:flex;justify-content:flex-end;gap:16px;width:100%!important;margin:0!important;padding:24px 0!important;transform:none!important;background:transparent!important;box-shadow:none!important}
+html.campus-web[data-web-page] .page.profile-edit-page{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)!important;gap:0 64px!important;max-width:1060px!important}
+html.campus-web[data-web-page] .profile-edit-page>.page-heading,html.campus-web[data-web-page] .profile-edit-page>.state-panel{grid-column:1/-1}
+html.campus-web[data-web-page] .profile-edit-page>.settings-section{padding:24px 0!important;margin:0!important;border:0!important;background:transparent!important}
+html.campus-web[data-web-page] .profile-edit-page>.settings-section:not(.account-section):not(.password-section){grid-column:1;grid-row:2/span 2}
+html.campus-web[data-web-page] .profile-edit-page>.account-section{grid-column:2;grid-row:2}
+html.campus-web[data-web-page] .profile-edit-page>.password-section{grid-column:2;grid-row:3;border-top:1px solid var(--brand-line)!important}
+html.campus-web[data-web-page] .profile-edit-page .section-heading>uni-text:first-child{font-size:24px!important}
+html.campus-web[data-web-page] .profile-edit-page .form-field{padding:16px 0!important}
+html.campus-web[data-web-page] .page.listing-editor{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important;gap:0 56px!important;max-width:1060px!important}
+html.campus-web[data-web-page] .listing-editor>.page-heading,html.campus-web[data-web-page] .listing-editor>.state-panel,html.campus-web[data-web-page] .listing-editor>.publish-submit{grid-column:1/-1}
+html.campus-web[data-web-page] .listing-editor>.media-card{align-self:start;grid-column:1;padding:0!important;border:0!important}
+html.campus-web[data-web-page] .listing-editor>.information-card{grid-column:2;padding:0!important;border:0!important;background:transparent!important}
+html.campus-web[data-web-page] .listing-editor .photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+html.campus-web[data-web-page] .listing-editor .publish-submit{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;margin:30px 0 0!important;padding:24px 0 0!important;border-top:1px solid var(--brand-line)!important;transform:none!important;background:var(--brand-paper)!important;box-shadow:none!important}
+html.campus-web[data-web-page] .listing-editor .submit-inner{max-width:none!important;padding:0!important}
+html.campus-web[data-web-page] .page.story-editor{max-width:1060px!important}
+html.campus-web[data-web-page] .story-editor .publish-bottom{position:static!important;grid-column:1/-1;width:100%!important;max-width:none!important;margin-top:30px;padding:24px 0 0!important;transform:none!important;border-top:1px solid var(--brand-line)!important}
+html.campus-web[data-web-page] .page.visual-search-page{max-width:920px!important}
+html.campus-web[data-web-page] .visual-search-page .image-workspace{max-width:none!important;padding:0!important;background:transparent!important;border:0!important}
+html.campus-web[data-web-page] .page.reading-page{max-width:860px!important}
+html.campus-web[data-web-page] .trust-page .credit-content{display:block!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+@media(max-width:1023px){
+ html.campus-web[data-web-page] .page.customer-page{width:calc(100% - 48px)!important;margin:28px auto 44px!important}
+ html.campus-web[data-web-page] .page.customer-page:is(.profile-edit-page,.listing-editor){display:block!important}
+ html.campus-web[data-web-page] .customer-page :is(.favorite-grid,.history-grid,.mine-goods-grid){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html.campus-web[data-web-page] .listing-editor>.media-card{padding:0 0 28px!important;border-bottom:1px solid var(--brand-line)!important}
+}
+@media(max-width:767px){
+ html.campus-web[data-web-page] .page.customer-page{width:calc(100% - 32px)!important;margin:22px auto 36px!important}
+ html.campus-web[data-web-page] .customer-page .page-heading{padding-bottom:18px!important;margin-bottom:24px!important;gap:12px!important}
+ html.campus-web[data-web-page] .customer-page .page-heading-title{font-size:30px!important}
+ html.campus-web[data-web-page] .customer-page .page-heading-actions button{font-size:14px!important}
+ html.campus-web[data-web-page] .customer-page :is(.favorite-grid,.history-grid,.mine-goods-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:26px 16px!important}
+ html.campus-web[data-web-page] .purchase-page .order-state{padding:22px 18px!important}
+ html.campus-web[data-web-page] .purchase-page .product-link{gap:18px!important}
+ html.campus-web[data-web-page] .purchase-page .product-link .goods-image{width:112px!important;height:138px!important}
+ html.campus-web[data-web-page] .purchase-page .goods-title{font-size:22px!important}
+ html.campus-web[data-web-page] .purchase-page .order-action-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;margin:0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important;background:var(--brand-paper)!important;z-index:30}
+}
+
+/* Main is focused after navigation for screen readers; only controls need a ring. */
+html.campus-web #app:focus{outline:0!important}
+html.campus-web[data-web-page] .listing-editor .publish-photos>.photo-add:only-child{width:100%!important;min-height:280px!important;background:var(--brand-accent-soft)!important;border:1px dashed var(--brand-accent-line)!important}
+
+/* List pages fill the browsing area and grow with their records. */
+html.campus-web[data-web-page] .page:is(.messages-page,.order-journal-page,.saved-page,.recent-page,.selling-page,.updates-page,.aftercare-page,.help-cases-page,.meetups-page){
+ min-height:calc(100svh - var(--web-header-height))!important;
+ height:auto!important;
+ overflow:visible!important;
+}

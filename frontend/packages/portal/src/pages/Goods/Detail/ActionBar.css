@@ -1,0 +1,33 @@
+.goods-action-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  padding: 0 12px;
+  background: #fff;
+  border-top: 1px solid #f0f0f0;
+}
+
+.goods-action-bar > button {
+  padding: 0 8px;
+  color: #595959;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.goods-action-bar__main {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.goods-action-bar__main .ant-btn-primary {
+  min-width: 112px;
+  border-radius: 20px;
+}

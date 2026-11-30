@@ -1,0 +1,123 @@
+/**
+ * 发布商品页主样式
+ * @author BaSui 😎
+ */
+
+.publish-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding: 40px 0;
+}
+
+.publish-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ==================== 步骤指示器 ==================== */
+.publish-steps {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 40px;
+  background: white;
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.publish-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.publish-step__number {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  color: #999;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+}
+
+.publish-step.active .publish-step__number {
+  background: #15803d;
+  color: white;
+  transform: scale(1.1);
+}
+
+.publish-step.completed .publish-step__number {
+  background: #52c41a;
+  color: white;
+}
+
+.publish-step__title {
+  font-size: 14px;
+  color: #999;
+  transition: color 0.3s ease;
+}
+
+.publish-step.active .publish-step__title {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.publish-step.completed .publish-step__title {
+  color: #52c41a;
+}
+
+.publish-step__line {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: #e0e0e0;
+  z-index: -1;
+}
+
+/* ==================== 内容区域 ==================== */
+.publish-content {
+  background: white;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 767px) {
+  .publish-page {
+    padding: 20px 0;
+  }
+
+  .publish-container {
+    padding: 0 12px;
+  }
+
+  .publish-steps {
+    padding: 20px 16px;
+  }
+
+  .publish-step__number {
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
+  }
+
+  .publish-step__title {
+    font-size: 12px;
+  }
+
+  .publish-content {
+    padding: 20px 16px;
+  }
+}

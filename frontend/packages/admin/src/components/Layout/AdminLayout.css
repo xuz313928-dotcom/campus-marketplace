@@ -1,0 +1,117 @@
+/**
+ * 主布局样式 - 响应式设计
+ *
+ * @author BaSui 😎
+ * @date 2025-11-01
+ * @updated 2025-11-06 - 添加响应式样式支持
+ */
+
+.admin-layout {
+  min-height: 100vh;
+}
+
+.admin-sider {
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+}
+
+.admin-side-menu.ant-menu-dark .ant-menu-item,
+.admin-side-menu.ant-menu-dark .ant-menu-submenu-title {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.admin-side-menu.ant-menu-dark .ant-menu-item .anticon,
+.admin-side-menu.ant-menu-dark .ant-menu-submenu-title .anticon {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.admin-side-menu.ant-menu-dark .ant-menu-item-selected,
+.admin-side-menu.ant-menu-dark .ant-menu-item-selected .anticon {
+  color: #1f1f1f !important;
+  background: #ffe60f !important;
+}
+
+.logo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.admin-header {
+  padding: 0 24px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.trigger {
+  font-size: 18px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+}
+
+.breadcrumb-wrapper {
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.admin-content {
+  margin: 24px;
+  padding: 24px;
+  background: #fff;
+  min-height: 280px;
+  border-radius: 8px;
+}
+
+/* ========== 响应式样式 ========== */
+
+/* 平板端 (768px - 991px) */
+@media (max-width: 991px) and (min-width: 768px) {
+  .admin-header {
+    padding: 0 16px;
+  }
+
+  .admin-content {
+    margin: 16px;
+    padding: 16px;
+  }
+}
+
+/* 手机端 (<768px) */
+@media (max-width: 767px) {
+  .admin-header {
+    padding: 0 12px;
+  }
+
+  .admin-content {
+    margin: 12px;
+    padding: 12px;
+  }
+
+  /* 手机端用户信息区域优化 */
+  .user-info span {
+    display: none; /* 隐藏用户名文字，只显示头像 */
+  }
+}
+
+/* 超小屏幕 (<576px) */
+@media (max-width: 575px) {
+  .admin-header {
+    padding: 0 8px;
+  }
+
+  .admin-content {
+    margin: 8px;
+    padding: 12px;
+  }
+}

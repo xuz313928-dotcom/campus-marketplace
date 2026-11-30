@@ -1,0 +1,4609 @@
+{
+  "accountId": "b0ea3d953afe1791f1b28d9192b0fce2",
+  "scriptName": "campus-marketplace",
+  "workersSubdomain": "campus-xuz313928",
+  "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
+  "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
+  "status": "DEPLOYED",
+  "deploymentId": "9825df32-e3bd-4e79-b82c-33a60404e9c5",
+  "verifiedAt": "2026-11-30T16:02:26.996Z",
+  "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
+  "entries": {
+    "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
+    "mobile": "https://campus-marketplace.campus-xuz313928.workers.dev/mobile/",
+    "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
+  },
+  "vectorIndex": "campus-knowledge",
+  "workerSha256": "6fea01525c800811c939f8a1923df1b166cfbfaa3b17913d4f87e542ae3612d6",
+  "staticAssetFiles": 579,
+  "staticAssetBytes": 20745357,
+  "cloudApiChecksPassed": 33,
+  "isolatedSqliteTestsPassed": 41,
+  "localVersionPreserved": true,
+  "localDatabaseMigrated": false,
+  "r2Enabled": false,
+  "mediaStorage": "D1_CHUNKED",
+  "mediaQuotaBytes": 268435456,
+  "creditSchedule": "*/15 * * * *",
+  "legacyFeatureParity": "CLOUD_PLUS_RESEARCH_EXTENSIONS_DEPLOYED",
+  "cloudGeneratorModelConfigured": true,
+  "paymentVerification": "SANDBOX_SIGNED_REQUEST_AND_VERIFIED_UNPAID_QUERY",
+  "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
+  "workerBytes": 2684505,
+  "researchTrainingCloudDeployed": true,
+  "documentFormats": [
+    "txt",
+    "md",
+    "pdf",
+    "docx"
+  ],
+  "roleScopesCloudDeployed": true,
+  "documentJobScheduler": "DURABLE_OBJECT_ALARMS",
+  "frontendAuthAndSessionTestsPassed": 786,
+  "localSharedFrontendUpdated": true,
+  "localBackendRestarted": false,
+  "authenticationUpgradeDeployed": true,
+  "emailProvider": "QQ_SMTP_TLS465",
+  "emailSenderConfigured": true,
+  "emailDeliveryVerified": true,
+  "authPublicApiChecksPassed": 8,
+  "emailInboxReceiptVerified": true,
+  "emailResetLiveWorkflowVerified": false,
+  "storefrontTestsPassed": 89,
+  "javaPresentationTestsPassed": 13,
+  "departmentStorefrontDeployed": true,
+  "managedFeaturePlacementDeployed": true,
+  "promoVideoSeconds": null,
+  "publicStorefrontChecksPassed": 8,
+  "cloudInSaleGoods": 0,
+  "officialOpeningEmbedded": false,
+  "officialOpeningRehosted": false,
+  "fallbackVideoSeconds": 20.72,
+  "openingPublicChecksPassed": 8,
+  "actualIframePlaybackVerified": false,
+  "officialVideoReferenceArchived": true,
+  "primaryOpeningPlayback": "SAME_ORIGIN_HTML5_MP4",
+  "manualPlaybackForReducedMotion": true,
+  "layoutHierarchyRefined": true,
+  "actualPlaybackAfterFixVerified": false,
+  "storefrontTargetedTestsPassed": 40,
+  "publicLongStorefrontChecksPassed": 9,
+  "managedShowcasePlacementDeployed": true,
+  "independentShowcaseSlides": 3,
+  "openingAutoplayRequested": true,
+  "openingVisiblePauseControl": false,
+  "longStorefrontDeployed": true,
+  "fullFrameOpeningDeployed": true,
+  "editorialHoverZoom": 1.04,
+  "showcaseEdgeArrowsDeployed": true,
+  "showcaseCenterHoverKeepsAutoplay": true,
+  "framingTargetedTestsPassed": 17,
+  "openingAudioTrackDeployed": true,
+  "openingAudioCodec": "AAC",
+  "openingAudioPublicHashVerified": true,
+  "openingAudioBrowserListeningVerified": false,
+  "decorativeDiagonalArrowsRemoved": true,
+  "audioAndDecorationTargetedTestsPassed": 22,
+  "editorialZoomTarget": "IMAGE_AND_FRAME",
+  "promotionalLinkUnderlinesRemoved": true,
+  "completePrimaryNavigationDeployed": true,
+  "primaryNavigationItems": 6,
+  "authenticationPageNavigationVisible": true,
+  "desktopInteriorStyleUnified": true,
+  "navigationAndInteriorTestsPassed": 46,
+  "managedAuthenticationCampaignDeployed": true,
+  "authenticationFlowHeadingsUnified": true,
+  "authenticationReturnEncodingFixed": true,
+  "authenticationRelatedTestsPassed": 58,
+  "studentDesktopRouteCoverage": 27,
+  "studentFrontendRegressionTestsPassed": 877,
+  "desktopCatalogueBrowsesWithoutKeyword": true,
+  "desktopPageCompositionDeployed": true,
+  "currentBuildStaticAssetFiles": 306,
+  "currentBuildStaticAssetBytes": 14333731,
+  "retainedVersionAssets": 337,
+  "retainedAssetReleases": 4,
+  "navigationChunkCompatibilityDeployed": true,
+  "navigationFailureRecoveryDeployed": true,
+  "releaseNavigationResourcesVerified": 502,
+  "compiledH5ApiBindingFixed": true,
+  "h5ApiImportBuildGuard": true,
+  "navigationRegressionTestsPassed": 776,
+  "retainedAssetFiles": 337,
+  "registrationOrdinaryEmailEnabled": true,
+  "registrationCaptchaRequired": true,
+  "registrationInlineCodeFeedbackDeployed": true,
+  "mobileCommunityTabNavigationFixed": true,
+  "adminSearchAndResponsiveNavigationDeployed": true,
+  "adminManagedLoginBrandingDeployed": true,
+  "mobileAdminAuthRegressionTestsPassed": 921,
+  "javaEmailContractTestsPassed": 3,
+  "currentRegistrationInboxReceiptVerified": false,
+  "playbackWatchdogDeployed": true,
+  "playbackWatchdogTestsPassed": 19,
+  "versionId": "393d2d84-0669-484d-9556-5ca5c3e4c43c",
+  "webVideoSoundControlDeployed": true,
+  "mobileVideoPlaybackControlsDeployed": true,
+  "minePromoLayoutDeployed": true,
+  "personalSpaceFullWidth": true,
+  "accountRailHiddenOnMine": true,
+  "webBuildVerified": true,
+  "publicLayoutVerification": {
+    "duplicateHomepageRemoved": true,
+    "hiddenTabbarSpacerRemoved": true,
+    "navigationVerified": true,
+    "footerGapPx": 48,
+    "evidence": "cloudflare/.runtime/ui-qa",
+    "regressionTests": 786,
+    "mobileWidth": 390,
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "checkedAt": "2026-11-23T16:53:39.500Z",
+    "emptyShellSpacerRemoved": true,
+    "widths": [
+      1440,
+      990,
+      495
+    ],
+    "verifiedDeploymentId": "003527a4051a4cbfb0aac6fe0c4623d7",
+    "videoPlayback": true
+  },
+  "textLinkHoverVerification": {
+    "scale": 1.08,
+    "rowLayoutStable": true,
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "checkedAt": "2026-11-22T16:12:40.639Z",
+    "principleFile": "AGENTS.md",
+    "clickVerified": true
+  },
+  "interfaceCopyVerification": {
+    "expandedHelpOnDemand": true,
+    "publicRoutes": [
+      "home",
+      "image-search",
+      "login",
+      "message-welcome",
+      "search"
+    ],
+    "removedElements": 43,
+    "regressionTests": 784,
+    "widths": [
+      1440,
+      390
+    ],
+    "imageSearchCentered": true,
+    "checkedAt": "2026-11-22T16:28:13.815Z",
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ]
+  },
+  "autofillVerification": {
+    "nativeSearchForm": true,
+    "nativeAuthForm": true,
+    "usernameAndPasswordAutocomplete": true,
+    "searchDoesNotSubmitLogin": true,
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "checkedAt": "2026-11-22T16:38:32.605Z",
+    "regressionTests": 784
+  },
+  "secondaryPagesVerification": {
+    "checkedAt": "2026-11-23T15:39:06.156Z",
+    "pages": [
+      "search",
+      "community",
+      "messages",
+      "orders",
+      "reservations",
+      "mine",
+      "favorites",
+      "history",
+      "publications",
+      "settings",
+      "credit",
+      "refunds",
+      "notifications",
+      "disputes",
+      "publish",
+      "community-publish"
+    ],
+    "desktopWidths": [
+      1440,
+      390
+    ],
+    "mobileEntryVerified": true,
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "regressionTests": 786,
+    "sharedHeadingAndPalette": true,
+    "duplicateWorkspaceNavigationRemoved": true,
+    "virtualDeliveryCopyVerified": true,
+    "sellerEmptyStateLinksToPublish": true,
+    "reservationHeadingVerified": true,
+    "protectedPageVerification": "ISOLATED_BROWSER_FIXTURES_NO_LIVE_TRANSACTION_WRITES",
+    "evidence": "cloudflare/.runtime/page-review"
+  },
+  "adminUiVerification": {
+    "checkedAt": "2026-11-23T16:53:39.500Z",
+    "modules": 24,
+    "widths": [
+      1440,
+      390,
+      320
+    ],
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "testsPassed": 144,
+    "hashNavigation": true,
+    "mobileOverflowPx": 0,
+    "formRetryPreservesInput": true,
+    "virtualDeliveryLabels": true,
+    "loginCaptchaVerifiedOnline": true,
+    "currentBundleVerifiedOnline": true,
+    "protectedVerification": "ISOLATED_BROWSER_FIXTURES_NO_LIVE_MODERATION_WRITES",
+    "evidence": "cloudflare/.runtime/admin-review"
+  },
+  "adminReleasePublicRegression": {
+    "engine": "Firefox",
+    "widths": [
+      1440,
+      990,
+      495,
+      390
+    ],
+    "videoPlayback": true,
+    "footerGapPx": 48,
+    "navigation": true,
+    "checkedAt": "2026-11-23T16:29:49.786Z",
+    "evidence": "cloudflare/.runtime/ui-qa/firefox-layout.json"
+  },
+  "interfaceRefinementVerification": {
+    "checkedAt": "2026-11-23T16:53:39.500Z",
+    "versionId": "003527a4051a4cbfb0aac6fe0c4623d7",
+    "publicRoutes": 27,
+    "publicWidths": [
+      1440,
+      390
+    ],
+    "nativeMobileWidth": 390,
+    "adminModules": 24,
+    "adminWidths": [
+      1440,
+      390,
+      320
+    ],
+    "frontTests": 786,
+    "adminTests": 144,
+    "adminGroupedNavigation": true,
+    "adminCompactHeader": true,
+    "recordNameOpensDetail": true,
+    "appliedFilterStateAccurate": true,
+    "narrowBrandEditorAndDrawer": true,
+    "mobileDuplicateTitlesRemoved": true,
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "protectedFlows": "ISOLATED_BROWSER_FIXTURES_NO_LIVE_MODERATION_WRITES",
+    "evidence": [
+      "cloudflare/.runtime/admin-review",
+      "cloudflare/.runtime/page-review",
+      "cloudflare/.runtime/ui-qa"
+    ],
+    "publishedAssetVerification": {
+      "resources": 501,
+      "entryDocuments": 3,
+      "hashesMatched": true,
+      "currentAndRetained": true,
+      "transport": "browser",
+      "checkedAt": "2026-11-23T16:53:52.232Z"
+    }
+  },
+  "mainWebsitePhoneVerification": {
+    "versionId": "98435f50e49b4f83ad58b568d50b4559",
+    "checkedAt": "2026-11-23T17:37:18.711Z",
+    "entry": "https://campus-marketplace.campus-xuz313928.workers.dev/",
+    "redirectToSeparateMobileEntry": false,
+    "widths": [
+      320,
+      390,
+      430,
+      768,
+      844
+    ],
+    "touchEmulation": [
+      "iPhone",
+      "Android"
+    ],
+    "fullSearchField": true,
+    "mobileDrawerNavigation": true,
+    "bottomNavigation": true,
+    "editorAndChatHaveNoDock": true,
+    "guestInboxHasSingleView": true,
+    "inlinePlaybackAndSoundToggle": true,
+    "phoneRouteChecks": 81,
+    "testsPassed": 787,
+    "firefoxDesktopAndNarrowLayouts": true,
+    "publishedAssetHashChecks": 501,
+    "protectedRoutesVerifiedWithIsolatedBrowserFixtures": true,
+    "evidence": "cloudflare/.runtime/main-phone"
+  },
+  "adminLoginVerification": {
+    "checkedAt": "2026-11-23T17:52:49.426Z",
+    "versionId": "a3db2d80febf4b8ead02015f80f02798",
+    "layouts": [
+      [
+        1326,
+        1442
+      ],
+      [
+        1440,
+        900
+      ],
+      [
+        1024,
+        768
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        640
+      ],
+      [
+        844,
+        390
+      ]
+    ],
+    "engines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "fullHeightSplitLayout": true,
+    "mobileFocusedForm": true,
+    "emptySubmitFocus": true,
+    "captchaRefresh": true,
+    "retainedInputOnCaptchaFailure": true,
+    "twoFactorLogin": true,
+    "realOnlineCaptcha": true,
+    "adminTestsPassed": 144,
+    "protectedFlows": "ISOLATED_BROWSER_FIXTURES_NO_LIVE_AUTH_WRITES",
+    "publishedAssetHashChecks": 407,
+    "evidence": "cloudflare/.runtime/admin-login"
+  },
+  "modelProviderVerification": {
+    "checkedAt": "2026-11-23T18:07:35.237Z",
+    "versionId": "30fd22fc474f40ecaabc31770d9b25e5",
+    "provider": "DeepSeek 官方",
+    "endpoint": "https://api.deepseek.com/chat/completions",
+    "model": "deepseek-flash",
+    "displayName": "DeepSeek-V4.1-Flash",
+    "draftRevision": 6,
+    "testStatus": "PASSED",
+    "enabled": true,
+    "connectionLatencyMs": 1087,
+    "standaloneAnswerId": 102,
+    "standaloneMode": "GROUNDED_MODEL",
+    "standaloneLatencyMs": 4098,
+    "supportConversationId": "103",
+    "supportMode": "GROUNDED_MODEL",
+    "supportLatencyMs": 4141,
+    "testConversationClosed": true,
+    "aiSupportEnabled": true,
+    "parserAndModelTestsPassed": 11,
+    "workerManualRedirect": true,
+    "jsonModeTestPrompt": true,
+    "entriesChecked": [
+      "/",
+      "/mobile/",
+      "/admin/"
+    ],
+    "references": [
+      "https://api-docs.deepseek.com/guides/json_mode/",
+      "https://developers.cloudflare.com/workers/runtime-apis/request/"
+    ]
+  },
+  "functionalVerification": {
+    "checkedAt": "2026-11-23T18:53:22.909Z",
+    "report": "cloudflare/.runtime/功能测试报告.md",
+    "accountsCreated": 4,
+    "cases": 219,
+    "status": {
+      "PASS": 216,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "businessChecks": {
+      "total": 90,
+      "PASS": 87,
+      "SKIP": 2,
+      "BLOCKED": 1
+    },
+    "pageChecks": {
+      "total": 129,
+      "PASS": 129,
+      "studentRoutes": 27,
+      "studentVariants": 3,
+      "adminModules": 24,
+      "adminVariants": 2
+    },
+    "automatedRegression": {
+      "worker": 57,
+      "sharedFrontend": 787,
+      "admin": 144,
+      "total": 988,
+      "failed": 0
+    },
+    "browserEngines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "layoutCasesPerEngine": 4,
+    "navigationFlowPerEngine": true,
+    "fixes": [
+      "AMap Worker redirect mode",
+      "AMap JSONP Content-Type",
+      "Public review summary and paging",
+      "Review opportunity navigation fields",
+      "Knowledge reader response contract",
+      "Knowledge reader authentication parity"
+    ],
+    "skipEmailReceipt": true,
+    "skipActualSandboxPayment": true,
+    "liveSevenDayElapsed": false,
+    "isolatedLifecycleBoundariesPassed": true,
+    "livePaymentCallbackForged": false,
+    "staticAssetsPreserved": true,
+    "testDataCleanup": {
+      "completedAt": "2026-11-23T18:53:22.427Z",
+      "offlinedGoods": [
+        158,
+        155
+      ],
+      "soldGoodsRetained": [
+        120,
+        108
+      ],
+      "removedPostIds": [
+        161,
+        163
+      ],
+      "disabledKnowledgeIds": [
+        "165",
+        "166",
+        "167"
+      ]
+    },
+    "verifiedVersionId": "f6d5a79f-55d4-4360-b70d-792b5a25f294"
+  },
+  "uiPolishVerification": {
+    "checkedAt": "2026-11-24T06:30:08.904Z",
+    "verifiedVersionId": "e69dfbef-6053-4a35-a8b9-8ca5ed667c1c",
+    "assetDeploymentId": "906cc5be-5f56-4ac9-bb1e-1c69559522b5",
+    "assetVersionId": "4d4588c9-aca9-4012-90db-ea2ab23a167f",
+    "automatedRegression": {
+      "worker": 64,
+      "sharedFrontend": 788,
+      "admin": 145,
+      "total": 997,
+      "failed": 0
+    },
+    "routeChecks": 129,
+    "liveScenarioGroups": 9,
+    "liveScenarioFailures": 0,
+    "keywordSearchRoutes": 5,
+    "browserEngines": [
+      "Chromium",
+      "Firefox"
+    ],
+    "layoutsPerEngine": 4,
+    "navigationPassed": true,
+    "contrastChecks": 25,
+    "minimumCheckedContrast": 4.8,
+    "resourceHashesVerified": 414,
+    "resourceHashFailures": 0,
+    "retainedAssetFiles": 210,
+    "privateImagesVerified": true,
+    "adminEvidenceVerified": true,
+    "temporaryPostRemoved": 186,
+    "publicTestGoods": 0,
+    "scope": "FUNCTIONAL_FIXES_AND_UI_REFINEMENT",
+    "skipped": [
+      "EMAIL_RECEIPT",
+      "ACTUAL_PAYMENT",
+      "LIVE_SEVEN_DAY_ELAPSED"
+    ],
+    "report": "cloudflare/.runtime/功能测试报告.md"
+  },
+  "authenticationFormIsolationVerification": {
+    "verifiedAt": "2026-11-24T06:46:52.123791Z",
+    "deploymentId": "3a42da05-0a09-42d4-b944-273b156946d6",
+    "versionId": "7f165810-f7e0-45c5-810e-f746caf860bf",
+    "cause": "BROWSER_SAME_ORIGIN_CREDENTIAL_AUTOFILL",
+    "originalIabBefore": {
+      "usernameAutofilled": true,
+      "passwordAutofilled": true
+    },
+    "originalIabAfterReload": {
+      "usernameEmpty": true,
+      "passwordEmpty": true,
+      "autofilled": false
+    },
+    "verifiedInteractions": [
+      "pointer_entry",
+      "keyboard_tab",
+      "typed_values_preserved",
+      "register_switch",
+      "reset_switch",
+      "independent_h5_entry"
+    ],
+    "mobileTestsPassed": 791,
+    "adminTestsPassed": 145,
+    "allThreeBuildsPassed": true,
+    "publicAndAdminSessionKeysUnchanged": true,
+    "workerCodeUnchanged": true,
+    "savedBrowserCredentialsModified": false,
+    "proof": "cloudflare/.runtime/auth-isolation-proof.jpg"
+  },
+  "assistantAndSupportRepairVerification": {
+    "verifiedAt": "2026-11-24T14:05:15.983520Z",
+    "deploymentId": "97b39ccf-93ad-4064-b651-c9d1e73c793e",
+    "versionId": "41cd9381-0d6c-4ae9-926b-64e4f987440b",
+    "fixedIssues": [
+      "follow_up_context",
+      "virtual_receipt_rules",
+      "saved_dialogue_handoff",
+      "action_labels"
+    ],
+    "automatedTestsPassed": 1019,
+    "liveCheckGroupsPassed": 7,
+    "staticResourcesChecked": 204,
+    "originalIabWorkflowVerified": true,
+    "browserTestConversationId": "215",
+    "browserTestConversationClosed": true,
+    "modelAnswerMode": "GROUNDED_MODEL",
+    "virtualReceiptDays": 7,
+    "databaseMigrationRequired": false,
+    "bindingsPreserved": 12,
+    "secretBindingsPreserved": 5
+  },
+  "frontendTestsPassed": 942,
+  "brandTheme": {
+    "reference": "https://www.depop.com/",
+    "source": "frontend/shared/brand.css",
+    "palette": [
+      "#e20020",
+      "#262626",
+      "#ffffff"
+    ],
+    "libraries": [
+      "Element Plus",
+      "uni-ui"
+    ],
+    "scope": [
+      "public web",
+      "responsive public web",
+      "H5",
+      "admin"
+    ],
+    "verifiedViewports": [
+      1440,
+      390
+    ],
+    "mobileTestsPassed": 797,
+    "adminTestsPassed": 145,
+    "staticResourcesVerified": 204,
+    "homeFirstEntry": "REDUNDANT_SWITCH_REMOVED_AND_VERIFIED",
+    "video": "PUBLIC_WEB_AND_H5_AUTOPLAY_VERIFIED",
+    "backendWorkerPreserved": true
+  },
+  "homepageColorLayers": {
+    "hero": "VIVID_VIDEO_AND_RED_ACTION_PRESERVED",
+    "catalog": "#ffffff",
+    "community": "#f3f3f3",
+    "service": "#fff7f8",
+    "footer": "#f3f3f3",
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "mobileTestsPassed": 797,
+    "staticResourcesVerified": 204,
+    "businessScriptsChanged": false,
+    "staticResourceFailures": 0
+  },
+  "publicNavigationTheme": {
+    "surface": "#e20020",
+    "foreground": "#ffffff",
+    "selection": "WHITE_UNDERLINE",
+    "responsiveHeader": "RED_WITH_WHITE_SEARCH",
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "keyboardFocus": "VERIFIED",
+    "categoryPanel": "VERIFIED",
+    "mobileTestsPassed": 797,
+    "staticResourcesVerified": 204
+  },
+  "publicChrome": {
+    "masthead": "#e20020",
+    "hero": "FULL_WIDTH_NO_FRAME",
+    "categories": "#fff1f3",
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "mobileTestsPassed": 797,
+    "staticResourcesVerified": 204,
+    "businessScriptsChanged": false,
+    "phoneSearchInsets": 14,
+    "videoPlaybackVerified": true
+  },
+  "brandIdentity": {
+    "mark": "ORIGINAL_CIRCULAR_SHOPPING_BAG",
+    "colors": [
+      "#e20020",
+      "#ffffff"
+    ],
+    "formats": [
+      "SVG",
+      "PNG_512"
+    ],
+    "brandAssetsVerified": 4,
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "displaySizes": [
+      42,
+      30
+    ],
+    "releaseScope": "BRAND_ASSETS_ONLY"
+  },
+  "productCardSimplification": {
+    "ownerBadgeRemoved": true,
+    "accessibleOwnerLabelsRetained": true,
+    "sampleListingIds": [
+      224,
+      226,
+      228,
+      230
+    ],
+    "originalCoversRestored": true,
+    "sampleDescriptions": "ONE_SHORT_SENTENCE",
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "mobileTestsPassed": 797,
+    "staticResourcesVerified": 204
+  },
+  "compactCatalog": {
+    "reference": "https://www.depop.com/",
+    "desktopColumns": 6,
+    "wideColumns": 7,
+    "phoneColumns": 2,
+    "desktopCardWidth": 188,
+    "desktopCardHeight": 240,
+    "cardActionControls": false,
+    "homepagePreviewRemoved": true,
+    "detailsRetainFavoritesAndImages": true,
+    "directDetailNavigationVerified": true,
+    "detailInlineImagesVerified": true,
+    "verifiedViewports": [
+      1326,
+      390
+    ],
+    "mobileTestsPassed": 795,
+    "staticResourcesVerified": 204
+  },
+  "percentage": 100,
+  "bindings": 12,
+  "secretBindings": 5,
+  "productDetailPresentation": {
+    "layout": "Flat two-column product detail with inline desktop actions and fixed phone actions",
+    "retiredConflictingStyleRules": 97,
+    "titleFontDesktop": 28,
+    "titleFontPhone": 24,
+    "priceFontDesktop": 32,
+    "metadataFont": 13,
+    "duplicateTitleAndAttributesRemoved": true,
+    "photoPreviewVerified": true,
+    "inlinePhotosVerified": true,
+    "ownerPublicationsNavigationVerified": true,
+    "guestPurchaseLoginVerified": true,
+    "verifiedProductionViewports": [
+      1326,
+      990,
+      390
+    ],
+    "independentMobileLocallyVerified": true,
+    "noHorizontalOverflow": true,
+    "newConsoleErrors": 0,
+    "mobileTestsPassed": 795,
+    "staticResourcesVerified": 204,
+    "desktopProof": "cloudflare/.runtime/functional-evidence/product-detail-desktop.jpg",
+    "phoneProof": "cloudflare/.runtime/functional-evidence/product-detail-phone.jpg"
+  },
+  "productBreadcrumbFix": {
+    "ownsPageHeading": true,
+    "renderedBreadcrumbs": 0,
+    "shellToolsHeight": 0,
+    "productionViewports": [
+      1326,
+      390
+    ],
+    "noHorizontalOverflow": true,
+    "testsPassed": 795,
+    "staticResourcesVerified": 204,
+    "newConsoleErrors": 0,
+    "footerProof": "cloudflare/.runtime/functional-evidence/product-breadcrumb-footer.jpg"
+  },
+  "communityForum": {
+    "reference": "https://www.depop.com/",
+    "layout": "PUBLIC_PROMOTIONAL_EDITORIAL",
+    "sections": [
+      "full-width campus photography",
+      "pale-red topic strip",
+      "open real community feed",
+      "red image and video sharing band"
+    ],
+    "sidebarsRemoved": true,
+    "boxedEmptyPanelRemoved": true,
+    "modes": [
+      "recommended",
+      "collected",
+      "mine"
+    ],
+    "mediaFilters": [
+      "all",
+      "image",
+      "video",
+      "goods"
+    ],
+    "directLikeAndCollect": true,
+    "commentEntry": true,
+    "topicSearch": true,
+    "imageAndVideoPublishEntriesVerified": true,
+    "heroScrollTargetVerified": true,
+    "overlappingCampaignRemoved": true,
+    "forcedViewportWhitespaceRemoved": true,
+    "desktopFeedColumns": 3,
+    "phoneFeedColumns": 2,
+    "productionVerifiedViewports": [
+      1326,
+      390
+    ],
+    "nativeMobileProductionVerified": 390,
+    "noHorizontalOverflow": true,
+    "footerFollowsContentWithoutGap": true,
+    "publicPostsAtVerification": 3,
+    "productionPostsCreated": 3,
+    "localFixtureNotDeployed": true,
+    "testsPassed": 816,
+    "staticResourcesVerified": 205,
+    "newConsoleErrors": 0,
+    "homeVideoPreserved": true,
+    "desktopProof": "cloudflare/.runtime/functional-evidence/manual-integration-front.jpg",
+    "phoneProof": "cloudflare/.runtime/functional-evidence/manual-integration-phone.jpg",
+    "filterScrollFix": {
+      "cause": "Page filter context was treated as destination navigation by the public shell",
+      "inPageScrollAndFocusPreserved": true,
+      "realDestinationScrollResetPreserved": true,
+      "publicDesktopModes": [
+        "recommended",
+        "collected",
+        "mine"
+      ],
+      "productionScrollChecks": [
+        {
+          "entry": "public desktop",
+          "before": 250.6666717529297,
+          "after": [
+            250.6666717529297,
+            250.6666717529297,
+            250.6666717529297
+          ]
+        },
+        {
+          "entry": "responsive public phone",
+          "before": 465.3333435058594,
+          "after": [
+            465.3333435058594,
+            465.3333435058594,
+            465.3333435058594
+          ]
+        },
+        {
+          "entry": "independent mobile H5",
+          "before": 385.3333435058594,
+          "after": [
+            385.3333435058594,
+            385.3333435058594,
+            385.3333435058594
+          ]
+        }
+      ],
+      "sharedCommunitySource": true,
+      "mediaFiltersVerified": true,
+      "publishAndBackVerified": true,
+      "messageAndReservationSwitchVerified": true,
+      "testsPassed": 809,
+      "staticResourcesVerified": 205,
+      "newConsoleErrors": 0,
+      "desktopProof": "cloudflare/.runtime/functional-evidence/community-scroll-desktop.jpg",
+      "phoneProof": "cloudflare/.runtime/functional-evidence/community-scroll-phone.jpg"
+    },
+    "directDetailIdNavigationVerified": true,
+    "duplicateDetailBreadcrumbRemoved": true
+  },
+  "manualFrontendBackendIntegration": {
+    "method": "真实页面表单、文件选择器上传、管理员审核、跨账号交互及刷新复核",
+    "casesPassed": 34,
+    "casesFailed": 0,
+    "accounts": {
+      "author": {
+        "name": "mitxu",
+        "id": 6
+      },
+      "buyer": {
+        "name": "qa1124_buyer",
+        "id": 7
+      },
+      "administrator": {
+        "name": "admin",
+        "id": 1
+      }
+    },
+    "retainedPublicPostIds": [
+      232,
+      233,
+      234
+    ],
+    "testOrder": {
+      "orderNo": "ORD1795589220388b29adc4138",
+      "status": "CANCELLED",
+      "paid": false
+    },
+    "fixes": [
+      "Synchronize community detail when the route query id changes",
+      "Remove duplicate shell breadcrumb below community detail"
+    ],
+    "frontendRegressionTestsPassed": 812,
+    "staticResourcesVerified": 205,
+    "viewports": {
+      "publicDesktop": 1326,
+      "independentMobileH5": 390,
+      "horizontalOverflow": false
+    },
+    "consoleErrorCounts": {
+      "web": 0,
+      "mobile": 0,
+      "admin": 0
+    },
+    "cleanup": {
+      "buyerLoggedOut": true,
+      "currentAccountRestored": "mitxu",
+      "originalBioRestored": true,
+      "likesAndCollectionsReverted": true,
+      "postsRetained": true
+    },
+    "skipped": [
+      "邮箱收信验证（沿用用户要求）",
+      "实际付款及付款后的发货、收货、退款到账（沿用用户要求）"
+    ],
+    "screenshots": {
+      "web": "cloudflare/.runtime/functional-evidence/manual-integration-front.jpg",
+      "mobile": "cloudflare/.runtime/functional-evidence/manual-integration-phone.jpg",
+      "admin": "cloudflare/.runtime/functional-evidence/manual-integration-admin.jpg"
+    },
+    "evidence": "cloudflare/.runtime/manual-integration-results.json",
+    "verifiedAt": "2026-11-25T06:58:38.671Z"
+  },
+  "communityDetailLayout": {
+    "cause": "Conflicting desktop layers left translateX(-50%) on a sticky comment bar",
+    "retiredConflictingStyleRules": true,
+    "desktopLayout": "media left, author/content/goods/comments right",
+    "phoneLayout": "single column with bottom input",
+    "videoUsesIntrinsicAspectRatio": true,
+    "duplicateVideoCoverRemoved": true,
+    "singleImageCounterRemoved": true,
+    "headingAndBodyReadable": true,
+    "rootCardShadowRemoved": true,
+    "viewportsVerified": [
+      1326,
+      768,
+      390
+    ],
+    "noHorizontalOverflow": true,
+    "realBrowserChecksPassed": 9,
+    "frontendTestsPassed": 813,
+    "staticResourcesVerified": 205,
+    "videoPlaybackSeconds": 5.577155,
+    "consoleErrors": 0,
+    "backendPreserved": true,
+    "databaseMigrated": false,
+    "likesAndCollectionsRestored": true,
+    "draftSubmitted": false,
+    "screenshots": {
+      "desktop": "cloudflare/.runtime/functional-evidence/community-detail-desktop.jpg",
+      "publicPhone": "cloudflare/.runtime/functional-evidence/community-detail-phone.jpg",
+      "nativeH5": "cloudflare/.runtime/functional-evidence/community-detail-native.jpg"
+    },
+    "verifiedAt": "2026-11-25T07:22:04.278Z"
+  },
+  "communityEditorialFeed": {
+    "layout": "asymmetric photo-led editorial grid; single-column phone feed",
+    "reference": "https://www.depop.com/",
+    "cardExcerptsRemoved": true,
+    "cardAuthorRowsMovedToDetail": true,
+    "zeroCountersHidden": true,
+    "nonzeroCountsPreserved": true,
+    "largeReadableTitles": true,
+    "reviewStatusPreserved": true,
+    "realTextOnlyPostsPreserved": true,
+    "inlineVideoPreserved": true,
+    "duplicateFooterPhotoRemoved": true,
+    "viewportsVerified": [
+      320,
+      390,
+      768,
+      1326
+    ],
+    "noHorizontalOverflow": true,
+    "sharedPublicAndNativeH5Source": true,
+    "browserChecksPassed": 13,
+    "frontendTestsPassed": 814,
+    "staticResourcesVerified": 205,
+    "consoleErrors": 0,
+    "cleanup": {
+      "collectionRestored": true,
+      "currentAccount": "mitxu",
+      "draftsSubmitted": false,
+      "postsCreated": 0
+    },
+    "screenshots": {
+      "desktop": "cloudflare/.runtime/functional-evidence/community-editorial-desktop.jpg",
+      "phone": "cloudflare/.runtime/functional-evidence/community-editorial-phone.jpg"
+    },
+    "verifiedAt": "2026-11-25T07:35:47.210Z"
+  },
+  "communityPrivateMessagesAndInbox": {
+    "postCardPrivateMessageEntry": true,
+    "ownPostContactDisabled": true,
+    "authorAndGoodsContextPreserved": true,
+    "existingChatRouteReused": true,
+    "existingConversationOpensInInbox": true,
+    "independentH5Shared": true,
+    "inboxNameFontDesktop": 20,
+    "inboxPreviewFontDesktop": 16,
+    "oldInboxStyleLayersRemoved": true,
+    "stretchedWebFrameRemoved": true,
+    "keyboardConversationActivationVerified": true,
+    "mobileNotificationIconVerified": true,
+    "duplicateFilterCopyRemoved": true,
+    "viewportsVerified": [
+      320,
+      390,
+      768,
+      1326
+    ],
+    "noHorizontalOverflow": true,
+    "browserChecksPassed": 15,
+    "frontendTestsPassed": 816,
+    "staticResourcesVerified": 205,
+    "consoleErrors": 0,
+    "newMessagesSent": 2,
+    "otherAuthorContactVerification": "买家通过真实登录页面，点击动态234及233私信作者，双向消息20/21与刷新历史验证通过",
+    "screenshots": {
+      "desktop": "cloudflare/.runtime/functional-evidence/inbox-contact-desktop.jpg",
+      "phone": "cloudflare/.runtime/functional-evidence/inbox-contact-phone.jpg",
+      "native": "cloudflare/.runtime/functional-evidence/inbox-contact-native.jpg",
+      "community": "cloudflare/.runtime/functional-evidence/inbox-contact-community.jpg"
+    },
+    "verifiedAt": "2026-11-25T15:07:00.181Z",
+    "traditionalBrowserChecksPassed": 20
+  },
+  "traditionalMessagingAndReservationQa": {
+    "casesPassed": 20,
+    "accounts": [
+      "mitxu",
+      "qa1124_buyer"
+    ],
+    "conversationId": 18,
+    "newMessageIds": [
+      20,
+      21
+    ],
+    "reservationId": 238,
+    "finalReservationStatus": "CANCELLED",
+    "reservationDetailResponsive": true,
+    "reservationOwnHeading": true,
+    "mobileChatHeaderHeightAccountedFor": true,
+    "mobileChatNoExtraBodyScroll": true,
+    "staticResourcesVerified": 205,
+    "consoleErrors": 0,
+    "viewportsVerified": [
+      320,
+      390,
+      768,
+      1326
+    ],
+    "mobileRealDeviceVerified": false,
+    "verifiedAt": "2026-11-25T15:07:00.181Z"
+  },
+  "assetReleaseRegressionTestsPassed": 5,
+  "residualFixes": {
+    "chatSuggestionCrashReproducedAndFixed": true,
+    "quickSuggestionsUseNativeOverflow": true,
+    "sendButtonKeyboardVerified": true,
+    "newMessageId": 22,
+    "conversationId": 18,
+    "webChatRoundTrips": 3,
+    "nativeChatRoundTrips": 2,
+    "publishedAssetHistoryOnly": true,
+    "abandonedBuildExcludedByTests": true,
+    "publicationHistoryCommittedAfterSuccess": true,
+    "browserChecksPassed": 8,
+    "frontendTestsPassed": 816,
+    "assetReleaseTestsPassed": 5,
+    "totalTestsPassed": 821,
+    "staticResourcesVerified": 205,
+    "consoleErrors": 0,
+    "currentAccount": "mitxu",
+    "phoneRealDeviceTested": false,
+    "verifiedAt": "2026-11-25T15:18:40.652Z"
+  },
+  "messagesFooter": {
+    "authenticatedShortPageFooterAtViewportBottom": true,
+    "guestContentBeforeFooter": true,
+    "guestAppWrapperHidden": true,
+    "guestResponsiveWidths": [
+      320,
+      390,
+      1326
+    ],
+    "guestLoginRedirectVerified": true,
+    "reservationFilterNativeScroll": true,
+    "reservationLifecycleConsoleErrors": 0,
+    "accountRestored": "mitxu",
+    "originalBioRestored": true,
+    "mobileRealDeviceTested": false,
+    "frontendTestsPassed": 816,
+    "assetReleaseTestsPassed": 5,
+    "totalTestsPassed": 821,
+    "targetedTestsPassed": 72,
+    "staticResourcesVerified": 205,
+    "retainedAssetFiles": 290,
+    "verifiedAt": "2026-11-25T15:43:29.147Z"
+  },
+  "personalPromotionalHome": {
+    "editorialHero": true,
+    "realProductShowcase": true,
+    "reusesMyPublicationsPanel": true,
+    "previewLimit": 8,
+    "currentAccountProductsVerified": 4,
+    "accountToolsCollapsedByDefault": true,
+    "legacySelectorBranchesRemoved": 230,
+    "goodsKeyboardVerified": true,
+    "editPublishAndReservationRoutesVerified": true,
+    "fullPublicationsStatusPreserved": true,
+    "viewportsVerified": [
+      320,
+      390,
+      1326
+    ],
+    "standaloneH5Synchronized": true,
+    "totalTestsPassed": 823,
+    "frontendTestsPassed": 818,
+    "assetReleaseTestsPassed": 5,
+    "staticResourcesVerified": 207,
+    "consoleErrors": 0,
+    "currentAccount": "mitxu",
+    "profileModified": false,
+    "newGoodsPublished": false,
+    "realMobileDeviceTested": false,
+    "verifiedAt": "2026-11-25T16:07:53.957Z"
+  },
+  "ordersPromotionalJourney": {
+    "editorialEmptyState": true,
+    "unifiedBrandTokens": true,
+    "compactStatusDropdown": true,
+    "statusOptions": 10,
+    "legacySelectorBranchesRemoved": 108,
+    "nativeHorizontalScrollRemoved": true,
+    "redundantListCopyRemoved": true,
+    "realBuyerEmptyVerified": true,
+    "realSellerCancelledOrdersVerified": 1,
+    "realOrderDetailVerified": true,
+    "returnFilterContextVerified": true,
+    "meetingAndRefundLinksVerified": true,
+    "viewportsVerified": [
+      320,
+      390,
+      1326
+    ],
+    "standaloneH5Verified": true,
+    "totalTestsPassed": 824,
+    "frontendTestsPassed": 819,
+    "assetReleaseTestsPassed": 5,
+    "staticResourcesVerified": 209,
+    "consoleErrors": 0,
+    "orderDataChanged": false,
+    "phoneRealDeviceTested": false,
+    "verifiedAt": "2026-11-25T16:25:14.850Z"
+  },
+  "frontpagePolish": {
+    "deployed": true,
+    "emphasis": "红白品牌层级、内容展示、简洁分区、减少卡片和重复说明",
+    "routes": 27,
+    "reworkedRoutes": 14,
+    "viewports": [
+      1326,
+      390,
+      320
+    ],
+    "surfaceChecks": 81,
+    "overflowFailures": 0,
+    "footerOverlapFailures": 0,
+    "visibleBrokenImages": 0,
+    "runtimeErrors": 0,
+    "regressionTestsPassed": 824,
+    "staticFilesVerified": 213,
+    "referenceSources": [
+      "https://www.depop.com/",
+      "https://pnpm.io/cli/patch",
+      "https://pnpm.io/cli/patch-commit"
+    ],
+    "knownSkips": [
+      "邮箱收信验证",
+      "实际付款"
+    ],
+    "staticVerificationFailures": 0
+  },
+  "optionalLoginPrompt": {
+    "deployed": true,
+    "desktopWidth": 420,
+    "mobileWidthsChecked": [
+      320,
+      390
+    ],
+    "autoPrompt": "every full page load for guests; dismissed until next full reload",
+    "dismissible": true,
+    "frontendRegressionTests": 972,
+    "staticAssetsChecked": 213,
+    "workerPreserved": true,
+    "verification": "Final build browser checks: guest prompt appears on initial load and after repeated refreshes, dismissal permits browsing and SPA navigation without re-opening. Desktop 1326×1000 and mobile web 390×844 checked; no new console errors. No CAPTCHA submission, email receipt or payment tested this turn."
+  },
+  "copyCleanup": {
+    "frontEndFiles": 26,
+    "testsPassed": 972,
+    "staticAssetsChecked": 213,
+    "health": "UP",
+    "webAndH5Synced": true,
+    "scope": "Remove repetitive permanent helper text, duplicate status captions and empty-state explanations; keep actual errors, required input constraints, transaction dates and confirmation dialogs. Assistant advice is expandable; engine/retrieval/version details are removed from the customer UI.",
+    "browserChecked": [
+      "web personal",
+      "web goods detail 230",
+      "web community",
+      "web image search",
+      "web reservation 238",
+      "web assistant",
+      "web publish",
+      "H5 personal",
+      "H5 community publish"
+    ],
+    "paymentsOrEmailNotTested": true
+  },
+  "performanceCleanup": {
+    "testsPassed": 976,
+    "staticAssetsChecked": 231,
+    "health": "UP",
+    "entryBundles": [
+      {
+        "entry": "/index.html",
+        "rawBefore": 1328288,
+        "rawAfter": 1000677,
+        "gzipBefore": 307614,
+        "gzipAfter": 259586
+      },
+      {
+        "entry": "/mobile/index.html",
+        "rawBefore": 468425,
+        "rawAfter": 468419,
+        "gzipBefore": 151789,
+        "gzipAfter": 151797
+      },
+      {
+        "entry": "/admin/index.html",
+        "rawBefore": 1555874,
+        "rawAfter": 932958,
+        "gzipBefore": 432284,
+        "gzipAfter": 265382
+      }
+    ],
+    "removedDeadStyleFiles": 18,
+    "removedDeadStyleBytes": 5721,
+    "publicDataCacheSeconds": 30,
+    "removedHiddenHomeCreditRequests": true,
+    "asyncAdminPanels": 7,
+    "workerPreserved": true,
+    "browserVerified": [
+      "web home and account dropdown",
+      "web community",
+      "web messages",
+      "web goods detail",
+      "mobile web guest login dialog and navigation drawer",
+      "independent H5 home",
+      "admin authenticated dashboard, knowledge, algorithms, presentation, community filters, categories and customer support",
+      "admin login"
+    ],
+    "measurementScope": "Entry HTML direct JS/CSS resources only; later route and login chunks not counted. API samples include proxy, TLS and network time. No measured LCP/INP/CLS or capacity claim."
+  },
+  "favoritesLatencyFix": {
+    "testsPassed": 987,
+    "cacheLifetimeSeconds": 15,
+    "cacheScope": "in-memory current session, account, campus and first-page query only",
+    "invalidatedOn": [
+      "favorite POST or DELETE success",
+      "saveAuth",
+      "clearAuth"
+    ],
+    "manualRefreshBypassesCache": true,
+    "concurrentReadCoalescing": true,
+    "intentPreload": "matching lazy page module only on pointer, focus, touch or navigation; favorite list read in parallel",
+    "additionalWebEntryGzipBytes": 1101,
+    "browserVerified": [
+      "logged-in favorites first read",
+      "personal -> favorites -> personal -> favorites within cache lifetime shows result immediately",
+      "refresh shows real loading then server empty state",
+      "390px mobile web favorites",
+      "independent H5 favorites",
+      "original user tab reloaded with new entry index-CvlrIrTF.js"
+    ],
+    "workerPreserved": true,
+    "staticVerification": "231/231 status, MIME and content hashes passed; health UP",
+    "staticAssetsChecked": 231
+  },
+  "pageLoadingAudit": {
+    "verifiedAt": "2026-11-26T15:43:10.027Z",
+    "testsPassed": 997,
+    "productionBuilds": [
+      "web",
+      "independent H5",
+      "admin"
+    ],
+    "adminTypecheckPassed": true,
+    "frontDesktopRoutes": 27,
+    "frontMobileWebRoutes": 27,
+    "adminEntries": 25,
+    "adminDistinctPages": 24,
+    "adminCompatibilityAliases": 1,
+    "h5KeyPagesCheckedBeforeFinalRelease": 4,
+    "adminMobilePagesChecked": 3,
+    "fixes": [
+      "Share only in-flight GETs within the current session; invalidate on writes and session changes",
+      "Enable product main content independently of seller credit",
+      "Present order fields before auxiliary payment status; keep payment action gated",
+      "Do not block chat on read receipts",
+      "Present credit account before auxiliary ledgers",
+      "Reuse a one-time server-loaded conversation header for list-to-chat navigation; retain direct-URL validation",
+      "Align independent H5 credit hero negative margins with page padding"
+    ],
+    "finalBrowserChecks": {
+      "checkedAt": "2026-11-26T15:42:25.314Z",
+      "chat": {
+        "url": "https://campus-marketplace.campus-xuz313928.workers.dev/#/pages/chat/index?conversationId=18&userId=7&name=qa1124_buyer",
+        "entryScript": "/assets/index-BbO4ygJ4.js",
+        "messagesVisible": 5,
+        "inputEnabled": true,
+        "width": 1278,
+        "scrollWidth": 1278,
+        "note": "从真实消息列表进入，未发送消息。"
+      },
+      "h5Credit": {
+        "entryScript": "/mobile/assets/index-CuTlIYbD.js",
+        "result": "passed_after_test_login",
+        "account": "qa1124_buyer",
+        "checkedAt": "2026-11-26T15:47:53.311Z",
+        "viewports": [
+          {
+            "hero": {
+              "bottom": 575.0416870117188,
+              "height": 459.0416870117187,
+              "left": 0,
+              "right": 390,
+              "top": 116,
+              "width": 390,
+              "x": 0,
+              "y": 116
+            },
+            "score": "50.00",
+            "script": [
+              "/mobile/assets/index-CuTlIYbD.js"
+            ],
+            "scrollWidth": 390,
+            "width": 390
+          },
+          {
+            "hero": {
+              "bottom": 575.0416870117188,
+              "height": 459.0416870117187,
+              "left": 0,
+              "right": 360,
+              "top": 116,
+              "width": 360,
+              "x": 0,
+              "y": 116
+            },
+            "scrollWidth": 360,
+            "width": 360
+          }
+        ],
+        "note": "正常表单登录后复测，两种宽度均无横向溢出；未修改信用或交易。",
+        "completedFullH5Routes": 27,
+        "postReleaseViewports": [
+          {
+            "hero": {
+              "bottom": 575.0416870117188,
+              "height": 459.0416870117187,
+              "left": 0,
+              "right": 390,
+              "top": 116,
+              "width": 390,
+              "x": 0,
+              "y": 116
+            },
+            "score": "50.00",
+            "script": [
+              "/mobile/assets/index-BasU5F0q.js"
+            ],
+            "scrollWidth": 390,
+            "width": 390
+          },
+          {
+            "hero": {
+              "bottom": 575.0416870117188,
+              "height": 459.0416870117187,
+              "left": 0,
+              "right": 360,
+              "top": 116,
+              "width": 360,
+              "x": 0,
+              "y": 116
+            },
+            "scrollWidth": 360,
+            "width": 360
+          }
+        ]
+      },
+      "optimizedPersonalArtwork": {
+        "images": [
+          {
+            "complete": true,
+            "src": "/assets/editorial-style-nVmResAv.webp",
+            "width": 1600
+          }
+        ],
+        "scrollWidth": 1278,
+        "width": 1278
+      },
+      "checkedRelease": {
+        "web": "/assets/index-C_TmGvL_.js",
+        "h5": "/mobile/assets/index-BasU5F0q.js",
+        "admin": "/admin/assets/index-Ccz5n5Zu.js"
+      },
+      "consoleErrors": []
+    },
+    "staticVerification": {
+      "checked": 235,
+      "failures": [],
+      "health": "UP",
+      "checkedAt": "2026-11-26T16:03:17.741Z"
+    },
+    "workerPreserved": true,
+    "evidence": "cloudflare/.runtime/page-loading-browser.json",
+    "scope": "Page entry, actual returned content or empty states, loading completion, refresh and responsive overflow. Does not certify all write workflows or measured performance targets.",
+    "notVerified": [
+      "邮箱收信与实际付款（用户要求跳过）",
+      "真实手机设备和 Safari/Firefox 本轮未运行",
+      "未取得浏览器 CWV 或大规模、多地域容量测量；本轮为最大 10 并发的有界只读验收"
+    ],
+    "h5FullRoutes": 27,
+    "adminMobileFullEntries": 25,
+    "cleanup": {
+      "testBuyerLoggedOut": true,
+      "frontendCurrentState": "guest",
+      "administratorSessionPreserved": true,
+      "temporaryTabClosedAfterVerification": true,
+      "originalAccountPasswordNotChanged": true,
+      "checkedAt": "2026-11-26T16:02:28.269Z"
+    }
+  },
+  "performanceFollowUp": {
+    "testsPassed": 997,
+    "h5AllRoutes": 27,
+    "adminMobileAllEntries": 25,
+    "resourceBytesBefore": 11922544,
+    "resourceBytesAfter": 6794717,
+    "sourceImagesPreserved": true,
+    "publicLoadSummary": [
+      {
+        "concurrency": 1,
+        "requests": 6,
+        "errors": 0,
+        "p50Ms": 325,
+        "p95Ms": 712,
+        "maxMs": 712
+      },
+      {
+        "concurrency": 5,
+        "requests": 20,
+        "errors": 0,
+        "p50Ms": 867,
+        "p95Ms": 2631,
+        "maxMs": 3239
+      },
+      {
+        "concurrency": 10,
+        "requests": 40,
+        "errors": 0,
+        "p50Ms": 393,
+        "p95Ms": 3201,
+        "maxMs": 9548
+      }
+    ],
+    "workerP95RangeMs": [
+      271,
+      567
+    ],
+    "bandwidthLimitedResourceCheck": {
+      "downloadLimitBytesPerSecond": 204800,
+      "includesNetworkAndProxy": true,
+      "browserPageMeasurement": false,
+      "old": {
+        "path": "/assets/campus-campaign-B8BAvfo_.png",
+        "status": 200,
+        "bytes": 2581348,
+        "totalSeconds": 12.500468
+      },
+      "optimized": {
+        "path": "/assets/campus-campaign-ByU4w0Sg.webp",
+        "status": 200,
+        "bytes": 200580,
+        "totalSeconds": 3.587624
+      }
+    },
+    "staticAssetsChecked": 235,
+    "staticFailures": 0,
+    "health": "UP",
+    "evidence": "cloudflare/.runtime/performance-acceptance.json",
+    "referenceSources": [
+      "https://web.dev/learn/images/webp",
+      "https://developers.cloudflare.com/workers/observability/logs/workers-logs/"
+    ],
+    "networkTailLatencyStillObserved": true,
+    "universalInstantResponseClaim": false
+  },
+  "progressiveScroll": {
+    "deployed": true,
+    "verifiedAt": "2026-11-26T16:38:47.610Z",
+    "scope": [
+      "home",
+      "community feed",
+      "personal showcase"
+    ],
+    "heroImmediate": true,
+    "sectionDurationMs": 420,
+    "cardDurationMs": 280,
+    "staggerMs": 40,
+    "maxStaggerMs": 160,
+    "translatePx": 12,
+    "mediaLeadPx": 360,
+    "reducedMotionDurationMs": 120,
+    "reducedMotionTranslate": "none",
+    "oncePerContent": true,
+    "keyboardImmediate": true,
+    "naturalLayoutPreserved": true,
+    "noAnimationLibrary": true,
+    "transactionFormsAndNavigationImmediate": true,
+    "regressionTestsPassed": 1007,
+    "staticChecksPassed": 237,
+    "staticFailures": 0,
+    "health": "UP",
+    "workerPreserved": true,
+    "bindingCount": 12,
+    "secretCount": 5,
+    "productionVerified": [
+      "desktop scroll interpolation and 40ms card staggering",
+      "offscreen promotional images withheld until near viewport",
+      "fast scroll no visible pending content",
+      "community filters keep already-viewed cards visible",
+      "390px mobile web and independent H5 without horizontal overflow",
+      "reduced motion 120ms fade without translation"
+    ],
+    "browserConsoleErrorsOrWarnings": 0,
+    "limitations": [
+      "Chromium emulation; no new physical-device or Firefox verification",
+      "Animation playback-rate API unsupported; normal-speed frames and computed interpolation inspected"
+    ],
+    "evidence": "cloudflare/.runtime/page-loading-browser.json"
+  },
+  "messageCopySimplification": {
+    "deployed": true,
+    "removed": [
+      "duplicate channel label",
+      "campaign overline",
+      "campaign explanation paragraph",
+      "message explanation paragraph",
+      "three feature explanation rows",
+      "same home service overline and paragraph"
+    ],
+    "preserved": [
+      "headlines",
+      "login and browse actions",
+      "support, credit and orders destinations",
+      "motion toggle",
+      "managed campaign source"
+    ],
+    "buttonMinHeight": 44,
+    "desktopAnd390pxPreviewVisuallyChecked": true,
+    "productionDesktopAndPhoneDomChecked": true,
+    "userCurrentTabReloaded": true,
+    "explanationParagraphsRemainingInMessageWelcome": 0,
+    "homeServiceExplanationParagraphs": 0,
+    "regressionTestsPassed": 1007,
+    "staticChecksPassed": 237,
+    "consoleErrorsOrWarnings": 0,
+    "workerPreserved": true,
+    "evidence": "cloudflare/.runtime/page-loading-browser.json"
+  },
+  "campaignPhotography": {
+    "deployed": true,
+    "campaignIds": [
+      97,
+      73,
+      75,
+      87,
+      91
+    ],
+    "sourcePhotographs": 4,
+    "responsiveExports": 6,
+    "managedMediaUpload": true,
+    "sourceAttribution": "cloudflare/content/photography/sources.json",
+    "responsiveMessagePicture": true,
+    "staticPhotoMotionDisabled": true,
+    "messageImageReplaced": true,
+    "showcaseGrayMaskReduced": true,
+    "productImagesChanged": false,
+    "regressionTestsPassed": 1007,
+    "staticChecksPassed": 237,
+    "uploadedImageMimeAndShaChecksPassed": 6,
+    "previewViewports": [
+      1280,
+      390,
+      779
+    ],
+    "previewConsoleErrorsOrWarnings": 0,
+    "livePresentationConfigVerified": true,
+    "finalProductionBrowserScreenshotVerified": false,
+    "browserLimitation": "Post-deploy page binding and CDP timed out repeatedly after navigation. Requested public messages URL is present in inventory; final screenshot verification not completed. Device override clear was attempted but its response timed out.",
+    "workerPreserved": true
+  },
+  "responsiveHeader": {
+    "deploymentId": "145b6b25-bbbc-42de-8b55-bd5ba2492962",
+    "versionId": "586722a7-6896-4095-9083-e6efc83465ed",
+    "checkedAt": "2026-11-26T18:00:36.055Z",
+    "removedObsoleteRules": 19,
+    "localViewportWidths": [
+      390,
+      779,
+      1440,
+      2556
+    ],
+    "localScreenshots": [
+      390,
+      779,
+      1440
+    ],
+    "productionWidth": 779,
+    "productionSearchBackground": "rgb(255, 255, 255)",
+    "productionDOMVerified": true,
+    "productionScreenshotVerified": true,
+    "searchAndMenuInteractionVerified": true,
+    "wideScreenOverflow": false,
+    "testsPassed": 1007,
+    "staticAssetsVerified": 237,
+    "viewportReset": true
+  },
+  "mobilePromotionalVideo": {
+    "deploymentId": "f728477c-1f27-494a-a440-081958b7c181",
+    "versionId": "06c16541-a355-4572-ba90-4cec4b59d18f",
+    "checkedAt": "2026-11-27T13:23:07.055Z",
+    "scope": "Home promotional film controls and native media readiness",
+    "localWidths": [
+      390,
+      663
+    ],
+    "productionWidth": 663,
+    "nativeControlsVisible": false,
+    "progressVisible": false,
+    "centerPlayVisible": false,
+    "autoplay": true,
+    "muted": true,
+    "loop": true,
+    "productionPlaybackTime": 18.345509,
+    "productionState": "playing",
+    "soundToggleVerified": true,
+    "testsPassed": 1008,
+    "webH5AdminBuildsPassed": true,
+    "miniProgramBuild": {
+      "passed": false,
+      "reason": "Pre-existing v-scroll-reveal directive is unsupported by the WeChat compiler; no mini-program release in this task"
+    },
+    "viewportReset": true,
+    "previewTabClosed": true
+  },
+  "mobileTouchLayoutsDeployed": true,
+  "mobileLayoutRoutesReviewed": 27,
+  "mobileLayoutTestsPassed": 1019,
+  "mobileRefreshCoordinationDeployed": true,
+  "mobileGuestAccountComplete": true,
+  "adminEntryBrowserVerified": true,
+  "mobileCommunityVideosRemovedFromMarket": true,
+  "mobileVideoFeedVerified": true,
+  "adminTradesResponsive": {
+    "checkedAt": "2026-11-27T17:57:13.288Z",
+    "deploymentId": "7a9cb80a-3f66-4b80-b491-cc49d9d3b994",
+    "versionId": "84cff801-6e64-46be-9ba5-f0d903fa090a",
+    "route": "/admin/#/trades",
+    "production": {
+      "existingAdminSessionPreserved": true,
+      "widths": [
+        639,
+        390,
+        1440
+      ],
+      "narrowCardsVisible": true,
+      "desktopTableVisible": true,
+      "pageOverflow": false,
+      "meetups": 4,
+      "onlineOrders": 4,
+      "filterByReservation238": true,
+      "detailOpenAndClose": true,
+      "duplicateProductFieldRemoved": true,
+      "cancelledConfirmationHidden": true,
+      "goodsTypeLocalized": true,
+      "consoleErrors": 0,
+      "leftOn": "/admin/#/trades",
+      "searchCleared": true,
+      "drawerClosed": true,
+      "viewportRestoredTo": 639
+    },
+    "testsPassed": 1021,
+    "staticFilesVerified": 237,
+    "staticFailures": 0,
+    "health": "UP",
+    "workerPreserved": true
+  },
+  "adminLoginInputRefinement": {
+    "checkedAt": "2026-11-27T18:07:34.221Z",
+    "deploymentId": "d4720dec-f0e0-4d0f-9bf6-4b3e9f2d49b6",
+    "versionId": "68b7d395-ee58-49d8-9894-d5a133a05306",
+    "scope": "Admin login visual styling only",
+    "source": "frontend/packages/admin-vue/src/login.css",
+    "localBrowser": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "autofillVerification": "CDP forced :autofill on both fields in the deployed build; no saved credentials or login submitted",
+      "autofillShadowColor": "rgb(255, 255, 255)",
+      "wrapperColor": "rgb(255, 255, 255)",
+      "fullSolidBorder": true,
+      "brandFocusRing": true,
+      "passwordToggleVerified": true,
+      "passwordTarget": [
+        44,
+        44
+      ],
+      "requiredFieldFocus": "admin-username",
+      "horizontalOverflow": false,
+      "consoleErrors": 0
+    },
+    "testsPassed": 150,
+    "builds": [
+      "web",
+      "H5",
+      "admin",
+      "admin vue-tsc"
+    ],
+    "productionStaticFilesVerified": 237,
+    "staticFailures": 0,
+    "health": "UP",
+    "workerPreserved": true,
+    "cleanup": {
+      "previewTabClosed": true,
+      "temporaryViewportCleared": true,
+      "previewPortStopped": true,
+      "existingUserTabsUntouched": true
+    },
+    "references": [
+      "https://element-plus.org/en-US/component/input.html",
+      "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:autofill"
+    ]
+  },
+  "sharedInputSystem": {
+    "checkedAt": "2026-11-27T18:47:22.848Z",
+    "deploymentId": "da6bbc79-fa47-44b1-822b-6b00786bd23a",
+    "versionId": "3e2169ff-407c-46b4-9e04-548c905ce572",
+    "scope": "Active web portal, independent H5, and Vue admin input styling",
+    "sharedStyle": "frontend/shared/fields.css",
+    "tokens": [
+      "field-border",
+      "field-hover",
+      "field-focus",
+      "field-ring",
+      "field-radius"
+    ],
+    "uniPrimaryColorsUnified": 38,
+    "sourceAudit": [
+      "All active UniApp page/component input declarations and style overrides",
+      "All active Vue admin input components",
+      "Web shell login and search controls"
+    ],
+    "browser": {
+      "local": {
+        "widths": [
+          1440,
+          390,
+          320
+        ],
+        "pages": [
+          "Web login prompt",
+          "H5 login",
+          "H5 goods search",
+          "H5 community search",
+          "H5 community detail comments",
+          "Admin login"
+        ],
+        "autofill": "Forced browser :autofill verified on Element Plus and UniApp; no stored credentials or CAPTCHA submitted",
+        "errorAndDisabledStates": "Temporarily forced DOM classes checked and restored",
+        "fieldRadius": 8,
+        "normalSurface": "rgb(255, 255, 255)",
+        "focus": "rgb(226, 0, 32)",
+        "error": "rgb(181, 28, 55)",
+        "disabled": "rgb(243, 243, 243)",
+        "horizontalOverflow": false
+      },
+      "production": {
+        "existingAdminSession": true,
+        "width": 639,
+        "pages": [
+          "Operation logs",
+          "Category management create dialog"
+        ],
+        "controls": [
+          "Search",
+          "Operator input",
+          "Date range",
+          "Text",
+          "Textarea",
+          "Select",
+          "Input number",
+          "Category file selector"
+        ],
+        "selectHeight": 38,
+        "inputHeight": 37.33333587646485,
+        "numericHeight": 37.33333587646485,
+        "uploadNativeButtonHidden": true,
+        "uploadInputOverlayPreserved": true,
+        "selectOpenedWithBrandFocus": true,
+        "textareaBrandFocus": true,
+        "visibleDialogsAtEnd": 0,
+        "menuSearchCleared": true,
+        "leftOn": "/admin/#/logs",
+        "consoleErrors": 0,
+        "noDataSubmitted": true
+      }
+    },
+    "testsPassed": 1021,
+    "builds": [
+      "web",
+      "H5",
+      "admin",
+      "admin vue-tsc"
+    ],
+    "staticFilesVerified": 238,
+    "staticFailures": 0,
+    "health": "UP",
+    "workerPreserved": true,
+    "cleanup": {
+      "previewTabClosed": true,
+      "temporaryViewportCleared": true,
+      "previewPortStopped": true
+    },
+    "limits": "Authenticated H5 business workflows were not rerun; this task audited and changed shared field styling, with the listed real-page checks."
+  },
+  "mobileActionSheets": {
+    "version": "3aaa311d-6fbb-4ccb-ad56-a706f7ac03e5",
+    "productionViewport": [
+      639,
+      773
+    ],
+    "previewViewports": [
+      [
+        390,
+        844
+      ],
+      [
+        667,
+        375
+      ],
+      [
+        320,
+        650
+      ]
+    ],
+    "checked": [
+      "Dynamic type selection and cancellation",
+      "Guest tab controls",
+      "Price filter and reset",
+      "Production assets and health"
+    ],
+    "testsPassed": 1022,
+    "staticFilesVerified": 238
+  },
+  "mobileCommunityRedesign": {
+    "version": "464954ab-0a0e-4dbf-9607-33c651debe91",
+    "previewWidths": [
+      320,
+      390,
+      1440
+    ],
+    "productionFeedAndDetailVerified": true,
+    "searchConfirmedByPublicAPIAndPreview": true,
+    "frontEndChecksPassed": 1022,
+    "postControllerTestsPassed": 10,
+    "staticFilesVerified": 238
+  },
+  "mobileMarketRedesign": {
+    "version": "056ab062-55d0-4631-b440-4a147583295c",
+    "previewWidths": [
+      320,
+      390,
+      639
+    ],
+    "liveCatalogInteractionsVerified": true,
+    "frontendChecksPassed": 1022,
+    "staticFilesVerified": 137
+  },
+  "mobileCategoryPage": {
+    "version": "7515a224-55cb-4733-8c16-9ec61f2aa9a9",
+    "previewWidths": [
+      320,
+      390,
+      639
+    ],
+    "liveCategoryAndBackVerified": true,
+    "frontendChecksPassed": 1023,
+    "staticFilesVerified": 142
+  },
+  "mobileInboxRefresh": {
+    "version": "76095712-b75f-42bf-b9d4-deee3c77c1bf",
+    "previewWidths": [
+      320,
+      390,
+      639
+    ],
+    "liveGuestFlowVerified": true,
+    "fixtureSignedInFlowVerified": true,
+    "frontendChecksPassed": 1024,
+    "staticFilesVerified": 142
+  },
+  "mobileMarketPromotion": {
+    "version": "9db21cff-a822-48b9-9266-20e54bb27628",
+    "previewWidths": [
+      320,
+      390,
+      639
+    ],
+    "productionWidths": [
+      639
+    ],
+    "nativeVideoBoundsMatchBannerVerified": true,
+    "fullSourceAspectRatio": "16/9",
+    "desktopPreviewVerified": true,
+    "liveInlinePlaybackAndSoundVerified": true,
+    "manualPlaybackVerified": true,
+    "sourceScopedCssFixed": true,
+    "relatedTestsPassed": 37,
+    "staticFilesVerified": 144,
+    "autoplayControlsRemoved": true,
+    "loopAndReturnVerified": true,
+    "reducedMotionExplicitAutoplayVerified": true,
+    "blockedAutoplayTapBannerVerified": true
+  },
+  "mobileMarketSurface": {
+    "version": "91295bc2-7de4-4e30-9c58-6427009cf2ac",
+    "checkedAt": "2026-11-28T18:10:37.734Z",
+    "previewWidths": [
+      320,
+      390,
+      639
+    ],
+    "productionWidths": [
+      639
+    ],
+    "continuousWhiteBackground": true,
+    "categoryDividerRemoved": true,
+    "flatProductTiles": true,
+    "alignedGutters": true,
+    "autoplayPreserved": true,
+    "categorySortDetailReturnAndFilterVerified": true,
+    "filterPopupAboveTabbar": true,
+    "returnTransitionTabbarRejectionHandled": true,
+    "browserErrors": 0,
+    "relatedTestsPassed": 58,
+    "staticFilesVerified": 144,
+    "staticFailures": 0,
+    "health": "UP"
+  },
+  "mobileOverallReview": {
+    "version": "20ffe6aa-b0df-4907-a1e3-9036c296d105",
+    "checkedAt": "2026-11-28T18:39:34.817Z",
+    "registeredPages": 28,
+    "guestPagesReviewed": 28,
+    "signedInPagesReviewed": 28,
+    "previewWidths": [
+      320,
+      390
+    ],
+    "productionWidth": 390,
+    "additionalProductionWidth": 639,
+    "landscapeViewport": [
+      667,
+      375
+    ],
+    "reducedHeightViewport": [
+      390,
+      500
+    ],
+    "browsers": [
+      "Chrome",
+      "Firefox"
+    ],
+    "firefoxCriticalRoutes": 8,
+    "productionInteractionGroups": 15,
+    "relatedTestsPassed": 869,
+    "staticFilesVerified": 144,
+    "staticFailures": 0,
+    "browserScriptErrors": 0,
+    "horizontalOverflows": 0,
+    "freshLoginAndRefreshPersistenceVerified": true,
+    "videoAutoplayAndControlsVerified": true,
+    "categorySearchFilterAndBackVerified": true,
+    "communityMediaDetailAndContactVerified": true,
+    "inboxConversationAndReservationVerified": true,
+    "orderRolesAndNativeStatusSelectorVerified": true,
+    "profileInputsAndValidationVerified": true,
+    "publishValidationAndPickerVerified": true,
+    "assistantProductAndHistorySheetsVerified": true,
+    "favoriteAddRefreshRemoveVerified": true,
+    "qaFavoritesRestored": true,
+    "aftercareBackgroundVerified": "rgb(255, 255, 255)",
+    "sharedInputBordersAndSearchFocusRefined": true,
+    "fullWidthPublishAction": true,
+    "verificationScope": "Browser mobile viewports with real backend reads, a real test-account login and a restored test-account favorite. Camera hardware, physical keyboards, payment and final trade confirmations were not exercised.",
+    "workerPreserved": true
+  },
+  "webGameStartup": {
+    "deploymentId": "8a6edcde-6880-423d-a1f0-0d00b2255c2f",
+    "version": "f05ae209-1118-49e6-9e65-d16d99825de0",
+    "checkedAt": "2026-11-29T15:44:37.900Z",
+    "scope": "WEB_HOME_ENTRY",
+    "videoDurationSeconds": 5,
+    "videoBytes": 49337,
+    "videoFormat": "H264_MP4",
+    "logo": "MANAGED_SITE_LOGO_CENTERED",
+    "autoplayMuted": true,
+    "nativeControls": false,
+    "loop": false,
+    "keyboardFocusVerified": true,
+    "sessionOnlyOnce": false,
+    "loginAfterOpening": true,
+    "underlyingHomeVideoPausedAndResumed": true,
+    "reducedMotionWithoutVideoRequest": true,
+    "blockedAutoplayAndMissingMediaVerified": true,
+    "directLinksBypassOpening": true,
+    "independentMobileEntryPreserved": true,
+    "localWidths": [
+      1440,
+      639
+    ],
+    "productionWidths": [
+      1440,
+      639
+    ],
+    "browsers": [
+      "Chrome",
+      "Firefox"
+    ],
+    "browserChecksPassed": 11,
+    "relatedTestsPassed": 18,
+    "staticFilesVerified": 303,
+    "staticFailures": 0,
+    "browserScriptErrors": 0,
+    "health": "UP",
+    "workerPreserved": true,
+    "bindingsPreserved": true,
+    "references": [
+      "https://www.playstation.com/en-us/corporate/playstation-studios/",
+      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video",
+      "https://web.dev/articles/animations-guide"
+    ],
+    "actualMediaDurationSeconds": 5,
+    "playbackRate": 1,
+    "logoEntranceMs": 1450,
+    "reducedMotionLogoHoldMs": 2800,
+    "measuredChromeOpeningMs": 5829,
+    "measuredLocalChromeOpeningMs": 5826,
+    "backgroundColor": "#FFFFFF",
+    "videoBackground": "WHITE",
+    "cornerTextVisible": false,
+    "refreshReplaysOpening": true,
+    "skipControl": "ESCAPE",
+    "webBuildVerified": true,
+    "mobileAdminAssetsPreserved": true,
+    "measuredReducedMotionHoldMs": 6222,
+    "totalOpeningDurationSeconds": 5.8,
+    "wordmarkVisible": false,
+    "revealMode": "TOP_UP_BOTTOM_DOWN",
+    "openingPanelDurationMs": 3000,
+    "openingPhases": {
+      "centerSeamMs": 360,
+      "initialCrackMs": 360,
+      "crackHoldMs": 180,
+      "fullExpansionMs": 2100
+    },
+    "completionFollowsAnimationEnd": true,
+    "backgroundPlaybackStartsAtReveal": true,
+    "slowMotionReviewRate": 0.1,
+    "skipDuringOpeningVerified": true,
+    "logoHoldMs": 2800,
+    "reducedMotionStillReveals": true,
+    "reducedOpeningPanelDurationMs": 3400,
+    "escapeSkipsImmediately": true,
+    "logoClickStartsReveal": true,
+    "revealAxis": "Y",
+    "splitLine": "HORIZONTAL_AT_LOGO_CENTER",
+    "ambientVideoIsOptional": true,
+    "revealTimelineIndependentOfVideo": true,
+    "blockedAutoplayAndMissingMediaStillReveal": true,
+    "measuredAmbientPlaybackSeconds": 2.0502
+  },
+  "headerAssistantRefinement": {
+    "deployed": true,
+    "checkedAt": "2026-11-29T19:40:35.135Z",
+    "desktopWidths": [
+      2139,
+      1440,
+      1099,
+      1024,
+      900,
+      779,
+      639,
+      390
+    ],
+    "independentMobileWidths": [
+      375,
+      390,
+      430,
+      639
+    ],
+    "engines": [
+      "Chrome",
+      "Firefox"
+    ],
+    "realBackendAnswerMode": "GROUNDED_MODEL",
+    "realSearchVerified": true,
+    "categoryClickKeyboardSelectionVerified": true,
+    "categoryBelowHeader": true,
+    "categoryOutsideClickDismissVerified": true,
+    "headerControlHeightPx": 46,
+    "desktopControlGapPx": 24,
+    "referenceSourcesCollapsed": true,
+    "fullSourceAvailableByDisclosure": true,
+    "rawRoutesReplacedByPageTitles": true,
+    "duplicateFollowupsRemoved": true,
+    "creditScoreFieldsFixed": true,
+    "chineseProductLabels": true,
+    "composerVisibleWithinViewport": true,
+    "outerScrollRemoved": true,
+    "focusedTestsPassed": 54,
+    "staticHashesVerified": 306,
+    "visualContrastMinimum": 6.19,
+    "composerInputFontPx": 16,
+    "sendAndToolTouchTargetPx": 44,
+    "adminAssetsPreserved": 16,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "privateChatLayoutRefinement": {
+    "deployed": true,
+    "checkedAt": "2026-11-29T20:01:09.565Z",
+    "desktopWidths": [
+      1440,
+      1099,
+      1024,
+      900,
+      779,
+      639,
+      390,
+      320
+    ],
+    "independentMobileWidths": [
+      320,
+      390,
+      430,
+      639
+    ],
+    "engines": [
+      "Chrome",
+      "Firefox"
+    ],
+    "realConversationVerified": true,
+    "realMessagesLoaded": 10,
+    "titleBelowHeader": true,
+    "outerScrollPx": 0,
+    "composerHeightBeforePx": 162,
+    "desktopComposerHeightPx": 88,
+    "phoneWebComposerHeightPx": 80,
+    "independentMobileComposerHeightPx": 76,
+    "composerVisibleWithinViewport": true,
+    "latestMessagePinnedWhenComposing": true,
+    "oldMessageReadingPositionPreserved": true,
+    "quickRepliesInToolsMenu": true,
+    "emojiQuickReplyAndPurchasePickerVerified": true,
+    "composerInputFontPx": 16,
+    "chatButtonTouchTargetPx": 44,
+    "focusedTestsPassed": 136,
+    "chatTestsPassed": 82,
+    "assistantTestsPassed": 54,
+    "assistantBrowserRegressionPassed": true,
+    "staticHashesVerified": 306,
+    "healthStatus": 200,
+    "qaMessagesSent": 0,
+    "adminAssetsPreserved": 16,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "layoutSweepVerification": {
+    "deployed": true,
+    "checkedAt": "2026-11-29T20:33:39.044Z",
+    "registeredPages": 28,
+    "routeStates": 168,
+    "routeVerification": "LOCAL_BUILDS_WITH_REAL_CLOUD_BACKEND",
+    "chromiumConfigurations": [
+      {
+        "entry": "web",
+        "width": 1440
+      },
+      {
+        "entry": "web",
+        "width": 1024
+      },
+      {
+        "entry": "web",
+        "width": 390
+      },
+      {
+        "entry": "mobile",
+        "width": 390
+      },
+      {
+        "entry": "mobile",
+        "width": 320
+      }
+    ],
+    "firefoxConfigurations": [
+      {
+        "entry": "web",
+        "width": 1024
+      }
+    ],
+    "visualRouteCoverage": 28,
+    "onlineExpandedStates": 32,
+    "onlineCompactAuthenticationCases": 4,
+    "onlinePublishingFocusValidationCases": 4,
+    "onlineQuickReplyCases": 2,
+    "outerOverflowFindings": 0,
+    "unresolvedFindings": 0,
+    "mobilePublishBottomPaddingPx": 110,
+    "mobilePublishBarHeightPx": 73,
+    "loginInputFontPx": 16,
+    "publishFocusAndValidationVisible": true,
+    "smallPhotoAddLabelNoWrap": true,
+    "quickReplyDecorativeArrowsRemoved": true,
+    "frontendTestsPassed": 877,
+    "staticHashesVerified": 306,
+    "healthStatus": 200,
+    "qaBusinessWrites": 0,
+    "adminAssetsPreserved": 16,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "copyCleanupVerification": {
+    "checkedAt": "2026-11-30T07:34:14.596Z",
+    "registeredPages": 28,
+    "localViews": 84,
+    "onlineViews": 30,
+    "orderCases": {
+      "chromeLocal": 24,
+      "firefoxLocal": 9,
+      "chromeOnline": 9
+    },
+    "onlineOverlayAndReferenceChecks": 15,
+    "frontendTestsPassed": 878,
+    "staticHashesVerified": 306,
+    "healthStatus": 200,
+    "navigationRegression": {
+      "batchHashNavigation": "Two extra goods requests returned 404 while reservation detail rendered normally.",
+      "normalNavigationCases": 3,
+      "wrongGoodsRequestsInNormalNavigation": 0
+    },
+    "adminAssetsPreserved": 16,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "entryLayoutVerification": {
+    "checkedAt": "2026-11-30T07:49:11.695Z",
+    "changedAreas": [
+      "home catalog transition",
+      "community feed controls",
+      "personal account summary",
+      "credit summary",
+      "guest messages"
+    ],
+    "localBrowserViews": 28,
+    "onlineChromeViews": 13,
+    "onlineFirefoxViews": 4,
+    "frontendTestsPassed": 878,
+    "staticHashesVerified": 305,
+    "healthStatus": 200,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "homeControlsVerification": {
+    "checkedAt": "2026-11-30T08:08:18.299Z",
+    "frontendTestsPassed": 878,
+    "online": {
+      "chrome": {
+        "id": "639",
+        "timing": {
+          "hold": 817,
+          "opening": 777,
+          "total": 1595
+        },
+        "interval": 3025,
+        "toolbarWidth": 206,
+        "reducedMotion": "no-preference",
+        "replaysOnRefresh": true
+      },
+      "firefox": {
+        "id": "639",
+        "timing": {
+          "hold": 835,
+          "opening": 788,
+          "total": 1623
+        },
+        "interval": 3035,
+        "toolbarWidth": 206,
+        "reducedMotion": "no-preference",
+        "replaysOnRefresh": true
+      },
+      "mobileSorting": true
+    },
+    "narrowReducedMotion": {
+      "id": "320-reduced",
+      "timing": {
+        "hold": 189,
+        "opening": 256,
+        "total": 445
+      },
+      "toolbarWidth": 206,
+      "reducedMotion": "reduce",
+      "replaysOnRefresh": false
+    },
+    "staticHashesVerified": 305,
+    "healthStatus": 200,
+    "unchangedAdminFiles": 16,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "startupRefreshVerification": {
+    "verifiedAt": "2026-11-30T08:18:31.420Z",
+    "requestedDurationMs": 3000,
+    "chrome": [
+      {
+        "case": "root",
+        "fresh": {
+          "hold": 1698,
+          "reveal": 1326,
+          "total": 3025,
+          "documentStart": 1796026636647.8,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "reload": {
+          "hold": 1709,
+          "reveal": 1326,
+          "total": 3035,
+          "documentStart": 1796026642238.5,
+          "navigation": "reload",
+          "inert": false
+        },
+        "openingVideos": 2
+      },
+      {
+        "case": "home-narrow",
+        "fresh": {
+          "hold": 1699,
+          "reveal": 1331,
+          "total": 3029,
+          "documentStart": 1796026651043,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "reload": {
+          "hold": 1714,
+          "reveal": 1342,
+          "total": 3056,
+          "documentStart": 1796026658675,
+          "navigation": "reload",
+          "inert": false
+        },
+        "openingVideos": 2
+      },
+      {
+        "case": "reduced",
+        "fresh": {
+          "hold": 2779,
+          "reveal": 244,
+          "total": 3022,
+          "documentStart": 1796026672145.1,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "reload": {
+          "hold": 2782,
+          "reveal": 260,
+          "total": 3043,
+          "documentStart": 1796026680451.8,
+          "navigation": "reload",
+          "inert": false
+        },
+        "openingVideos": 0
+      },
+      {
+        "case": "video-blocked-and-skip",
+        "complete": true
+      }
+    ],
+    "firefox": [
+      {
+        "case": "home-narrow",
+        "fresh": {
+          "hold": 1704,
+          "reveal": 1336,
+          "total": 3040,
+          "documentStart": 1796026659242,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "reload": {
+          "hold": 1717,
+          "reveal": 1336,
+          "total": 3053,
+          "documentStart": 1796026672618,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "openingVideos": 2
+      },
+      {
+        "case": "reduced",
+        "fresh": {
+          "hold": 2794,
+          "reveal": 249,
+          "total": 3043,
+          "documentStart": 1796026688112,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "reload": {
+          "hold": 2860,
+          "reveal": 249,
+          "total": 3109,
+          "documentStart": 1796026695550,
+          "navigation": "navigate",
+          "inert": false
+        },
+        "openingVideos": 0
+      }
+    ],
+    "frontendTestsPassed": 878,
+    "updatedAssetHashesVerified": 55,
+    "healthStatus": 200
+  },
+  "startupSplitVerification": {
+    "verifiedAt": "2026-11-30T08:24:09.572Z",
+    "requestedDurationMs": 3000,
+    "chrome": [
+      {
+        "case": "home-narrow",
+        "fresh": {
+          "hold": 1713,
+          "reveal": 1342,
+          "total": 3054,
+          "documentStart": 1796026990192.2,
+          "navigation": "navigate",
+          "inert": false,
+          "splitVerified": true
+        },
+        "reload": {
+          "hold": 1700,
+          "reveal": 1311,
+          "total": 3010,
+          "documentStart": 1796026998699.5,
+          "navigation": "reload",
+          "inert": false,
+          "splitVerified": true
+        },
+        "openingVideos": 2
+      },
+      {
+        "case": "reduced",
+        "fresh": {
+          "hold": 1707,
+          "reveal": 1339,
+          "total": 3047,
+          "documentStart": 1796027012297.4,
+          "navigation": "navigate",
+          "inert": false,
+          "splitVerified": true
+        },
+        "reload": {
+          "hold": 1700,
+          "reveal": 1342,
+          "total": 3042,
+          "documentStart": 1796027019729.1,
+          "navigation": "reload",
+          "inert": false,
+          "splitVerified": true
+        },
+        "openingVideos": 0
+      },
+      {
+        "case": "video-blocked-and-skip",
+        "complete": true
+      }
+    ],
+    "firefox": [
+      {
+        "case": "reduced",
+        "fresh": {
+          "hold": 1713,
+          "reveal": 1339,
+          "total": 3052,
+          "documentStart": 1796026991322,
+          "navigation": "navigate",
+          "inert": false,
+          "splitVerified": true
+        },
+        "reload": {
+          "hold": 1705,
+          "reveal": 1312,
+          "total": 3017,
+          "documentStart": 1796026998915,
+          "navigation": "navigate",
+          "inert": false,
+          "splitVerified": true
+        },
+        "openingVideos": 0
+      }
+    ],
+    "frontendTestsPassed": 878,
+    "updatedAssetHashesVerified": 55,
+    "healthStatus": 200
+  },
+  "showcaseControlsVerification": {
+    "verifiedAt": "2026-11-30T08:35:48.330Z",
+    "intervalMs": 3000,
+    "chrome": [
+      {
+        "id": "web-1099",
+        "visibleWait": 2684,
+        "arrow": {
+          "width": 44,
+          "height": 44,
+          "dx": 0,
+          "dy": 0,
+          "right": 36,
+          "shape": "50%",
+          "aboveTitle": false
+        },
+        "cta": {
+          "height": 44,
+          "visible": true,
+          "overflow": 0,
+          "href": "#/pages/community/index"
+        },
+        "communityReached": true
+      },
+      {
+        "id": "touch-390",
+        "visibleWait": 2707,
+        "arrow": {
+          "width": 44,
+          "height": 44,
+          "dx": 0,
+          "dy": 0,
+          "right": 24,
+          "shape": "50%",
+          "aboveTitle": true
+        },
+        "cta": {
+          "height": 44,
+          "visible": true,
+          "overflow": 0,
+          "href": "#/pages/community/index"
+        },
+        "communityReached": true
+      }
+    ],
+    "firefox": [
+      {
+        "id": "reduced-1099",
+        "visibleWait": 2907,
+        "arrow": {
+          "width": 44,
+          "height": 44,
+          "dx": 0,
+          "dy": 0,
+          "right": 36,
+          "shape": "50%",
+          "aboveTitle": false
+        },
+        "cta": {
+          "height": 44,
+          "visible": true,
+          "overflow": 0,
+          "href": "#/pages/community/index"
+        },
+        "communityReached": true
+      }
+    ],
+    "frontendTestsPassed": 878,
+    "updatedAssetHashesVerified": 55,
+    "healthStatus": 200
+  },
+  "crossPageControlsVerification": {
+    "checkedAt": "2026-11-30T09:07:42.131Z",
+    "frontendTestsPassed": 878,
+    "layoutRoutes": 28,
+    "layoutChecks": 84,
+    "accessibleOrderAndReservationChecks": 6,
+    "online": {
+      "chrome": [
+        {
+          "variant": "web-1099",
+          "sortStable": true,
+          "messageEntry": true,
+          "feedEntry": true,
+          "postVideo": true,
+          "gallery": true,
+          "railCleared": true
+        },
+        {
+          "variant": "web-390",
+          "sortStable": true,
+          "feedEntry": true,
+          "postVideo": true,
+          "gallery": true
+        },
+        {
+          "variant": "h5-320",
+          "sortStable": true,
+          "postVideo": true,
+          "gallery": true,
+          "mobilePromotionalVideo": true
+        }
+      ],
+      "firefox": [
+        {
+          "variant": "web-1099",
+          "sortStable": true,
+          "messageEntry": true,
+          "feedEntry": true,
+          "postVideo": true,
+          "gallery": true,
+          "railCleared": true
+        }
+      ],
+      "carousel": [
+        {
+          "id": "reduced-1099",
+          "visibleWait": 2889,
+          "arrow": {
+            "width": 44,
+            "height": 44,
+            "dx": 0,
+            "dy": 0,
+            "right": 36,
+            "shape": "50%",
+            "aboveTitle": false
+          },
+          "cta": {
+            "height": 44,
+            "visible": true,
+            "overflow": 0,
+            "href": "#/pages/community/index"
+          },
+          "communityReached": true
+        }
+      ]
+    },
+    "staticHashesVerified": 113,
+    "controlsReference": "https://www.w3.org/WAI/tutorials/carousels/controls/",
+    "healthStatus": 200,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "productOverviewVerification": {
+    "checkedAt": "2026-11-30T10:01:09.264Z",
+    "frontendTestsPassed": 878,
+    "chrome": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 481,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true,
+        "gallery": true
+      },
+      {
+        "variant": "tablet",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 540,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true
+      },
+      {
+        "variant": "web-phone",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 335.390625,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true
+      },
+      {
+        "variant": "mobile",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 335.390625,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true
+      },
+      {
+        "variant": "small",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 275.1875,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true,
+        "gallery": true
+      }
+    ],
+    "firefox": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 481,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true
+        },
+        "imagePreview": true,
+        "sectionAnchor": true,
+        "gallery": true
+      }
+    ],
+    "staticHashesVerified": 114,
+    "healthStatus": 200,
+    "galleryReference": "https://baymard.com/research-articles/always-use-thumbnails-additional-images",
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "productReadingVerification": {
+    "checkedAt": "2026-11-30T10:21:20.254Z",
+    "frontendTestsPassed": 878,
+    "chrome": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 481,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      },
+      {
+        "variant": "tablet",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 540,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "web-phone",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 335.390625,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "mobile",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 335.390625,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "small",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 275.1875,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      }
+    ],
+    "firefox": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 481,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      }
+    ],
+    "fixture": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 481,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "transactionEntries": true,
+        "inlinePhoto": true,
+        "gallery": true,
+        "owner": true
+      },
+      {
+        "variant": "mobile",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 335.390625,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "transactionEntries": true
+      }
+    ],
+    "staticHashesVerified": 114,
+    "healthStatus": 200,
+    "layoutReferences": [
+      "https://www.patagonia.com/product/mens-better-sweater-fleece-jacket/25528.html",
+      "https://baymard.com/research-articles/avoid-horizontal-tabs"
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "productHeroVerification": {
+    "checkedAt": "2026-11-30T10:33:46.714Z",
+    "frontendTestsPassed": 878,
+    "chrome": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 520,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      },
+      {
+        "variant": "tablet",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 443.3125,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.80001409840688,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "web-phone",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 380,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "mobile",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 380,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true
+      },
+      {
+        "variant": "small",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 365,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": true,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      }
+    ],
+    "firefox": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 520,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "inlinePhoto": true,
+        "gallery": true
+      }
+    ],
+    "fixture": [
+      {
+        "variant": "desktop",
+        "layout": {
+          "horizontalOverflow": 0,
+          "galleryHeight": 520,
+          "mediaControlsBelow": true,
+          "zoomHeight": 44,
+          "priceGap": 12,
+          "fixedActions": false,
+          "attributesFit": true,
+          "headings": 1,
+          "railHidden": true,
+          "galleryScrolls": true,
+          "returnLinkScrolls": true,
+          "openPanel": true,
+          "sellerFirst": true,
+          "imageRatio": 0.8,
+          "naturalRatio": 0.8
+        },
+        "imagePreview": true,
+        "verticalReading": true,
+        "transactionEntries": true,
+        "inlinePhoto": true,
+        "gallery": true,
+        "owner": true
+      }
+    ],
+    "staticHashesVerified": 114,
+    "healthStatus": 200,
+    "layoutReferences": [
+      "https://www.patagonia.com/product/mens-better-sweater-fleece-jacket/25528.html",
+      "https://baymard.com/research-articles/avoid-horizontal-tabs"
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "listFlowVerification": {
+    "checkedAt": "2026-11-30T10:45:19.519Z",
+    "frontendTestsPassed": 878,
+    "chrome": [
+      {
+        "variant": "desktop",
+        "shortList": {
+          "messagesBottom": 535.015625,
+          "reservationsTop": 575.015625,
+          "pageScroll": 1135,
+          "footerTop": 1549.765625,
+          "innerScrolls": 0,
+          "overflow": 0
+        },
+        "anchorsAndDeepLink": true,
+        "longListAndFilters": true,
+        "otherLists": [
+          "orders/index",
+          "notifications/index",
+          "refunds/index",
+          "disputes/index",
+          "mine/favorites",
+          "mine/history",
+          "mine/publications",
+          "reservations/index"
+        ]
+      },
+      {
+        "variant": "web-phone",
+        "shortList": {
+          "messagesBottom": 469,
+          "reservationsTop": 509,
+          "pageScroll": 1220,
+          "footerTop": 1290.25,
+          "innerScrolls": 0,
+          "overflow": 0
+        },
+        "anchorsAndDeepLink": true,
+        "longListAndFilters": true,
+        "otherLists": [
+          "orders/index",
+          "notifications/index",
+          "refunds/index",
+          "disputes/index",
+          "mine/favorites",
+          "mine/history",
+          "mine/publications",
+          "reservations/index"
+        ]
+      },
+      {
+        "variant": "mobile",
+        "shortList": {
+          "messagesBottom": 256.796875,
+          "reservationsTop": 296.796875,
+          "pageScroll": 254,
+          "footerTop": null,
+          "innerScrolls": 0,
+          "overflow": 0
+        },
+        "anchorsAndDeepLink": true,
+        "longListAndFilters": true
+      }
+    ],
+    "firefox": [
+      {
+        "variant": "desktop",
+        "shortList": {
+          "messagesBottom": 535.0166625976562,
+          "reservationsTop": 575.0166625976562,
+          "pageScroll": 1134,
+          "footerTop": 1549.7666015625,
+          "innerScrolls": 0,
+          "overflow": 0
+        },
+        "anchorsAndDeepLink": true,
+        "longListAndFilters": true,
+        "otherLists": [
+          "orders/index",
+          "notifications/index",
+          "refunds/index",
+          "disputes/index",
+          "mine/favorites",
+          "mine/history",
+          "mine/publications",
+          "reservations/index"
+        ]
+      }
+    ],
+    "accountLayoutVerifiedWithBrowserFixtures": true,
+    "shortConversationCount": 1,
+    "longConversationCount": 36,
+    "reservationCount": 3,
+    "staticHashesVerified": 113,
+    "healthStatus": 200,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "messageHubVerification": {
+    "checkedAt": "2026-11-30T11:04:23.445Z",
+    "frontendTestsPassed": 879,
+    "chrome": [
+      {
+        "variant": "desktop",
+        "shortList": {
+          "overflow": 0,
+          "innerScrolls": 0,
+          "footerTop": 988,
+          "scrollHeight": 1346
+        },
+        "visual": {
+          "undersized": [],
+          "smallText": 0,
+          "headingSize": "34px"
+        },
+        "exclusiveTabsAndDeepLink": true,
+        "reservationFilters": true,
+        "longListAndSearch": true
+      },
+      {
+        "variant": "web-tablet",
+        "shortList": {
+          "overflow": 0,
+          "innerScrolls": 0,
+          "footerTop": 835,
+          "scrollHeight": 1609
+        },
+        "visual": {
+          "undersized": [],
+          "smallText": 0,
+          "headingSize": "30px"
+        },
+        "exclusiveTabsAndDeepLink": true,
+        "reservationFilters": true,
+        "longListAndSearch": true
+      },
+      {
+        "variant": "mobile",
+        "shortList": {
+          "overflow": 0,
+          "innerScrolls": 0,
+          "footerTop": null,
+          "scrollHeight": 773
+        },
+        "visual": {
+          "undersized": [],
+          "smallText": 0,
+          "headingSize": null
+        },
+        "exclusiveTabsAndDeepLink": true,
+        "reservationFilters": true,
+        "longListAndSearch": true
+      }
+    ],
+    "firefox": [
+      {
+        "variant": "desktop",
+        "shortList": {
+          "overflow": 0,
+          "innerScrolls": 0,
+          "footerTop": 988,
+          "scrollHeight": 1318
+        },
+        "visual": {
+          "undersized": [],
+          "smallText": 0,
+          "headingSize": "34px"
+        },
+        "exclusiveTabsAndDeepLink": true,
+        "reservationFilters": true,
+        "longListAndSearch": true
+      }
+    ],
+    "accountLayoutVerifiedWithBrowserFixtures": true,
+    "mutuallyExclusiveLists": true,
+    "oneReservationFilterRow": true,
+    "privateMessagePollingPausedInReservations": true,
+    "designReference": "https://www.macrozheng.com/app/#/pages/user/user",
+    "staticHashesVerified": 113,
+    "healthStatus": 200,
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "storefrontComfortVerification": {
+    "checkedAt": "2026-11-30T12:01:29.580Z",
+    "registeredPages": 28,
+    "frontendTestsPassed": 879,
+    "local": [
+      {
+        "config": "desktop",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      },
+      {
+        "config": "web-narrow",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      },
+      {
+        "config": "mobile",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      }
+    ],
+    "online": [
+      {
+        "config": "desktop",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      },
+      {
+        "config": "web-narrow",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      },
+      {
+        "config": "mobile",
+        "pages": 28,
+        "horizontalOverflow": 0,
+        "headerOcclusions": 0,
+        "pageExceptions": 0
+      }
+    ],
+    "firefoxPages": 9,
+    "accountLayoutsVerifiedWithIsolatedBrowserResponses": true,
+    "realPublicEndpointsAndGuestAuthInspected": true,
+    "bodyAndFormTypeUnified": true,
+    "privateFormFocusCheckedAt320px": true,
+    "reducedViewportHeight": 510,
+    "duplicatePromotionalAndFloatingEntriesRemoved": true,
+    "transactionAndProfileLayoutsUnified": true,
+    "localInteractions": [
+      {
+        "config": "desktop",
+        "fields": [
+          {
+            "route": "publish/index",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 708.796875,
+            "y": 339.1875,
+            "right": 1239,
+            "bottom": 387.1875,
+            "viewport": 900
+          },
+          {
+            "route": "mine/settings",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 201,
+            "y": 497.78125,
+            "right": 734.59375,
+            "bottom": 543.78125,
+            "viewport": 900
+          },
+          {
+            "route": "community/publish",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 201,
+            "y": 530.1875,
+            "right": 1197,
+            "bottom": 576.1875,
+            "viewport": 900
+          }
+        ],
+        "popups": [
+          {
+            "route": "credit/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-popup__wrapper bottom",
+                "top": 300.203125,
+                "bottom": 900,
+                "left": 270,
+                "right": 1170
+              }
+            ],
+            "width": 1440,
+            "height": 900
+          }
+        ],
+        "orderFilter": true,
+        "categoryMenu": true
+      },
+      {
+        "config": "phone",
+        "fields": [
+          {
+            "route": "publish/index",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 283,
+            "right": 293,
+            "bottom": 329,
+            "viewport": 510
+          },
+          {
+            "route": "mine/settings",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 277.59375,
+            "right": 251,
+            "bottom": 323.59375,
+            "viewport": 510
+          },
+          {
+            "route": "community/publish",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 325,
+            "right": 251,
+            "bottom": 371,
+            "viewport": 510
+          }
+        ],
+        "popups": [
+          {
+            "route": "community/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-actionsheet uni-actionsheet_toggle",
+                "top": 482.0009765625,
+                "bottom": 773.0009765625,
+                "left": 0,
+                "right": 320
+              }
+            ],
+            "width": 320,
+            "height": 773
+          },
+          {
+            "route": "credit/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-popup__wrapper bottom",
+                "top": 246.46629333496094,
+                "bottom": 773.8725433349609,
+                "left": 0,
+                "right": 320
+              }
+            ],
+            "width": 320,
+            "height": 773
+          }
+        ]
+      },
+      {
+        "guestAuth": true
+      }
+    ],
+    "onlineInteractions": [
+      {
+        "config": "desktop",
+        "fields": [
+          {
+            "route": "publish/index",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 708.796875,
+            "y": 339.1875,
+            "right": 1239,
+            "bottom": 387.1875,
+            "viewport": 900
+          },
+          {
+            "route": "mine/settings",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 201,
+            "y": 497.78125,
+            "right": 734.59375,
+            "bottom": 543.78125,
+            "viewport": 900
+          },
+          {
+            "route": "community/publish",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 201,
+            "y": 530.1875,
+            "right": 1197,
+            "bottom": 576.1875,
+            "viewport": 900
+          }
+        ],
+        "popups": [
+          {
+            "route": "credit/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-popup__wrapper bottom",
+                "top": 300.203125,
+                "bottom": 900,
+                "left": 270,
+                "right": 1170
+              }
+            ],
+            "width": 1440,
+            "height": 900
+          }
+        ],
+        "orderFilter": true,
+        "categoryMenu": true
+      },
+      {
+        "config": "phone",
+        "fields": [
+          {
+            "route": "publish/index",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 283,
+            "right": 293,
+            "bottom": 329,
+            "viewport": 510
+          },
+          {
+            "route": "mine/settings",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 277.59375,
+            "right": 251,
+            "bottom": 323.59375,
+            "viewport": 510
+          },
+          {
+            "route": "community/publish",
+            "tag": "INPUT",
+            "font": 16,
+            "x": 27,
+            "y": 325,
+            "right": 251,
+            "bottom": 371,
+            "viewport": 510
+          }
+        ],
+        "popups": [
+          {
+            "route": "community/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-actionsheet uni-actionsheet_toggle",
+                "top": 482,
+                "bottom": 773,
+                "left": 0,
+                "right": 320
+              }
+            ],
+            "width": 320,
+            "height": 773
+          },
+          {
+            "route": "credit/index",
+            "overflow": 0,
+            "popup": [
+              {
+                "class": "uni-popup__wrapper bottom",
+                "top": 246.49420166015625,
+                "bottom": 773.9004516601562,
+                "left": 0,
+                "right": 320
+              }
+            ],
+            "width": 320,
+            "height": 773
+          }
+        ]
+      },
+      {
+        "guestAuth": true
+      }
+    ],
+    "bottomActionChecks": [
+      {
+        "config": "web-phone",
+        "route": "publish/index",
+        "barTop": 773,
+        "tail": {
+          "class": "primary publish-button",
+          "text": "发布商品",
+          "bottom": 736.859375
+        },
+        "overflow": 0
+      },
+      {
+        "config": "web-phone",
+        "route": "goods/detail?id=230",
+        "barTop": 704,
+        "tail": {
+          "class": "",
+          "text": "129.00",
+          "bottom": 389.765625
+        },
+        "overflow": 0
+      },
+      {
+        "config": "web-phone",
+        "route": "reservations/detail?id=9001",
+        "barTop": 700,
+        "tail": {
+          "class": "",
+          "text": "0",
+          "bottom": 374.9375
+        },
+        "overflow": 0
+      },
+      {
+        "config": "web-phone",
+        "route": "orders/detail?orderNo=QA_LAYOUT_9001",
+        "barTop": 773,
+        "tail": {
+          "class": "support-entry-title",
+          "text": "助手与客服",
+          "bottom": 425.140625
+        },
+        "overflow": 0
+      },
+      {
+        "config": "web-phone",
+        "route": "community/detail?id=234",
+        "barTop": 702,
+        "tail": {
+          "class": "empty-comments",
+          "text": "还没有评论",
+          "bottom": 381.734375
+        },
+        "overflow": 0
+      },
+      {
+        "config": "phone",
+        "route": "publish/index",
+        "barTop": 700,
+        "tail": {
+          "class": "tag-count",
+          "text": "0 / 10",
+          "bottom": 602.578125
+        },
+        "overflow": 0
+      },
+      {
+        "config": "phone",
+        "route": "goods/detail?id=230",
+        "barTop": 704,
+        "tail": {
+          "class": "",
+          "text": "129.00",
+          "bottom": 643.40625
+        },
+        "overflow": 0
+      },
+      {
+        "config": "phone",
+        "route": "reservations/detail?id=9001",
+        "barTop": 700,
+        "tail": {
+          "class": "",
+          "text": "0",
+          "bottom": 643.421875
+        },
+        "overflow": 0
+      },
+      {
+        "config": "phone",
+        "route": "orders/detail?orderNo=QA_LAYOUT_9001",
+        "barTop": 773,
+        "tail": {
+          "class": "support-entry-title",
+          "text": "助手与客服",
+          "bottom": 624.03125
+        },
+        "overflow": 0
+      },
+      {
+        "config": "phone",
+        "route": "community/detail?id=234",
+        "barTop": 710,
+        "tail": {
+          "class": "empty-comments",
+          "text": "还没有评论",
+          "bottom": 685.359375
+        },
+        "overflow": 0
+      }
+    ],
+    "staticHashesVerified": 129,
+    "healthStatus": 200,
+    "workerPreserved": true,
+    "bindingsPreserved": true,
+    "references": [
+      "https://www.macrozheng.com/app/#/",
+      "https://www.depop.com/"
+    ]
+  },
+  "goodsDetailNavigationVerification": {
+    "previewButtonRemoved": true,
+    "singlePhotoFooterRemoved": true,
+    "visibleWebReturnRestored": true,
+    "preserveSourcePage": true,
+    "directEntryFallback": true,
+    "navigationTestsPassed": 14,
+    "localCasesPassed": 3,
+    "online": [
+      {
+        "mode": "desktop",
+        "previewButtonRemoved": true,
+        "singlePhotoFooterRemoved": true,
+        "returnToFilteredList": true,
+        "directEntryFallback": true,
+        "exceptions": []
+      },
+      {
+        "mode": "narrow",
+        "previewButtonRemoved": true,
+        "singlePhotoFooterRemoved": true,
+        "returnToFilteredList": true,
+        "directEntryFallback": true,
+        "exceptions": []
+      },
+      {
+        "mode": "mobile",
+        "previewButtonRemoved": true,
+        "singlePhotoFooterRemoved": true,
+        "returnToFilteredList": true,
+        "directEntryFallback": "native navigation",
+        "exceptions": []
+      }
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "recommendationAndReviewVerification": {
+    "frontendTestsPassed": 881,
+    "recommendationsNotTruncated": true,
+    "expandButtonRemoved": true,
+    "reviewRoute": "/pages/goods/reviews",
+    "compactPreviewLimit": 2,
+    "publicReviewsPageSize": 10,
+    "emptyStateNavigable": true,
+    "registeredPages": 29,
+    "online": [
+      {
+        "mode": "desktop",
+        "allRecommendations": 8,
+        "columns": 4,
+        "expandButtonRemoved": true,
+        "emptyReviewsPageOpens": true,
+        "returnsToProduct": true,
+        "exceptions": []
+      },
+      {
+        "mode": "narrow",
+        "allRecommendations": 8,
+        "columns": 2,
+        "expandButtonRemoved": true,
+        "emptyReviewsPageOpens": true,
+        "returnsToProduct": true,
+        "exceptions": []
+      },
+      {
+        "mode": "mobile",
+        "allRecommendations": 8,
+        "columns": 2,
+        "expandButtonRemoved": true,
+        "emptyReviewsPageOpens": true,
+        "returnsToProduct": true,
+        "exceptions": []
+      }
+    ],
+    "paginationVerifiedWithIsolatedBrowserResponse": {
+      "mode": "isolated-pagination",
+      "firstPage": 10,
+      "retainedAfterFailure": 10,
+      "afterRetry": 12,
+      "duplicateErrorMessages": false
+    },
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "confirmationDialogVerification": {
+    "frontendTestsPassed": 881,
+    "sharedWebAndMobileStyles": true,
+    "explicitLogoutAction": true,
+    "isolatedAuthentication": true,
+    "online": [
+      {
+        "mode": "desktop",
+        "geometry": {
+          "dialog": {
+            "x": 510,
+            "y": 352.0078125,
+            "width": 420,
+            "height": 195.984375,
+            "right": 930,
+            "bottom": 547.9921875
+          },
+          "radius": "16px",
+          "titleSize": 22,
+          "bodySize": 16,
+          "alignment": "left",
+          "cancel": "取消",
+          "confirm": "退出登录",
+          "buttons": [
+            {
+              "x": 681,
+              "y": 474.9921875,
+              "width": 104,
+              "height": 46,
+              "right": 785,
+              "bottom": 520.9921875
+            },
+            {
+              "x": 797,
+              "y": 474.9921875,
+              "width": 104,
+              "height": 46,
+              "right": 901,
+              "bottom": 520.9921875
+            }
+          ],
+          "primaryBg": "rgb(226, 0, 32)",
+          "primaryColor": "rgb(255, 255, 255)",
+          "overflow": false
+        },
+        "cancelRetainsIsolatedSession": true,
+        "confirmClearsIsolatedSession": true,
+        "errors": []
+      },
+      {
+        "mode": "narrow",
+        "geometry": {
+          "dialog": {
+            "x": 109.5,
+            "y": 288.5078125,
+            "width": 420,
+            "height": 195.984375,
+            "right": 529.5,
+            "bottom": 484.4921875
+          },
+          "radius": "16px",
+          "titleSize": 22,
+          "bodySize": 16,
+          "alignment": "left",
+          "cancel": "取消",
+          "confirm": "退出登录",
+          "buttons": [
+            {
+              "x": 280.5,
+              "y": 411.4921875,
+              "width": 104,
+              "height": 46,
+              "right": 384.5,
+              "bottom": 457.4921875
+            },
+            {
+              "x": 396.5,
+              "y": 411.4921875,
+              "width": 104,
+              "height": 46,
+              "right": 500.5,
+              "bottom": 457.4921875
+            }
+          ],
+          "primaryBg": "rgb(226, 0, 32)",
+          "primaryColor": "rgb(255, 255, 255)",
+          "overflow": false
+        },
+        "cancelRetainsIsolatedSession": true,
+        "confirmClearsIsolatedSession": true,
+        "errors": []
+      },
+      {
+        "mode": "mobile",
+        "geometry": {
+          "dialog": {
+            "x": 16,
+            "y": 327.7109375,
+            "width": 358,
+            "height": 188.578125,
+            "right": 374,
+            "bottom": 516.2890625
+          },
+          "radius": "14px",
+          "titleSize": 21,
+          "bodySize": 16,
+          "alignment": "left",
+          "cancel": "取消",
+          "confirm": "退出登录",
+          "buttons": [
+            {
+              "x": 41,
+              "y": 445.2890625,
+              "width": 148,
+              "height": 46,
+              "right": 189,
+              "bottom": 491.2890625
+            },
+            {
+              "x": 201,
+              "y": 445.2890625,
+              "width": 148,
+              "height": 46,
+              "right": 349,
+              "bottom": 491.2890625
+            }
+          ],
+          "primaryBg": "rgb(226, 0, 32)",
+          "primaryColor": "rgb(255, 255, 255)",
+          "overflow": false
+        },
+        "cancelRetainsIsolatedSession": true,
+        "confirmClearsIsolatedSession": true,
+        "errors": []
+      },
+      {
+        "mode": "small-phone",
+        "geometry": {
+          "dialog": {
+            "x": 16,
+            "y": 145.7109375,
+            "width": 288,
+            "height": 188.578125,
+            "right": 304,
+            "bottom": 334.2890625
+          },
+          "radius": "14px",
+          "titleSize": 21,
+          "bodySize": 16,
+          "alignment": "left",
+          "cancel": "取消",
+          "confirm": "退出登录",
+          "buttons": [
+            {
+              "x": 41,
+              "y": 263.2890625,
+              "width": 113,
+              "height": 46,
+              "right": 154,
+              "bottom": 309.2890625
+            },
+            {
+              "x": 166,
+              "y": 263.2890625,
+              "width": 113,
+              "height": 46,
+              "right": 279,
+              "bottom": 309.2890625
+            }
+          ],
+          "primaryBg": "rgb(226, 0, 32)",
+          "primaryColor": "rgb(255, 255, 255)",
+          "overflow": false
+        },
+        "cancelRetainsIsolatedSession": true,
+        "confirmClearsIsolatedSession": true,
+        "errors": []
+      }
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "catalogueToolbarVerification": {
+    "frontendTestsPassed": 881,
+    "oneRowToolbar": true,
+    "duplicateAllGoodsSummaryRemoved": true,
+    "textSortingControls": true,
+    "gridAlignedWithHeading": true,
+    "online": [
+      {
+        "mode": "desktop",
+        "geometry": {
+          "x": 160,
+          "right": 1280,
+          "height": 64,
+          "width": 1120,
+          "gridX": 160,
+          "headingX": 160,
+          "count": "104 件商品",
+          "countFont": 15,
+          "buttons": [
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            }
+          ],
+          "overflow": 0
+        },
+        "sortVerified": true,
+        "errors": []
+      },
+      {
+        "mode": "desktop-1099",
+        "geometry": {
+          "x": 40,
+          "right": 1059,
+          "height": 64,
+          "width": 1019,
+          "gridX": 40,
+          "headingX": 40,
+          "count": "104 件商品",
+          "countFont": 15,
+          "buttons": [
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            }
+          ],
+          "overflow": 0
+        },
+        "sortVerified": false,
+        "errors": []
+      },
+      {
+        "mode": "narrow",
+        "geometry": {
+          "x": 28,
+          "right": 611,
+          "height": 64,
+          "width": 583,
+          "gridX": 28,
+          "count": "15 件",
+          "countFont": 15,
+          "buttons": [
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "height": 44,
+              "font": 16,
+              "background": "rgba(0, 0, 0, 0)"
+            }
+          ],
+          "overflow": 0
+        },
+        "sortVerified": false,
+        "errors": []
+      },
+      {
+        "mode": "mobile",
+        "geometry": {
+          "x": 14,
+          "right": 376,
+          "height": 56,
+          "width": 362,
+          "gridX": 14,
+          "count": "15 件",
+          "countFont": 14,
+          "buttons": [
+            {
+              "height": 44,
+              "font": 15,
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "height": 44,
+              "font": 15,
+              "background": "rgba(0, 0, 0, 0)"
+            }
+          ],
+          "overflow": 0
+        },
+        "sortVerified": true,
+        "errors": []
+      },
+      {
+        "mode": "small-phone",
+        "geometry": {
+          "x": 26,
+          "right": 294,
+          "height": 56,
+          "width": 268,
+          "gridX": 26,
+          "count": "15 件",
+          "countFont": 14,
+          "buttons": [
+            {
+              "height": 44,
+              "font": 15,
+              "background": "rgba(0, 0, 0, 0)"
+            },
+            {
+              "height": 44,
+              "font": 15,
+              "background": "rgba(0, 0, 0, 0)"
+            }
+          ],
+          "overflow": 0
+        },
+        "sortVerified": false,
+        "errors": []
+      }
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "personalCenterVerification": {
+    "frontendTestsPassed": 887,
+    "ownWorksInPlace": true,
+    "accountScopedWorks": true,
+    "contentBeforeTransactions": true,
+    "ownDetailReturnsToProfile": true,
+    "mobileLegacyStylesRemoved": true,
+    "online": [
+      {
+        "mode": "desktop",
+        "overflow": 0,
+        "heroHeight": 244.1875,
+        "ownWorksInPlace": true,
+        "paginationAndReturn": true,
+        "emptyState": true,
+        "orderLink": true,
+        "errors": []
+      },
+      {
+        "mode": "desktop-1099",
+        "overflow": 0,
+        "heroHeight": 244.1875,
+        "ownWorksInPlace": true,
+        "paginationAndReturn": false,
+        "emptyState": false,
+        "orderLink": false,
+        "errors": []
+      },
+      {
+        "mode": "narrow-web",
+        "overflow": 0,
+        "heroHeight": 188.5,
+        "ownWorksInPlace": true,
+        "paginationAndReturn": false,
+        "emptyState": false,
+        "orderLink": false,
+        "errors": []
+      },
+      {
+        "mode": "mobile",
+        "overflow": 0,
+        "heroHeight": 188.5,
+        "ownWorksInPlace": true,
+        "paginationAndReturn": true,
+        "emptyState": true,
+        "orderLink": true,
+        "errors": []
+      },
+      {
+        "mode": "small-phone",
+        "overflow": 0,
+        "heroHeight": 188.5,
+        "ownWorksInPlace": true,
+        "paginationAndReturn": false,
+        "emptyState": false,
+        "orderLink": false,
+        "errors": []
+      }
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "personalLogoutRemovalVerification": {
+    "accountTestsPassed": 41,
+    "webBottomLogoutRemoved": true,
+    "accountMenuPreserved": true,
+    "mobileLogoutPreserved": true,
+    "online": [
+      {
+        "mode": "desktop",
+        "bottomLogoutRemoved": true,
+        "accountMenuPreserved": true,
+        "mobileLogoutPreserved": false,
+        "layout": {
+          "overflow": 0,
+          "tailGap": 0
+        },
+        "errors": []
+      },
+      {
+        "mode": "narrow-web",
+        "bottomLogoutRemoved": true,
+        "accountMenuPreserved": false,
+        "mobileLogoutPreserved": false,
+        "layout": {
+          "overflow": 0,
+          "tailGap": 0
+        },
+        "errors": []
+      },
+      {
+        "mode": "mobile",
+        "bottomLogoutRemoved": false,
+        "accountMenuPreserved": false,
+        "mobileLogoutPreserved": true,
+        "layout": {
+          "overflow": 0,
+          "tailGap": 68
+        },
+        "errors": []
+      }
+    ],
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "adminChartVerification": {
+    "adminTestsPassed": 152,
+    "navDotRemoved": true,
+    "metricIconsUnified": true,
+    "zeroBasedAxis": true,
+    "zeroCountsHaveZeroHeight": true,
+    "metricSelection": true,
+    "keyboardAndHoverDetails": true,
+    "categoryCountsAndShares": true,
+    "online": [
+      {
+        "mode": "wide",
+        "geometry": {
+          "overflow": 0,
+          "axis": [
+            "100",
+            "75",
+            "50",
+            "25",
+            "0"
+          ],
+          "zeroBars": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "metricIcons": 4,
+          "categories": [
+            "数码电子\n22件\n20.0%",
+            "服饰鞋包\n16件\n14.5%",
+            "生活用品\n16件\n14.5%",
+            "运动户外\n15件\n13.6%",
+            "图书教材\n10件\n9.1%",
+            "美妆个护\n10件\n9.1%",
+            "骑行出行\n7件\n6.4%",
+            "文具办公\n5件\n4.5%",
+            "影音娱乐\n5件\n4.5%",
+            "其他闲置\n4件\n3.6%"
+          ],
+          "chartHeight": 256
+        },
+        "navDotRemoved": true,
+        "fullFlows": false,
+        "errors": []
+      },
+      {
+        "mode": "desktop-1099",
+        "geometry": {
+          "overflow": 0,
+          "axis": [
+            "100",
+            "75",
+            "50",
+            "25",
+            "0"
+          ],
+          "zeroBars": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "metricIcons": 4,
+          "categories": [
+            "数码电子\n22件\n20.0%",
+            "服饰鞋包\n16件\n14.5%",
+            "生活用品\n16件\n14.5%",
+            "运动户外\n15件\n13.6%",
+            "图书教材\n10件\n9.1%",
+            "美妆个护\n10件\n9.1%",
+            "骑行出行\n7件\n6.4%",
+            "文具办公\n5件\n4.5%",
+            "影音娱乐\n5件\n4.5%",
+            "其他闲置\n4件\n3.6%"
+          ],
+          "chartHeight": 256
+        },
+        "navDotRemoved": true,
+        "fullFlows": true,
+        "errors": []
+      },
+      {
+        "mode": "tablet",
+        "geometry": {
+          "overflow": 0,
+          "axis": [
+            "100",
+            "75",
+            "50",
+            "25",
+            "0"
+          ],
+          "zeroBars": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "metricIcons": 4,
+          "categories": [
+            "数码电子\n22件\n20.0%",
+            "服饰鞋包\n16件\n14.5%",
+            "生活用品\n16件\n14.5%",
+            "运动户外\n15件\n13.6%",
+            "图书教材\n10件\n9.1%",
+            "美妆个护\n10件\n9.1%",
+            "骑行出行\n7件\n6.4%",
+            "文具办公\n5件\n4.5%",
+            "影音娱乐\n5件\n4.5%",
+            "其他闲置\n4件\n3.6%"
+          ],
+          "chartHeight": 256
+        },
+        "navDotRemoved": true,
+        "fullFlows": false,
+        "errors": []
+      },
+      {
+        "mode": "mobile",
+        "geometry": {
+          "overflow": 0,
+          "axis": [
+            "100",
+            "75",
+            "50",
+            "25",
+            "0"
+          ],
+          "zeroBars": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "metricIcons": 4,
+          "categories": [
+            "数码电子\n22件\n20.0%",
+            "服饰鞋包\n16件\n14.5%",
+            "生活用品\n16件\n14.5%",
+            "运动户外\n15件\n13.6%",
+            "图书教材\n10件\n9.1%",
+            "美妆个护\n10件\n9.1%",
+            "骑行出行\n7件\n6.4%",
+            "文具办公\n5件\n4.5%",
+            "影音娱乐\n5件\n4.5%",
+            "其他闲置\n4件\n3.6%"
+          ],
+          "chartHeight": 256
+        },
+        "navDotRemoved": true,
+        "fullFlows": true,
+        "errors": []
+      }
+    ],
+    "privateDataIsolated": true,
+    "designReference": "https://v10.carbondesignsystem.com/data-visualization/axes-and-labels/",
+    "workerPreserved": true,
+    "bindingsPreserved": true
+  },
+  "adminFunctionalVerification": {
+    "backendTestsPassed": 92,
+    "adminTestsPassed": 154,
+    "exactDeployedWorkerRegressionTestsPassed": 39,
+    "modules": 24,
+    "realApiBrowserChecks": 48,
+    "loginWithCaptcha": true,
+    "isolatedDatabase": true,
+    "productionBusinessDataMutated": false,
+    "fixes": [
+      "标签搜索分页",
+      "评价交易类型及正常状态筛选",
+      "支付记录筛选和金额",
+      "支付详情解包",
+      "物流状态和关键词筛选",
+      "日志操作人与北京时间筛选",
+      "角色编辑字段契约",
+      "预约争议详情读取",
+      "举报人显示",
+      "证据不足裁决结果保存"
+    ],
+    "onlinePublicChecks": {
+      "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
+      "checks": [
+        {
+          "width": 1099,
+          "currentBundle": true,
+          "realCaptcha": true,
+          "errors": []
+        },
+        {
+          "width": 390,
+          "currentBundle": true,
+          "realCaptcha": true,
+          "errors": []
+        }
+      ],
+      "api": [
+        {
+          "path": "/health",
+          "status": 200,
+          "data": {
+            "status": "UP",
+            "version": "cloudflare-1",
+            "time": "2026-11-30T23:21:08.850",
+            "storage": "D1_PERSISTENT",
+            "mediaLimitBytes": 268435456
+          }
+        },
+        {
+          "path": "/payment/availability",
+          "status": 200,
+          "data": {
+            "available": true,
+            "mode": "SANDBOX",
+            "channel": "ALIPAY",
+            "sandbox": true,
+            "queryEnabled": true,
+            "message": "支付宝沙箱已配置，使用沙箱买家账户或官方沙箱客户端付款"
+          }
+        },
+        {
+          "path": "/auth/capabilities",
+          "status": 200,
+          "data": {
+            "registrationEnabled": true,
+            "campusEmailOnly": false,
+            "registrationCaptchaRequired": true,
+            "registerAutoLogin": true,
+            "emailLogin": true,
+            "emailCodeAvailable": true,
+            "registrationEmailCodeRequired": true,
+            "passwordResetAvailable": true,
+            "notice": "注册和找回密码使用邮箱验证码"
+          }
+        }
+      ]
+    },
+    "workerPatch": {
+      "sourceSha256": "897063961836cd6de2e0d30540f6d74bea3e56cef543f0c0b0f1b7e2eab416af",
+      "targetSha256": "346bfdcb8621dd2dd9297718782e2bf7f4c065a4fc59d22b305860a442bc1e37",
+      "replacements": 7,
+      "unrelatedCodePreserved": true
+    },
+    "bindingsPreserved": true,
+    "limits": {
+      "carrierLiveTracking": false,
+      "paymentMode": "SANDBOX",
+      "realPaymentExecuted": false,
+      "emailDeliveryExecuted": false,
+      "externalModelCallExecuted": false
+    }
+  },
+  "externalServiceIntegrationDeployed": true,
+  "logisticsProvider": "KUAIDI100",
+  "logisticsCredentialsConfigured": false,
+  "externalServiceChecks": {
+    "payment": {
+      "success": true,
+      "checkedAt": "2026-12-01T00:00:50.790",
+      "message": "沙箱网关已通过请求与响应验签；付款与退款需沙箱买家完成验证"
+    },
+    "ai": {
+      "success": true,
+      "checkedAt": "2026-12-01T00:00:51.381",
+      "message": "当前启用模型已返回有效 JSON，未变更模型配置"
+    },
+    "mail": {
+      "success": true,
+      "checkedAt": "2026-12-01T00:00:48.681",
+      "message": "邮件服务已接受测试邮件，请到平台发件邮箱核对收件"
+    }
+  },
+  "logisticsIntegrationStatus": "IMPLEMENTED_AWAITING_CUSTOMER_AND_KEY",
+  "administrationTestsPassed": 158,
+  "externalServicesLiveWorkerRegressionTestsPassed": 49,
+  "logisticsOrderPageTestsPassed": 39
+}

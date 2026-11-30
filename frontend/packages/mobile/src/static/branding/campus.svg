@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+<title id="title">校园集市</title><desc id="desc">购物袋中的双向循环箭头，寓意校园好物流转。</desc>
+<rect x="4" y="4" width="120" height="120" rx="34" fill="#fff"/>
+<path d="M46 47V37a18 18 0 0 1 36 0v10" fill="none" stroke="#e20020" stroke-width="10" stroke-linecap="round"/>
+<path d="M35 43h58a8 8 0 0 1 8 7l5 44a16 16 0 0 1-16 18H38a16 16 0 0 1-16-18l5-44a8 8 0 0 1 8-7Z" fill="#e20020"/>
+<g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M44 73c5-12 21-16 32-8l8 7M84 61v11H73"/>
+<path d="M84 85c-5 12-21 16-32 8l-8-7M44 97V86h11"/>
+</g></svg>

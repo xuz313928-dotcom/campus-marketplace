@@ -1,0 +1,108 @@
+{
+  "version": "2026-10-22-provisional",
+  "credit": {
+    "priorAlpha": 1,
+    "priorBeta": 1,
+    "halfLifeCandidatesDays": [
+      30,
+      60,
+      90
+    ],
+    "defaultHalfLifeDays": 60,
+    "minimumEvidence": 3,
+    "calibrated": false,
+    "eventUnit": "一笔有效履约/一次经裁决责任违约，不使用星级或处罚点数作为证据权重"
+  },
+  "risk": {
+    "features": [
+      "cancelRate30d",
+      "breachRate30d",
+      "counterpartyConcentration30d",
+      "orders24h",
+      "priceDeviation",
+      "creditProbability",
+      "creditEvidence"
+    ],
+    "missingValues": "独立标记；训练集特征中位数插补并附缺失掩码",
+    "minimumUniqueReviewedGoods": 120,
+    "split": [
+      0.6,
+      0.2,
+      0.2
+    ],
+    "forest": {
+      "trees": 100,
+      "subsample": 64,
+      "seed": 20261022
+    },
+    "lambdaCandidates": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "thresholdCandidates": [
+      0.35,
+      0.45,
+      0.55,
+      0.65,
+      0.75
+    ],
+    "defaultHighThreshold": 0.65,
+    "calibrated": false,
+    "initialWeightProfiles": [
+      [
+        2,
+        3,
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      [
+        1,
+        3,
+        1,
+        1,
+        2,
+        2,
+        0
+      ]
+    ],
+    "initialRampIntervals": {
+      "cancelRate30d": [
+        0.3,
+        0.8
+      ],
+      "breachRate30d": [
+        0.05,
+        0.5
+      ],
+      "counterpartyConcentration30d": [
+        0.6,
+        1
+      ],
+      "orders24h": [
+        5,
+        20
+      ],
+      "priceDeviation": [
+        0.3,
+        1
+      ],
+      "1-creditProbability": [
+        0.5,
+        0.85
+      ]
+    },
+    "minimumPriceSamples": 3,
+    "mediumThresholdRule": "高阈值的0.6倍为人工复核灰区；初始分级尚待校准"
+  },
+  "assistant": {
+    "retrieval": "中文二元词袋TF-IDF余弦检索",
+    "outputs": "已检索规则id和固定建议id；数值与事实由后端生成",
+    "unconfiguredMode": "FIXED_GUIDANCE"
+  }
+}

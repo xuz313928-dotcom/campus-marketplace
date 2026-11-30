@@ -1,0 +1,10 @@
+.venv/
+models/
+bin/
+data/
+downloads/
+logs/
+run/
+__pycache__/
+.pytest_cache/
+*.tmp

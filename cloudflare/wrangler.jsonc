@@ -1,0 +1,66 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "campus-marketplace",
+  "account_id": "b0ea3d953afe1791f1b28d9192b0fce2",
+  "main": "dist/worker.mjs",
+  "compatibility_date": "2026-11-12",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "dist/assets",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "vars": {
+    "PUBLIC_ORIGIN": "https://campus-marketplace.campus-xuz313928.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "campus-marketplace-cloud",
+      "database_id": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923"
+    },
+    {
+      "binding": "MEDIA_DB",
+      "database_name": "campus-marketplace-media",
+      "database_id": "d8e10dd3-96bc-453d-8da8-052ac971352b"
+    }
+  ],
+  "vectorize": [
+    {
+      "binding": "VECTORS",
+      "index_name": "campus-knowledge"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PASSWORD_HASHER",
+        "class_name": "PasswordHasher"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "cloud-v1",
+      "new_sqlite_classes": [
+        "PasswordHasher"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "secrets": {
+    "required": [
+      "SECRET_ENCRYPTION_KEY"
+    ]
+  }
+}

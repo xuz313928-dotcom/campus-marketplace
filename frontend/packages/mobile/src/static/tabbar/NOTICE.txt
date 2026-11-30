@@ -1,0 +1,7 @@
+TabBar icons derived from DCloud uni-ui 1.5.12 / uni-icons.
+Upstream: https://github.com/dcloudio/uni-ui
+License: Apache-2.0 (see LICENSE-uni-ui.txt).
+Modifications: glyphs rasterized to 81x81 PNG; project colors and rounded backgrounds applied.
+Sources: shop, shop-filled, calendar, calendar-filled, plusempty,
+chatbubble, chatbubble-filled, person, person-filled.
+Reproduction: scripts/render-uni-tab-icons.py (Python + Pillow; installed @dcloudio/uni-ui).

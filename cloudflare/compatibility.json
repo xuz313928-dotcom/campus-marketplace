@@ -1,0 +1,1858 @@
+{
+  "summary": {
+    "scope": "SOURCE_COMPATIBILITY_AUDIT",
+    "localSourceChanged": false,
+    "backendImplemented": true,
+    "backendCoverage": "CLOUD_PLUS_RESEARCH_EXTENSIONS",
+    "fullLegacyParity": false,
+    "deployed": true,
+    "frontendPages": 27,
+    "controllers": 91,
+    "jpaEntities": 100,
+    "repositories": 103,
+    "services": 226,
+    "frontendCallSites": 184,
+    "unresolvedPathPrefixes": 18,
+    "note": "Call-site patterns include helper callbacks, dynamic URLs/methods and unused legacy endpoints. They are an audit index, not a count of independently implemented APIs."
+  },
+  "frontendCalls": [
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{encodeURIComponent(task.id)}/public-reviews?page={next}&size=10",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/GoodsReviews.vue",
+      "line": 16
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{encodeURIComponent(task.id)}/review-opportunities",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/GoodsReviews.vue",
+      "line": 29
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/maps/amap/config",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/MeetupLocationPicker.vue",
+      "line": 140
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/meetups?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/ReservationInbox.vue",
+      "line": 24
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/algorithms/risk/goods/{encodeURIComponent(props.goodsId)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/RiskAdvisory.vue",
+      "line": 100
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{encodeURIComponent(task.id)}/similar?limit=12",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/components/SimilarGoods.vue",
+      "line": 18
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/lib/api.js",
+      "line": 36
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/files/upload",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/api.js",
+      "line": 63
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/files/upload",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/api.js",
+      "line": 88
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/orders/{role}?size=20&page={page}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/credit.mjs",
+      "line": 32
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/meetups",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/credit.mjs",
+      "line": 51
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/my",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/credit.mjs",
+      "line": 65
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/history?size=20&page=0",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/credit.mjs",
+      "line": 71
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/knowledge/documents/{id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/knowledge-document.mjs",
+      "line": 17
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path(next)}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/lib/paged-list.mjs",
+      "line": 23
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/site/presentation",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/site-presentation.js",
+      "line": 8
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/support/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 69
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/support/conversations?page={page}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 82
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/support/conversations?page={page}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 98
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/support/conversations/{id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 112
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/support/conversations",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 140
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/support/conversations/{id}/messages",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 176
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/support/conversations/{id}/{action}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/lib/support-session.mjs",
+      "line": 188
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/assistant/index.vue",
+      "line": 65
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/algorithms/assistant/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/assistant/index.vue",
+      "line": 93
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/algorithms/assistant/context?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/assistant/index.vue",
+      "line": 98
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/algorithms/assistant",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/assistant/index.vue",
+      "line": 152
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/captcha/image",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/auth/index.vue",
+      "line": 19
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/auth/register",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/auth/index.vue",
+      "line": 41
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/captcha/verify",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/auth/index.vue",
+      "line": 46
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/auth/login",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/auth/index.vue",
+      "line": 48
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/auth/login",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/auth/index.vue",
+      "line": 61
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/messages/conversations?size=50&page={page}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 58
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/users/{userId.value}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 68
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/messages/conversations/{conversationId.value}/messages?size=50",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 82
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/conversations/{conversationId.value}/mark-read",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 93
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/messages/conversations/{id}/messages?size=50&beforeId={first}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 108
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/messages/conversations/{id}/receipts?messageIds={ids.join(',')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 125
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/orders/{encodeURIComponent(requestedOrderNo.value)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 139
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 144
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/send",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 163
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/send",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 178
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/send",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 185
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/messages/{positiveId(item.messageId)}/recall",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 199
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/orders/chat/{peer}/purchases?page={next}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 220
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/messages/send",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 232
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/reports",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/chat/index.vue",
+      "line": 238
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/posts/{id.value}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 11
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{data.goodsId}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 11
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/replies/post/{id.value}?page={replyPage.value}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 12
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/replies",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 13
+    },
+    {
+      "family": "mobile",
+      "method": "{dynamic}",
+      "pathPattern": "/community/posts/{id.value}/like",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 14
+    },
+    {
+      "family": "mobile",
+      "method": "{dynamic}",
+      "pathPattern": "/community/posts/{id.value}/collect",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 15
+    },
+    {
+      "family": "mobile",
+      "method": "DELETE",
+      "pathPattern": "/posts/{id.value}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/detail.vue",
+      "line": 16
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}?{query}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/community/index.vue",
+      "line": 44
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/my?page={goodsPage.value}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/publish.vue",
+      "line": 22
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/posts",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/community/publish.vue",
+      "line": 23
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/history?size=20&page={next}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/credit/index.vue",
+      "line": 61
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 22
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/disputes/{encodeURIComponent(id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 53
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/disputes",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 68
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/disputes/evidence",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 81
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/disputes/{id}/escalate",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 89
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/appeals",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/disputes/index.vue",
+      "line": 96
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/{task.goodsId}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/goods/detail.vue",
+      "line": 120
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/user/{ownerId}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/goods/detail.vue",
+      "line": 123
+    },
+    {
+      "family": "mobile",
+      "method": "{dynamic}",
+      "pathPattern": "/favorites/{task.goodsId}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/goods/detail.vue",
+      "line": 133
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/goods/detail.vue",
+      "line": 165
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/orders",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/goods/detail.vue",
+      "line": 175
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/home/index.vue",
+      "line": 74
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/categories/tree",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/home/index.vue",
+      "line": 159
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/tags",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/home/index.vue",
+      "line": 166
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/user/{encodeURIComponent(id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/home/index.vue",
+      "line": 178
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/posts?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/home/index.vue",
+      "line": 183
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/messages/index.vue",
+      "line": 36
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/notifications/unread-count",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/messages/index.vue",
+      "line": 74
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/mine/favorites.vue",
+      "line": 14
+    },
+    {
+      "family": "mobile",
+      "method": "DELETE",
+      "pathPattern": "/favorites/{encodeURIComponent(item.id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/favorites.vue",
+      "line": 30
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/goods/view-history?limit=50",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/history.vue",
+      "line": 24
+    },
+    {
+      "family": "mobile",
+      "method": "DELETE",
+      "pathPattern": "/goods/view-history",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/history.vue",
+      "line": 35
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/users/profile",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/index.vue",
+      "line": 50
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/credit/my",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/index.vue",
+      "line": 57
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/users/profile",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/settings.vue",
+      "line": 36
+    },
+    {
+      "family": "mobile",
+      "method": "PUT",
+      "pathPattern": "/users/profile",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/settings.vue",
+      "line": 69
+    },
+    {
+      "family": "mobile",
+      "method": "PUT",
+      "pathPattern": "/users/password",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/mine/settings.vue",
+      "line": 90
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/notifications/unread-count",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/notifications/index.vue",
+      "line": 19
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/notifications?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/notifications/index.vue",
+      "line": 28
+    },
+    {
+      "family": "mobile",
+      "method": "PUT",
+      "pathPattern": "/notifications/mark-read",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/notifications/index.vue",
+      "line": 45
+    },
+    {
+      "family": "mobile",
+      "method": "PUT",
+      "pathPattern": "/notifications/mark-all-read",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/notifications/index.vue",
+      "line": 56
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/orders/{encodeURIComponent(number)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 53
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/payment/availability",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 58
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/logistics/order/{encodeURIComponent(id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 81
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "{path}/delivery",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 141
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "{path}/pay",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 143
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/payment/status/{encodeURIComponent(context.orderNo)}/sync",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 152
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/orders/{encodeURIComponent(context.orderNo)}/cancel",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 158
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/orders/{encodeURIComponent(context.orderNo)}/ship",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 169
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/orders/{encodeURIComponent(context.orderNo)}/confirm-receipt",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 173
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/reviews",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 190
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/orders/{encodeURIComponent(context.orderNo)}/refunds?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/orders/detail.vue",
+      "line": 209
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/goods",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/publish/index.vue",
+      "line": 102
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/categories/tree",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/publish/index.vue",
+      "line": 111
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/tags",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/publish/index.vue",
+      "line": 119
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/refunds/index.vue",
+      "line": 13
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/meetups/{id.value}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 75
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups/{id.value}/{action}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 148
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups/{id.value}/reviews",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 182
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups/{id.value}/cases",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 200
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups/cases/{caseId}/appeal",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 215
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/meetups/cases/{caseId}/evidence",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/detail.vue",
+      "line": 225
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "/meetups?{query}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/reservations/index.vue",
+      "line": 25
+    },
+    {
+      "family": "mobile",
+      "method": "POST",
+      "pathPattern": "/goods/image-search",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/mobile/src/pages/search/image.vue",
+      "line": 31
+    },
+    {
+      "family": "mobile",
+      "method": "GET",
+      "pathPattern": "{path}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/mobile/src/pages/search/index.vue",
+      "line": 19
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/catalog/access",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/access.ts",
+      "line": 5
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/algorithms/assistant/config",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AiModelSettings.vue",
+      "line": 22
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/algorithms/assistant/config",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AiModelSettings.vue",
+      "line": 40
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/algorithms/assistant/config/test",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AiModelSettings.vue",
+      "line": 51
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/algorithms/assistant/config/activate",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AiModelSettings.vue",
+      "line": 61
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/algorithms/assistant/config/disable",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AiModelSettings.vue",
+      "line": 68
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/algorithms/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 18
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/algorithms/assessments?page={(page.value-1)}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 18
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/algorithms/knowledge",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 18
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/algorithms/train",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 32
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/algorithms/assessments/{id}/review",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 40
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/algorithms/export",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/AlgorithmsPanel.vue",
+      "line": 47
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/captcha/image",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 65
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/auth/login",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 68
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/captcha/verify",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 69
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/auth/login",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 70
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/auth/logout",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 73
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/trades/credit?userId={userId.value}&{p}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 78
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/users?{p}{(filters.size?'&'+filters:'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 79
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/refunds?{p}{(filters.size?'&'+filters:'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 80
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "{paths[tab.value]}{p}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 81
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "{paths[tab.value]}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 102
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/goods/{r.id}/approve",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 118
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/meetups/cases/{r.id}/decide",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 119
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/meetups/cases/{r.id}/appeal-review",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 120
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/disputes/{r.id}/arbitrate",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 121
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/refunds/{r.refundNo}/approve",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 122
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/refunds/{r.refundNo}/reject?reason={encodeURIComponent(form.reason)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 123
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/appeals/{r.id}/review",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 124
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/users/ban",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 125
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/users/{r.id}/unban",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 126
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/disputes/{row.id}/claim",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 131
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/meetups/evidence/{e.id}/review",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 133
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/disputes/evidence/{e.id}/evaluate?validity={validity}&reason={encodeURIComponent(reason)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 134
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/site/presentation",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/App.vue",
+      "line": 150
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/posts/manage?page={(page.value-1)}&size=20{(status.value?'&status='+status.value:'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CommunityPanel.vue",
+      "line": 9
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/posts/{row.id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CommunityPanel.vue",
+      "line": 10
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/posts/{post.id}/approve?approved={approved}{(reason?'&reason='+encodeURIComponent(reason):'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CommunityPanel.vue",
+      "line": 11
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/support/config",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CustomerSupportPanel.vue",
+      "line": 51
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/support/config",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CustomerSupportPanel.vue",
+      "line": 58
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/support/conversations?page={(p-1)}&size=20{(filter?'&status='+encodeURIComponent(filter):'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CustomerSupportPanel.vue",
+      "line": 70
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/support/conversations/{encodeURIComponent(id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CustomerSupportPanel.vue",
+      "line": 93
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/support/conversations/{encodeURIComponent(id)}/{kind}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/CustomerSupportPanel.vue",
+      "line": 118
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/statistics/overview",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/DashboardPanel.vue",
+      "line": 12
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/statistics/trend?days={days.value}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/DashboardPanel.vue",
+      "line": 12
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/statistics/categories",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/DashboardPanel.vue",
+      "line": 12
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/trades?type=MEETUP&page=0&size=1",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/DashboardPanel.vue",
+      "line": 12
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/knowledge/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 41
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/knowledge/documents?page={(p-1)}&size=20",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 47
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/knowledge/documents",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 65
+    },
+    {
+      "family": "admin-vue",
+      "method": "{dynamic}",
+      "pathPattern": "/admin/knowledge/documents/{encodeURIComponent(id)}/{kind}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 75
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/knowledge/documents/{encodeURIComponent(id)}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 83
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/knowledge/search",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/KnowledgeBasePanel.vue",
+      "line": 90
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "{resourceUrl(config.value,applied.value,page.value)}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 23
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "{config.value.detailPath}/{encodeURIComponent(row[config.value.detailKey||'id'])}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 34
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "{config.value.detailPath}/{row.id}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 50
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/catalog/permissions",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 51
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/files/upload",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 65
+    },
+    {
+      "family": "admin-vue",
+      "method": "{dynamic}",
+      "pathPattern": "{config.value.path}{(editId.value?'/'+editId.value:'')}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 70
+    },
+    {
+      "family": "admin-vue",
+      "method": "DELETE",
+      "pathPattern": "{config.value.path}/{row.id}",
+      "resolvedPrefix": false,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 78
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/catalog/goods/{d.row.id}/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 91
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/catalog/reviews/{d.type}/{d.row.id}/status",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 92
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/reports/{d.row.id}/handle?approved={(d.status==='APPROVED')}&handleResult={encodeURIComponent(reason.value.trim())}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 93
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/catalog/goods/{id}/violation",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 111
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/users/{id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 119
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/users/{id}/roles",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/OperationsPanel.vue",
+      "line": 126
+    },
+    {
+      "family": "admin-vue",
+      "method": "GET",
+      "pathPattern": "/admin/presentation",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/SitePresentationPanel.vue",
+      "line": 19
+    },
+    {
+      "family": "admin-vue",
+      "method": "PUT",
+      "pathPattern": "/admin/presentation/branding",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/SitePresentationPanel.vue",
+      "line": 23
+    },
+    {
+      "family": "admin-vue",
+      "method": "POST",
+      "pathPattern": "/admin/presentation/upload",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/SitePresentationPanel.vue",
+      "line": 29
+    },
+    {
+      "family": "admin-vue",
+      "method": "{dynamic}",
+      "pathPattern": "/admin/presentation/banners{(editing.value?'/'+editing.value:'')}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/SitePresentationPanel.vue",
+      "line": 32
+    },
+    {
+      "family": "admin-vue",
+      "method": "DELETE",
+      "pathPattern": "/admin/presentation/banners/{row.id}",
+      "resolvedPrefix": true,
+      "source": "frontend/packages/admin-vue/src/SitePresentationPanel.vue",
+      "line": 33
+    }
+  ],
+  "backendFamilies": [
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AdminCatalogController.java",
+      "methodAnnotations": 9
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AdminController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AdminDisputeController.java",
+      "methodAnnotations": 11
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AdminStatisticsController.java",
+      "methodAnnotations": 9
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AlgorithmAdminController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AlgorithmController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AmapController.java",
+      "methodAnnotations": 2
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AppealAdminController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AppealController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AppealMaterialController.java",
+      "methodAnnotations": 11
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AssistantModelAdminController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AuditLogController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/AuthController.java",
+      "methodAnnotations": 12
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/BannerController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/BatchOperationController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/BehaviorAnalysisController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/BlacklistAdminController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/BlacklistController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CampusAdminController.java",
+      "methodAnnotations": 9
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CaptchaController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CategoryAdminController.java",
+      "methodAnnotations": 8
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CategoryController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CommunityController.java",
+      "methodAnnotations": 14
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ComplianceAdminController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CouponController.java",
+      "methodAnnotations": 14
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/CreditController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/DisputeArbitrationController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/DisputeController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/DisputeEvidenceController.java",
+      "methodAnnotations": 8
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/DisputeNegotiationController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/DisputeStatisticsController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/EventController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ExportController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/FavoriteController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/FeatureFlagAdminController.java",
+      "methodAnnotations": 8
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/FileController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/FollowController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsBatchController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsDetailController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsImageSearchController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsPublicReviewController.java",
+      "methodAnnotations": 2
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/GoodsReviewController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/KnowledgeAdminController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/KnowledgeController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/LogisticsAdminController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/LogisticsController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/MarketingCampaignController.java",
+      "methodAnnotations": 15
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/MeetupAdminController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/MeetupController.java",
+      "methodAnnotations": 12
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/MerchantDashboardController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/MessageController.java",
+      "methodAnnotations": 12
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/NotificationController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/NotificationPreferenceController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/NotificationTemplateAdminController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/OperationLogController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/OrderController.java",
+      "methodAnnotations": 10
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/PaymentAdminController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/PaymentController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/perf/PerfSeedController.java",
+      "methodAnnotations": 2
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/PostController.java",
+      "methodAnnotations": 16
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/PrivacyController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RateLimitAdminController.java",
+      "methodAnnotations": 8
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RecommendAdminController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RecommendController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RefundController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReplyController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReportController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ResourceController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RevertController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReviewController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReviewLikeController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReviewMediaController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/ReviewReplyController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/RoleAdminController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SearchController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SitePresentationController.java",
+      "methodAnnotations": 8
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SoftDeleteAdminController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SubscriptionController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SupportAdminController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SupportController.java",
+      "methodAnnotations": 7
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/SystemMonitorController.java",
+      "methodAnnotations": 14
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TagAdminController.java",
+      "methodAnnotations": 10
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TagController.java",
+      "methodAnnotations": 2
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TaskController.java",
+      "methodAnnotations": 4
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TestHotReloadController.java",
+      "methodAnnotations": 1
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TopicController.java",
+      "methodAnnotations": 11
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TradeAdminController.java",
+      "methodAnnotations": 3
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/TwoFactorAuthController.java",
+      "methodAnnotations": 5
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/UserController.java",
+      "methodAnnotations": 6
+    },
+    {
+      "source": "backend/src/main/java/com/campus/marketplace/controller/UserFollowController.java",
+      "methodAnnotations": 7
+    }
+  ]
+}

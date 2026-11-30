@@ -1,0 +1,10 @@
+/* Order list; keeps content in normal page flow. */
+html.campus-web[data-web-page="orders-index"] body{display:flex;flex-direction:column;min-height:100dvh;height:auto!important;box-sizing:border-box}
+html.campus-web[data-web-page="orders-index"] :is(#campus-desktop-shell,#campus-shell-tools){display:contents!important}
+html.campus-web[data-web-page="orders-index"] #app{flex:1 0 auto;width:100%}
+html.campus-web[data-web-page="orders-index"] :is(uni-app,uni-page,uni-page-wrapper,uni-page-body){position:relative!important;height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important}
+html.campus-web[data-web-page="orders-index"] :is(.web-breadcrumb,.web-account-rail){display:none!important}
+html.campus-web[data-web-page="orders-index"] .web-footer{flex:none;width:100%;box-sizing:border-box}
+html.campus-web[data-web-page="orders-index"] .page.order-journal-page{display:block!important;width:calc(100% - 80px)!important;max-width:1180px!important;min-height:0!important;height:auto!important;padding:0!important;margin:36px auto 52px!important;background:var(--brand-paper)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+@media(max-width:1023px){html.campus-web[data-web-page="orders-index"] .page.order-journal-page{width:calc(100% - 48px)!important;margin:28px auto 40px!important}}
+@media(max-width:767px){html.campus-web[data-web-page="orders-index"] .page.order-journal-page{width:calc(100% - 32px)!important;margin:20px auto 32px!important}}

@@ -1,0 +1,35 @@
+// Desktop presentation coverage. Keep business-page frames distinct from promotional browsing.
+export const pageLayouts=Object.freeze({
+ '/pages/home/index':{kind:'storefront',ownHeading:true},
+ '/pages/home/categories':{kind:'categories'},
+ '/pages/search/index':{kind:'catalogue',ownHeading:true},
+ '/pages/search/image':{kind:'image-search',ownHeading:true},
+ '/pages/goods/detail':{kind:'product',ownHeading:true},
+ '/pages/goods/reviews':{kind:'product-reviews',ownHeading:true},
+ '/pages/community/index':{kind:'community',ownHeading:true},
+ '/pages/community/detail':{kind:'article',ownHeading:true},
+ '/pages/community/publish':{kind:'editor',ownHeading:true},
+ '/pages/publish/index':{kind:'editor',ownHeading:true},
+ '/pages/messages/index':{kind:'inbox',ownHeading:true},
+ '/pages/chat/index':{kind:'conversation',ownHeading:true},
+ '/pages/assistant/index':{kind:'conversation',ownHeading:true},
+ '/pages/support/index':{kind:'redirect',ownHeading:true},
+ '/pages/auth/index':{kind:'authentication',ownHeading:true},
+ '/pages/orders/index':{kind:'trade-list',ownHeading:true},
+ '/pages/orders/detail':{kind:'trade-detail',ownHeading:true},
+ '/pages/reservations/index':{kind:'trade-list',ownHeading:true},
+ '/pages/reservations/detail':{kind:'trade-detail',ownHeading:true},
+ '/pages/refunds/index':{kind:'service-list',ownHeading:true},
+ '/pages/disputes/index':{kind:'service-list',ownHeading:true},
+ '/pages/notifications/index':{kind:'notifications',ownHeading:true},
+ '/pages/credit/index':{kind:'credit',ownHeading:true},
+ '/pages/mine/index':{kind:'account',ownHeading:true},
+ '/pages/mine/settings':{kind:'settings',ownHeading:true},
+ '/pages/mine/publications':{kind:'collection',ownHeading:true},
+ '/pages/mine/favorites':{kind:'collection',ownHeading:true},
+ '/pages/mine/history':{kind:'collection',ownHeading:true},
+ '/pages/knowledge/detail':{kind:'reader',ownHeading:true},
+});
+export const webPageLayout=path=>pageLayouts[path]||{kind:'utility'};
+const mobileDockKinds=new Set(['storefront','catalogue','community','inbox','trade-list','collection','account','credit','notifications','service-list']);
+export const webMobileDockVisible=path=>mobileDockKinds.has(webPageLayout(path).kind);

@@ -1,0 +1,12 @@
+/* Personal storefront: content first, account actions on demand. */
+html.campus-web[data-web-page="mine-index"] body{display:flex;flex-direction:column;min-height:100dvh;height:auto!important;box-sizing:border-box}
+html.campus-web[data-web-page="mine-index"] :is(#campus-desktop-shell,#campus-shell-tools){display:contents!important}
+html.campus-web[data-web-page="mine-index"] #app{flex:1 0 auto;width:100%}
+html.campus-web[data-web-page="mine-index"] :is(uni-app,uni-page,uni-page-wrapper,uni-page-body){position:relative!important;height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important}
+html.campus-web[data-web-page="mine-index"] :is(.web-breadcrumb,.web-account-rail){display:none!important}
+html.campus-web[data-web-page="mine-index"] .web-footer{flex:none;width:100%;box-sizing:border-box}
+html.campus-web[data-web-page="mine-index"] .page.personal-page{display:block!important;width:calc(100% - 80px)!important;max-width:1180px!important;min-height:0!important;height:auto!important;padding:0!important;margin:36px auto 56px!important;border:0!important;border-radius:0!important;background:var(--brand-paper)!important;box-shadow:none!important}
+html.campus-web[data-web-page="mine-index"] .personal-page .is-showcase .mine-product{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+html.campus-web[data-web-page="mine-index"] .personal-page .is-showcase .mine-product-body{padding:12px 0 0!important}
+@media(max-width:1023px){html.campus-web[data-web-page="mine-index"] .page.personal-page{width:calc(100% - 48px)!important;margin:28px auto 40px!important}}
+@media(max-width:767px){html.campus-web[data-web-page="mine-index"] .page.personal-page{width:calc(100% - 32px)!important;margin:20px auto 32px!important}}

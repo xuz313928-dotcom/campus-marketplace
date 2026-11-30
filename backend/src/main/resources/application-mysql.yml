@@ -1,0 +1,47 @@
+spring:
+  config:
+    activate:
+      on-profile: mysql
+    import:
+      - optional:file:.runtime/mysql/application-local.properties
+      - optional:file:.runtime/algorithm/application-local.properties
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3307/campus_marketplace?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${MYSQL_USERNAME:campus_app}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 2
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: ${MYSQL_DDL_AUTO:update}
+    properties:
+      hibernate:
+        auto_quote_keyword: true
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+        hbm2ddl:
+          halt_on_error: true
+  flyway:
+    enabled: false
+  data:
+    redis:
+      database: ${MYSQL_REDIS_DATABASE:2}
+marketplace:
+  algorithms:
+    assistant-enabled: ${CAMPUS_LLM_ENABLED:false}
+    assistant-endpoint: ${CAMPUS_LLM_ENDPOINT:}
+    assistant-api-key: ${CAMPUS_LLM_API_KEY:}
+    assistant-model: ${CAMPUS_LLM_MODEL:}
+  credit:
+    half-life-days: 60 # 候选参数；必须使用独立履约标签在验证集选择30/60/90日
+    observation-period: ${CREDIT_OBSERVATION_PERIOD:P7D}
+    review-period: ${REVIEW_PERIOD:P7D}
+    after-sales-period: ${AFTER_SALES_PERIOD:P30D}
+
+alipay:
+  return-url: ${ALIPAY_RETURN_URL:http://localhost:8220/#/pages/orders/index}

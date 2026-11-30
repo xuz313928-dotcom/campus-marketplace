@@ -1,0 +1,26 @@
+.market-sort {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 2px;
+}
+
+.market-sort button {
+  padding: 4px 8px;
+  color: #595959;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.market-sort button.is-active {
+  color: #1f1f1f;
+  font-weight: 600;
+}
+
+.market-sort span {
+  margin-left: auto;
+  color: #8c8c8c;
+  font-size: 12px;
+  white-space: nowrap;
+}

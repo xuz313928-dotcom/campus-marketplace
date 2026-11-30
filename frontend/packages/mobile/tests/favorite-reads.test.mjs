@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {reactive} from 'vue';
+import {createFavoriteReads} from '../src/lib/favorite-reads.mjs';
+import {createSessionRequest} from '../src/lib/session-request.mjs';
+const path='/favorites?page=0&size=20';
+const result=items=>({content:items,totalElements:items.length,number:0,size:20,last:true});
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+test('收藏预取、进入和短时间返回复用同一个请求，真实空列表也可复用',async()=>{let calls=0;const pending=deferred(),cache=createFavoriteReads();const fetch=()=>{calls++;return pending.promise;};const a=cache.read('u1',path,fetch),b=cache.read('u1',path,fetch);assert.equal(a,b);const empty=result([]);pending.resolve(empty);assert.equal(await a,empty);assert.equal(await cache.read('u1',path,fetch),empty);assert.equal(calls,1);});
+test('十五秒到期或主动刷新重新读取，翻页始终请求服务端',async()=>{let clock=0,calls=0;const cache=createFavoriteReads(()=>clock),fetch=async()=>result([{id:++calls}]);await cache.read('u1',path,fetch);clock=14999;assert.equal((await cache.read('u1',path,fetch)).content[0].id,1);clock=15000;assert.equal((await cache.read('u1',path,fetch)).content[0].id,2);assert.equal((await cache.read('u1',path,fetch,{force:true})).content[0].id,3);await cache.read('u1','/favorites?page=1&size=20',fetch);await cache.read('u1','/favorites?page=1&size=20',fetch);assert.equal(calls,5);});
+test('账号、校区或查询参数变化不复用其他上下文的收藏',async()=>{let calls=0;const cache=createFavoriteReads(),fetch=async()=>result([{id:++calls}]);for(const [account,url] of [['u1:c1',path],['u2:c1',path],['u2:c2',path],['u2:c2',path.replace('20','10')]])await cache.read(account,url,fetch);assert.equal(calls,4);});
+test('收藏变更后迟到的旧读取不能覆盖新结果',async()=>{const cache=createFavoriteReads(),pending=deferred();const old=cache.read('u1',path,()=>pending.promise);cache.invalidate();const latest=result([{id:2}]);await cache.read('u1',path,async()=>latest);pending.resolve(result([{id:1}]));await old;assert.equal(await cache.read('u1',path,()=>{throw Error('should use latest');}),latest);});
+test('读取失败后允许正常重试，不把失败缓存成空列表',async()=>{const cache=createFavoriteReads();await assert.rejects(cache.read('u1',path,async()=>{throw Error('网络中断');}),/网络中断/);assert.deepEqual(await cache.read('u1',path,async()=>result([])),result([]));});
+const source=readFileSync(new URL('../src/lib/api.js',import.meta.url),'utf8').replace(/^import .*$/gm,'').replaceAll('export ','').replace('import.meta.env.VITE_API_BASE_URL','undefined');
+function api(){const calls=[],state={rows:[],fail:false};const uni={getStorageSync:()=>({accessToken:'t',user:{id:1,campusId:1}}),setStorageSync(){},removeStorageSync(){},request(options){calls.push({path:options.url,method:options.method});if(state.fail){options.success({statusCode:500,data:{code:500,message:'失败'}});return;}if(options.method==='POST')state.rows=[{id:1}];if(options.method==='DELETE')state.rows=[];options.success({statusCode:200,data:{code:200,data:options.method==='GET'?result(state.rows):null}});}};const h=vm.runInNewContext(source+';({request,loadFavoritePage,warmFavorites,saveAuth,clearAuth,auth})',{reactive,uni,createSessionRequest,favoriteReads:createFavoriteReads()});return {...h,calls,state};}
+test('实际请求入口在新增和取消收藏成功后立即失效，手动刷新读取最新结果',async()=>{const h=api();await h.warmFavorites();await h.loadFavoritePage(path);assert.equal(h.calls.length,1);await h.request('/favorites/1','POST');assert.equal((await h.loadFavoritePage(path)).content.length,1);await h.request('/favorites/1','DELETE');assert.equal((await h.loadFavoritePage(path)).content.length,0);await h.loadFavoritePage(path,true);assert.equal(h.calls.filter(x=>x.method==='GET').length,4);});
+test('退出再登录同账号、切换校区后均不能命中上一会话缓存',async()=>{const h=api();await h.loadFavoritePage(path);h.clearAuth();h.saveAuth({accessToken:'new',user:{id:1,campusId:1}});await h.loadFavoritePage(path);h.auth.user.campusId=2;await h.loadFavoritePage(path);assert.equal(h.calls.length,3);});
+test('游客指向收藏入口不预取私有数据',async()=>{const h=api();h.clearAuth();await h.warmFavorites();assert.equal(h.calls.length,0);});
+
+test('前台同一在途GET只发一次，完成后重新读取，写入不合并',async()=>{const h=api();await Promise.all([h.request('/users/profile'),h.request('/users/profile')]);assert.equal(h.calls.length,1);await h.request('/users/profile');assert.equal(h.calls.length,2);await Promise.all([h.request('/favorites/1','POST'),h.request('/favorites/1','POST')]);assert.equal(h.calls.filter(x=>x.method==='POST').length,2);});

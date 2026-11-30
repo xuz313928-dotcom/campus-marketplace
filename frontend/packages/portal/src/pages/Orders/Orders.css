@@ -1,0 +1,172 @@
+/**
+ * 订单列表页样式
+ * @author BaSui 😎
+ */
+
+.orders-page {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding: 40px 0;
+}
+
+.orders-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.orders-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #333;
+  margin: 0 0 32px;
+}
+
+/* ==================== 类型切换 ==================== */
+.orders-type-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.orders-type-tab {
+  flex: 1;
+  padding: 16px;
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  color: #666;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.orders-type-tab:hover {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.orders-type-tab.active {
+  background: #15803d;
+  border-color: #15803d;
+  color: white;
+}
+
+/* ==================== 状态筛选 ==================== */
+.orders-status-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+.orders-status-tab {
+  flex-shrink: 0;
+  padding: 8px 20px;
+  background: transparent;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.orders-status-tab:hover {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.orders-status-tab.active {
+  background: #15803d;
+  border-color: #15803d;
+  color: white;
+}
+
+/* ==================== 订单列表 ==================== */
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.orders-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ==================== 分页 ==================== */
+.orders-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.pagination-btn {
+  padding: 10px 24px;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #999;
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 767px) {
+  .orders-page {
+    padding: 20px 0;
+  }
+
+  .orders-container {
+    padding: 0 12px;
+  }
+
+  .orders-title {
+    font-size: 24px;
+  }
+
+  .orders-type-tabs {
+    gap: 8px;
+  }
+
+  .orders-type-tab {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .orders-status-tabs {
+    padding: 12px;
+  }
+
+  .orders-status-tab {
+    padding: 6px 16px;
+    font-size: 13px;
+  }
+}

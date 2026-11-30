@@ -1,0 +1,55 @@
+package com.campus.marketplace.service.algorithm;
+import com.campus.marketplace.common.entity.*;
+import com.campus.marketplace.repository.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.*;
+@Service @RequiredArgsConstructor
+public class TransactionRiskService {
+    private final RiskFeatureService features;
+    private final RiskModelService models;
+    private final RiskAssessmentRepository assessments;
+    private final ObjectMapper json;
+    public Map<String,Object> preview(Long goodsId,Long viewer){return explain(features.capture(goodsId,viewer));}
+    public Map<String,Object> explain(RiskFeatureService.Snapshot snapshot){
+        double[] x=snapshot.vector();var trained=models.active().filter(m->RiskRules.FEATURES.equals(m.featureSchema()));
+        int profile=trained.map(RiskModelService.Trained::ruleProfile).orElse(0);
+        var rule=RiskRules.score(x,profile);Double anomaly=trained.map(m->IsolationForest.score(m.forest(),x)).orElse(null);
+        double lambda=trained.map(RiskModelService.Trained::lambda).orElse(1.0);
+        double risk=anomaly==null?rule.score():lambda*rule.score()+(1-lambda)*anomaly;
+        double threshold=trained.map(RiskModelService.Trained::threshold).orElse(.65);
+        String level=risk>=threshold?"HIGH":risk>=threshold*.6?"MEDIUM":"LOW";
+        boolean insufficient=snapshot.features().get("creditEvidence")<3||rule.missing().size()>2;
+        if(level.equals("LOW")&&insufficient)level="INSUFFICIENT_DATA";
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("goodsId",snapshot.goodsId());result.put("observedAt",snapshot.observedAt());result.put("mode",trained.isPresent()?"VALIDATED_FUSION":"RULE_ONLY");
+        result.put("riskLevel",level);result.put("riskScore",risk);result.put("ruleScore",rule.score());result.put("anomalyScore",anomaly);
+        result.put("lambda",lambda);result.put("threshold",threshold);result.put("ruleHits",rule.hits());result.put("missingFeatures",rule.missing());
+        result.put("features",snapshot.features());result.put("support",snapshot.support());result.put("insufficientEvidence",insufficient);
+        result.put("calibration",trained.isPresent()?"权重、融合参数与阈值来自时间划分验证":"初始规则尚未校准；样本不足时禁用孤立森林与融合");
+        List<Map<String,Object>> deviations=new ArrayList<>();
+        if(trained.isPresent()){
+            double[] baseline=trained.get().forest().medians();
+            for(int i=0;i<x.length;i++)if(Double.isFinite(x[i])){
+                Map<String,Object> item=new LinkedHashMap<>();
+                item.put("feature",RiskRules.FEATURES.get(i));item.put("value",x[i]);item.put("trainingMedian",baseline[i]);
+                item.put("relativeDeviation",Math.abs(x[i]-baseline[i])/Math.max(1,Math.abs(baseline[i])));deviations.add(item);
+            }
+            deviations.sort((a,b)->Double.compare((Double)b.get("relativeDeviation"),(Double)a.get("relativeDeviation")));
+        }
+        result.put("featureDeviations",deviations.stream().limit(3).toList());
+        result.put("deviationNote","相对训练集中位数的描述性偏离，不是因果归因；未训练时不生成参考值");
+        result.put("notice","预警仅供核验和人工复核，不直接扣分，也不保证交易安全");
+        return result;
+    }
+    @Transactional public Map<String,Object> assess(Long goodsId,Long viewer){
+        var snapshot=features.capture(goodsId,viewer);var result=explain(snapshot);
+        try{
+            RiskAssessment row=new RiskAssessment();row.setGoodsId(goodsId);row.setSellerId(snapshot.sellerId());row.setRequesterId(viewer);row.setObservedAt(snapshot.observedAt());
+            row.setFeaturesJson(json.writeValueAsString(snapshot));row.setResultJson(json.writeValueAsString(result));assessments.save(row);
+            result.put("assessmentId",row.getId());return result;
+        }catch(Exception e){throw new IllegalStateException("风险核验记录保存失败",e);}
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "campus-marketplace-cloudflare",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:frontends": "node scripts/build-frontends.mjs",
+    "audit": "node scripts/audit-project.mjs",
+    "verify:frontends": "node scripts/build-frontends.mjs --verify-only",
+    "build:worker": "node scripts/build-worker.mjs",
+    "build": "node scripts/build-worker.mjs && node scripts/build-frontends.mjs",
+    "test": "node --test tests/integration.test.mjs tests/parser-and-model.test.mjs tests/map-proxy.test.mjs tests/public-reviews.test.mjs tests/commerce-lifecycle.test.mjs tests/knowledge-contract.test.mjs tests/private-file-access.test.mjs tests/search-constraints.test.mjs",
+    "deploy": "npx wrangler@4 deploy",
+    "smoke:cloud": "node scripts/cloud-smoke.mjs",
+    "smoke:extensions": "node scripts/cloud-v2-smoke.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "unpdf": "2.1.0"
+  }
+}

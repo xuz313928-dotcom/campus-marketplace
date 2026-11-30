@@ -1,0 +1,19 @@
+/* Message content and the footer share one normal flow in both account states. */
+html.campus-web[data-web-page="messages-index"] body{display:flex;flex-direction:column;min-height:100dvh;height:auto!important;box-sizing:border-box}
+html.campus-web[data-web-page="messages-index"] #campus-desktop-shell,html.campus-web[data-web-page="messages-index"] #campus-shell-tools{display:contents!important}
+html.campus-web[data-web-page="messages-index"] #app{flex:1 0 auto;width:100%}
+html.campus-web[data-web-page="messages-index"] .web-footer{flex:none;width:100%;box-sizing:border-box}
+html.campus-web[data-web-page="messages-index"][data-web-experience="message-welcome"] #app{display:none!important}
+html.campus-web[data-web-page="messages-index"] :is(#app,uni-app,uni-page,uni-page-wrapper,uni-page-body){min-height:0!important;height:auto!important}
+html.campus-web[data-web-page="messages-index"] .page.messages-page{width:min(1080px,calc(100% - 80px));max-width:1080px;margin:40px auto 48px;padding:0;min-height:0;border:0;border-radius:0;box-shadow:none;background:var(--brand-paper)}
+html.campus-web[data-web-page="messages-index"] .web-inbox-rail{display:none!important}
+/* Keep legacy department rules from enlarging the hub or flattening its list. */
+html.campus-web[data-web-page="messages-index"] .messages-page .page-heading-title{font-size:34px!important;font-weight:750!important;line-height:1.3!important;letter-spacing:-.035em!important}
+html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-card{padding:20px;margin:0;border:1px solid var(--brand-line)!important;border-radius:12px!important}
+html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-main{padding:0}
+html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-goods-title{font-size:17px;font-weight:650;line-height:1.45}
+html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-footer{padding:16px 0 0}
+html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-action{border-radius:22px}
+@media(max-width:1023px){html.campus-web[data-web-page="messages-index"] .page.messages-page{width:calc(100% - 48px);margin:28px auto 40px}}
+@media(max-width:767px){html.campus-web[data-web-page="messages-index"] .page.messages-page{width:calc(100% - 40px);margin:26px auto 36px}}
+@media(max-width:767px){html.campus-web[data-web-page="messages-index"] .messages-page .page-heading-title{font-size:30px!important}html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-card{padding:16px}html.campus-web[data-web-page="messages-index"] .messages-page .reservation-inbox .reservation-goods-title{font-size:16px}}

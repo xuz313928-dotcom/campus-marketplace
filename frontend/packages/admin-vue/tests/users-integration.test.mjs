@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { defineAsyncComponent,computed,onMounted,reactive,ref,watch,effectScope } from 'vue';
+import { parse } from 'vue/compiler-sfc';
+import ts from 'typescript';
+
+const setup=parse(readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')).descriptor.scriptSetup.content.replace(/^import .*$/gm,'');
+const source=ts.transpileModule(setup,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});return{promise,resolve};};
+function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
+  const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
+  const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
+  page.tab.value='goods';
+  return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
+}
+
+
+test('用户搜索向服务器传入账号关键词和状态，提交后从第一页开始，翻页保留条件',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return {content:[{id:46,username:'later_page_user',nickname:'最新昵称'}],totalElements:36};});
+ try{page.tab.value='users';page.page.value=4;page.query.value=' later_page_user ';page.userStatus.value='ACTIVE';await page.searchUsers();assert.equal(page.page.value,1);let url=new URL(calls.at(-1),'https://local.test');assert.equal(url.pathname,'/users');assert.equal(url.searchParams.get('keyword'),'later_page_user');assert.equal(url.searchParams.get('status'),'ACTIVE');assert.equal(url.searchParams.get('page'),'0');assert.equal(page.filtered.value.length,1);assert.equal(page.total.value,36);
+ page.page.value=2;page.query.value='尚未提交的新草稿';await page.load();url=new URL(calls.at(-1),'https://local.test');assert.equal(url.searchParams.get('page'),'1');assert.equal(url.searchParams.get('keyword'),'later_page_user');assert.equal(page.filtered.value.length,1);
+ }finally{page.close();}
+});
+test('用户搜索清空条件重新读全部用户，账号切换清除筛选条件',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return{content:[],totalElements:0};});
+ try{page.tab.value='users';page.query.value='name';page.userStatus.value='BANNED';await page.searchUsers();page.query.value='';page.userStatus.value='';await page.searchUsers();const url=new URL(calls.at(-1),'https://local.test');assert.equal(url.searchParams.has('keyword'),false);assert.equal(url.searchParams.has('status'),false);page.query.value='name';page.userStatus.value='BANNED';await page.searchUsers();page.switch();assert.equal(page.userKeyword.value,'');assert.equal(page.userStatus.value,'');}finally{page.close();}
+});
+test('用户详情读取最新接口资料，不把列表旧昵称和简介当作当前数据',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return{id:4,username:'student',nickname:'学生端刚保存',bio:'真实简介',avatar:'/uploads/avatar/new.png',email:'s***@test.invalid',campusName:'北校区',status:'ACTIVE'};});
+ try{page.tab.value='users';await page.inspect({id:4,nickname:'旧昵称',bio:'旧简介'});assert.deepEqual(calls,['/users/4']);assert.equal(page.detail.value.nickname,'学生端刚保存');assert.equal(page.detail.value.bio,'真实简介');assert.ok(page.details.value.some(([key])=>key==='nickname'));assert.ok(page.details.value.some(([key])=>key==='bio'));assert.ok(page.details.value.some(([key])=>key==='campusName'));}finally{page.close();}
+});
+test('用户详情返回错误用户或空资料时显示失败，不能继续处理旧资料',async()=>{
+ for(const value of [null,[],{id:999,username:'another'}]){const page=workbench(async()=>value);try{page.tab.value='users';await page.inspect({id:4,nickname:'old'});assert.equal(page.detail.value,null);assert.match(page.detailError.value,/异常/);}finally{page.close();}}
+});
+test('全局刷新同步已打开的用户详情，刷新失败不保留旧详情',async()=>{
+ let latest=false,fail=false;const page=workbench(async path=>{if(fail&&path.startsWith('/users?'))throw Error('列表网络失败');const row={id:4,username:'student',nickname:latest?'新昵称':'旧昵称',status:'ACTIVE'};return path.startsWith('/users?')?{content:[row],totalElements:1}:row;});
+ try{page.tab.value='users';await page.inspect({id:4});latest=true;await page.refreshView();assert.equal(page.detail.value.nickname,'新昵称');fail=true;await page.refreshView();assert.equal(page.drawer.value,false);assert.equal(page.detail.value,null);assert.equal(page.error.value,'列表网络失败');}finally{page.close();}
+});
+test('刷新列表等待中打开另一个用户，不会把抽屉切回旧用户',async()=>{
+ const pending=deferred();const page=workbench(async path=>path.startsWith('/users?')?pending.promise:{id:Number(path.split('/').at(-1)),username:'user'});
+ try{page.tab.value='users';await page.inspect({id:4});const refresh=page.refreshView();await Promise.resolve();await page.inspect({id:5});pending.resolve({content:[{id:4},{id:5}],totalElements:2});await refresh;assert.equal(page.detail.value.id,5);}finally{page.close();}
+});
+test('用户详情慢响应不能回填切换后的管理员会话',async()=>{
+ const pending=deferred();const page=workbench(()=>pending.promise);try{page.tab.value='users';const result=page.inspect({id:4});page.switch();pending.resolve({id:4,username:'previous'});await result;assert.equal(page.detail.value,null);assert.equal(page.drawer.value,false);}finally{page.close();}
+});
+test('用户资料进入履约信用时使用真实用户编号并查询对应账户',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return{account:{bayesianScore:55},events:{content:[],totalElements:0}};});try{page.tab.value='users';page.openCredit({id:46});await Promise.resolve();await Promise.resolve();assert.equal(page.tab.value,'credit');assert.equal(page.userId.value,'46');assert.ok(calls.some(path=>path.startsWith('/admin/trades/credit?userId=46&')));}finally{page.close();}
+});
+
+
+test('从另一个用户进入信用档案时立即清旧分数，只查询新用户',async()=>{
+ const pending=deferred(),calls=[];const page=workbench(path=>{calls.push(path);return pending.promise;});
+ try{page.tab.value='users';page.userId.value='9';page.account.value={bayesianScore:99};page.rows.value=[{id:'old-event'}];page.openCredit({id:46});assert.equal(page.account.value,null);assert.deepEqual(page.rows.value,[]);assert.equal(calls.length,1);assert.match(calls[0],/^\/admin\/trades\/credit\?userId=46&/);pending.resolve({account:{bayesianScore:50},events:{content:[],totalElements:0}});await Promise.resolve();await Promise.resolve();assert.equal(page.account.value.bayesianScore,50);}finally{page.close();}
+});
+
+
+test('退款关键词和状态向服务器查询全部记录，翻页保留已提交条件',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return {content:[{id:33,refundNo:'RFD-later',status:'FAILED'}],totalElements:25};});
+ try{page.tab.value='refunds';page.page.value=3;page.query.value=' RFD-later ';page.refundStatus.value='FAILED';await page.searchRefunds();assert.equal(page.page.value,1);let url=new URL(calls.at(-1),'https://local.test');assert.equal(url.pathname,'/admin/refunds');assert.equal(url.searchParams.get('keyword'),'RFD-later');assert.equal(url.searchParams.get('status'),'FAILED');assert.equal(page.total.value,25);
+ page.page.value=2;page.query.value='尚未提交的草稿';await page.load();url=new URL(calls.at(-1),'https://local.test');assert.equal(url.searchParams.get('page'),'1');assert.equal(url.searchParams.get('keyword'),'RFD-later');assert.equal(page.filtered.value.length,1);
+ }finally{page.close();}
+});
+
+test('退款清空条件和管理员切换不会遗留旧筛选或列表',async()=>{
+ const calls=[];const page=workbench(async path=>{calls.push(path);return {content:[],totalElements:0};});
+ try{page.tab.value='refunds';page.query.value='RFD';page.refundStatus.value='FAILED';await page.searchRefunds();page.query.value='';page.refundStatus.value='';await page.searchRefunds();let url=new URL(calls.at(-1),'https://local.test');assert.equal(url.searchParams.has('keyword'),false);assert.equal(url.searchParams.has('status'),false);page.query.value='RFD';page.refundStatus.value='APPLIED';await page.searchRefunds();page.switch();assert.equal(page.refundKeyword.value,'');assert.equal(page.refundStatus.value,'');assert.deepEqual(page.rows.value,[]);
+ }finally{page.close();}
+});
+
+
+test('后台模块地址支持刷新恢复、浏览器返回和未知模块回到概览',async()=>{
+ const history=[],browser={location:{hash:'#/users'},history:{pushState(_s,_t,hash){history.push(hash);browser.location.hash=hash;},replaceState(_s,_t,hash){browser.location.hash=hash;}}};
+ const p=workbench(async()=>({content:[],totalElements:0}),async()=>{},browser);
+ try{p.syncLocation();assert.equal(p.tab.value,'users');p.navigate('refunds');assert.equal(browser.location.hash,'#/refunds');browser.location.hash='#/users';p.syncLocation();assert.equal(p.tab.value,'users');assert.deepEqual(history,['#/refunds']);browser.location.hash='#/missing';p.syncLocation();assert.equal(p.tab.value,'dashboard');assert.equal(browser.location.hash,'#/dashboard');}finally{p.close();}
+});
+test('模型子页地址可恢复，虚拟订单与实物订单的状态不会混用',()=>{
+ const browser={location:{hash:'#/algorithms?section=assistant'},history:{pushState(_s,_t,hash){browser.location.hash=hash;},replaceState(_s,_t,hash){browser.location.hash=hash;}}};const p=workbench(async()=>({content:[],totalElements:0}),async()=>{},browser);
+ try{p.syncLocation();assert.equal(p.tab.value,'algorithms');assert.equal(p.locationTarget().section,'assistant');p.chooseAlgorithmSection('model');assert.equal(browser.location.hash,'#/algorithms?section=model');p.tab.value='trades';p.tradeType.value='ONLINE';assert.equal(p.rowStatus({goodsType:'VIRTUAL',status:'PAID'}),'待交付');assert.equal(p.rowStatus({deliveryMethod:'VIRTUAL',status:'SHIPPED'}),'待确认交付');assert.equal(p.rowStatus({goodsType:'PHYSICAL',status:'PAID'}),'PAID');}finally{p.close();}
+});
+
+
+test('访问无权限模块时仍加载当前可访问页面并规范地址，避免空白',async()=>{
+ const calls=[],browser={location:{hash:'#/community'},history:{replaceState(_s,_t,hash){browser.location.hash=hash;},pushState(_s,_t,hash){browser.location.hash=hash;}}};
+ const p=workbench(async path=>{calls.push(path);return{content:[],totalElements:0};},async()=>{},browser,permission=>permission!=='system:post:approve');
+ try{p.tab.value='users';p.syncLocation();await Promise.resolve();assert.equal(p.tab.value,'users');assert.equal(browser.location.hash,'#/users');assert.ok(calls.some(path=>path.startsWith('/users?')));assert.equal(calls.some(path=>path.includes('/posts')),false);}finally{p.close();}
+});
+
+test('线下预约列表显示真实预约编号，线上交易保持订单号',()=>{const p=workbench(async()=>({}));try{p.tab.value='trades';p.tradeType.value='MEETUP';assert.equal(p.tradeNumber({id:35}),'预约 #35');assert.equal(p.mobileFields({id:35,title:'教材',buyerId:7,sellerId:8}).find(f=>f.label==='交易编号').value,'预约 #35');p.tradeType.value='ONLINE';assert.equal(p.tradeNumber({id:36,orderNo:'ORDER-36'}),'ORDER-36');}finally{p.close();}});
+
+
+test('预约详情只显示一次商品名称，交易结束后不再提示待交付确认',()=>{
+ const p=workbench(async()=>({}));
+ try{
+  p.tab.value='trades';p.tradeType.value='MEETUP';
+  p.detail.value={id:238,title:'黑色针织无袖上衣',goodsTitle:'黑色针织无袖上衣',status:'CANCELLED',buyerConfirmed:false,sellerConfirmed:false};
+  assert.deepEqual(p.details.value.filter(([,name])=>name==='商品名称').map(([key])=>key),['title']);
+  assert.equal(p.showMeetupConfirmation.value,false);
+  for(const status of ['PENDING_SELLER','CANCEL_PENDING','CANCELLED','EXPIRED']){p.detail.value.status=status;assert.equal(p.showMeetupConfirmation.value,false,status);}
+  for(const status of ['ACCEPTED','COMPLETED']){p.detail.value.status=status;assert.equal(p.showMeetupConfirmation.value,true,status);}
+  p.tradeType.value='ONLINE';assert.equal(p.showMeetupConfirmation.value,false);
+  p.detail.value={goodsTitle:'仅关联商品名称'};assert.ok(p.details.value.some(([key])=>key==='goodsTitle'));
+ }finally{p.close();}
+});
+
+test('交易详情的商品类型通过已有标签显示中文',()=>{
+ const labels={PHYSICAL:'实物商品',VIRTUAL:'虚拟商品'},p=workbench(async()=>({}),undefined,undefined,undefined,value=>labels[value]||String(value));
+ try{assert.equal(p.fieldText('goodsType','PHYSICAL'),'实物商品');assert.equal(p.fieldText('goodsType','VIRTUAL'),'虚拟商品');assert.equal(p.fieldText('title','PHYSICAL'),'PHYSICAL');}finally{p.close();}
+});

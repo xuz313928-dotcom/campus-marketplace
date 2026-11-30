@@ -1,0 +1,46 @@
+/* Conversations own the viewport below the site header. */
+html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"]) body{height:100dvh!important;min-height:0!important;overflow:hidden;box-sizing:border-box}
+html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"]) #app{height:calc(100dvh - var(--web-header-height))!important;min-height:0!important}
+html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"]) :is(uni-app,uni-page,uni-page-wrapper,uni-page-body){height:100%!important;min-height:0!important;padding-bottom:0!important}
+html.campus-web[data-web-page="assistant-index"] .page.assistant-page{width:100%!important;max-width:none!important;height:calc(100dvh - var(--web-header-height))!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box;background:var(--brand-paper)!important;overflow:hidden}
+html.campus-web .assistant-page .assistant-topbar{min-height:56px!important;padding:8px max(24px,calc((100% - 1000px)/2))!important;border-bottom:1px solid var(--brand-line);box-sizing:border-box}
+html.campus-web .assistant-page .dialogue-body{width:min(820px,100%);box-sizing:border-box;margin:auto;padding:28px 24px 16px!important}
+html.campus-web .assistant-page .assistant-message{border:0!important;border-radius:0!important;padding:8px 0 4px!important;background:transparent!important;box-shadow:none!important}
+html.campus-web .assistant-page .reply-answer{font-size:16px!important;line-height:1.85!important}
+html.campus-web .assistant-page .composer-wrap{box-sizing:border-box;width:min(868px,100%);margin:auto;padding:12px 24px 20px!important;border-top:0!important;background:var(--brand-paper)!important}
+html.campus-web .assistant-page .composer{border-radius:16px!important;box-shadow:none!important}
+html.campus-web .assistant-page .composer:focus-within{border-color:var(--brand-muted)}
+html.campus-web .assistant-page .composer .question-input{width:100%!important;min-height:44px!important;font-size:16px!important;line-height:24px!important}
+html.campus-web .assistant-page .composer-bottom .send-button{width:44px!important;height:44px!important;border-radius:50%!important;background:var(--brand-accent)!important}
+html.campus-web .assistant-page .composer-bottom .send-button[disabled]{background:var(--brand-fill)!important}
+html.campus-web .assistant-page .composer-link{font-size:14px!important}
+html.campus-web .assistant-page.is-general-start .dialogue-body{min-height:100%;display:flex;flex-direction:column;justify-content:center}
+html.campus-web .assistant-page.is-general-start .greeting-turn{display:block;text-align:center;padding:24px 0!important}
+html.campus-web .assistant-page.is-general-start .greeting-avatar{display:none}
+html.campus-web .assistant-page.is-general-start .greeting-content{max-width:none}
+html.campus-web .assistant-page.is-general-start .greeting-bubble{padding:0!important;border:0!important;background:transparent!important}
+html.campus-web .assistant-page.is-general-start .greeting-text{font-size:26px!important;line-height:1.5!important;font-weight:600}
+html.campus-web .assistant-page.is-general-start .starter-replies{justify-content:center;margin-top:24px}
+html.campus-web .assistant-page .context-panel{padding:14px 16px!important;margin:0 0 24px!important;border:1px solid var(--brand-line)!important;border-radius:12px!important}
+html.campus-web .assistant-page .context-product-title{font-size:15px!important}
+html.campus-web .assistant-page .context-product-sub{font-size:14px!important}
+@media(max-width:767px){html.campus-web .assistant-page .assistant-topbar{padding:6px 16px!important}html.campus-web .assistant-page .dialogue-body{padding:20px 16px 8px!important}html.campus-web .assistant-page .composer-wrap{padding:8px 12px max(12px,env(safe-area-inset-bottom))!important}html.campus-web .assistant-page.is-general-start .greeting-text{font-size:22px!important}}
+
+/* Private chat shares the viewport contract, with a compact message composer. */
+html.campus-web[data-web-page="chat-index"] .page.chat-page{--chat-shell-offset:var(--web-header-height);width:100%!important;max-width:none!important;height:calc(100dvh - var(--web-header-height))!important;min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--brand-paper)!important;overflow:hidden}
+html.campus-web .chat-page .chat-heading{box-sizing:border-box;min-height:60px!important;padding:8px max(20px,calc((100% - 1000px)/2))!important}
+html.campus-web .chat-page .chat-scroll{flex:1;min-height:0;height:0}
+html.campus-web .chat-page .chat-body{box-sizing:border-box;width:min(1000px,100%);margin:auto;padding:20px 24px 0!important}
+html.campus-web .chat-page .message-stack{max-width:min(680px,calc(100% - 66px))}
+html.campus-web .chat-page .chat-bubble{box-shadow:none!important}
+html.campus-web .chat-page .message-text{font-size:16px;line-height:1.7}
+html.campus-web .chat-page .goods-context{box-sizing:border-box;width:min(952px,calc(100% - 48px));margin:12px auto 0}
+html.campus-web .chat-page .composer-wrap{box-sizing:border-box;width:min(1000px,100%);margin:0 auto;padding:12px 24px max(16px,env(safe-area-inset-bottom))!important;border-top:0;background:var(--brand-paper)}
+html.campus-web .chat-page .chat-composer{align-items:flex-end;gap:8px;padding:7px;border:1px solid var(--brand-line);border-radius:16px;background:var(--brand-paper)}
+html.campus-web .chat-page .composer-input{width:0!important;flex:1!important;min-width:0!important;min-height:44px!important;max-height:132px!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important;background:transparent!important;font-size:16px!important;line-height:24px!important}
+html.campus-web .chat-page .chat-composer:focus-within{border-color:var(--brand-muted)}
+html.campus-web .chat-page .send-button{min-height:44px;padding:9px 16px;border-radius:12px;background:var(--brand-accent);font-size:15px}
+@media(max-width:767px){html.campus-web .chat-page .chat-heading{min-height:56px!important;padding:6px 8px!important}html.campus-web .chat-page .chat-body{padding:16px 12px 0!important}html.campus-web .chat-page .composer-wrap{padding:8px 12px max(12px,env(safe-area-inset-bottom))!important}html.campus-web .chat-page .goods-context{width:calc(100% - 24px)}}
+
+html.campus-web .chat-page .composer-input textarea{box-sizing:border-box;padding:10px 6px!important}
+

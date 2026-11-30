@@ -1,0 +1,25 @@
+/* UniApp owns routing, placement and safe-area insets. */
+uni-tabbar .uni-tabbar { border-top:1px solid var(--brand-line); box-shadow:0 -3px 16px rgba(var(--brand-ink-rgb), 0.025); }
+uni-tabbar .uni-tabbar__label { font-weight:500; line-height:1.35; }
+uni-tabbar .uni-tabbar__item { min-width:0; min-height:44px; touch-action:manipulation; }
+uni-tabbar .uni-tabbar__bd { min-width:54px; max-width:100%; border-radius:10px; }
+uni-page-head .uni-page-head { border-bottom:1px solid var(--brand-line); }
+uni-page-head .uni-page-head__title { font-size:15px!important; font-weight:650; letter-spacing:.5px; }
+@media (hover:hover) and (pointer:fine) { uni-tabbar .uni-tabbar__item:hover { opacity:.7; } }
+@media (min-width:768px) {
+  uni-tabbar .uni-tabbar { padding-left:max(16px,calc((100vw - 1060px)/2)); padding-right:max(16px,calc((100vw - 1060px)/2)); }
+}
+/* Keep native controls and textarea measurement in sync on phone-sized H5.
+   Only editable text changes size; product cards and page typography keep their scale. */
+@media (max-width:767px) {
+  uni-input .uni-input-input,
+  uni-input .uni-input-placeholder,
+  uni-textarea .uni-textarea-textarea,
+  uni-textarea .uni-textarea-placeholder,
+  uni-textarea .uni-textarea-line,
+  uni-textarea .uni-textarea-compute { font-size:16px; }
+}
+.page button:focus-visible { outline:2px solid var(--brand-accent); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) {
+  .page button { transition:none; }
+}

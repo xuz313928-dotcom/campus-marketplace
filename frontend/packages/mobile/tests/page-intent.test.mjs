@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../src/lib/page-intent.js',import.meta.url),'utf8').replace(/^import .*$/gm,'').replace("const pages=import.meta.glob('../pages/**/*.vue');",'const pages=loaders;').replaceAll('export ','');
+test('指向目标时加载对应页面模块，重复指向合并，不执行导航',async()=>{let imports=0,reads=0;const h=new Function('loaders','warmFavorites',source+';return {preparePage,preparePageIntent};')({'../pages/mine/favorites.vue':async()=>{imports++;}},()=>{reads++;});h.preparePage('#/pages/mine/favorites?from=mine');h.preparePage('/pages/mine/favorites');h.preparePage('/pages/unknown/index');h.preparePageIntent({target:{closest:()=>({getAttribute:key=>key==='data-page'?'/pages/mine/favorites':null})}});assert.equal(imports,1);assert.equal(reads,3);});
+test('资源预加载失败后允许下次意图重新加载，不吞掉实际路由的错误处理',async()=>{let imports=0;const h=new Function('loaders','warmFavorites',source+';return {preparePage};')({'../pages/mine/favorites.vue':async()=>{imports++;throw Error('离线');}},()=>{});h.preparePage('/pages/mine/favorites');await Promise.resolve();await Promise.resolve();h.preparePage('/pages/mine/favorites');assert.equal(imports,2);});

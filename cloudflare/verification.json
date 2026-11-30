@@ -1,0 +1,810 @@
+{
+  "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
+  "checkedAt": "2026-11-12T13:51:20.254Z",
+  "results": [
+    {
+      "label": "three public entries and referenced JS/CSS assets",
+      "passed": true,
+      "elapsedMs": 3389
+    },
+    {
+      "label": "one-use CAPTCHA login and strong password verification on Workers",
+      "passed": true,
+      "elapsedMs": 2817
+    },
+    {
+      "label": "cloud health and real account profiles",
+      "passed": true,
+      "elapsedMs": 1170
+    },
+    {
+      "label": "public branding, banners and ten managed categories",
+      "passed": true,
+      "elapsedMs": 506
+    },
+    {
+      "label": "upload image and publish directly on sale",
+      "passed": true,
+      "elapsedMs": 0
+    },
+    {
+      "label": "real keyword search and price filter",
+      "passed": true,
+      "elapsedMs": 1228
+    },
+    {
+      "label": "buyer reservation persists and blocks another purchase",
+      "passed": true,
+      "elapsedMs": 0
+    },
+    {
+      "label": "seller acceptance and both delivery confirmations",
+      "passed": true,
+      "elapsedMs": 1063
+    },
+    {
+      "label": "mutual reviews and seven-day credit observation",
+      "passed": true,
+      "elapsedMs": 2135
+    },
+    {
+      "label": "private messages, reading receipts and history synchronization",
+      "passed": true,
+      "elapsedMs": 3292
+    },
+    {
+      "label": "real MP4 upload, moderation, comments and HTTP Range playback",
+      "passed": true,
+      "elapsedMs": 3527
+    },
+    {
+      "label": "real Vectorize semantic retrieval",
+      "passed": true,
+      "elapsedMs": 1023
+    },
+    {
+      "label": "AI guidance carries real goods and seller credit evidence",
+      "passed": true,
+      "elapsedMs": 1323
+    },
+    {
+      "label": "transfer waiting state continues guidance",
+      "passed": true,
+      "elapsedMs": 715
+    },
+    {
+      "label": "admin reception, reply and historical conversation sync",
+      "passed": true,
+      "elapsedMs": 2148
+    },
+    {
+      "label": "risk POST, real support metrics and admin snapshot synchronization",
+      "passed": true,
+      "elapsedMs": 1533
+    },
+    {
+      "label": "private case evidence, admin acceptance and transaction state synchronize",
+      "passed": true,
+      "elapsedMs": 1
+    },
+    {
+      "label": "Alipay sandbox generates signed payment request and verifies real unpaid query",
+      "passed": true,
+      "elapsedMs": 357
+    },
+    {
+      "label": "admin inventory, transaction list and real media usage",
+      "passed": true,
+      "elapsedMs": 608
+    },
+    {
+      "label": "hide acceptance-only public inventory and video",
+      "passed": true,
+      "elapsedMs": 1312
+    }
+  ],
+  "ids": {
+    "reservationId": 25,
+    "goodsId": 23,
+    "orderNo": "ORD179447246524696f6bb9ad1",
+    "supportId": "36"
+  },
+  "creditObservationEndsAt": "2026-11-19T16:28:22.987",
+  "scope": "REAL_PUBLIC_CLOUD_API_ACCEPTANCE",
+  "isolatedDatabaseTests": {
+    "passed": 33,
+    "failed": 0,
+    "maturityTest": "HISTORICAL_FIXTURES_IN_ISOLATED_SQLITE_ONLY"
+  },
+  "browser": {
+    "automatedClicksCompleted": false,
+    "reason": "Browser binding timed out; no policy bypass attempted"
+  },
+  "payment": {
+    "sandboxOnly": true,
+    "signedRequestGenerated": true,
+    "gatewayResponseSignatureVerified": true,
+    "actualBuyerPaymentVerified": false,
+    "actualRefundVerified": false
+  },
+  "credit": {
+    "liveState": "PENDING_OBSERVATION",
+    "observationEndsAtChina": "2026-11-19T16:28:22.987",
+    "liveClockModified": false,
+    "settlementSchedulerDeployed": true,
+    "liveMaturitySettlementVerified": false
+  },
+  "knownLimits": [
+    "Media quota 256 MiB in D1; R2 not activated",
+    "Generator AI model not yet configured; grounded fixed guidance is explicitly labelled",
+    "Actual cloud buyer payment and refund not completed",
+    "Credit observation period still active; no live maturity clock modification",
+    "Local accounts and private transaction history are not automatically synchronized",
+    "No external logistics tracking provider configured; no invented tracking events",
+    "SMTP delivery and inbox receipt verified; a complete live campus-mail registration/reset round trip has not yet been exercised."
+  ],
+  "extensionResults": [
+    {
+      "label": "three current entries and new administration assets are public",
+      "passed": true,
+      "elapsedMs": 2733
+    },
+    {
+      "label": "PDF/DOCX capability and cloud training endpoint are enabled",
+      "passed": true,
+      "elapsedMs": 1545
+    },
+    {
+      "label": "PDF and DOCX upload through durable parsing retain their original text",
+      "passed": true,
+      "elapsedMs": 1028
+    },
+    {
+      "label": "durable alarms finish actual embeddings and searchable document indexing",
+      "passed": true,
+      "elapsedMs": 4820
+    },
+    {
+      "label": "restricted staff can sign in but cannot modify or widen their role",
+      "passed": true,
+      "elapsedMs": 7884
+    }
+  ],
+  "researchTraining": {
+    "cloudCodeDeployed": true,
+    "cloudEligibleLabelsSufficient": false,
+    "minimumIndependentGoods": 120,
+    "dataFabricatedInCloud": false,
+    "isolatedModelPersistenceAndInferencePassed": true
+  },
+  "documentFormats": [
+    "txt",
+    "md",
+    "pdf",
+    "docx"
+  ],
+  "maxDocumentUploadBytes": 10485760,
+  "roleScopes": {
+    "cloudLoginVerified": true,
+    "roleMutationDenied": true,
+    "revocationImmediate": true,
+    "caseEvidenceScopeTestPassed": true
+  },
+  "authentication": {
+    "deployed": true,
+    "publicApiChecks": [
+      {
+        "label": "public auth capabilities reflect actual sender availability and ignore expired bearer",
+        "passed": true
+      },
+      {
+        "label": "registration rejects missing required verification without creating a user",
+        "passed": true
+      },
+      {
+        "label": "cloud QA session and original profile remain usable",
+        "passed": true
+      },
+      {
+        "label": "duplicate username and email produce distinct field feedback",
+        "passed": true
+      },
+      {
+        "label": "email sign-in works and a used CAPTCHA cannot be replayed",
+        "passed": true
+      },
+      {
+        "label": "refresh rotates credentials; logout revokes access and refresh",
+        "passed": true
+      },
+      {
+        "label": "mail and reset endpoints enforce their current configuration and verification",
+        "passed": true
+      },
+      {
+        "label": "desktop mobile and admin HTML reference published JavaScript and CSS",
+        "passed": true
+      }
+    ],
+    "frontendTestsPassed": 34,
+    "isolatedBackendTestsPassed": 39,
+    "usernameOrEmailLogin": true,
+    "registrationAutoLogin": true,
+    "captchaRequiredForBasicRegistration": true,
+    "duplicateAccountFeedback": true,
+    "emailVerificationCodeImplementation": true,
+    "emailResetImplementation": true,
+    "resetRevokesAllSessionsIsolatedTest": true,
+    "smtpTlsPort": 465,
+    "senderConfigured": true,
+    "emailDeliveryVerified": true,
+    "browserUiVerified": false,
+    "browserFailure": "Existing in-app auth tab is visible in inventory; getTab timed out after 35 seconds. No alternate browser used.",
+    "emailInboxReceiptVerified": true,
+    "localSmtpAuthenticationAndDeliveryVerified": true,
+    "cloudSmtpDeliveryVerified": true,
+    "emailResetLiveWorkflowVerified": false,
+    "registrationEmailCodeRequired": true
+  },
+  "storefront": {
+    "checkedAt": "2026-11-12T15:15:01.544Z",
+    "checks": [
+      {
+        "label": "published entry and current assets /mobile/",
+        "passed": true
+      },
+      {
+        "label": "published entry and current assets /",
+        "passed": true
+      },
+      {
+        "label": "published entry and current assets /admin/",
+        "passed": true
+      },
+      {
+        "label": "managed video-first HOME and two scheduled FEATURE tiles",
+        "passed": true
+      },
+      {
+        "label": "actual promo images and range-enabled 12 second MP4",
+        "passed": true
+      },
+      {
+        "label": "ten backend categories and real category-filtered catalogue",
+        "passed": true
+      },
+      {
+        "label": "admin CMS persists and returns the same public feature IDs",
+        "passed": true
+      },
+      {
+        "label": "current full-frame video component and FEATURE administration bundle are public",
+        "passed": true
+      }
+    ],
+    "liveInSaleGoods": 0,
+    "categoryCount": 10,
+    "homeCampaigns": 2,
+    "featureCampaigns": 2,
+    "browserUiVerified": false,
+    "browserFailure": "Official IAB createBrowserTab timed out after 45 seconds; no alternative browser used.",
+    "frontendTestsPassed": 89,
+    "cloudBackendTestsPassed": 40,
+    "javaPresentationTestsPassed": 12,
+    "realInventoryFabricated": false,
+    "promoVideoSeconds": null,
+    "fallbackVideoSeconds": 20.72
+  },
+  "openingFilm": {
+    "checkedAt": "2026-11-12T15:47:56.045Z",
+    "checks": [
+      {
+        "label": "current public HTML, JS and CSS /mobile/",
+        "passed": true
+      },
+      {
+        "label": "current public HTML, JS and CSS /",
+        "passed": true
+      },
+      {
+        "label": "current public HTML, JS and CSS /admin/",
+        "passed": true
+      },
+      {
+        "label": "official opening, playable fallback and new photos saved in public CMS",
+        "passed": true
+      },
+      {
+        "label": "real photographic assets and 20.72-second 1080p MP4 Range response",
+        "passed": true
+      },
+      {
+        "label": "admin and public API agree on official film and fallback IDs",
+        "passed": true
+      },
+      {
+        "label": "official Selfridges channel returns original embeddable player",
+        "passed": true
+      },
+      {
+        "label": "published storefront player and official-link CMS preview match final build",
+        "passed": true
+      }
+    ],
+    "frontendTestsPassed": 84,
+    "officialFilmUrl": "https://www.youtube.com/watch?v=Qy2WbushpeE",
+    "officialChannel": "Selfridges",
+    "officialFilmRehosted": false,
+    "fallbackVideoSeconds": 20.72,
+    "fallbackVideoBytes": 14888141,
+    "originalPromotionalImagesReplaced": true,
+    "mp4RangeVerified": true,
+    "providerOembedVerified": true,
+    "actualIframePlaybackVerified": false,
+    "browserUiVerified": false,
+    "browserFailure": "Official IAB existing-tab binding timed out; no alternative browser or policy bypass.",
+    "fallbackSwitchBehaviorUnitTested": true,
+    "primaryPlayback": "SAME_ORIGIN_HTML5",
+    "officialFilmIsPrimary": false,
+    "browserUiVerifiedAfterFix": false
+  },
+  "playbackAndHierarchy": {
+    "checkedAt": "2026-11-12T16:39:01.052Z",
+    "checks": [
+      {
+        "label": "current public HTML, JS and CSS /",
+        "passed": true
+      },
+      {
+        "label": "current public HTML, JS and CSS /mobile/",
+        "passed": true
+      },
+      {
+        "label": "current public HTML, JS and CSS /admin/",
+        "passed": true
+      },
+      {
+        "label": "same-origin MP4 is the active primary opening",
+        "passed": true
+      },
+      {
+        "label": "MP4 supports byte ranges and fast-start metadata at file start",
+        "passed": true
+      },
+      {
+        "label": "same-origin opening poster is public",
+        "passed": true
+      },
+      {
+        "label": "backend-managed category data remains available",
+        "passed": true
+      },
+      {
+        "label": "native playback recovery component and revised desktop layout bundle are public",
+        "passed": true
+      }
+    ],
+    "frontendTestsPassed": 89,
+    "activeOpening": "SAME_ORIGIN_HTML5_MP4",
+    "rootCauseObservedInBrowser": {
+      "reducedMotion": true,
+      "desktopViewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "videoElementsBeforeFix": 0,
+      "manualPlayEntryBeforeFix": false,
+      "catalogHeadingTopBeforeFix": 1611
+    },
+    "layoutOrder": [
+      "opening",
+      "categories",
+      "catalogue",
+      "editorials",
+      "community",
+      "footer"
+    ],
+    "duplicateGoodsRailRemoved": true,
+    "duplicateMobileCategoryRowsRemoved": true,
+    "mp4RangeAndFastStartVerified": true,
+    "codec": "H264_HIGH_YUV420P",
+    "clipSeconds": 20.72,
+    "liveInSaleGoods": 0,
+    "browserUiVerifiedAfterFix": false,
+    "browserFailure": "The official IAB connection worked for the old-page diagnosis, then timed out on reload and subsequent inventory lookup. No alternate browser or policy bypass used.",
+    "liveClockModified": false,
+    "fullClipDecodedWithoutErrors": true
+  },
+  "longStorefront": {
+    "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
+    "checkedAt": "2026-11-13T02:42:12.970Z",
+    "checks": [
+      {
+        "label": "current deployed HTML and referenced assets /",
+        "passed": true
+      },
+      {
+        "label": "current deployed HTML and referenced assets /mobile/",
+        "passed": true
+      },
+      {
+        "label": "current deployed HTML and referenced assets /admin/",
+        "passed": true
+      },
+      {
+        "label": "public CMS contains the same active independent showcase and feature records as admin",
+        "passed": true
+      },
+      {
+        "label": "all promotional images are real uploaded same-origin images and return bytes",
+        "passed": true
+      },
+      {
+        "label": "same-origin opening has MP4 byte ranges and fast-start metadata",
+        "passed": true
+      },
+      {
+        "label": "promotional links use existing application routes and managed categories",
+        "passed": true
+      },
+      {
+        "label": "real goods endpoint responds without promotional data becoming inventory",
+        "passed": true
+      },
+      {
+        "label": "current bundle contains separate showcase, service and autoplay behavior",
+        "passed": true
+      }
+    ],
+    "groups": {
+      "HOME": 1,
+      "SHOWCASE": 3,
+      "FEATURE": 2,
+      "COMMUNITY": 1,
+      "MESSAGES": 1
+    },
+    "goodsCount": 0,
+    "browserUiVerified": false,
+    "layoutOrder": [
+      "opening-video",
+      "managed-categories",
+      "independent-showcase",
+      "editorial-features",
+      "live-catalogue",
+      "campus-stories",
+      "transaction-services",
+      "footer"
+    ],
+    "showcaseAutoplaySeconds": 6,
+    "openingAutoplayRequested": true,
+    "openingDefaultMuted": true,
+    "openingVisiblePauseControl": false,
+    "frontendTargetedTestsPassed": 40,
+    "cloudContractTestsPassed": 41,
+    "javaPresentationTestsPassed": 13,
+    "browserFailure": "Existing official IAB tab connected to the previous page; reload then timed out. New-layout playback, dimensions and screenshots remain unverified. No alternate browser or policy bypass.",
+    "viewportResetAttempted": true,
+    "viewportResetConfirmed": false,
+    "localClockModified": false
+  },
+  "framingAndHover": {
+    "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
+    "checkedAt": "2026-11-13T02:56:37.554545Z",
+    "checks": [
+      {
+        "label": "current deployed HTML and referenced assets /",
+        "passed": true
+      },
+      {
+        "label": "current deployed HTML and referenced assets /mobile/",
+        "passed": true
+      },
+      {
+        "label": "current deployed HTML and referenced assets /admin/",
+        "passed": true
+      },
+      {
+        "label": "public CMS contains the same active independent showcase and feature records as admin",
+        "passed": true
+      },
+      {
+        "label": "all promotional images are real uploaded same-origin images and return bytes",
+        "passed": true
+      },
+      {
+        "label": "same-origin opening has MP4 byte ranges and fast-start metadata",
+        "passed": true
+      },
+      {
+        "label": "promotional links use existing application routes and managed categories",
+        "passed": true
+      },
+      {
+        "label": "real goods endpoint responds without promotional data becoming inventory",
+        "passed": true
+      },
+      {
+        "label": "current bundle contains separate showcase, service and autoplay behavior",
+        "passed": true
+      }
+    ],
+    "groups": {
+      "HOME": 1,
+      "SHOWCASE": 3,
+      "FEATURE": 2,
+      "COMMUNITY": 1,
+      "MESSAGES": 1
+    },
+    "goodsCount": 0,
+    "browserUiVerified": false,
+    "targetedTestsPassed": 17,
+    "videoFit": "contain",
+    "videoStage": "min(56.25vw, 100svh - header)",
+    "editorialZoom": 1.08,
+    "arrowReveal": "nearest pointer edge or keyboard focus; touch controls remain visible",
+    "carouselCenterHover": "continues autoplay",
+    "browserFailure": "Official IAB binding timed out after deployment; no alternative browser or policy bypass."
+  },
+  "audioAndLinkDecoration": {
+    "streams": [
+      {
+        "type": "video",
+        "codec": "h264"
+      },
+      {
+        "type": "audio",
+        "codec": "aac"
+      }
+    ],
+    "durationSeconds": 20.72,
+    "audioRmsDb": -19.41,
+    "audioPeak": 0.543,
+    "decodedAudioSamples": 3978240,
+    "fullDecodePassed": true,
+    "musicTitle": "Deep Urban",
+    "musicAuthor": "Eugenio Mininni",
+    "musicSource": "https://mixkit.co/free-stock-music/tech-house/",
+    "musicLicense": "https://mixkit.co/license/modal/musicFree/",
+    "excerptStartSeconds": 35,
+    "checkedAt": "2026-11-13T03:16:50.287197Z",
+    "publicCmsAndAdminMatch": true,
+    "publicBytesMatchDecodedAudioVersion": true,
+    "rangeAudioMetadataVerified": true,
+    "bytes": 15330525,
+    "sha256": "224acae7eab5cc7dbaa86d140cd9c8fc53642b584c70c71c0330da597a20d000",
+    "browserListeningVerified": false,
+    "originalVideoPacketsPreserved": true,
+    "targetedFrontendTestsPassed": 22,
+    "noDecorativeDiagonalArrowsInSource": true,
+    "browserFailure": "Official existing IAB tab binding timed out after deployment; no alternate browser or policy bypass.",
+    "publicAssetAndCmsChecksPassed": 9
+  },
+  "imageFrameAndLinkStyle": {
+    "checkedAt": "2026-11-13T03:26:10.231293Z",
+    "frameScale": 1.04,
+    "scaleTarget": ".dept-feature-image",
+    "noNestedImageScale": true,
+    "decorativeCtaUnderlinesRemoved": true,
+    "touchAndKeyboardBehaviorPreserved": true,
+    "threeFrontendBuildsPassed": true,
+    "cssSyntaxChecked": true,
+    "publicResourceChecksPassed": 9,
+    "browserHoverVerified": false
+  },
+  "siteNavigationAndInterior": {
+    "checkedAt": "2026-11-13T03:56:45.518145Z",
+    "primaryLinks": [
+      "首页",
+      "闲置集市",
+      "校园动态",
+      "消息与预约",
+      "我的订单",
+      "个人中心"
+    ],
+    "categoryMenu": "REAL_API_CATEGORIES_SEPARATE_FROM_PRIMARY_NAVIGATION",
+    "selectedSectionIncludesDetailRoutes": true,
+    "privateDestinationGuardsPreserved": true,
+    "headerPresentOnAuthenticationPage": true,
+    "conversationDuplicateHeadingRemoved": true,
+    "styleCoverage": [
+      "goods",
+      "search",
+      "community",
+      "messages",
+      "reservations",
+      "chat",
+      "assistant",
+      "orders",
+      "credit",
+      "mine",
+      "settings",
+      "publish",
+      "community-publish",
+      "authentication"
+    ],
+    "businessDataOrBackendChanged": false,
+    "targetedTestsPassed": 46,
+    "threeFrontendBuildsPassed": true,
+    "publicResourceAndCmsChecksPassed": 9,
+    "browserUiVerified": false,
+    "browserFailure": "Original official IAB existing-tab binding timed out at 60 seconds. No alternate browser, alias, security-policy edit or CDP bypass was used."
+  },
+  "authenticationEditorialLayout": {
+    "checkedAt": "2026-11-13T04:18:51.902176Z",
+    "deploymentId": "014bdda579894537a598ab1783005e5a",
+    "managedAuthCampaignCount": 1,
+    "campaignId": 100,
+    "publicCampaignMatchesAdmin": true,
+    "otherCampaignsPreserved": true,
+    "photoReturnsImageBytes": true,
+    "authFlows": [
+      "login",
+      "register",
+      "password-reset",
+      "two-factor"
+    ],
+    "commonHeaderAndNavigationPreserved": true,
+    "layout": "MANAGED_PHOTOGRAPH_LEFT_REAL_FORM_RIGHT_AT_DESKTOP_WIDTH",
+    "longRegistrationForm": "DOCUMENT_SCROLL_NO_FIXED_FORM_CLIPPING",
+    "doubleEncodedReturnPaths": "TESTED_ORDERS_RESERVATIONS_GOODS_QUERY_ENCODING",
+    "messageLoginReturnDestinationPreserved": true,
+    "testsPassed": 58,
+    "threeFrontendBuildsPassed": true,
+    "publicResourceChecksPassed": 9,
+    "emailCodeAndPasswordResetAvailable": true,
+    "captchaImageEndpointAvailable": true,
+    "captchaSolvedOrSubmitted": false,
+    "browserUiVerified": false,
+    "browserFailure": "Original official IAB binding to the user current authentication tab timed out after 60 seconds. No alternate browser or security bypass was used."
+  },
+  "studentDesktopPageComposition": {
+    "checkedAt": "2026-11-13T04:45:25.303864Z",
+    "deploymentId": "839a56e3ec3a4c4dadac66479d561a29",
+    "registeredRoutes": 27,
+    "templatesAndScriptsValidated": 27,
+    "presentationFrames": [
+      "storefront",
+      "catalogue",
+      "image-search",
+      "product",
+      "community",
+      "article",
+      "editor",
+      "inbox",
+      "conversation",
+      "authentication",
+      "trade-list",
+      "trade-detail",
+      "service-list",
+      "notifications",
+      "credit",
+      "account",
+      "settings",
+      "collection",
+      "reader",
+      "redirect"
+    ],
+    "desktopCatalogueLoadsAllInSaleOnEntry": true,
+    "managedCategoriesAndFeaturePhotography": true,
+    "emptyStockNotReplacedBySamples": true,
+    "mobileSearchEntryBehaviorPreserved": true,
+    "actualReservationAndPageHeadingSelectorsCorrected": true,
+    "orderAndReservationRows": "HORIZONTAL_DESKTOP_COMPOSITION",
+    "detailControls": "MAIN_COLUMN_WITH_PRODUCT_OR_MEETING_SUMMARY",
+    "profileSettings": "EDITABLE_PROFILE_AND_ACCOUNT_SECURITY_COLUMNS",
+    "collections": "RESPONSIVE_PRODUCT_GRID",
+    "testCount": 766,
+    "threeFrontendBuildsPassed": true,
+    "publicResourceAndCmsChecksPassed": 9,
+    "liveData": {
+      "enabledCategories": 10,
+      "inSaleGoods": 0,
+      "publishedPosts": 0
+    },
+    "backendWorkerUnchanged": true,
+    "browserUiVerified": false,
+    "browserFailure": "The original official IAB binding to the user current search tab timed out after 60 seconds. No alternate browser, alias, CDP or policy bypass was used."
+  },
+  "releaseNavigationRecovery": {
+    "checkedAt": "2026-11-13T05:56:56.201293Z",
+    "deploymentId": "bf12eba01c5144a6aa1210bd74e5cf74",
+    "rootCause": "PREVIOUSLY_OPEN_CLIENTS_REFERENCED_HASHED_PAGE_MODULES_REMOVED_FROM_NEW_ASSET_MANIFEST",
+    "confirmedHistoricalPageFailuresBeforeFix": 10,
+    "historicalPageResourcesRestored": 10,
+    "releasesRetained": 4,
+    "retainedAssetFiles": 295,
+    "deployedAssetFiles": 551,
+    "registeredRoutesChecked": 27,
+    "publicJsCssResourcesReturned200AndHashMatched": 499,
+    "currentEntryDocumentsChecked": 3,
+    "publicCmsAndResourceChecksPassed": 9,
+    "regressionTestsPassed": 773,
+    "threeFrontendBuildsPassed": true,
+    "backendWorkerUnchanged": true,
+    "navigationFailureCallbacksAdded": true,
+    "moduleFailureRecovery": "EXPLICIT_PAGE_ONLY_ONCE_PER_PATH_WITHIN_60_SECONDS",
+    "offlineAndFormErrorsDoNotReload": true,
+    "browserUiVerified": false,
+    "browserFailure": "Original IAB inventory succeeded; binding existing browser 2 tab 1 timed out after 30 seconds. No alternate browser, policy changes or raw CDP was used."
+  },
+  "compiledH5NavigationFix": {
+    "deploymentId": "bab896e34cb343c4aa75f93672b64f36",
+    "checkedAt": "2026-11-13T07:47:26.552Z",
+    "cause": "UniApp H5 tree shaking leaves window.uni empty; passing it as a navigation service made navigation[method] unavailable.",
+    "fix": "Explicit member-call API adapters for desktop navigation and search-history storage; search header uses decoded page options.",
+    "productionBundleGuard": true,
+    "regressionTestsPassed": 776,
+    "entryDocumentsVerified": 3,
+    "scriptAndStyleResourcesVerified": 495,
+    "allReturned200AndMatchedHashes": true,
+    "originalIabNativeUiVerified": [
+      "community_to_catalogue_link",
+      "catalogue_to_messages_link",
+      "orders_to_login_redirect",
+      "login_to_registration_form",
+      "header_keyword_submission_phone"
+    ],
+    "captchaSolved": false,
+    "loginSubmitted": false,
+    "searchKeywordEchoFixBrowserVerified": false,
+    "fullPrivateBusinessFlowVerified": false
+  },
+  "registrationAndMobileAdmin": {
+    "checkedAt": "2026-11-13T09:26:29.817Z",
+    "deploymentId": "8845d30104ea4ae3a4419322712373f9",
+    "cause": "Registration rejected ordinary email domains and the error appeared above the visible area of the long form.",
+    "registration": {
+      "campusEmailOnly": false,
+      "emailCodeAvailable": true,
+      "registrationEmailCodeRequired": true,
+      "ordinaryEmailWithoutCaptchaRejected": true,
+      "ordinaryEmailRejectedByDomain": false,
+      "inlineSendingSuccessAndFailureFeedback": true,
+      "captchaAndOtpVerificationPreserved": true,
+      "latestLiveEmailSent": false,
+      "latestInboxReceiptVerified": false,
+      "fullLiveRegistrationVerified": false
+    },
+    "mobile": {
+      "ordinaryEmailFormVisibleInOriginalIab": true,
+      "communityMyPostsUsesSwitchTab": true,
+      "communityModeConsumedOnce": true,
+      "smallScreenAuthenticationStylesBuilt": true,
+      "realDeviceVerified": false
+    },
+    "admin": {
+      "permissionFilteredMenuSearch": true,
+      "narrowScreenMenuAndBackdrop": true,
+      "managedLoginBrandAndArtwork": true,
+      "privateDashboardBrowserVerified": false
+    },
+    "validation": {
+      "javascriptTestsPassed": 921,
+      "javaContractTestsPassed": 3,
+      "adminTypeCheckPassed": true,
+      "frontendBuildsPassed": [
+        "web",
+        "mobile-h5",
+        "admin"
+      ],
+      "publicEntryDocumentsVerified": 3,
+      "publicScriptAndStyleHashesVerified": 502,
+      "publicStorefrontAndCmsChecksPassed": 9
+    },
+    "browser": {
+      "registrationFormAndLocalCodeHintVisible": true,
+      "captchaSolved": false,
+      "emailSendSubmitted": false,
+      "lastSendButtonClickCompleted": false,
+      "lastSendButtonClickReason": "Native interaction stopped because concurrent user input was detected; current page re-observed.",
+      "alternateBrowserUsed": false
+    },
+    "local": {
+      "sourceUpdated": true,
+      "backendCompiled": true,
+      "backendRestarted": false,
+      "databaseMigrated": false
+    },
+    "dataFabricated": false
+  }
+}

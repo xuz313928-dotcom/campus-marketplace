@@ -1,0 +1,29 @@
+{
+  "name": "校园集市",
+  "appid": "",
+  "description": "校园闲置物品交易与信用评价平台",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "vueVersion": "3",
+  "h5": {
+    "title": "校园集市",
+    "router": {
+      "mode": "hash"
+    }
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": true
+    },
+    "usingComponents": true,
+    "permission": {
+      "scope.userLocation": {
+        "desc": "用于选择校园交易见面地点，并查看前往该地点的路线"
+      }
+    },
+    "requiredPrivateInfos": [
+      "chooseLocation"
+    ]
+  }
+}

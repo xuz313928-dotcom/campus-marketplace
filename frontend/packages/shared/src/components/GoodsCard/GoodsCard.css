@@ -1,0 +1,401 @@
+/**
+ * GoodsCard 组件样式 - 精致的商品卡片设计 🛍️
+ * @author BaSui 😎
+ * @updated 2025-11-11 - 现代化设计升级
+ */
+
+/* ==================== 主卡片容器 ==================== */
+.goods-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--white, #ffffff);
+  border-radius: var(--radius-xl, 16px);
+  border: 2px solid transparent;
+  box-shadow: var(--shadow-card, 0 8px 24px rgba(0, 0, 0, 0.08));
+  transition: all var(--transition-smooth, 0.4s cubic-bezier(0.4, 0, 0.2, 1));
+  cursor: pointer;
+}
+
+/* Hover 状态 */
+.goods-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: var(--shadow-card-hover, 0 16px 40px rgba(21, 128, 61, 0.2));
+  border-color: rgba(21, 128, 61, 0.3);
+}
+
+.goods-card:active {
+  transform: translateY(-4px) scale(1.01);
+}
+
+/* ==================== 图片区域 ==================== */
+.goods-card__image-wrapper {
+  position: relative;
+  width: 100%;
+  padding-top: 100%; /* 1:1 宽高比 */
+  overflow: hidden;
+  background: var(--bg-gray, #f8f9fa);
+  border-radius: var(--radius-lg, 12px) var(--radius-lg, 12px) 0 0;
+}
+
+.goods-card__image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-smooth, 0.4s cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+.goods-card:hover .goods-card__image {
+  transform: scale(1.1);
+}
+
+/* 图片加载状态 */
+.goods-card__image-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 32px;
+  color: var(--text-tertiary, #999);
+}
+
+/* ==================== 图片轮播控制 ==================== */
+/* 轮播箭头 */
+.campus-goods-card__image-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border: none;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  color: #333;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.campus-goods-card__image-arrow:hover {
+  background: rgba(255, 255, 255, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.campus-goods-card__image-arrow--left {
+  left: 8px;
+}
+
+.campus-goods-card__image-arrow--right {
+  right: 8px;
+}
+
+.campus-goods-card__image-wrapper:hover .campus-goods-card__image-arrow {
+  opacity: 1;
+}
+
+/* 图片指示器 */
+.campus-goods-card__image-indicators {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 10;
+}
+
+.campus-goods-card__image-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.campus-goods-card__image-indicator.active {
+  width: 20px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.campus-goods-card__image-indicator:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* ==================== 徽章区域 ==================== */
+.goods-card__badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 10;
+}
+
+.goods-card__badge {
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: var(--radius-full, 9999px);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.goods-card__badge--hot {
+  background: #ff6b6b;
+  color: white;
+  border: none;
+}
+
+.goods-card__badge--new {
+  background: #1677ff;
+  color: white;
+  border: none;
+}
+
+.goods-card__badge--sold-out {
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  border: none;
+}
+
+/* ==================== 内容区域 ==================== */
+.goods-card__content {
+  padding: 16px;
+}
+
+/* 商品名称 */
+.goods-card__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary, #1a1a1a);
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 44px; /* 保证2行高度 */
+  transition: color var(--transition-base, 0.2s ease-in-out);
+}
+
+.goods-card:hover .goods-card__name {
+  color: var(--primary-color, #15803d);
+}
+
+/* 商品描述 */
+.goods-card__description {
+  font-size: 14px;
+  color: var(--text-secondary, #666);
+  margin: 0 0 12px 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== 价格区域 ==================== */
+.goods-card__price-wrapper {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.goods-card__price {
+  font-size: 24px;
+  font-weight: 800;
+  color: #ff6b6b;
+  letter-spacing: -0.5px;
+}
+
+.goods-card__price-symbol {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.goods-card__original-price {
+  font-size: 14px;
+  color: var(--text-tertiary, #999);
+  text-decoration: line-through;
+}
+
+/* ==================== 标签区域 ==================== */
+.goods-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.goods-card__tag {
+  padding: 4px 10px;
+  background: rgba(21, 128, 61, 0.08);
+  border: 1px solid rgba(21, 128, 61, 0.15);
+  border-radius: var(--radius-sm, 6px);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-color, #15803d);
+  transition: all var(--transition-base, 0.2s ease-in-out);
+}
+
+.goods-card__tag:hover {
+  background: rgba(21, 128, 61, 0.15);
+  border-color: rgba(21, 128, 61, 0.3);
+  transform: translateY(-2px);
+}
+
+/* ==================== 卖家信息 ==================== */
+.goods-card__seller {
+  display: flex;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light, #e5e7eb);
+}
+
+/* 卖家头像容器 - 使用 UserAvatar 组件 */
+.campus-goods-card__seller-avatar-wrapper {
+  cursor: pointer;
+  transition: transform var(--transition-base, 0.2s ease-in-out);
+}
+
+.campus-goods-card__seller-avatar-wrapper:hover {
+  transform: scale(1.05);
+}
+
+/* UserAvatar 组件内部样式调整 */
+.campus-goods-card__seller-avatar-wrapper .campus-user-avatar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.campus-goods-card__seller-avatar-wrapper .campus-user-avatar__username {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary, #666);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== 统计信息 ==================== */
+.goods-card__stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light, #e5e7eb);
+  font-size: 12px;
+  color: var(--text-tertiary, #999);
+}
+
+.goods-card__stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.goods-card__stat-icon {
+  font-size: 14px;
+}
+
+/* ==================== 收藏按钮 ==================== */
+.goods-card__favorite {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: none;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  transition: all var(--transition-base, 0.2s ease-in-out);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.goods-card__favorite:hover {
+  transform: scale(1.15);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.goods-card__favorite--active {
+  background: #ff6b6b;
+  color: white;
+}
+
+/* ==================== 响应式 ==================== */
+@media (max-width: 767px) {
+  .goods-card {
+    border-radius: var(--radius-lg, 12px);
+  }
+
+  .goods-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .goods-card__name {
+    font-size: 15px;
+    min-height: 42px;
+  }
+
+  .goods-card__price {
+    font-size: 20px;
+  }
+
+  .goods-card__content {
+    padding: 14px;
+  }
+
+  .goods-card__favorite {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+}
+
+/* ==================== 加载动画 ==================== */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.goods-card--loading {
+  pointer-events: none;
+}
+
+.goods-card--loading .goods-card__image-wrapper {
+  background: #f0f0f0;
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite;
+}

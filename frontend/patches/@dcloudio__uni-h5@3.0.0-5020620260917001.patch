@@ -1,0 +1,34 @@
+diff --git a/dist/uni-h5.cjs.js b/dist/uni-h5.cjs.js
+index ac8e26d7d1165fdb6fa5c0fb465c680924ae7098..5d5199df5e3963d27e3048feeb51a91d27e6cb6d 100644
+--- a/dist/uni-h5.cjs.js
++++ b/dist/uni-h5.cjs.js
+@@ -2298,6 +2298,8 @@ function useResizeSensorUpdate(rootRef, emit2, reset) {
+ }
+ function useResizeSensorReset(rootRef) {
+   return () => {
++    // Cached-page activation may run after this sensor has been removed.
++    if (!rootRef.value) return;
+     const {
+       firstElementChild,
+       lastElementChild
+diff --git a/dist/uni-h5.es.js b/dist/uni-h5.es.js
+index ccf69de5cae2ce9b2548cd9dbecd4075ee609cd9..86233e928ad2b9b3e5a4fca712a0cb40cae70893 100644
+--- a/dist/uni-h5.es.js
++++ b/dist/uni-h5.es.js
+@@ -8229,6 +8229,8 @@ function useResizeSensorUpdate(rootRef, emit2, reset) {
+ }
+ function useResizeSensorReset(rootRef) {
+   return () => {
++    // Cached-page activation may run after this sensor has been removed.
++    if (!rootRef.value) return;
+     const {
+       firstElementChild,
+       lastElementChild
+@@ -15149,6 +15151,7 @@ function useScrollViewLoader(props2, state2, scrollTopNumber, scrollLeftNumber,
+     });
+   });
+   onActivated(() => {
++    if (!main.value) return;
+     realScrollY.value && (main.value.scrollTop = state2.lastScrollTop);
+     realScrollX.value && (main.value.scrollLeft = state2.lastScrollLeft);
+   });

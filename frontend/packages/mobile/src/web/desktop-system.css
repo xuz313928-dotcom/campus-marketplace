@@ -1,0 +1,2959 @@
+/* Whole desktop product system.
+   Every web route keeps its real page behavior, but shares one measured frame:
+   browse pages sell the catalogue first, while workspaces keep their task rail
+   and dense controls. This layer is desktop-only and is loaded last on purpose. */
+@media (min-width: 1024px) {
+  html.campus-web {
+    --web-shell-width: min(1400px, calc(100vw - 72px));
+    --web-shell-edge: max(36px, calc((100vw - var(--web-shell-width)) / 2));
+  }
+
+  html.campus-web .web-header-main {
+    width: var(--web-shell-width);
+    max-width: var(--web-shell-width);
+  }
+
+  html.campus-web .web-nav {
+    width: var(--web-shell-width);
+    max-width: var(--web-shell-width);
+  }
+
+  html.campus-web .web-header-main { gap: 28px; }
+  html.campus-web .web-nav { gap: 30px; }
+  html.campus-web .web-brand { flex-basis: 238px; }
+  html.campus-web .web-search { min-width: 260px; }
+
+  /* Route frames use the same paper/canvas relationship throughout the site. */
+  html.campus-web :is(
+    .page.search-page,
+    .page.knowledge-page,
+    .page.notifications-page,
+    .page.refund-page,
+    .page.dispute-page,
+    .page.credit-page,
+    .page.publish-page,
+    .page.community-publish,
+    .page.settings-page
+  ) { border-color: var(--web-panel-line); color: var(--web-panel-ink); }
+
+  html.campus-web :is(.page.search-page) {
+    width: var(--web-shell-width);
+    max-width: var(--web-shell-width);
+  }
+
+  html.campus-web :is(.page.knowledge-page) {
+    width: min(960px, calc(100vw - 72px));
+    max-width: 960px;
+  }
+
+  /* A shared quiet control language keeps route changes from feeling like a new app. */
+  html.campus-web .page :is(button, .el-button) {
+    transition: background-color 160ms ease, border-color 160ms ease,
+      color 160ms ease, transform 160ms ease;
+  }
+
+  html.campus-web .page :is(.primary, .secondary, .primary-button, .secondary-button,
+    .publish-button, .publish-link, .save-button, .pay-action, .footer-primary,
+    .order-detail-button, .detail-button, .contact-button):not([disabled]):active {
+    transform: scale(.98);
+  }
+
+  html.campus-web .web-header :is(.web-publish, .web-search-submit):not([disabled]):active {
+    transform: scale(.98);
+  }
+
+  html.campus-web .page :is(button, a, .el-button):focus-visible {
+    outline: 2px solid var(--web-accent);
+    outline-offset: 3px;
+  }
+
+  /* Rails are local navigation. They stop at the same content edge as the page. */
+  html.campus-web :is(.web-account-rail, .web-inbox-rail, .web-orders-rail) {
+    left: var(--web-shell-edge);
+    width: var(--web-rail-width);
+    border-right: 1px solid transparent;
+  }
+
+  html.campus-web :is(.web-account-heading, .web-inbox-heading) {
+    border-bottom-color: var(--web-panel-line);
+  }
+
+  html.campus-web :is(.web-account-links a, .web-inbox-links a) {
+    min-height: 42px;
+    border-radius: 2px;
+  }
+
+  html.campus-web :is(.web-account-links a, .web-inbox-links a):hover {
+    background: var(--web-panel-fill);
+    color: var(--web-panel-ink);
+  }
+
+  html.campus-web :is(.web-account-links a.is-current, .web-inbox-links a.is-current) {
+    background: var(--web-accent-soft);
+    color: var(--web-panel-ink);
+  }
+
+  /* Browse surfaces: image first, copy second, with restrained hover feedback. */
+  html.campus-web :is(
+    .department-home .dept-feature-image,
+    .department-home .dept-service-art,
+    .department-home .dept-story-image,
+    .department-home .showcase-window,
+    .department-home .showcase-target,
+    .search-goods-grid .goods-photo-wrap,
+    .favorite-card .favorite-cover,
+    .mine-product-cover,
+    .history-card .history-cover
+  ) { overflow: hidden; }
+
+  html.campus-web :is(
+    .department-home .dept-feature-image img,
+    .department-home .dept-service-art img,
+    .department-home .dept-story-image img,
+    .department-home .showcase-target img,
+    .search-goods-grid .goods-photo,
+    .favorite-card img,
+    .mine-product-cover img,
+    .history-card img
+  ) {
+    transition: transform 300ms cubic-bezier(.2, .65, .3, 1);
+    transform-origin: center;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html.campus-web :is(
+      .department-home .dept-feature,
+      .department-home .dept-service,
+      .department-home .dept-story,
+      .department-home .showcase-target,
+      .search-goods-grid .goods-card,
+      .favorite-card,
+      .mine-product,
+      .history-card
+    ):hover { z-index: 2; }
+
+    html.campus-web :is(
+      .department-home .dept-feature:hover img,
+      .department-home .dept-service:hover img,
+      .department-home .dept-story:hover img,
+      .department-home .showcase-target:hover img,
+      .search-goods-grid .goods-card:hover .goods-photo,
+      .favorite-card:hover img,
+      .mine-product:hover img,
+      .history-card:hover img
+    ) { transform: scale(1.045); }
+  }
+
+  /* A predictable top line for every working list and detail route. */
+  html.campus-web :is(
+    .refund-page .refund-controls,
+    .notifications-page .notification-heading,
+    .credit-page .credit-toolbar,
+    .settings-page .section-heading,
+    .favorite-heading,
+    .history-header,
+    .publication-title
+  ) { border-bottom-color: var(--web-panel-line); }
+
+  html.campus-web :is(
+    .reservation-page .reservation-card,
+    .refund-page .refund-card,
+    .dispute-page > .card,
+    .notifications-page .notification-card,
+    .credit-page .ledger-row
+  ) { border-color: var(--web-panel-line); box-shadow: none; }
+
+  html.campus-web :is( .refund-page,
+    .notifications-page, .credit-page, .settings-page) .state-panel {
+    min-height: 280px;
+    background: transparent;
+  }
+
+  html.campus-web :is( .refund-page,
+    .notifications-page, .credit-page, .settings-page) .state-panel .state-title {
+    color: var(--web-panel-ink);
+    font-weight: 500;
+  }
+
+  /* Editors and conversations keep their real forms, but share the same action dock. */
+  html.campus-web :is(.publish-page, .community-publish) .publish-submit, html.campus-web :is(.publish-page, .community-publish) .publish-bottom, html.campus-web :is(.chat-page, .assistant-page) .composer-wrap {
+    border-top-color: var(--web-panel-line);
+    box-shadow: 0 -8px 20px rgba(var(--brand-ink-rgb), 0.035);
+  }
+
+  html.campus-web :is(.publish-page, .community-publish) :is(.publish-button,
+    .publish-bottom > button) {
+    min-height: 42px;
+    padding-inline: 22px;
+  }
+
+  /* Long text stays readable on article, knowledge and transaction detail pages. */
+  html.campus-web :is(.post-detail .post-body, .knowledge-page .document-body,
+    .order-detail-page .safe-text) {
+    max-width: 72ch;
+    line-height: 1.85;
+  }
+
+  @media (max-width: 1199px) {
+    html.campus-web {
+      --web-shell-width: calc(100vw - 48px);
+      --web-shell-edge: 24px;
+    }
+
+    html.campus-web .web-header-main {
+      width: var(--web-shell-width);
+      max-width: var(--web-shell-width);
+    }
+
+    html.campus-web .web-nav {
+      width: var(--web-shell-width);
+      max-width: var(--web-shell-width);
+    }
+
+    html.campus-web .web-brand { flex-basis: 190px; font-size: 24px; }
+    html.campus-web .web-nav { gap: 20px; }
+    html.campus-web :is(.page.knowledge-page) {
+      width: calc(100vw - 48px);
+    }
+  }
+}
+
+/* Final hierarchy pass: route navigation is a compact local channel bar. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail, .web-orders-rail), html.campus-web[data-web-layout="orders"] .web-orders-rail, html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center;
+    gap: 24px;
+    width: var(--web-shell-width) !important;
+    max-width: var(--web-shell-width) !important;
+    max-height: none !important;
+    min-height: 58px;
+    margin: 18px auto 0 !important;
+    padding: 0 4px 12px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    background: transparent !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading,
+  html.campus-web[data-web-layout="account"] .web-account-heading {
+    display: flex !important;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 9px;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 8px 0 0 !important;
+    border: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading strong,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading strong,
+  html.campus-web[data-web-layout="account"] .web-account-heading strong {
+    color: var(--brand-ink);
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.2px;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading > div { display: block; }
+  html.campus-web[data-web-layout="account"] .web-account-heading span { display: none; }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links,
+  html.campus-web[data-web-layout="account"] .web-account-links {
+    display: flex !important;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="account"] .web-account-links::-webkit-scrollbar { display: none; }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a,
+  html.campus-web[data-web-layout="account"] .web-account-links a {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px !important;
+    border: 1px solid transparent;
+    border-radius: 999px !important;
+    color: var(--brand-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="account"] .web-account-links a:hover {
+    border-color: var(--brand-line);
+    background: var(--brand-paper);
+    color: var(--brand-ink);
+    transform: translateY(-1px);
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="account"] .web-account-links a.is-current {
+    border-color: transparent !important;
+    background: var(--brand-accent-soft) !important;
+    color: var(--brand-accent-ink) !important;
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links .el-icon,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links .el-icon,
+  html.campus-web[data-web-layout="account"] .web-account-links .el-icon { font-size: 15px; }
+
+  html.campus-web[data-web-layout="inbox"] :is( .page.notifications-page, .page.dispute-page), html.campus-web[data-web-layout="orders"] :is( .page.refund-page), html.campus-web[data-web-layout="account"] :is( .page.credit-page, .page.settings-page, .page.favorites-page, .page.publications-page, .page.history-page) {
+    width: min(var(--web-shell-width), calc(100vw - 48px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 22px auto 64px !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 36px rgba(var(--brand-ink-rgb), 0.06);
+    overflow: visible !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page, .page.dispute-page) > .state-panel, html.campus-web[data-web-layout="orders"] :is( .page.refund-page) > .state-panel { min-height: 220px !important; }
+
+  html.campus-web[data-web-layout="orders"] :is( .page.refund-page) .order-controls,
+  html.campus-web[data-web-layout="orders"] .page.refund-page .refund-controls {
+    margin: -28px -28px 22px !important;
+    padding: 0 28px !important;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-layout] :is(.web-inbox-links a, .web-account-links a) { transition: none; }
+}
+
+/* 中等桌面宽度仍然是网页端：个人入口保持可见，但收敛为轻量内容导航，
+   不把侧栏压成 58px 的后台式隐藏区域。模板实际使用 web-account-groups，
+   这里集中覆盖历史 web-account-links 规则，避免断点间导航丢失。 */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html.campus-web[data-web-layout="account"] .web-account-rail {
+    display: flex !important;
+    align-items: center !important;
+    gap: 18px !important;
+    width: min(var(--web-shell-width), calc(100vw - 48px)) !important;
+    max-width: min(var(--web-shell-width), calc(100vw - 48px)) !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    padding: 0 14px !important;
+    overflow: visible !important;
+    border: 1px solid var(--web-panel-line) !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    box-shadow: 0 10px 24px rgba(var(--brand-ink-rgb), 0.05) !important;
+    backdrop-filter: blur(12px);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    gap: 9px !important;
+    min-height: 38px !important;
+    margin: 0 !important;
+    padding: 0 18px 0 0 !important;
+    border: 0 !important;
+    border-right: 1px solid var(--web-panel-line) !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading > div {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1px !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading strong {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading span {
+    display: block !important;
+    max-width: 12ch;
+    overflow: hidden;
+    color: var(--web-muted) !important;
+    font-size: 10px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups::-webkit-scrollbar { display: none; }
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group { display: contents !important; }
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group h2 { display: none !important; }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-height: 38px !important;
+    width: auto !important;
+    padding: 0 13px !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+    color: var(--web-muted) !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a:hover {
+    border-color: var(--web-panel-line) !important;
+    background: var(--web-panel-fill) !important;
+    color: var(--web-panel-ink) !important;
+    transform: translateY(-1px);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a.is-current {
+    background: var(--web-accent-soft) !important;
+    color: var(--web-panel-ink) !important;
+    font-weight: 700 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] :is( .page.credit-page, .page.settings-page, .page.favorites-page, .page.publications-page, .page.history-page) {
+    margin-top: 92px !important;
+  }
+}
+
+/* Keyboard wayfinding for the fixed desktop shell. */
+html.campus-web .web-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+html.campus-web .web-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  z-index: 300;
+  transform: translateY(-160%);
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: var(--web-campaign, var(--brand-accent));
+  color: var(--brand-paper);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: transform .18s ease;
+}
+
+html.campus-web .web-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+html.campus-web #app:focus-visible {
+  outline: 2px solid var(--web-campaign, var(--brand-accent-line));
+  outline-offset: -4px;
+}
+
+/* -------------------------------------------------------------------------
+   Focused route surfaces
+   The workspace rails are contextual navigation, not a second dashboard.
+   Keep each route focused on one job and let the storefront header carry the
+   brand language. This is intentionally last so it can neutralize the older
+   fixed-rail desktop rules without changing route behavior.
+   ------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail, .web-orders-rail), html.campus-web[data-web-layout="orders"] .web-orders-rail, html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: var(--web-shell-width) !important;
+    max-width: var(--web-shell-width);
+    max-height: none !important;
+    min-height: 58px;
+    box-sizing: border-box;
+    margin: 18px auto 0 !important;
+    padding: 0 4px 12px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    background: transparent !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading,
+  html.campus-web[data-web-layout="account"] .web-account-heading {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 9px;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 8px 0 0 !important;
+    border: 0 !important;
+    color: var(--brand-ink);
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading strong,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading strong,
+  html.campus-web[data-web-layout="account"] .web-account-heading strong {
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.2px;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading .el-icon,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading .el-icon {
+    font-size: 18px;
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading .el-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading > div {
+    display: block;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading span {
+    display: none;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links,
+  html.campus-web[data-web-layout="account"] .web-account-links {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="account"] .web-account-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a,
+  html.campus-web[data-web-layout="account"] .web-account-links a {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px !important;
+    border: 1px solid transparent;
+    border-radius: 999px !important;
+    color: var(--brand-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="account"] .web-account-links a:hover {
+    border-color: var(--brand-line);
+    background: var(--brand-paper);
+    color: var(--brand-ink);
+    transform: translateY(-1px);
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="account"] .web-account-links a.is-current {
+    border-color: transparent !important;
+    background: var(--brand-accent-soft) !important;
+    color: var(--brand-accent-ink) !important;
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links .el-icon,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links .el-icon,
+  html.campus-web[data-web-layout="account"] .web-account-links .el-icon {
+    font-size: 15px;
+  }
+
+  
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page, .page.dispute-page), html.campus-web[data-web-layout="orders"] :is( .page.refund-page), html.campus-web[data-web-layout="account"] :is( .page.credit-page, .page.settings-page, .page.favorite-page, .page.history-page, .page.publications-page) {
+    width: min(var(--web-shell-width), calc(100vw - 48px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 22px auto 64px !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  /* A single message surface: section tabs, then the conversation list. */
+
+  /* Keep the other task pages compact and route-specific. */
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page, .page.dispute-page), html.campus-web[data-web-layout="orders"] :is( .page.refund-page), html.campus-web[data-web-layout="account"] :is( .page.credit-page, .page.settings-page, .page.favorite-page, .page.history-page, .page.publications-page) {
+    padding: 28px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 36px rgba(var(--brand-ink-rgb), 0.06);
+  }
+
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page, .page.dispute-page) > .state-panel, html.campus-web[data-web-layout="orders"] :is( .page.refund-page) > .state-panel {
+    min-height: 220px !important;
+  }
+
+  
+  html.campus-web[data-web-layout="orders"] .page.refund-page .refund-controls {
+    margin: -28px -28px 22px !important;
+    padding: 0 28px !important;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+/* Credit is a trust story on the storefront, with records as proof below. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-page="credit-index"] .credit-page {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    grid-template-areas: "toolbar" "hero" "principles" "records" "footer" !important;
+    width: var(--web-content-width) !important;
+    max-width: var(--web-content-width) !important;
+    margin: 32px auto 80px !important;
+    padding: 0 !important;
+    gap: 24px !important;
+    background: transparent !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-toolbar {
+    grid-area: toolbar;
+    min-height: 52px;
+    margin: 0 !important;
+    padding: 0 4px 14px !important;
+    border-bottom: 1px solid var(--web-line) !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .credit-brand {
+    display: flex !important;
+    color: var(--web-ink-strong);
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.035em;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .credit-card {
+    display: none !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .principle-number {
+    color: var(--brand-accent-ink);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .1em;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .principle-title {
+    color: var(--web-ink-strong);
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-content {
+    grid-area: records;
+    min-height: 300px;
+    padding: 0 28px 28px !important;
+    border: 1px solid var(--web-line) !important;
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 32px rgba(var(--brand-ink-rgb), 0.05);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-footer {
+    grid-area: footer;
+    justify-content: flex-start;
+    padding: 0 4px;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tabs {
+    min-height: 68px;
+    padding: 0 !important;
+    border-bottom: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab {
+    min-height: 68px;
+    padding: 20px 0 16px;
+    margin-right: 28px;
+    color: var(--web-muted);
+    font-size: 15px;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab.is-active {
+    color: var(--web-ink-strong);
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab .tab-mark {
+    background: var(--web-campaign) !important;
+    color: var(--brand-paper) !important;
+  }
+}
+
+/* Saved items, browsing history, publications and profile settings are
+   consumer pages with their own content rhythm, not a second admin rail. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-page="mine-favorites"] .favorites-page,
+  html.campus-web[data-web-page="mine-history"] .history-page,
+  html.campus-web[data-web-page="mine-publications"] .publications-page,
+  html.campus-web[data-web-page="mine-settings"] .settings-page {
+    width: var(--web-content-width) !important;
+    max-width: var(--web-content-width) !important;
+    margin: 34px auto 76px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-heading,
+  html.campus-web[data-web-page="mine-history"] .history-header,
+  html.campus-web[data-web-page="mine-publications"] .publish-heading {
+    min-height: 72px;
+    margin: 0 0 24px !important;
+    padding: 0 4px 18px;
+    border-bottom: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-title,
+  html.campus-web[data-web-page="mine-history"] .history-title,
+  html.campus-web[data-web-page="mine-publications"] .publication-title {
+    color: var(--web-ink-strong);
+    font-size: 30px;
+    font-weight: 560;
+    letter-spacing: -.055em;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-subtitle,
+  html.campus-web[data-web-page="mine-history"] .history-note,
+  html.campus-web[data-web-page="mine-publications"] .publication-note {
+    margin-top: 8px;
+    color: var(--web-muted);
+    font-size: 13px;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-grid,
+  html.campus-web[data-web-page="mine-history"] .history-grid,
+  html.campus-web[data-web-page="mine-publications"] .mine-goods-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-card,
+  html.campus-web[data-web-page="mine-history"] .history-item,
+  html.campus-web[data-web-page="mine-publications"] .mine-product {
+    border: 0;
+    border-radius: 16px;
+    background: var(--brand-paper);
+    box-shadow: 0 12px 28px rgba(var(--brand-ink-rgb), 0.06);
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-card:hover,
+  html.campus-web[data-web-page="mine-history"] .history-item:hover,
+  html.campus-web[data-web-page="mine-publications"] .mine-product:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px rgba(var(--brand-ink-rgb), 0.1);
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-card .goods-photo-wrap,
+  html.campus-web[data-web-page="mine-history"] .history-item .goods-photo-wrap {
+    border-radius: 0;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorite-actions,
+  html.campus-web[data-web-page="mine-history"] .history-status {
+    padding: 10px 14px;
+    border-top: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorites-page > .state-panel,
+  html.campus-web[data-web-page="mine-history"] .history-page > .state-panel,
+  html.campus-web[data-web-page="mine-publications"] .publications-page .publications-panel > .state-panel {
+    min-height: 320px;
+    border-radius: 22px;
+    background: var(--brand-ink);
+    box-shadow: 0 18px 42px rgba(var(--brand-ink-rgb), 0.12);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorites-page > .state-panel .state-title,
+  html.campus-web[data-web-page="mine-history"] .history-page > .state-panel .state-title,
+  html.campus-web[data-web-page="mine-publications"] .publications-page .publications-panel > .state-panel .state-title {
+    color: var(--brand-paper);
+    font-size: 22px;
+    font-weight: 560;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorites-page > .state-panel .state-description,
+  html.campus-web[data-web-page="mine-history"] .history-page > .state-panel .state-description,
+  html.campus-web[data-web-page="mine-publications"] .publications-page .publications-panel > .state-panel .state-description {
+    max-width: 42ch;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  html.campus-web[data-web-page="mine-favorites"] .favorites-page > .state-panel .state-action,
+  html.campus-web[data-web-page="mine-history"] .history-page > .state-panel .state-action,
+  html.campus-web[data-web-page="mine-publications"] .publications-page .publications-panel > .state-panel .state-action {
+    border: 0;
+    border-radius: 999px;
+    background: var(--web-campaign);
+    color: var(--brand-paper);
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-page="mine-settings"] .settings-page {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr) !important;
+    gap: 0 42px !important;
+    padding: 34px 40px !important;
+    border: 1px solid var(--web-line) !important;
+    border-radius: 22px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 14px 34px rgba(var(--brand-ink-rgb), 0.06) !important;
+  }
+
+  html.campus-web[data-web-page="mine-settings"] .settings-page > .settings-section:first-child {
+    padding-right: 42px !important;
+    border-right: 1px solid var(--web-line) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-page="mine-favorites"] .favorite-card,
+  html.campus-web[data-web-page="mine-history"] .history-item,
+  html.campus-web[data-web-page="mine-publications"] .mine-product {
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-layout] :is(.web-inbox-links a, .web-account-links a) {
+    transition: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Listing pages: campaign header first, then a calm product grid. */
+  html.campus-web .page.search-page {
+    background: transparent;
+  }
+
+  html.campus-web .search-page .catalogue-intro {
+    min-height: 210px;
+    padding: 40px 42px;
+    border-radius: var(--web-radius-strong);
+    background: var(--web-ink-strong);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .search-page .catalogue-intro.has-photograph:after {
+    background: linear-gradient(90deg, rgba(var(--brand-ink-rgb), 0.851) 0%, rgba(var(--brand-ink-rgb), 0.447) 50%, rgba(var(--brand-ink-rgb), 0.094) 100%);
+  }
+
+  html.campus-web .search-page .catalogue-title {
+    font-size: clamp(34px, 4vw, 56px);
+    font-weight: 780;
+    letter-spacing: -1.6px;
+  }
+
+  html.campus-web .search-page .catalogue-publish {
+    min-height: 48px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    background: var(--web-campaign);
+    color: var(--brand-paper);
+    font-weight: 750;
+  }
+
+  html.campus-web .search-page .catalogue-categories {
+    margin-top: 12px;
+    border-radius: 12px;
+    background: var(--brand-paper);
+  }
+
+  html.campus-web .search-page .search-results {
+    margin-top: 14px;
+    border-radius: 14px;
+    background: var(--brand-paper);
+    box-shadow: 0 16px 42px rgba(var(--brand-ink-rgb), 0.043);
+  }
+
+  html.campus-web .search-page .search-goods-grid .goods-card {
+    padding-bottom: 10px;
+    border-radius: 12px;
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  html.campus-web .search-page .search-goods-grid .goods-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(var(--brand-ink-rgb), 0.078);
+  }
+
+  html.campus-web .search-page .search-goods-grid .goods-photo-wrap {
+    border-radius: 12px;
+  }
+
+  /* Workspaces remain task-focused: one panel, one rail, one active state. */
+  html.campus-web :is( .notifications-page, .refund-page, .credit-page) {
+    border-radius: var(--web-radius-strong) !important;
+    overflow: hidden;
+    box-shadow: 0 16px 42px rgba(var(--brand-ink-rgb), 0.039);
+  }
+
+  
+  html.campus-web .notifications-page .notification-card,
+  html.campus-web .refund-page .refund-card {
+    border-radius: 12px !important;
+    background: var(--brand-paper);
+  }
+
+  html.campus-web[data-web-layout="account"] .page {
+    border-radius: var(--web-radius-strong);
+    box-shadow: 0 16px 42px rgba(var(--brand-ink-rgb), 0.039);
+  }
+
+  html.campus-web :is(.publish-page, .community-publish) {
+    border-radius: var(--web-radius-strong);
+    box-shadow: 0 16px 42px rgba(var(--brand-ink-rgb), 0.039);
+  }
+
+  html.campus-web :is(.publish-page, .community-publish) :is(.publish-button, .publish-bottom > button) {
+    border-radius: 999px;
+    background: var(--web-campaign);
+    border-color: var(--web-campaign);
+    color: var(--brand-paper);
+    font-weight: 750;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web .page :is(button, .el-button), html.campus-web :is(
+    .department-home .dept-feature-image img,
+    .department-home .dept-service-art img,
+    .department-home .dept-story-image img,
+    .department-home .showcase-target img,
+    .search-goods-grid .goods-photo,
+    .favorite-card img,
+    .mine-product-cover img,
+    .history-card img
+  ) { transition: none !important; }
+}
+
+/* Reference-led commerce layer.
+   The project keeps its real routes and API data, but the desktop experience
+   now follows one bold marketplace rhythm: an image-led entry, short actions,
+   and a single clear task per workspace. */
+@media (min-width: 1024px) {
+  html.campus-web {
+    --web-radius-strong: 14px;
+  }
+
+  html.campus-web body {
+    background: var(--brand-fill);
+  }
+
+  /* One recognisable marketplace header across every route. */
+  html.campus-web .web-header {
+    background: var(--brand-accent);
+    border-bottom: 1px solid var(--brand-ink);
+  }
+
+  html.campus-web .web-header-main {
+    min-height: 78px;
+    align-items: center;
+  }
+
+  html.campus-web .web-brand {
+    color: var(--brand-paper);
+    font-size: 28px;
+    font-weight: 750;
+    letter-spacing: -1px;
+  }
+
+  html.campus-web .web-brand-logo {
+    width: 38px;
+    height: 38px;
+  }
+
+  html.campus-web .web-search {
+    height: 48px;
+    border: 2px solid var(--brand-paper);
+    border-radius: 999px;
+    background: var(--brand-paper);
+    padding: 0 5px 0 14px;
+  }
+
+  html.campus-web .web-search:focus-within {
+    box-shadow: 0 0 0 4px rgba(var(--brand-ink-rgb), 0.302);
+  }
+
+  html.campus-web .web-search .el-input__inner {
+    font-size: 15px;
+  }
+
+  html.campus-web .web-search .web-search-submit {
+    height: 38px;
+    min-width: 78px;
+    border-radius: 999px;
+    background: var(--web-ink-strong);
+    border-color: var(--web-ink-strong);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .web-header .web-publish {
+    height: 46px;
+    min-width: 108px;
+    border-radius: 999px;
+    background: var(--brand-paper);
+    border-color: var(--brand-paper);
+    color: var(--brand-accent-ink);
+    font-weight: 700;
+  }
+
+  html.campus-web .web-header .web-publish:hover {
+    background: var(--brand-paper);
+    border-color: var(--brand-paper);
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web .web-nav-wrap {
+    background: var(--brand-accent);
+  }
+
+  html.campus-web .web-nav {
+    min-height: 48px;
+    gap: 34px;
+    border-top: 0;
+  }
+
+  html.campus-web .web-nav > .web-nav-link {
+    min-height: 48px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .web-nav > .web-nav-link.is-current {
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .web-nav > .web-nav-link.is-current:after {
+    height: 3px;
+    background: var(--brand-paper);
+    border-radius: 3px 3px 0 0;
+    color: var(--brand-paper);
+  }
+
+  /* Homepage campaign: a yellow promise panel beside real campaign artwork. */
+  html.campus-web .department-home > .dept-hero {
+    width: 100%;
+    height: clamp(430px, 36vw, 560px);
+    margin: 0;
+    overflow: hidden;
+    background: var(--web-campaign);
+    border-radius: 0;
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide {
+    background: var(--web-campaign);
+    color: var(--brand-paper);
+  }
+
+  /* Copy-free campaigns use the artwork as the hero instead of reserving an empty panel. */
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy {
+    background: var(--brand-ink);
+    color: var(--brand-paper);
+  }
+
+  /* The opening film is the homepage's visual anchor on wide desktop screens.
+     Give it a proper large-screen stage while keeping editorial campaigns split. */
+  @media (min-width: 1200px) {
+    html.campus-web .department-home > .dept-hero.has-movie {
+      width: 100%;
+      height: clamp(540px, 66vh, 760px);
+      margin-top: 0;
+      border-radius: 0;
+    }
+
+    html.campus-web .department-home > .dept-hero.has-movie .dept-hero-image,
+    html.campus-web .department-home > .dept-hero.has-movie .movie-surface {
+      object-position: center center;
+    }
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-image,
+  html.campus-web .department-home > .dept-hero .movie-surface {
+    left: 41%;
+    right: auto;
+    width: 59%;
+    height: 100%;
+    object-position: center;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy .dept-hero-image,
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy .movie-surface {
+    left: 0;
+    right: 0;
+    width: 100%;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide:after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 0 41%;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(var(--brand-ink-rgb), 0.102), transparent 30%), linear-gradient(0deg, rgba(var(--brand-ink-rgb), 0.212), transparent 45%);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy:after {
+    inset: 0;
+    background: linear-gradient(90deg, rgba(var(--brand-ink-rgb), 0.22), transparent 38%), linear-gradient(0deg, rgba(var(--brand-ink-rgb), 0.22), transparent 46%);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-copy {
+    z-index: 4;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 41%;
+    max-width: none;
+    padding: clamp(38px, 5vw, 74px) clamp(34px, 4.8vw, 70px);
+    box-sizing: border-box;
+    justify-content: center;
+    align-items: flex-start;
+    color: var(--brand-paper);
+    background: var(--web-campaign);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-copy > p:first-child {
+    margin-bottom: 16px;
+    color: var(--brand-accent-ink);
+    font-size: 12px;
+    letter-spacing: 1.8px;
+    font-weight: 700;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-copy h1 {
+    max-width: 10ch;
+    color: var(--web-ink-strong);
+    font-size: clamp(42px, 4.5vw, 72px);
+    line-height: 1.04;
+    font-weight: 780;
+    letter-spacing: -2.8px;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-description {
+    max-width: 27ch;
+    margin-top: 24px;
+    color: var(--brand-ink);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-copy a {
+    margin-top: 30px;
+    min-height: 48px;
+    align-items: center;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--web-ink-strong);
+    color: var(--brand-paper);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-copy a:hover {
+    background: var(--web-teal-strong);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-controls {
+    z-index: 6;
+    left: auto;
+    right: 22px;
+    bottom: 20px;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-arrows,
+  html.campus-web .department-home > .dept-hero .dept-dots {
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts {
+    width: 100%;
+    margin: 0;
+    padding: 18px 24px 16px;
+    border: 0;
+    background: var(--brand-accent-soft);
+    border-radius: 0;
+    color: var(--brand-ink);
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button {
+    color: var(--brand-ink);
+    font-weight: 600;
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button.selected,
+  html.campus-web .department-home > .dept-category-shortcuts > button:hover {
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button.selected:after {
+    background: var(--brand-accent);
+    color: var(--brand-paper);
+  }
+
+  /* Keep the category dock locked to the same large-screen stage as the opening film. */
+  @media (min-width: 1200px) {
+    html.campus-web .department-home > .dept-hero.has-movie + .dept-category-shortcuts {
+      width: 100%;
+      margin-top: 0;
+      border-radius: 0;
+    }
+  }
+
+  html.campus-web .department-home > .dept-catalog {
+    margin-top: 34px;
+    padding: var(--catalog-padding,24px 28px 28px);
+    border: 0;
+    border-radius: var(--web-radius-strong);
+    background: var(--brand-paper);
+    box-shadow: none;
+  }
+
+  html.campus-web .department-home > .dept-catalog .dept-section-heading {
+    padding-bottom: 22px;
+    border-bottom: 2px solid var(--web-ink-strong);
+  }
+
+  html.campus-web .department-home > .dept-catalog .dept-section-heading h2 {
+    font-size: 32px;
+    font-weight: 780;
+    letter-spacing: -1px;
+  }
+
+  html.campus-web .department-home > .dept-catalog .dept-empty {
+    min-height: 220px;
+    background: var(--web-campaign-soft);
+    border: 0;
+    border-radius: 10px;
+    color: var(--brand-paper);
+  }
+
+  /* Discovery modules use the same alternating editorial rhythm as the reference. */
+  html.campus-web .department-home > .showcase,
+  html.campus-web .department-home > .dept-editorials,
+  html.campus-web .department-home > .dept-stories,
+  html.campus-web .department-home > .dept-service {
+    width: min(1400px, calc(100% - 72px));
+    box-sizing: border-box;
+  }
+
+  html.campus-web .department-home > .showcase {
+    margin-top: 16px;
+    padding: 52px 0 0;
+  }
+
+  html.campus-web .department-home > .showcase .showcase-heading h2,
+  html.campus-web .department-home > .dept-editorials .dept-editorial-heading h2 {
+    font-size: 34px;
+    font-weight: 780;
+    letter-spacing: -1.1px;
+  }
+
+  html.campus-web .department-home > .showcase .showcase-window {
+    height: clamp(410px, 34vw, 520px);
+    border-radius: var(--web-radius-strong);
+    background: var(--web-ink-strong);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .showcase .showcase-copy {
+    padding: 60px 70px;
+    justify-content: center;
+    background: linear-gradient(90deg, rgba(var(--brand-ink-rgb), .68), rgba(var(--brand-ink-rgb), .18) 40%, transparent 65%);
+  }
+
+  html.campus-web .department-home > .showcase .showcase-slide.dark-copy .showcase-copy {
+    color: var(--brand-ink);
+    background: linear-gradient(90deg, rgba(255,255,255,.94), rgba(255,255,255,.78) 32%, transparent 62%);
+  }
+
+  html.campus-web .department-home > .showcase .showcase-copy h3 {
+    max-width: 10ch;
+    font-size: clamp(42px, 4.3vw, 68px);
+    font-weight: 780;
+    letter-spacing: -2px;
+  }
+
+  html.campus-web .department-home > .dept-editorials {
+    margin-top: 58px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+    border-top: 2px solid var(--web-ink-strong);
+  }
+
+  html.campus-web .department-home > .dept-editorials .dept-feature-image,
+  html.campus-web .department-home > .dept-stories .dept-story-image,
+  html.campus-web .department-home > .dept-service .dept-service-art {
+    border-radius: var(--web-radius-strong);
+  }
+
+  html.campus-web .department-home > .dept-editorials .dept-feature-copy h2 {
+    font-size: 30px;
+    font-weight: 750;
+  }
+
+  html.campus-web .department-home > .dept-stories {
+    margin-top: 20px;
+    min-height: 540px;
+    border-radius: var(--web-radius-strong);
+    background: var(--brand-fill);
+    overflow: hidden;
+    color: var(--brand-ink);
+  }
+
+  html.campus-web .department-home > .dept-stories .dept-story-copy {
+    padding: 64px clamp(40px, 6vw, 96px);
+  }
+
+  html.campus-web .department-home > .dept-stories .dept-story-copy h2 {
+    font-weight: 780;
+    color: var(--brand-ink);
+  }
+
+  html.campus-web .department-home > .dept-stories .dept-story-copy > a {
+    border-radius: 999px;
+    background: var(--brand-paper);
+    padding: 15px 24px;
+    color: var(--brand-ink);
+    border: 1px solid var(--brand-line) !important;
+  }
+
+  html.campus-web .department-home > .dept-service {
+    margin-top: 30px;
+    margin-bottom: 76px;
+    min-height: 420px;
+    border-radius: var(--web-radius-strong);
+    background: var(--home-content-tint);
+    color: var(--brand-ink);
+    overflow: hidden;
+  }
+
+  html.campus-web .department-home > .dept-service .dept-service-copy {
+    padding: 60px clamp(40px, 6vw, 96px);
+  }
+
+  html.campus-web .department-home > .dept-service .dept-service-copy > p,
+  html.campus-web .department-home > .dept-service .dept-service-copy > p:first-child {
+    color: var(--brand-muted);
+  }
+
+  html.campus-web .department-home > .dept-service .dept-service-copy h2,
+  html.campus-web .department-home > .dept-service .dept-service-copy nav a {
+    color: var(--brand-ink);
+  }
+
+  html.campus-web .department-home > .dept-service .dept-service-copy nav a {
+    border-color: var(--brand-line);
+  }
+
+  /* Depop-like product detail: large gallery, compact seller proof, one CTA row. */
+
+  /* Search and workspace pages keep the same strong title, CTA and active-state language. */
+  html.campus-web :is(.search-page, .notifications-page, .refund-page, .credit-page, .publish-page, .community-publish) :is(.page-heading, .catalogue-intro, .hub-switch, .order-controls, .community-bar, .notification-heading, .refund-controls, .credit-toolbar, .section-heading, .publication-title) {
+    border-color: var(--web-ink-strong);
+  }
+
+  html.campus-web :is( .notifications-page, .refund-page, .credit-page) :is(.inbox-tab.is-selected, .filter-option.is-selected, .status-tab.is-selected, .record-tab.is-active, .is-current) {
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-ink);
+    font-weight: 750;
+  }
+
+  html.campus-web :is( .notifications-page, .refund-page, .credit-page) :is(.primary, .main-button, .publish-button, .publish-link, .pay-action, .footer-primary, .browse-button, .state-action) {
+    min-height: 44px;
+    border-radius: 999px;
+    background: var(--brand-ink);
+    border-color: var(--web-ink-strong);
+    color: var(--brand-paper);
+    font-weight: 700;
+  }
+
+  html.campus-web :is(.web-account-rail, .web-inbox-rail, .web-orders-rail) {
+    border-right: 1px solid var(--brand-ink) !important;
+    background: transparent !important;
+  }
+
+  html.campus-web :is(.web-account-heading, .web-inbox-heading) {
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--web-ink-strong);
+  }
+
+  html.campus-web :is(.web-account-links a, .web-inbox-links a).is-current {
+    border-radius: 999px;
+    background: var(--brand-accent-soft);
+    color: var(--brand-accent-ink);
+    font-weight: 750;
+  }
+
+  html.campus-web .web-footer {
+    background: var(--brand-fill);
+    color: var(--brand-ink);
+    border-top: 0;
+  }
+
+  html.campus-web .web-footer :is(.web-footer-brand, .web-footer a, .web-footer h2, .web-footer-bottom) {
+    color: var(--brand-muted);
+  }
+
+  html.campus-web .web-footer-bottom {
+    border-color: var(--brand-line);
+  }
+
+  @media (max-width: 1199px) {
+    html.campus-web .department-home > .dept-hero {
+      width: 100%;
+    }
+    html.campus-web .department-home > .dept-category-shortcuts {
+      width: 100%;
+    }
+    html.campus-web .department-home > .showcase,
+html.campus-web .department-home > .dept-editorials,
+html.campus-web .department-home > .dept-stories,
+html.campus-web .department-home > .dept-service {
+      width: calc(100% - 48px);
+    }
+
+    html.campus-web .department-home > .dept-hero .dept-hero-copy {
+      padding-inline: 34px;
+    }
+  }
+}
+
+/* Release polish: keep workspace pages focused and editorial rather than dashboard-like. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail,.web-orders-rail),html.campus-web[data-web-layout="orders"] .web-orders-rail,html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: relative !important; inset: auto !important; display: flex !important;
+    align-items: center; gap: 24px; width: var(--web-shell-width) !important;
+    max-width: var(--web-shell-width) !important; max-height: none !important;
+    min-height: 58px; margin: 18px auto 0 !important; padding: 0 4px 12px !important;
+    overflow: visible !important; border-right: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important; background: transparent !important;
+  }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-heading,.web-account-heading),html.campus-web[data-web-layout="orders"] .web-inbox-heading {
+    display: flex !important; align-items: center; flex: 0 0 auto; gap: 9px;
+    min-height: 38px; margin: 0; padding: 0 8px 0 0 !important; border: 0 !important;
+  }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-links,.web-account-links),html.campus-web[data-web-layout="orders"] .web-inbox-links {
+    display: flex !important; flex: 1 1 auto; align-items: center; gap: 6px;
+    min-width: 0; padding: 0 !important; overflow-x: auto; scrollbar-width: none;
+  }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-links,.web-account-links)::-webkit-scrollbar,html.campus-web[data-web-layout="orders"] .web-inbox-links::-webkit-scrollbar { display: none; }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-links,.web-account-links) a,html.campus-web[data-web-layout="orders"] .web-inbox-links a {
+    display: inline-flex !important; flex: 0 0 auto; align-items: center; gap: 8px;
+    min-height: 36px; padding: 0 14px !important; border: 1px solid transparent;
+    border-radius: 999px !important; color: var(--brand-muted); font-size: 13px; white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-links,.web-account-links) a:hover,html.campus-web[data-web-layout="orders"] .web-inbox-links a:hover { border-color: var(--brand-line); background: var(--brand-paper); color: var(--brand-ink); transform: translateY(-1px); }
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-links,.web-account-links) a.is-current,html.campus-web[data-web-layout="orders"] .web-inbox-links a.is-current { border-color: transparent !important; background: var(--brand-accent-soft) !important; color: var(--brand-accent-ink) !important; font-weight: 750; }
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page,.page.dispute-page),html.campus-web[data-web-layout="orders"] :is(.page.refund-page),html.campus-web[data-web-layout="account"] :is(.page.credit-page,.page.settings-page,.page.favorites-page,.page.publications-page,.page.history-page) {
+    width: min(var(--web-shell-width), calc(100vw - 48px)) !important; max-width: var(--web-shell-width) !important;
+    margin: 22px auto 64px !important; box-sizing: border-box; border: 0 !important;
+    border-radius: 18px !important; background: var(--brand-paper) !important; box-shadow: 0 12px 36px rgba(var(--brand-ink-rgb), 0.06); overflow: visible !important;
+  }
+  html.campus-web[data-web-layout="inbox"] :is(.page.notifications-page,.page.dispute-page) > .state-panel,html.campus-web[data-web-layout="orders"] :is(.page.refund-page) > .state-panel { min-height: 220px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-layout] :is(.web-inbox-links a,.web-account-links a) { transition: none; }
+}
+
+/* Route shell correction: the desktop shell is appended after uni-app, so local
+   navigation must stay fixed under the header instead of entering document flow. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-layout="inbox"] .web-breadcrumb,
+  html.campus-web[data-web-layout="orders"] .web-breadcrumb,
+  html.campus-web[data-web-layout="account"] .web-breadcrumb { display: none !important; }
+
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail, .web-orders-rail), html.campus-web[data-web-layout="orders"] .web-orders-rail, html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: fixed !important;
+    top: calc(var(--web-header-height) + 12px) !important;
+    left: var(--web-shell-edge) !important;
+    right: auto !important;
+    inset-inline-start: var(--web-shell-edge) !important;
+    width: var(--web-shell-width) !important;
+    max-width: var(--web-shell-width) !important;
+    min-height: 58px;
+    max-height: 58px !important;
+    margin: 0 !important;
+    padding: 0 4px 12px !important;
+    overflow: hidden !important;
+    z-index: 90;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    background: var(--brand-fill) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail, .web-orders-rail) .web-inbox-links, html.campus-web[data-web-layout="orders"] .web-orders-rail .web-inbox-links, html.campus-web[data-web-layout="account"] .web-account-rail .web-account-links { overflow-x: auto !important; }
+
+  html.campus-web[data-web-layout="inbox"] :is( .page.notifications-page, .page.dispute-page), html.campus-web[data-web-layout="orders"] :is( .page.refund-page), html.campus-web[data-web-layout="account"] :is( .page.credit-page, .page.settings-page, .page.favorites-page, .page.publications-page, .page.history-page) {
+    margin-top: 94px !important;
+    min-height: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .page.notifications-page {
+    padding: 0 !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .page-heading {
+    min-height: 72px;
+    margin: 0 !important;
+    padding: 0 28px !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    background: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .page-heading .page-heading-title {
+    color: var(--brand-ink);
+    font-size: 22px;
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .notification-summary {
+    margin: 0 !important;
+    padding: 18px 28px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    border-radius: 0 !important;
+    background: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .notification-tabs {
+    margin: 0 !important;
+    padding: 0 28px 10px !important;
+    border-bottom: 1px solid var(--brand-line);
+    background: var(--brand-paper);
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page .segmented-control {
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 8px;
+    height: 48px;
+    margin: 0 !important;
+    border: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page .segmented-control__item {
+    flex: 0 0 auto !important;
+    min-width: 58px;
+    max-width: none;
+    height: 36px;
+    margin-top: 6px;
+    padding: 0 14px;
+    border: 0 !important;
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page .segmented-control__item--text,
+  html.campus-web[data-web-layout="inbox"] .notifications-page .segmented-control__item--button { color: var(--brand-ink) !important; }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .state-panel {
+    min-height: 180px !important;
+    padding: 42px 28px 54px !important;
+    border-radius: 0 0 18px 18px;
+    background: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page > .notification-card {
+    margin: 0 !important;
+    padding: 0 28px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--brand-line) !important;
+    border-radius: 0 !important;
+    background: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .notifications-page .notification-open { padding: 18px 0 !important; }
+}
+
+/* Account pages are a workspace, not a second horizontal tab strip.
+   Keep the global header as the primary navigation and give the account tools
+   one stable rail so every account destination shares the same frame. */
+@media (min-width: 1200px) {
+  html.campus-web[data-web-layout="account"] {
+    --web-account-rail-width: 220px;
+    --web-account-content-gap: 32px;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: fixed !important;
+    top: calc(var(--web-header-height) + 24px) !important;
+    left: var(--web-shell-edge) !important;
+    right: auto !important;
+    inset-inline-start: var(--web-shell-edge) !important;
+    width: var(--web-account-rail-width) !important;
+    max-width: var(--web-account-rail-width) !important;
+    max-height: calc(100dvh - var(--web-header-height) - 48px) !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 18px 16px 22px 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    border-right: 1px solid var(--web-panel-line) !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    z-index: 90;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 54px !important;
+    margin: 0 0 18px !important;
+    padding: 0 12px 18px !important;
+    border-bottom: 1px solid var(--web-panel-line) !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading > div {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading strong {
+    color: var(--web-panel-ink) !important;
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    letter-spacing: -.2px;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading span {
+    display: block !important;
+    margin-top: 2px !important;
+    overflow: hidden;
+    color: var(--brand-muted) !important;
+    font-size: 11px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading .el-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    background: var(--brand-fill) !important;
+    color: var(--brand-muted) !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-links a {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+    padding: 0 14px !important;
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+    color: var(--brand-muted) !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-links a:hover {
+    border-color: var(--web-panel-line) !important;
+    background: var(--web-panel-fill) !important;
+    color: var(--web-panel-ink) !important;
+    transform: translateX(2px);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-links a.is-current {
+    border-color: transparent !important;
+    background: var(--web-accent-soft) !important;
+    color: var(--web-panel-ink) !important;
+    font-weight: 750 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-links .el-icon {
+    flex: 0 0 auto;
+    color: currentColor;
+    font-size: 16px;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 24px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group h2 {
+    margin: 0 0 4px 14px !important;
+    color: var(--brand-muted) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: .08em;
+    line-height: 20px;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    box-sizing: border-box !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border: 1px solid transparent !important;
+    border-radius: 4px !important;
+    color: var(--brand-muted) !important;
+    font-size: 13px !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a:hover {
+    border-color: var(--web-panel-line) !important;
+    background: var(--web-panel-fill) !important;
+    color: var(--web-panel-ink) !important;
+    transform: translateX(2px);
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a.is-current {
+    border-color: transparent !important;
+    background: var(--web-accent-soft) !important;
+    color: var(--web-panel-ink) !important;
+    font-weight: 750 !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group a .el-icon {
+    flex: 0 0 auto;
+    color: currentColor;
+    font-size: 16px;
+  }
+
+  html.campus-web[data-web-layout="account"] :is(
+    .page.credit-page,
+    .page.settings-page,
+    .page.favorites-page,
+    .page.publications-page,
+    .page.history-page
+  ) {
+    width: calc(var(--web-shell-width) - var(--web-account-rail-width) - var(--web-account-content-gap)) !important;
+    max-width: calc(var(--web-shell-width) - var(--web-account-rail-width) - var(--web-account-content-gap)) !important;
+    margin: 24px var(--web-shell-edge) 64px calc(var(--web-shell-edge) + var(--web-account-rail-width) + var(--web-account-content-gap)) !important;
+  }
+}
+
+/* Final commerce pass for the remaining desktop routes.
+   Keep one visual language while letting each page own its task. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-page="search-index"] .search-header {
+    display: none !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-page {
+    margin-top: 28px !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-results {
+    padding-top: 22px !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-card {
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(var(--brand-ink-rgb), 0.08);
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-photo-wrap {
+    border-radius: 14px;
+  }
+
+  html.campus-web[data-web-page="community-publish"] .community-publish,
+  html.campus-web[data-web-page="publish-index"] .publish-page {
+    width: min(var(--web-shell-width), calc(100vw - 72px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 24px auto 72px !important;
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 16px 42px rgba(var(--brand-ink-rgb), 0.07);
+  }
+
+  html.campus-web[data-web-page="community-publish"] .publish-head,
+  html.campus-web[data-web-page="publish-index"] .publish-head {
+    min-height: 74px;
+    padding: 0 30px;
+    border-bottom: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="community-publish"] .publish-bottom,
+  html.campus-web[data-web-page="publish-index"] .publish-bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    border-top: 1px solid var(--web-line);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+  }
+
+  html.campus-web[data-web-page="community-publish"] .publish-bottom > button,
+  html.campus-web[data-web-page="publish-index"] .publish-bottom > button {
+    min-height: 44px;
+    border-radius: 999px;
+    background: var(--web-campaign) !important;
+    border-color: var(--web-campaign) !important;
+    color: var(--brand-paper) !important;
+    font-weight: 750;
+  }
+
+  
+  html.campus-web[data-web-page="notifications-index"] .notifications-page,
+  html.campus-web[data-web-page="refunds-index"] .refund-page {
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 32px rgba(var(--brand-ink-rgb), 0.06);
+  }
+
+  
+  html.campus-web[data-web-page="refunds-index"] .refund-page .filter-option,
+  html.campus-web[data-web-page="notifications-index"] .notifications-page .segmented-control__item {
+    border-radius: 999px !important;
+  }
+
+  
+  html.campus-web[data-web-page="refunds-index"] .refund-page .refund-card,
+  html.campus-web[data-web-page="notifications-index"] .notifications-page .notification-card {
+    border-radius: 14px !important;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+
+  
+  html.campus-web[data-web-page="refunds-index"] .refund-page .refund-card:hover,
+  html.campus-web[data-web-page="notifications-index"] .notifications-page .notification-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(var(--brand-ink-rgb), 0.08);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page,
+  html.campus-web[data-web-page="mine-settings"] .settings-page {
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 32px rgba(var(--brand-ink-rgb), 0.06);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page {
+    grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr) !important;
+    gap: 22px !important;
+    padding: 24px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-toolbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 54px;
+    margin: 0 !important;
+    padding: 0 4px 14px !important;
+    border-bottom: 1px solid var(--web-line) !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .credit-brand {
+    display: flex !important;
+    align-items: center;
+    gap: 9px;
+    color: var(--web-ink-strong);
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.035em;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .refresh-button {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid var(--web-line);
+    border-radius: 999px;
+    background: var(--brand-paper);
+    color: var(--web-muted);
+    font-size: 12px;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-card {
+    grid-column: 1;
+    grid-row: 2;
+    position: relative;
+    min-height: 300px;
+    box-sizing: border-box;
+    padding: 30px !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: var(--brand-ink) !important;
+    color: var(--brand-paper) !important;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(var(--brand-ink-rgb), 0.12) !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-card::after {
+    content: 'TRUST IS BUILT IN SMALL MOMENTS';
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
+    color: rgba(255, 255, 255, 0.38);
+    font-size: 9px;
+    letter-spacing: .14em;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-card::before {
+    content: '';
+    position: absolute;
+    right: 26px;
+    top: 30px;
+    width: 112px;
+    height: 112px;
+    border: 1px solid rgba(var(--brand-accent-rgb), 0.22);
+    border-radius: 50%;
+    box-shadow: 0 0 0 16px rgba(var(--brand-ink-rgb), 0.04), 0 0 0 34px rgba(var(--brand-ink-rgb), 0.025);
+    pointer-events: none;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-heading,
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-line,
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-bottom {
+    position: relative;
+    z-index: 1;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-heading {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 13px;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-badge {
+    border-color: rgba(var(--brand-accent-rgb), 0.24);
+    background: rgba(var(--brand-accent-rgb), 0.1);
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-value > uni-text:first-child {
+    color: var(--brand-paper) !important;
+    font-size: 58px !important;
+    font-weight: 560 !important;
+    letter-spacing: -.06em;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-unit,
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-updated {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-bottom {
+    border-top-color: rgba(255, 255, 255, 0.18);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .score-stat,
+  html.campus-web[data-web-page="credit-index"] .credit-page .rules-shortcut {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page > .credit-content {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 300px;
+    padding: 0 26px 24px !important;
+    border: 1px solid var(--web-line) !important;
+    border-radius: 18px !important;
+    background: var(--brand-paper) !important;
+    box-shadow: 0 12px 32px rgba(var(--brand-ink-rgb), 0.05);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tabs {
+    min-height: 68px;
+    padding: 0 !important;
+    border-bottom: 1px solid var(--web-line);
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab {
+    min-height: 68px;
+    padding: 20px 0 16px;
+    margin-right: 28px;
+    color: var(--web-muted);
+    font-size: 15px;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab.is-active {
+    color: var(--web-ink-strong);
+    font-weight: 750;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .record-tab .tab-mark {
+    background: var(--web-campaign) !important;
+    color: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .ledger-row,
+  html.campus-web[data-web-page="credit-index"] .credit-page .pending-row {
+    border-bottom: 1px solid var(--web-line);
+    background: transparent;
+    transition: background-color .18s ease, padding-left .18s ease;
+  }
+
+  html.campus-web[data-web-page="credit-index"] .credit-page .ledger-row:hover,
+  html.campus-web[data-web-page="credit-index"] .credit-page .pending-row:hover {
+    padding-left: 8px;
+    background: var(--brand-fill);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-card,
+html.campus-web[data-web-page="refunds-index"] .refund-page .refund-card,
+html.campus-web[data-web-page="notifications-index"] .notifications-page .notification-card {
+    transition: none !important;
+  }
+}
+
+/* Homepage promotional composition. The landing page is a public storefront,
+   so its first viewport leads with the campaign, then lets visitors browse. */
+@media (min-width: 1024px) {
+  html.campus-web .department-home {
+    background: var(--brand-fill);
+    padding-bottom: 80px;
+  }
+
+  html.campus-web .department-home > .dept-hero,
+  html.campus-web .department-home > .dept-hero.has-movie {
+    width: 100%;
+    height: clamp(500px, 43vw, 690px);
+    min-height: 500px;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--brand-ink);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy {
+    background: var(--brand-ink);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy .dept-hero-image,
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy .movie-surface {
+    left: 0;
+    width: 100%;
+    object-position: 58% center;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-slide.no-copy::after {
+    inset: 0;
+    z-index: 3;
+    background:
+      linear-gradient(90deg, rgba(var(--brand-ink-rgb), 0.92) 0%, rgba(var(--brand-ink-rgb), 0.7) 30%, rgba(var(--brand-ink-rgb), 0.16) 63%, rgba(var(--brand-ink-rgb), 0.08) 100%),
+      linear-gradient(0deg, rgba(var(--brand-ink-rgb), 0.48), transparent 34%);
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy {
+    position: absolute;
+    z-index: 6;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: min(54%, 700px);
+    padding: clamp(42px, 6vw, 88px);
+    box-sizing: border-box;
+    color: var(--brand-paper);
+    pointer-events: none;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > * {
+    pointer-events: auto;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .22em;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-eyebrow i {
+    color: var(--web-campaign);
+    font-style: normal;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy h1 {
+    max-width: 9ch;
+    margin: 0;
+    color: var(--brand-paper);
+    font-size: clamp(50px, 6.5vw, 96px);
+    font-weight: 760;
+    letter-spacing: -.075em;
+    line-height: .98;
+    white-space: normal;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > p {
+    max-width: 32ch;
+    margin: 24px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 46px;
+    margin-top: 30px;
+    padding: 0 18px 0 20px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    background: var(--web-campaign);
+    color: var(--brand-paper);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color .18s ease, transform .18s ease;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > a:hover {
+    background: var(--brand-paper);
+    transform: translateY(-2px);
+  }
+
+  html.campus-web .department-home .dept-hero-promo-meta {
+    display: flex;
+    justify-content: space-between;
+    width: min(100%, 390px);
+    margin-top: 42px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.26);
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 9px;
+    letter-spacing: .18em;
+  }
+
+  html.campus-web .department-home > .dept-hero .dept-hero-controls {
+    z-index: 7;
+    right: 28px;
+    bottom: 26px;
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts {
+    width: 100%;
+    margin: 0;
+    padding: 18px 28px 16px;
+    border: 0;
+    border-top: 0;
+    border-radius: 0;
+    background: var(--brand-accent-soft);
+    box-sizing: border-box;
+    color: var(--brand-ink);
+    box-shadow: none;
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button {
+    color: var(--brand-ink);
+    font-weight: 600;
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button.selected,
+  html.campus-web .department-home > .dept-category-shortcuts > button:hover {
+    color: var(--brand-accent-ink);
+  }
+
+  html.campus-web .department-home > .dept-category-shortcuts > button.selected::after {
+    background: var(--brand-accent);
+    color: var(--brand-paper);
+  }
+
+  html.campus-web .department-home > .dept-catalog {
+    margin-top: 38px;
+    background: var(--brand-paper);
+    border: 1px solid var(--brand-line);
+    border-radius: 18px;
+    box-shadow: none;
+  }
+
+  html.campus-web .department-home > .showcase,
+  html.campus-web .department-home > .dept-editorials,
+  html.campus-web .department-home > .dept-stories,
+  html.campus-web .department-home > .dept-community,
+  html.campus-web .department-home > .dept-service {
+    margin-top: 22px;
+  }
+
+  html.campus-web .department-home > .showcase .showcase-window,
+  html.campus-web .department-home > .dept-feature,
+  html.campus-web .department-home > .dept-stories,
+  html.campus-web .department-home > .dept-service {
+    border-radius: 20px;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html.campus-web .department-home .dept-hero-promo-copy {
+    width: 60%;
+    padding: 42px;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy h1 {
+    font-size: clamp(46px, 6vw, 72px);
+  }
+}
+
+
+/* -------------------------------------------------------------------------
+   Public storefront system
+   All desktop routes share the same editorial commerce language. Transaction
+   tools remain available, while their frame reads as a member space instead
+   of an internal admin console.
+   ------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  html.campus-web {
+    --web-radius: 16px;
+  }
+
+  html.campus-web body,
+  html.campus-web uni-page-body,
+  html.campus-web uni-page-wrapper {
+    background: var(--web-canvas) !important;
+  }
+
+  html.campus-web .web-header {
+    background: var(--brand-accent) !important;
+    border-bottom: 1px solid var(--web-line) !important;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  html.campus-web .web-header-main {
+    height: 78px !important;
+    gap: 30px !important;
+  }
+
+  html.campus-web .web-brand {
+    flex-basis: 240px !important;
+    color: var(--brand-paper) !important;
+    font-size: 26px !important;
+    letter-spacing: -.055em !important;
+  }
+
+  html.campus-web .web-brand-logo {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  html.campus-web .web-search {
+    height: 46px !important;
+    max-width: none !important;
+    border: 1px solid var(--brand-paper) !important;
+    border-radius: 999px !important;
+    background: var(--brand-canvas) !important;
+  }
+
+  html.campus-web .web-search:focus-within {
+    border-color: var(--web-teal-strong) !important;
+    box-shadow: 0 0 0 3px rgba(var(--brand-ink-rgb), 0.08);
+  }
+
+  html.campus-web .web-search .web-search-submit {
+    height: 38px !important;
+    border-radius: 999px !important;
+    background: var(--web-ink) !important;
+    font-weight: 700 !important;
+    color: var(--brand-paper) !important;
+  }
+
+  html.campus-web .web-header .web-publish {
+    min-width: 112px !important;
+    height: 46px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--brand-paper) !important;
+    color: var(--brand-accent-ink) !important;
+    font-weight: 750 !important;
+  }
+
+  html.campus-web .web-nav-wrap {
+    background: var(--brand-accent) !important;
+    border-top: 1px solid var(--brand-line);
+  }
+
+  html.campus-web .web-nav {
+    height: 48px !important;
+    gap: 34px !important;
+  }
+
+  html.campus-web .web-nav > .web-nav-link,
+  html.campus-web .web-categories-trigger,
+  html.campus-web .web-nav > .web-nav-support {
+    min-height: 48px !important;
+    color: var(--brand-paper) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+  }
+
+  html.campus-web .web-nav > .web-nav-link.is-current,
+  html.campus-web .web-nav > .web-nav-support[aria-current="page"] {
+    color: var(--brand-paper) !important;
+    font-weight: 800 !important;
+  }
+
+  html.campus-web .web-nav > .web-nav-link.is-current::after {
+    height: 3px !important;
+    border-radius: 3px 3px 0 0;
+    background: var(--brand-paper) !important;
+    color: var(--brand-paper) !important;
+  }
+
+  /* Keep member navigation useful without the fixed admin sidebar. */
+  html.campus-web[data-web-layout="inbox"] :is(.web-inbox-rail, .web-orders-rail), html.campus-web[data-web-layout="orders"] .web-orders-rail, html.campus-web[data-web-layout="account"] .web-account-rail {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    width: min(var(--web-shell-width), calc(100vw - 72px)) !important;
+    max-width: var(--web-shell-width) !important;
+    min-height: 68px !important;
+    max-height: none !important;
+    margin: 24px auto 0 !important;
+    padding: 0 6px 12px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--web-line) !important;
+    background: transparent !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading,
+  html.campus-web[data-web-layout="account"] .web-account-heading {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    gap: 10px !important;
+    min-height: 42px !important;
+    margin-right: 20px !important;
+    padding-right: 20px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--web-line) !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading > div {
+    display: block !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading strong,
+  html.campus-web[data-web-layout="inbox"] .web-inbox-heading strong,
+  html.campus-web[data-web-layout="orders"] .web-inbox-heading strong {
+    color: var(--web-ink) !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -.04em;
+    white-space: nowrap;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading span {
+    display: block !important;
+    margin-top: 2px;
+    color: var(--web-muted) !important;
+    font-size: 10px !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-heading .el-avatar {
+    background: var(--web-campaign) !important;
+    color: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links,
+  html.campus-web[data-web-layout="account"] .web-account-groups {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links::-webkit-scrollbar,
+  html.campus-web[data-web-layout="account"] .web-account-groups::-webkit-scrollbar {
+    display: none;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group {
+    display: contents !important;
+  }
+
+  html.campus-web[data-web-layout="account"] .web-account-groups .web-workspace-group h2 {
+    display: none !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a,
+  html.campus-web[data-web-layout="account"] .web-account-groups a {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-height: 38px !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 1px solid transparent !important;
+    border-radius: 999px !important;
+    color: var(--web-muted) !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a:hover,
+  html.campus-web[data-web-layout="account"] .web-account-groups a:hover {
+    border-color: var(--brand-line) !important;
+    background: var(--web-paper) !important;
+    color: var(--web-ink) !important;
+    transform: translateY(-1px);
+  }
+
+  html.campus-web[data-web-layout="inbox"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="orders"] .web-inbox-links a.is-current,
+  html.campus-web[data-web-layout="account"] .web-account-groups a.is-current {
+    background: var(--brand-accent-soft) !important;
+    color: var(--brand-accent-ink) !important;
+    font-weight: 800 !important;
+  }
+
+  /* Catalog route is a campaign landing page followed by the real product grid. */
+  html.campus-web[data-web-page="search-index"] .search-page {
+    width: min(var(--web-shell-width), calc(100vw - 72px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 24px auto 76px !important;
+    padding: 0 0 28px !important;
+    border-radius: 22px !important;
+    background: var(--web-paper) !important;
+    box-shadow: 0 18px 45px rgba(var(--brand-ink-rgb), 0.07);
+    overflow: hidden;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-intro {
+    display: flex !important;
+    align-items: flex-end !important;
+    min-height: 238px !important;
+    margin: 0 !important;
+    padding: 34px 42px !important;
+    border-radius: 0 !important;
+    background: var(--brand-ink) !important;
+    color: var(--brand-paper) !important;
+    overflow: hidden;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-intro::after {
+    background: linear-gradient(90deg, rgba(var(--brand-ink-rgb), 0.92), rgba(var(--brand-ink-rgb), 0.42) 52%, rgba(var(--brand-ink-rgb), 0.1)) !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-photograph {
+    opacity: .72;
+    filter: saturate(.78) contrast(1.04);
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-intro-copy,
+  html.campus-web[data-web-page="search-index"] .catalogue-publish {
+    position: relative;
+    z-index: 1;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-title {
+    color: var(--brand-paper) !important;
+    font-size: clamp(38px, 5vw, 68px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.08em !important;
+    line-height: .98 !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-quantity {
+    margin-left: 16px;
+    color: rgba(255, 255, 255, 0.65) !important;
+    font-size: 12px !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-publish {
+    margin-left: auto !important;
+    min-height: 42px !important;
+    padding: 0 20px !important;
+    border-radius: 999px !important;
+    background: var(--web-campaign) !important;
+    color: var(--brand-paper) !important;
+    font-weight: 800 !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-categories {
+    display: flex !important;
+    gap: 6px !important;
+    min-height: 96px !important;
+    padding: 10px 24px !important;
+    border-bottom: 1px solid var(--web-line) !important;
+    background: var(--brand-canvas) !important;
+    overflow-x: auto;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-category {
+    min-width: 94px !important;
+    border-radius: 12px !important;
+    color: var(--web-muted) !important;
+    transition: transform .2s ease, background-color .2s ease, color .2s ease;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-category:hover,
+  html.campus-web[data-web-page="search-index"] .catalogue-category.is-current {
+    background: var(--brand-fill) !important;
+    color: var(--web-ink) !important;
+    transform: translateY(-2px);
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-header {
+    margin: 26px 32px 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-box {
+    height: 48px !important;
+    border: 1px solid var(--brand-line) !important;
+    border-radius: 999px !important;
+    background: var(--brand-canvas) !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-page .submit-search {
+    height: 38px !important;
+    border-radius: 999px !important;
+    background: var(--web-ink) !important;
+    color: var(--brand-paper) !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-results {
+    padding: 0 32px 24px !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 30px 22px !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-card {
+    border-radius: 14px !important;
+    background: transparent !important;
+    transition: transform .24s ease, box-shadow .24s ease;
+  }
+
+  html.campus-web[data-web-page="search-index"] .search-goods-grid .goods-card:hover {
+    transform: translateY(-5px);
+  }
+
+  /* Product detail combines an editorial gallery with a clear purchase column. */
+
+  /* Community and publishing routes are public stories, not control panels. */
+  html.campus-web[data-web-page="community-publish"] .community-publish,
+html.campus-web[data-web-page="publish-index"] .publish-page {
+    width: min(var(--web-shell-width), calc(100vw - 72px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 24px auto 76px !important;
+    border-radius: 22px !important;
+    background: var(--web-paper) !important;
+    box-shadow: 0 18px 45px rgba(var(--brand-ink-rgb), 0.07);
+  }
+
+  html.campus-web[data-web-page="community-publish"] .community-publish,
+  html.campus-web[data-web-page="publish-index"] .publish-page {
+    padding: 34px !important;
+  }
+
+  html.campus-web[data-web-page="community-publish"] .publish-title,
+  html.campus-web[data-web-page="publish-index"] .section-title {
+    color: var(--web-ink) !important;
+    font-size: 30px !important;
+    font-weight: 800 !important;
+    letter-spacing: -.06em !important;
+  }
+
+  /* All member and service routes use a calm public-space card language. */
+  html.campus-web:is([data-web-page="mine-index"], [data-web-page="credit-index"], [data-web-page="mine-settings"], [data-web-page="mine-favorites"], [data-web-page="mine-publications"], [data-web-page="mine-history"]) :is( .credit-page, .settings-page, .favorites-page, .publications-page, .history-page), html.campus-web[data-web-layout="inbox"] :is( .notifications-page, .dispute-page), html.campus-web[data-web-layout="orders"] :is( .refund-page), html.campus-web[data-web-page="reservations-index"] .reservation-page {
+    width: min(var(--web-shell-width), calc(100vw - 72px)) !important;
+    max-width: var(--web-shell-width) !important;
+    margin: 24px auto 76px !important;
+    padding: 30px !important;
+    border: 1px solid var(--web-line) !important;
+    border-radius: 22px !important;
+    background: var(--web-paper) !important;
+    box-shadow: 0 18px 45px rgba(var(--brand-ink-rgb), 0.06);
+  }
+
+  
+  
+  html.campus-web[data-web-layout="orders"] .refund-page {
+    min-height: 470px;
+  }
+
+  
+  html.campus-web[data-web-layout="orders"] .state-panel {
+    min-height: 300px !important;
+    border-radius: 16px;
+    background: var(--brand-canvas) !important;
+  }
+
+  
+  html.campus-web[data-web-layout="orders"] .state-panel .state-title {
+    color: var(--web-ink) !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
+  }
+
+  /* Detail and conversation surfaces stay immersive but remain task-friendly. */
+  html.campus-web:is([data-web-page="chat-index"], [data-web-page="assistant-index"]) :is(.chat-page, .assistant-page), html.campus-web .page.knowledge-page {
+    border: 1px solid var(--web-line) !important;
+    border-radius: 22px !important;
+    background: var(--web-paper) !important;
+    box-shadow: 0 18px 45px rgba(var(--brand-ink-rgb), 0.06);
+  }
+
+  html.campus-web[data-web-experience="auth"] .web-auth-stage,
+  html.campus-web[data-web-experience="auth"] .auth-page {
+    border-radius: 22px !important;
+    overflow: hidden;
+  }
+
+  html.campus-web .web-footer {
+    margin-top: 24px !important;
+    background: var(--brand-fill) !important;
+    border-top: 0 !important;
+    color: var(--brand-ink) !important;
+  }
+
+  html.campus-web .web-footer :is(.web-footer-brand, .web-footer h2) {
+    color: var(--brand-ink) !important;
+  }
+
+  html.campus-web .web-footer a {
+    color: var(--brand-ink) !important;
+  }
+
+  html.campus-web .web-footer a:hover {
+    color: var(--brand-accent-ink) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.campus-web :is(.catalogue-category, .search-goods-grid .goods-card, .forum-post, .transaction-entry) {
+    transition: none !important;
+  }
+}
+
+/* Personal-space composition
+   Keep the account page in the same campaign language as the storefront. The
+   page leads with identity and trust, then moves into useful entry points in a
+   deliberate editorial rhythm instead of relying on implicit grid placement. */
+
+/* Personal center is a public-facing campaign page on desktop. Keep the
+   global header as its only primary navigation and give this route a wider,
+   deliberate two-column opening composition. */
+@media (min-width: 1024px) {
+  html.campus-web[data-web-page="mine-index"] #campus-shell-tools {
+    background:
+      radial-gradient(circle at 8% 8%, rgba(var(--brand-accent-rgb), 0.14), transparent 24%),
+      linear-gradient(180deg, var(--brand-canvas) 0%, var(--brand-fill) 100%);
+  }
+
+  html.campus-web[data-web-page="mine-index"] .web-account-rail,
+  html.campus-web[data-web-page="mine-index"] .web-breadcrumb {
+    display: none !important;
+  }
+}
+
+/* Campaign typography pass
+   Keep the public site bold and legible. Supporting copy stays available in
+   the markup for assistive technology, while the visual layer gives priority
+   to the campaign message, product names, prices, and actions. */
+@media (min-width: 1024px) {
+  html.campus-web .web-utility {
+    display: none !important;
+  }
+
+  html.campus-web .web-header-main {
+    height: 92px !important;
+    gap: 34px !important;
+  }
+
+  html.campus-web .web-brand {
+    flex-basis: 254px !important;
+    font-size: 30px !important;
+  }
+
+  html.campus-web .web-brand-logo {
+    width: 46px !important;
+    height: 46px !important;
+  }
+
+  html.campus-web .web-search {
+    height: 54px !important;
+  }
+
+  html.campus-web .web-search .web-search-submit {
+    height: 44px !important;
+    padding-inline: 24px !important;
+    font-size: 15px !important;
+  }
+
+  html.campus-web .web-header .web-publish {
+    min-width: 132px !important;
+    height: 54px !important;
+    font-size: 16px !important;
+  }
+
+  html.campus-web .web-nav-wrap {
+    border-top: 0 !important;
+  }
+
+  html.campus-web .web-nav {
+    height: 58px !important;
+    gap: 38px !important;
+  }
+
+  html.campus-web .web-nav > .web-nav-link,
+  html.campus-web .web-categories-trigger,
+  html.campus-web .web-nav > .web-nav-support {
+    min-height: 58px !important;
+    font-size: 16px !important;
+    letter-spacing: -.02em;
+  }
+
+  html.campus-web .department-home > .dept-hero {
+    min-height: clamp(520px, 58vw, 760px) !important;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy {
+    width: min(66%, 820px) !important;
+    padding: clamp(52px, 7vw, 104px) !important;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-eyebrow,
+  html.campus-web .department-home .dept-hero-promo-meta,
+  html.campus-web .department-home > .dept-hero .dept-hero-copy > p:first-child {
+    display: none !important;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy h1 {
+    max-width: 8ch !important;
+    font-size: clamp(58px, 7vw, 116px) !important;
+    line-height: .94 !important;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > p,
+  html.campus-web .department-home > .dept-hero .dept-hero-description {
+    max-width: 34ch !important;
+    margin-top: 28px !important;
+    font-size: 20px !important;
+    line-height: 1.55 !important;
+  }
+
+  html.campus-web .department-home .dept-hero-promo-copy > a,
+  html.campus-web .department-home > .dept-hero .dept-hero-copy > a {
+    min-height: 56px !important;
+    margin-top: 34px !important;
+    padding-inline: 26px !important;
+    font-size: 16px !important;
+  }
+
+  html.campus-web .department-home .dept-item-count,
+  html.campus-web .department-home .dept-feature-copy p,
+  html.campus-web .department-home .dept-story-copy > p:first-child,
+  html.campus-web .department-home .dept-service-copy > p:first-child,
+  html.campus-web .department-home .dept-community-grid p {
+    display: none !important;
+  }
+
+  html.campus-web .department-home > .dept-editorials {
+    padding-top: 74px !important;
+    padding-bottom: 66px !important;
+  }
+
+  html.campus-web .department-home .dept-editorial-heading h2,
+  html.campus-web .department-home > .dept-catalog .dept-section-heading h2,
+  html.campus-web .department-home > .dept-community .dept-section-heading h2 {
+    font-size: clamp(34px, 4vw, 58px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.07em !important;
+  }
+
+  html.campus-web .department-home .dept-editorial-heading > a,
+  html.campus-web .department-home > .dept-community .dept-section-heading > a {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+  }
+
+  html.campus-web .department-home .dept-feature-copy h2 {
+    font-size: clamp(30px, 3.2vw, 48px) !important;
+    font-weight: 800 !important;
+    line-height: 1.05 !important;
+  }
+
+  html.campus-web .department-home .dept-story-copy h2 {
+    max-width: 10ch;
+    font-size: clamp(44px, 5vw, 76px) !important;
+    font-weight: 800 !important;
+    line-height: .98 !important;
+    color: var(--brand-ink) !important;
+  }
+
+  html.campus-web .department-home .dept-story-copy .dept-story-description,
+  html.campus-web .department-home .dept-service-copy > p:not(:first-child) {
+    max-width: 32ch;
+    font-size: 18px !important;
+    line-height: 1.55 !important;
+  }
+
+  html.campus-web .department-home .dept-story-copy > a,
+  html.campus-web .department-home .dept-service nav > a {
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    border: 1px solid var(--brand-line) !important;
+  }
+
+  html.campus-web .department-home .goods-name {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+  }
+
+  html.campus-web .department-home .goods-price {
+    font-size: 27px !important;
+    font-weight: 800 !important;
+  }
+
+  html.campus-web .department-home .goods-seller {
+    display: none !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-title {
+    font-size: clamp(48px, 6vw, 88px) !important;
+  }
+
+  html.campus-web[data-web-page="search-index"] .catalogue-quantity,
+html.campus-web[data-web-page="search-index"] .catalogue-intro-copy > p {
+    display: none !important;
+  }
+
+  html.campus-web :is( .reservation-page, .credit-page, .favorites-page, .publications-page, .history-page, .settings-page) :is(.page-heading-title, .section-title, h1, h2) {
+    font-size: clamp(30px, 3.3vw, 48px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.06em !important;
+  }
+
+  html.campus-web .web-footer :is(.web-footer-top h2, .web-footer-brand) {
+    font-size: 18px !important;
+  }
+}

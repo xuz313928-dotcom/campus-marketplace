@@ -1,0 +1,120 @@
+/* Campus Market: Depop-inspired red, charcoal and white. One source for all three clients. */
+html:root, page {
+  --brand-accent: #e20020;
+  --brand-accent-ink: #bf001b;
+  --brand-accent-hover: #bf001b;
+  --brand-accent-soft: #fff1f3;
+  --brand-accent-line: #edb8c0;
+  --brand-accent-rgb: 226, 0, 32;
+  --brand-ink: #262626;
+  --brand-ink-rgb: 38, 38, 38;
+  --brand-ink-hover: #404040;
+  --brand-muted: #616161;
+  --brand-subtle: #6b6b6b;
+  --brand-inverse-muted: #d1d1d1;
+  --brand-paper: #ffffff;
+  --brand-canvas: #fafafa;
+  --brand-fill: #f3f3f3;
+  --brand-line: #e3e3e3;
+  --field-border: var(--brand-line);
+  --field-hover: var(--brand-muted);
+  --field-focus: var(--brand-accent);
+  --field-ring: 0 0 0 3px var(--brand-accent-soft);
+  --field-radius: 8px;
+  --brand-success: #28744d;
+  --brand-success-rgb: 40, 116, 77;
+  --brand-success-soft: #edf6f0;
+  --brand-warning: #80530d;
+  --brand-warning-rgb: 128, 83, 13;
+  --brand-warning-soft: #fff6e7;
+  --brand-danger: #b51c37;
+  --brand-danger-rgb: 181, 28, 55;
+  --brand-danger-soft: #fff1f3;
+  --brand-shadow: 0 16px 44px rgba(38, 38, 38, .08);
+  --market-accent: var(--brand-accent);
+  --market-ink: var(--brand-ink);
+  --market-muted: var(--brand-muted);
+  --market-surface: var(--brand-paper);
+  --market-border: var(--brand-line);
+  --web-paper: var(--brand-paper);
+  --web-canvas: var(--brand-canvas);
+  --web-fill: var(--brand-fill);
+  --web-ink: var(--brand-ink);
+  --web-ink-strong: var(--brand-ink);
+  --web-muted: var(--brand-muted);
+  --web-subtle: var(--brand-subtle);
+  --web-line: var(--brand-line);
+  --web-accent: var(--brand-accent-ink);
+  --web-accent-soft: var(--brand-accent-soft);
+  --web-panel-line: var(--brand-line);
+  --web-panel-fill: var(--brand-fill);
+  --web-panel-ink: var(--brand-ink);
+  --web-campaign: var(--brand-accent);
+  --web-campaign-soft: var(--brand-accent-soft);
+  --web-teal-strong: var(--brand-accent-ink);
+  --admin-canvas: var(--brand-fill);
+  --admin-paper: var(--brand-paper);
+  --admin-ink: var(--brand-ink);
+  --admin-muted: var(--brand-muted);
+  --admin-line: var(--brand-line);
+  --admin-accent: var(--brand-accent);
+  --el-color-primary: var(--brand-ink);
+  --el-color-primary-rgb: var(--brand-ink-rgb);
+  --el-color-primary-light-3: #616161;
+  --el-color-primary-light-5: #929292;
+  --el-color-primary-light-7: #bdbdbd;
+  --el-color-primary-light-8: #d7d7d7;
+  --el-color-primary-light-9: var(--brand-fill);
+  --el-color-primary-dark-2: #111111;
+  --el-color-success: var(--brand-success);
+  --el-color-success-light-3: #639e7e;
+  --el-color-success-light-5: #91bca4;
+  --el-color-success-light-7: #bed8c9;
+  --el-color-success-light-8: #d4e6dc;
+  --el-color-success-light-9: var(--brand-success-soft);
+  --el-color-warning: var(--brand-warning);
+  --el-color-warning-light-3: #aa894f;
+  --el-color-warning-light-5: #c3ac80;
+  --el-color-warning-light-7: #ddcfb3;
+  --el-color-warning-light-8: #eadecc;
+  --el-color-warning-light-9: var(--brand-warning-soft);
+  --el-color-danger: var(--brand-danger);
+  --el-color-danger-light-3: #cb6073;
+  --el-color-danger-light-5: #dc8f9b;
+  --el-color-danger-light-7: #eac0c7;
+  --el-color-danger-light-8: #f0d4d9;
+  --el-color-danger-light-9: var(--brand-danger-soft);
+  --el-color-error: var(--brand-danger);
+  --el-color-info: var(--brand-muted);
+  --el-color-info-light-3: #8b8b8b;
+  --el-color-info-light-5: #ababab;
+  --el-color-info-light-7: #cdcdcd;
+  --el-color-info-light-8: #dfdfdf;
+  --el-color-info-light-9: var(--brand-fill);
+  --el-text-color-primary: var(--brand-ink);
+  --el-text-color-regular: var(--brand-ink);
+  --el-text-color-secondary: var(--brand-muted);
+  --el-text-color-placeholder: var(--brand-subtle);
+  --el-border-color: var(--brand-line);
+  --el-border-color-light: var(--brand-line);
+  --el-border-color-lighter: var(--brand-fill);
+  --el-fill-color-blank: var(--brand-paper);
+  --el-fill-color-light: var(--brand-fill);
+  --el-bg-color: var(--brand-paper);
+  --el-bg-color-page: var(--brand-canvas);
+}
+/* Theme the existing component libraries instead of introducing another visual system. */
+html .el-table {
+  --el-table-header-bg-color: var(--brand-fill);
+  --el-table-header-text-color: var(--brand-muted);
+  --el-table-text-color: var(--brand-ink);
+  --el-table-border-color: var(--brand-line);
+  --el-table-row-hover-bg-color: var(--brand-canvas);
+}
+.page .primary { background:var(--brand-ink); color:var(--brand-paper); }
+.page .primary .uni-icons, .page .mine-hero-publish .uni-icons, .profile-card .uni-icons { color:inherit!important; }
+.uni-tag--primary { background-color:var(--brand-ink); border-color:var(--brand-ink); color:var(--brand-paper); }
+.uni-tag--success { background-color:var(--brand-success); border-color:var(--brand-success); color:var(--brand-paper); }
+.uni-tag--warning { background-color:var(--brand-warning); border-color:var(--brand-warning); color:var(--brand-paper); }
+.uni-tag--error { background-color:var(--brand-danger); border-color:var(--brand-danger); color:var(--brand-paper); }
+.uni-pagination__btn--current { background:var(--brand-ink); color:var(--brand-paper); }

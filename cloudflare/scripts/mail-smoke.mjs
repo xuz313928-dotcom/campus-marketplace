@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const origin='https://campus-marketplace.campus-xuz313928.workers.dev',root=new URL('../.runtime/',import.meta.url);
+const file=n=>new URL(n,root);
+async function atomic(n,value){const text=JSON.stringify(value,null,2)+'\n';JSON.parse(text);await fs.writeFile(file(n+'.tmp'),text);JSON.parse(await fs.readFile(file(n+'.tmp'),'utf8'));await fs.rename(file(n+'.tmp'),file(n));}
+async function api(path,body,token){const r=await fetch(origin+'/api'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(40000)});const json=await r.json();if(r.status!==200)throw Error(path+' HTTP '+r.status+' '+json.message);return json.data;}
+try{const admin=JSON.parse(await fs.readFile(file('bootstrap-private.json'),'utf8'));const cap=await api('/auth/capabilities');assert.equal(cap.emailCodeAvailable,true);assert.equal(cap.registrationEmailCodeRequired,true);assert.equal(cap.passwordResetAvailable,true);
+const c=await api('/captcha/image'),svg=Buffer.from(c.imageBase64.split(',')[1],'base64').toString(),answer=[...svg.matchAll(new RegExp('<text[^>]*>([^<]+)</text>','g'))].map(m=>m[1]).join('');const proof=await api('/captcha/verify',{captchaId:c.captchaId,captchaCode:answer});const auth=await api('/auth/login',{username:admin.username,password:admin.password,captchaToken:proof.captchaToken});
+const result=await api('/admin/mail/test',{},auth.accessToken);assert.equal(result.accepted,true);admin.bootstrapAccessToken=auth.accessToken;admin.bootstrapRefreshToken=auth.refreshToken;await atomic('bootstrap-private.json',admin);
+let state={};try{state=JSON.parse(await fs.readFile(file('mail-test-private.json'),'utf8'));}catch{}state.cloudTestId=result.testId;state.cloudSmtpAccepted=true;state.cloudCheckedAt=new Date().toISOString();await atomic('mail-test-private.json',state);console.log(JSON.stringify({cloudSmtpAccepted:true,registrationEmailVerificationEnabled:true,emailPasswordResetEnabled:true,receiptConfirmed:false}));
+}catch(error){console.error(String(error.message).slice(0,220));process.exitCode=1;}

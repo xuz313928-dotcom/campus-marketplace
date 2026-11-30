@@ -1,0 +1,19 @@
+# 🏗️ pnpm Workspace 配置
+# 校园轻享集市系统 - Monorepo 工作空间
+# 作者: BaSui 😎
+
+packages:
+  # 公共层 - 组件库、API、类型定义、工具函数
+  - 'packages/shared'
+
+  # 管理端 - PC Web 后台管理系统
+  - 'packages/admin'
+
+  # 用户端 - 响应式 Web（PC + 移动适配）
+  - 'packages/portal'
+
+  # 未来扩展：小程序（待开发）
+  # - 'packages/miniapp'
+
+  - 'packages/mobile'
+  - 'packages/admin-vue'

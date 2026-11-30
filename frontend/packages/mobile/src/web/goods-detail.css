@@ -1,0 +1,10 @@
+/* Product detail owns its layout here; shared storefront skins do not restyle it. */
+html.campus-web[data-web-page="goods-detail"] .page.goods-page{width:min(1160px,calc(100% - 64px));max-width:1160px;margin:0 auto 48px!important;padding:0 0 32px;border:0!important;border-radius:0!important;background:var(--brand-paper)!important;box-shadow:none!important}
+html.campus-web[data-web-page="goods-detail"] .goods-page .purchase-action-button{border-radius:999px;background:var(--brand-accent);border-color:var(--brand-accent);color:var(--brand-paper);font-size:14px;font-weight:650}
+html.campus-web[data-web-page="goods-detail"] .goods-page .purchase-action-button:not([disabled]):hover{background:var(--brand-accent-ink)}
+html.campus-web[data-web-page="goods-detail"] .goods-page .owner-actions .purchase-action-button{background:var(--brand-ink);border-color:var(--brand-ink)}
+@media(max-width:1023px) and (min-width:768px){html.campus-web[data-web-page="goods-detail"] .goods-page .detail-columns{gap:28px}html.campus-web[data-web-page="goods-detail"] .goods-page .goods-actions-inner{grid-template-columns:44px 44px 1fr}html.campus-web[data-web-page="goods-detail"] .goods-page .purchase-action-button{grid-column:1/-1}}
+@media(max-width:767px){
+ html.campus-web[data-web-page="goods-detail"] .page.goods-page{width:100%;max-width:none;margin:0 auto!important;padding:0 0 calc(88px + env(safe-area-inset-bottom))}
+ html.campus-web[data-web-page="goods-detail"] .goods-page .goods-actions{z-index:95}
+}

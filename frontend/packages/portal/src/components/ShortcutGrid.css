@@ -1,0 +1,52 @@
+.mine-order-status {
+  display: flex;
+  margin-bottom: 12px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.mine-order-status button {
+  flex: 1;
+  padding: 14px 0;
+  color: #1f1f1f;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 4px;
+  margin-bottom: 16px;
+  padding: 12px 8px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.shortcut-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #1f1f1f;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.shortcut-grid__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: #1f1f1f;
+  font-size: 18px;
+  background: #fff6cc;
+  border-radius: 8px;
+}

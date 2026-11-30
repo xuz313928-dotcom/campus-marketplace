@@ -1,0 +1,5 @@
+/* The catalogue shares one content edge from its heading through the product grid. */
+@media(min-width:1024px){
+ html.campus-web[data-web-page="search-index"] .page.search-page{border:0!important;border-radius:0!important;background:var(--brand-paper)!important;box-shadow:none!important}
+ html.campus-web[data-web-page="search-index"] .search-page .search-results{margin:0!important;padding:0 0 32px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+}

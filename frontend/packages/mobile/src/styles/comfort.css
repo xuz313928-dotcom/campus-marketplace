@@ -1,0 +1,47 @@
+/* Shared readable type and controls; page layouts retain their own hierarchy. */
+:root{--type-body:16px;--type-secondary:14px;--content-reading:72ch}
+html .page{font-size:var(--type-body);line-height:1.6}
+html .page :is(input,textarea,select,.uni-input-input,.uni-textarea-textarea,.uni-input-placeholder,.uni-textarea-placeholder,.uni-easyinput__placeholder-class,.uni-searchbar__text-placeholder){font-size:16px!important}
+html .page :is(input,textarea,select){scroll-margin-block:calc(var(--window-top,44px) + 24px) 112px}
+html .page :is(.label,.field-label,.form-label,.field-heading,.photos-heading,.section-heading){line-height:1.5}
+html .page :is(.label,.field-label,.form-label,.field-heading){font-size:16px!important}
+html .page :is(.caption,.field-note,.input-count,.publication-count,.product-status,.price-unavailable,.goods-price-unavailable,.goods-original,.goods-views,.stat-label,.product-meta,.hero-kicker,.search-input-error,.result-summary,.goods-attributes,.goods-meta,.seller-credit,.conversation-time,.chat-time,.message-receipt,.post-meta,.post-stats,.post-date,.post-count,.photo-count,.section-meta,.step-label,.progress-label,.progress-item,.trade-progress,.credit-deadline,.state-guidance,.deadline,.goods-method,.reservation-number,.party-role,.amount-label,.list-summary,.meeting-label,.summary-title,.showcase-kicker,.showcase-link){font-size:14px!important;line-height:1.6}
+html .page :is(.goods-name,.mine-product-title){font-size:16px!important;line-height:1.5!important;font-weight:550!important}
+html .page :is(.price-symbol,.mine-product-price>uni-text,.goods-price>.currency){font-size:14px!important}
+html .page :is(.muted,.safe-text,.notice,.state-description,.form-tip,.form-help,.description-help){font-size:15px;line-height:1.7}
+html .page :is(.state-title,.empty-title){line-height:1.45}
+html .page :is(.uni-easyinput__content,.uni-searchbar__box){min-width:0}
+html .page :is(.publish-button,.category-select,.code-button,.captcha-image,.history-chip,.clear-history){min-height:44px;font-size:15px!important}
+html .page :is(.author-time,.post-author-meta,.post-author-info>uni-text:last-child,.post-actions button,.post-actions button>uni-text,.post-goods-copy>uni-text:last-child,.topbar-actions button,.topbar-actions button>uni-text,.starter-replies button){font-size:14px!important}
+html .page :is(.assistant-message,.message-text,.post-body,.goods-description,.notification-content){font-size:16px;line-height:1.75}
+html .page .case-footer{font-size:14px}
+html .uni-popup__wrapper.bottom{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+html.campus-mobile .page :is(.mobile-account-shortcuts button,.mobile-order-shortcuts button,.mobile-section-title button,.personal-credit,.mobile-account-logout){font-size:14px!important}
+html.campus-mobile .page .mobile-service-list>button{font-size:16px!important;min-height:56px}
+html.campus-mobile .page :is(.goods-search-input .uni-searchbar__box,.search-box){min-height:46px}
+html.campus-mobile .page :is(.goods-search-input .uni-searchbar__box-search-input,.goods-search-input .uni-searchbar__text-placeholder){font-size:16px!important}
+html.campus-mobile .page :is(.photo-add,.upload-tile,.type-options button,.condition-options button,.uni-data-checklist .checklist-text,.tag-choice){font-size:14px!important}
+html.campus-mobile .page :is(.goods-actions .tool-button,.goods-actions .tool-button>uni-text){font-size:14px!important}
+@media(max-width:359px){html.campus-mobile .page .goods-actions-inner{gap:6px}html.campus-mobile .page .goods-actions-inner button{padding-inline:6px}}
+
+html .page :is(.notification-meta,.notification-meta>uni-text,.author-copy>uni-text:last-child,.post-author>button,.reply-time,.comments-heading>uni-text:last-child,.post-card-byline,.goods-review-count,.review-count,.helper-entry,.support-entry,.support-button,.composer-tools button,.composer-tools button>uni-text,.progress-step>uni-text,.progress-step-label,.status-progress>uni-text,.step-name,.step-title,.photos-count,.description-counter,.tag-count,.tag-options button,.tag-options uni-text){font-size:14px!important;line-height:1.6}
+html .page :is(.goods-meta,.seller-credit,.post-stats,.product-status,.post-actions button,.personal-credit,.notification-meta)>uni-text{font-size:14px!important}
+html .page .goods-reviews :is(.review-count,.review-heading>uni-text,.review-title+uni-text){font-size:14px!important}
+html.campus-mobile .home-page :is(.quick-publish,.quick-publish>uni-text,.category-item,.category-item>uni-text,.feed-sort,.feed-sort>uni-text){font-size:14px!important}
+html.campus-mobile .community-page :is(.post-card-byline,.post-card-byline>span){font-size:14px!important}
+html.campus-mobile .page :is(.reservation-detail,.purchase-page) .support-entry{font-size:14px!important}
+
+html .page .uni-steps__row-title{font-size:14px!important;line-height:1.5!important}
+html .page :is(.character-count,.description-count,.photos-count,.tags-count,.uni-data-checklist .checklist-text){font-size:14px!important}
+html .page :is(.support-link,.support-entry,.support-entry-label,.support-context-entry){font-size:14px!important}
+html.campus-mobile .page.assistant-page .composer-tools .composer-link>uni-text{font-size:14px!important}
+html.campus-mobile .page.community-page .post-card-footer .post-card-byline{font-size:14px!important}
+html .page.post-detail .post-author .author-copy>uni-text:last-child{font-size:14px!important}
+html .page.post-detail .post-author>button{font-size:14px!important;min-height:44px}
+html .page.post-detail .comments-heading>uni-text:last-child{font-size:14px!important}
+
+html .page .uni-easyinput .uni-easyinput__content{min-height:48px;border:1px solid var(--field-border)!important;border-radius:8px!important;box-sizing:border-box}
+html .page .uni-easyinput .uni-easyinput__content.is-focused{border-color:var(--field-focus)!important;box-shadow:var(--field-ring)}
+html .page .uni-easyinput .uni-easyinput__content.is-input-error-border{border-color:var(--brand-danger)!important}
+html .page :is(.notification-tabs,.history-filters) .segmented-control{width:max-content;max-width:100%;justify-content:flex-start;gap:24px}
+html .page :is(.notification-tabs,.history-filters) .segmented-control__item{flex:0 0 auto;min-width:56px;min-height:44px;padding-inline:0}

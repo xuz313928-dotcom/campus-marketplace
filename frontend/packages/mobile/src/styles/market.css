@@ -1,0 +1,101 @@
+/* Student UI: clear hierarchy, white surfaces and a single marketplace accent. */
+page {
+  background:var(--brand-fill);
+  color:var(--market-ink);
+  font-size:14px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+.page {width:100%;min-width:0;box-sizing:border-box;padding:14px 12px 26px;color:var(--market-ink,var(--brand-ink));font-size:14px;line-height:1.55;}
+/* Higher specificity keeps lazy-loaded H5 native button defaults from restoring
+   the 18px font, 2.55 line-height, auto margins and pseudo-element border. */
+.page button {
+  box-sizing:border-box;
+  margin:0;
+  padding:11px 16px;
+  min-height:44px;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:500;
+  line-height:1.4;
+  border:0;
+  border-radius:6px;
+  color:var(--brand-ink);
+  background:var(--brand-paper);
+  box-shadow:none;
+  transition:opacity .15s, background-color .15s;
+}
+.page button::after { border:0; }
+.page button[disabled] { opacity:.5; cursor:default; }
+.page .primary {background:var(--brand-ink);color:var(--brand-paper);font-weight:600;box-shadow:none;}
+.page .secondary { background:var(--brand-fill); color:var(--brand-muted); }
+.page .danger { background:var(--brand-canvas); color:var(--brand-danger); }
+.page .text-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:7px 8px; background:transparent; color:var(--brand-muted); font-size:12px; font-weight:400; border-radius:8px; }
+.page .chip { flex-shrink:0; min-height:44px; padding:6px 13px; border:0; border-radius:18px; background:var(--brand-paper); color:var(--brand-muted); font-size:12px; font-weight:400; line-height:22px; }
+.page .chip.active { background:var(--brand-accent-soft); color:var(--brand-accent-ink); font-weight:600; }
+.page .star { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:2px; color:var(--brand-muted); background:transparent; font-size:28px; }
+.page .star.on { color:var(--brand-accent-ink); }
+.page .actions button { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+.page .button-hover { opacity:.78; }
+.title {font-size:20px;line-height:1.35;letter-spacing:0;font-weight:650;overflow-wrap:anywhere;}
+.subtitle {font-size:15px;font-weight:600;color:var(--brand-ink);}
+.muted { color:var(--brand-muted); font-size:13px; line-height:1.6; }
+.card {min-width:0;padding:15px;margin-bottom:9px;border:0;border-radius:6px;box-shadow:none;}
+.hero {padding:17px;margin-bottom:10px;border:0;border-radius:6px;background:var(--brand-paper);}
+.hero .muted {color:var(--brand-muted);}
+.hero-kicker { font-size:10px; letter-spacing:2px; color:var(--brand-muted); }
+.label { font-size:13px; font-weight:550; color:var(--brand-muted); margin:15px 0 7px; }
+.notice {padding:10px 12px;border:1px solid var(--brand-line);border-radius:5px;color:var(--brand-muted);font-size:12px;background:var(--brand-canvas);line-height:1.7;}
+.notice.info { background:var(--brand-canvas); border-color:var(--brand-line); color:var(--brand-muted); }
+.field-note { color:var(--market-muted,var(--brand-muted)); font-size:13px; line-height:1.7; }
+.error {padding:12px 14px;background:var(--brand-canvas);color:var(--brand-danger);font-size:12px;border-radius:5px;overflow-wrap:anywhere;line-height:1.7;}
+.action-icon { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.section-title { display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; font-size:16px; font-weight:650; color:var(--brand-ink); }
+.section-description { font-size:12px; line-height:1.7; color:var(--brand-muted); }
+.kv { line-height:1.7; font-size:14px; margin:9px 0; }
+.kv > text:first-child { flex-shrink:0; }
+.kv > text:last-child { min-width:0; overflow-wrap:anywhere; }
+.divider { margin:14px 0; background:var(--brand-fill); }
+.metric { padding:12px 5px; background:var(--brand-canvas); border:0; border-radius:10px; }
+.stat { font-size:32px; font-variant-numeric:tabular-nums; }
+.stat-label { font-size:12px; color:var(--brand-muted); }
+.menu-item { gap:16px; align-items:flex-start; }
+.product { border:0; border-radius:13px; box-shadow:none; }
+.product-body { padding:11px; }
+.product-title { font-size:13px; line-height:20px; min-height:40px; }
+.product-image { height:190px; }
+.price { color:var(--brand-ink); font-variant-numeric:tabular-nums; }
+.fixed-actions {bottom:var(--window-bottom,0px);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-top:1px solid var(--brand-line);box-shadow:none;}
+.with-actions { padding-bottom:calc(105px + env(safe-area-inset-bottom)); }
+.uni-easyinput .uni-easyinput__content {min-height:44px;}
+.uni-easyinput .uni-easyinput__content-input { background:transparent; min-height:42px; height:42px; padding-top:0; padding-bottom:0; border-radius:0; font-size:14px; }
+.uni-easyinput .uni-easyinput__content-textarea { background:transparent; min-height:104px; height:104px; padding:8px; border-radius:0; margin:0; width:100%; font-size:14px; }
+.uni-easyinput .uni-easyinput__content.is-textarea { padding:4px; align-items:flex-start; }
+.uni-easyinput .uni-easyinput__placeholder-class { color:var(--brand-muted); font-size:13px; }
+.uni-collapse { border-radius:10px; overflow:hidden; }
+.segmented-control { min-height:44px; height:auto; }
+.segmented-control__item { min-height:44px; }
+@media (max-width:380px) {
+  .page {padding:14px 12px 26px;}
+  .card {min-width:0;padding:15px;margin-bottom:9px;border:0;border-radius:6px;}
+  .hero {padding:17px;margin-bottom:10px;border:0;border-radius:6px;background:var(--brand-paper);}
+  .title {font-size:20px;font-weight:650;letter-spacing:0;}
+  .actions { gap:8px; }
+  .page .actions button { min-width:100px; padding:10px 12px; }
+  .metric-grid { gap:8px; }
+  .stat { font-size:28px; }
+  .section-heading { flex-wrap:wrap; }
+  .product-image { height:160px; }
+  .with-actions { padding-bottom:calc(105px + env(safe-area-inset-bottom)); }
+}
+@media (min-width:768px) {
+  .page {padding:14px 12px 26px;}
+  .card {min-width:0;padding:15px;margin-bottom:9px;border:0;border-radius:6px;}
+  .hero {padding:17px;margin-bottom:10px;border:0;border-radius:6px;background:var(--brand-paper);}
+  .product-image { height:220px; }
+  .with-actions { padding-bottom:calc(110px + env(safe-area-inset-bottom)); }
+}
+@media(max-width:767px){.page input,.page textarea,.page .uni-easyinput .uni-easyinput__content-input,.page .uni-easyinput .uni-easyinput__content-textarea{font-size:16px}}
+
+/* Form text and keyboard focus share the same rules across both student entries. */
+.page :is(button,[role="link"]):focus-visible{outline:2px solid var(--market-ink,var(--brand-ink));outline-offset:3px}

@@ -1,0 +1,100 @@
+/* Editorial commerce theme: shared by every desktop route; semantic transaction states retain their colors.
+   References: Vestiaire Collective's secondhand catalog hierarchy and the user's requested restrained Western editorial direction. */
+@media(min-width:1024px){
+ html.campus-web{
+  --web-font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --web-radius:2px;--web-control-height:40px;--web-space:24px;
+  --el-border-radius-base:var(--web-radius);--el-font-size-base:13px;
+  font-family:var(--web-font);color:var(--web-ink)
+ }
+ html.campus-web body,html.campus-web[data-web-layout] body,html.campus-web[data-web-experience] body{background:var(--web-canvas);color:var(--web-ink);font-family:var(--web-font);-webkit-font-smoothing:antialiased}
+ html.campus-web uni-page-body{background:transparent}
+ html.campus-web #campus-desktop-shell,html.campus-web .page,html.campus-web .page button,html.campus-web .page input,html.campus-web .page textarea{font-family:var(--web-font)}
+ /* One navigation, one label scale and one quiet selected state. */
+ html.campus-web .web-header,html.campus-web .web-header--brand{background:var(--brand-accent);border-color:var(--web-line)}
+ html.campus-web .web-header-main{gap:28px}html.campus-web .web-brand{font-size:24px;font-weight:600;letter-spacing:-.6px;color:var(--brand-paper)}
+ html.campus-web .web-header--brand .web-brand{font-size:24px}html.campus-web .web-brand-logo{width:34px;height:34px}
+ html.campus-web .web-search{height:40px;border-color:var(--brand-paper);background:var(--web-fill);border-radius:var(--web-radius)}
+ html.campus-web .web-search .web-search-submit{background:var(--web-ink);color:var(--brand-paper);border-color:var(--web-ink);font-weight:400;border-radius:var(--web-radius)}
+ html.campus-web .web-header .web-publish{background:var(--brand-paper);color:var(--brand-accent-ink);border-color:var(--brand-paper);font-weight:400;border-radius:var(--web-radius)}
+ html.campus-web .web-nav a{font-size:13px;letter-spacing:.2px;color:var(--brand-paper)}html.campus-web .web-nav .is-current{font-weight:550;color:var(--brand-paper)}html.campus-web .web-nav .is-current:after{height:2px;background:var(--brand-paper);color:var(--brand-paper)}
+ html.campus-web .web-nav-right a{font-size:12px}html.campus-web .web-quickbar{border-color:var(--web-line);border-radius:0}html.campus-web .web-quickbar .el-button:hover{color:var(--web-ink)!important;background:var(--web-fill)!important}
+ html.campus-web .web-breadcrumb{color:var(--web-subtle);font-size:11px}html.campus-web .web-breadcrumb button{color:var(--web-muted);font-size:11px}
+ html.campus-web a:focus-visible,html.campus-web button:focus-visible,html.campus-web uni-button:focus-visible{outline:2px solid var(--web-accent);outline-offset:3px}
+ /* Promotional photography has a single subdued grade; real product imagery is untouched. */
+ html.campus-web .brand-stage-photo.is-default-art,html.campus-web .campaign-editorial-art.is-default-art{filter:none}
+ html.campus-web .brand-stage{border-radius:0;color:var(--web-ink)}
+ html.campus-web .brand-stage h1{font-weight:500;letter-spacing:-1.2px;line-height:1.16}
+ html.campus-web .brand-stage-eyebrow{font-size:11px;color:var(--web-muted);letter-spacing:1px;font-weight:400}html.campus-web .brand-stage-line{width:18px;height:1px}
+ html.campus-web .brand-stage-copy>p{font-size:13px;color:var(--brand-muted);line-height:1.8}html.campus-web .brand-stage-period{color:inherit}
+ html.campus-web .brand-stage--community h1{font-size:34px;font-weight:500;letter-spacing:-.5px}html.campus-web .brand-stage--community .brand-stage-copy{padding:28px 32px}
+ html.campus-web .web-auth-stage,html.campus-web .web-community-intro{border-radius:0}
+ html.campus-web .auth-page .auth-hero .title{font-size:25px;line-height:1.45;letter-spacing:0;font-weight:500;color:var(--web-ink)}
+ html.campus-web .auth-page .segmented-control__text.segmented-control__item--text{color:var(--web-ink)!important;border-color:var(--web-ink)!important}
+ html.campus-web .auth-page .label{font-size:12px;color:var(--web-muted);margin-top:16px}
+ html.campus-web .auth-page .primary,html.campus-web .auth-page .primary:hover{background:var(--web-ink);color:var(--brand-paper);font-weight:400;border-radius:var(--web-radius)}
+ html.campus-web .auth-page .captcha-image{border-color:var(--web-line);border-radius:var(--web-radius);background:var(--web-fill)}
+ html.campus-web .auth-page :is(.field-note,.auth-note){font-size:12px;color:var(--web-muted)}
+ /* The managed homepage campaigns use the same editorial composition as login and messages. */
+ html.campus-web .home-page .campaign-hero{height:320px;border-radius:0;background:var(--web-paper);border:1px solid var(--web-line);box-sizing:border-box;margin-bottom:28px}
+ html.campus-web .home-page .is-editorial-campaign .campaign-image{display:none}
+ html.campus-web .home-page .is-editorial-campaign .campaign-copy{display:none}
+ html.campus-web .home-page .campaign-editorial{display:block;position:absolute;inset:0;background:var(--web-canvas)}
+ html.campus-web .campaign-editorial-art{position:absolute;top:0;right:0;bottom:0;width:58%;height:100%;object-fit:cover;object-position:64% 58%}
+ html.campus-web .campaign-editorial-content{position:absolute;left:0;top:0;bottom:0;width:42%;padding:36px 42px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;color:var(--web-ink)}
+ html.campus-web .campaign-editorial-kicker{font-size:11px;letter-spacing:1px;color:var(--web-muted);margin-bottom:18px}
+ html.campus-web .campaign-editorial-title{font-size:35px;line-height:1.35;font-weight:500;letter-spacing:-.7px;max-width:100%;overflow-wrap:anywhere}
+ html.campus-web .campaign-editorial-description{font-size:12px;line-height:1.7;margin-top:10px;color:var(--web-muted)}
+ html.campus-web .campaign-indicators{left:42px;bottom:15px}html.campus-web .campaign-indicators button:before{background:var(--brand-fill)}html.campus-web .campaign-indicators button.active:before{background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .home-page .category-panel{border-color:var(--web-line);background:var(--web-paper)}
+ html.campus-web .home-page .category-item{font-size:12px;font-weight:400;color:var(--web-muted)}html.campus-web .home-page .category-item.is-selected{font-weight:500;color:var(--web-ink)}html.campus-web .home-page .category-item.is-selected:before{background:var(--web-ink);height:1px;color:var(--brand-paper)}
+ html.campus-web .home-page .feed-sort.is-active{color:var(--web-ink);font-weight:500}html.campus-web .goods-card .goods-name{font-size:14px;line-height:21px;font-weight:400}html.campus-web .goods-card .goods-price{font-size:22px;font-weight:550;letter-spacing:-.4px}html.campus-web .goods-card .goods-photo-wrap{border-radius:0}
+ /* Forms, account lists and community share the same paper, borders and action style. */
+ html.campus-web .web-creator-card,
+html.campus-web .web-community-links,
+html.campus-web .web-community-market,
+html.campus-web[data-web-layout="account"] .page{border-color:var(--web-line);border-radius:var(--web-radius);box-shadow:none}
+ html.campus-web .web-workspace-group h2{color:var(--web-subtle);letter-spacing:.3px}html.campus-web .web-workspace-group a{color:var(--web-muted);font-size:13px;border-radius:0}
+ html.campus-web .web-workspace-group a.is-current{background:var(--web-accent-soft);color:var(--web-ink);font-weight:500}
+ html.campus-web .web-community-market{background:var(--web-fill);color:var(--web-ink)}html.campus-web .web-community-market span{color:var(--web-muted);letter-spacing:.6px}html.campus-web .web-community-market strong{font-size:15px;font-weight:500}
+ html.campus-web .web-creator-actions .el-button,html.campus-web .web-creator-actions .el-button:hover{border-radius:var(--web-radius);background:var(--web-ink);border-color:var(--web-ink);font-weight:400;color:var(--brand-paper)}
+ html.campus-web .web-creator-actions .el-button+.el-button{background:var(--web-paper);color:var(--web-ink);border-color:var(--web-line)}
+ html.campus-web .page :is(.primary,.main-button,.publish-button,.publish-link,.pay-action,.footer-primary){border-radius:var(--web-radius);background:var(--brand-ink);border-color:var(--web-ink);color:var(--brand-paper);font-weight:400;box-shadow:none}
+ html.campus-web .page :is(.secondary,.order-detail-button,.contact-button,.detail-button,.reservation-action){border-radius:var(--web-radius);box-shadow:none;font-weight:400}
+ html.campus-web .page :is(.primary,.main-button,.publish-button,.publish-link,.pay-action,.footer-primary)[disabled]{background:var(--brand-fill)!important;border-color:var(--brand-line)!important;color:var(--brand-ink)!important}
+ html.campus-web .page :is(.mine-section-heading,.section-heading,.publication-title,.reservation-title,.favorite-title,.history-title,.sheet-heading){font-weight:500;letter-spacing:0}
+ html.campus-web .credit-page .credit-card{background:var(--web-fill);color:var(--web-ink);border:1px solid var(--web-line)}
+ html.campus-web .credit-page .score-value>uni-text:first-child{font-weight:500;color:var(--web-ink)}html.campus-web .credit-page .score-heading{color:var(--web-muted)}html.campus-web .credit-page .score-heading>uni-text{font-weight:500}
+ html.campus-web .credit-page .record-tab.is-active{color:var(--web-ink);font-weight:500}html.campus-web .credit-page .tab-mark{background:var(--web-ink);color:var(--brand-paper)}
+ html.campus-web .credit-page .record-badge{background:var(--web-paper);color:var(--web-muted)}
+ html.campus-web .community-publish .video-empty{background:var(--web-fill);color:var(--web-ink)}html.campus-web .community-publish .video-empty-icon{background:var(--brand-fill);color:var(--web-ink)}html.campus-web .community-publish .video-empty-icon .uni-icons{color:var(--web-muted)!important}
+ html.campus-web .community-publish .cover-picker{background:var(--brand-canvas);border-color:var(--web-line);border-radius:var(--web-radius);color:var(--web-muted)}
+ html.campus-web .community-publish .publish-bottom>button{background:var(--web-ink);border-radius:var(--web-radius);font-weight:400;color:var(--brand-paper)}
+ html.campus-web .page .state-title{font-weight:400;color:var(--web-muted)}html.campus-web .page .state-description{color:var(--web-subtle)}
+ /* Trading surfaces use the same treatment without recoloring their business status badges. */
+ html.campus-web .order-detail-page .order-state{background:var(--web-fill);border-color:var(--web-line);border-radius:var(--web-radius)}
+ html.campus-web .page :is(.card-title,.detail-title,.order-state-title,.status-title,.panel-title){font-weight:500;color:var(--web-ink)}
+ html.campus-web .page :is(.reserve-submit-button,.purchase-action-button,.confirm-button,.sheet-submit){background:var(--web-ink);border-color:var(--web-ink);color:var(--brand-paper);border-radius:var(--web-radius);font-weight:400;box-shadow:none}
+ html.campus-web .page :is(.reserve-submit-button,.purchase-action-button,.confirm-button,.sheet-submit)[disabled]{background:var(--brand-fill)!important;border-color:var(--brand-line)!important;color:var(--brand-muted)!important}
+ html.campus-web .page :is(.action-bar-inner,.trade-action-bar,.order-action-bar,.detail-card,.order-card){border-color:var(--web-line)}
+ html.campus-web .page.assistant-page,html.campus-web .page.chat-page{background:var(--web-canvas);border-color:var(--web-line);border-radius:var(--web-radius)}
+ html.campus-web .chat-page :is(.chat-heading,.composer-wrap,.chat-sheet),html.campus-web .assistant-page :is(.assistant-topbar,.composer-wrap,.product-picker,.support-history-panel){background:var(--web-paper);border-color:var(--web-line)}
+ html.campus-web .chat-page :is(.goods-context,.chat-bubble,.message-product,.composer-input),html.campus-web .assistant-page :is(.context-panel,.greeting-bubble,.assistant-message,.composer){border-color:var(--web-line);border-radius:var(--web-radius)}
+ html.campus-web .chat-page .chat-bubble.self,html.campus-web .assistant-page .user-message>uni-text{background:var(--web-accent-soft);color:var(--web-ink);border-color:var(--brand-line);border-radius:var(--web-radius)}
+ html.campus-web .chat-page :is(.send-button,.context-action,.sheet-submit),html.campus-web .assistant-page :is(.send-button,.closed-composer button,.picker-search>button){background:var(--web-ink);color:var(--brand-paper);border-radius:var(--web-radius);font-weight:400}
+ html.campus-web .chat-page .send-button[disabled],html.campus-web .assistant-page .send-button[disabled]{background:var(--brand-fill);color:var(--brand-muted)}
+ html.campus-web .assistant-page :is(.assistant-logo,.greeting-avatar,.reply-avatar){background:var(--web-accent-soft);border-radius:var(--web-radius)}
+ html.campus-web .assistant-page :is(.assistant-logo,.greeting-avatar,.reply-avatar) .uni-icons{color:var(--web-ink)!important}
+ html.campus-web .assistant-page :is(.starter-replies button,.reply-actions button,.insights-toggle,.followup-items button){background:var(--web-fill);color:var(--web-muted);border-color:var(--web-line);border-radius:var(--web-radius)}
+ html.campus-web .assistant-page :is(.identity-name,.picker-title,.context-product-title),html.campus-web .chat-page :is(.peer-name,.context-title,.message-product-title){font-weight:500}
+ html.campus-web .assistant-page :is(.context-price,.picker-price),html.campus-web .chat-page :is(.context-price,.picker-price,.message-product-bottom>uni-text){color:var(--web-ink);font-weight:550}
+ html.campus-web .page :is(.uni-popup__wrapper,.sheet-inner,.chat-sheet,.product-picker){border-radius:var(--web-radius)}
+ html.campus-web[data-web-experience="auth"][data-web-promo="hidden"] .page.auth-page{max-width:380px;margin:64px auto 48px}
+ html.campus-web[data-web-experience="community"][data-web-promo="hidden"] .web-community-rail{top:136px}
+ html.campus-web .brand-stage.tone-light .brand-stage-copy{color:var(--brand-paper);text-shadow:0 1px 12px rgba(var(--brand-ink-rgb), 0.267)}
+ html.campus-web .brand-stage.tone-light .brand-stage-copy>p,html.campus-web .brand-stage.tone-light .brand-stage-eyebrow{color:var(--brand-paper)}
+ html.campus-web .brand-stage.tone-light:before{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(var(--brand-ink-rgb), 0.333),transparent);pointer-events:none}
+ /* Keep error, warning, success and unread indicators semantic; do not recolor StatusPill. */
+ @media(max-width:1199px){html.campus-web .campaign-editorial-content{padding:28px 30px;width:44%}html.campus-web .campaign-editorial-art{width:56%}html.campus-web .campaign-editorial-title{font-size:29px}html.campus-web .brand-stage--community h1{font-size:29px}}
+}
+@media(prefers-reduced-motion:reduce){html.campus-web .campaign-editorial-art{animation:none!important}}

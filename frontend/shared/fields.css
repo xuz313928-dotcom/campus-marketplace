@@ -1,0 +1,43 @@
+/* Shared field surfaces and states for the existing Element Plus and UniApp controls. */
+html .el-input,html .el-textarea,html .el-select,html .el-date-editor{
+ --field-surface:var(--brand-paper);--field-text:var(--brand-ink);
+ --el-input-focus-border-color:var(--field-focus);--el-input-border-radius:var(--field-radius);
+}
+html .el-input .el-input__wrapper,html .el-select .el-select__wrapper,html .el-date-editor.el-range-editor{
+ border:1px solid var(--field-border);border-radius:var(--field-radius);background:var(--field-surface);box-shadow:none;
+}
+html .el-input .el-input__wrapper{padding-top:0;padding-bottom:0}
+html .el-input .el-input__wrapper:hover,html .el-select .el-select__wrapper:hover,html .el-date-editor.el-range-editor:hover{border-color:var(--field-hover);box-shadow:none}
+html .el-input .el-input__wrapper.is-focus,html .el-select .el-select__wrapper.is-focused,html .el-date-editor.el-range-editor.is-active{border-color:var(--field-focus);box-shadow:var(--field-ring)}
+html .el-input .el-input__inner,html .el-date-editor .el-range-input{background:transparent;font-family:inherit}
+html .el-textarea .el-textarea__inner{border:1px solid var(--field-border);border-radius:var(--field-radius);background:var(--field-surface);box-shadow:none;font-family:inherit}
+html .el-textarea .el-textarea__inner:hover{border-color:var(--field-hover);box-shadow:none}
+html .el-textarea .el-textarea__inner:focus{border-color:var(--field-focus);box-shadow:var(--field-ring)}
+html .el-input.is-disabled,html .el-textarea.is-disabled{--field-surface:var(--brand-fill);--field-text:var(--brand-muted)}
+html .el-input.is-disabled .el-input__wrapper,html .el-select .el-select__wrapper.is-disabled,html .el-textarea.is-disabled .el-textarea__inner,html .el-date-editor.el-range-editor.is-disabled{border-color:var(--field-border);background:var(--brand-fill);box-shadow:none}
+html .el-form-item.is-error .el-input .el-input__wrapper,html .el-form-item.is-error .el-select .el-select__wrapper,html .el-form-item.is-error .el-textarea .el-textarea__inner,html .el-textarea.is-exceed .el-textarea__inner{border-color:var(--brand-danger)}
+html .el-form-item.is-error .el-input .el-input__wrapper.is-focus,html .el-form-item.is-error .el-textarea .el-textarea__inner:focus{box-shadow:0 0 0 3px var(--brand-danger-soft)}
+/* Keep browser fill within the same surface as the surrounding field and icons. */
+input:-webkit-autofill,textarea:-webkit-autofill,.el-input__inner:-webkit-autofill,.el-range-input:-webkit-autofill,.uni-input-input:-webkit-autofill,.uni-textarea-textarea:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px var(--field-surface,var(--brand-paper)) inset;-webkit-text-fill-color:var(--field-text,var(--brand-ink));caret-color:var(--field-text,var(--brand-ink))}
+input:autofill,textarea:autofill,.el-input__inner:autofill,.el-range-input:autofill,.uni-input-input:autofill,.uni-textarea-textarea:autofill{box-shadow:0 0 0 1000px var(--field-surface,var(--brand-paper)) inset}
+.uni-easyinput .uni-easyinput__content{--field-surface:var(--brand-paper);--field-text:var(--brand-ink);border-radius:var(--field-radius)!important;background:var(--field-surface)!important}
+.uni-easyinput .uni-easyinput__content.is-input-border{border-color:var(--field-border)!important}
+.uni-easyinput .uni-easyinput__content.is-input-border.is-focused{border-color:var(--field-focus)!important;box-shadow:var(--field-ring)}
+.uni-easyinput .uni-easyinput__content.is-input-error-border{border-color:var(--brand-danger)!important}
+.uni-easyinput .uni-easyinput__content.is-input-error-border.is-focused{border-color:var(--brand-danger)!important;box-shadow:0 0 0 3px var(--brand-danger-soft)}
+.uni-easyinput .uni-easyinput__content.is-disabled{--field-surface:var(--brand-fill);--field-text:var(--brand-muted);border-color:var(--field-border)!important;box-shadow:none}
+.uni-easyinput .uni-easyinput__content-input,.uni-easyinput .uni-easyinput__content-textarea{color:var(--field-text);background:transparent}
+.uni-easyinput .content-clear-icon{display:flex;align-items:center;justify-content:center;min-width:40px;min-height:42px;box-sizing:border-box}
+.uni-searchbar__box{--field-surface:var(--brand-fill);background:var(--field-surface)!important;border:1px solid transparent}
+.uni-searchbar__box:focus-within{border-color:var(--field-focus);box-shadow:var(--field-ring)}
+html .uni-input-input,html .uni-textarea-textarea{background:transparent}
+/* Composers and search capsules own the border; their inner control stays flat. */
+html .web-search .el-input .el-input__wrapper{border:0!important}
+html.campus-web .web-search:focus-within{outline:2px solid var(--field-focus);outline-offset:2px}
+.page .comment-input,.page .composer{--field-surface:var(--brand-paper);background:var(--field-surface);border-color:var(--field-border)}
+.page .comment-input:focus-within,.page .composer:focus-within,.page .composer-input:focus-within{border-color:var(--field-focus);box-shadow:var(--field-ring)}
+
+.page :is(.category-select,.company-picker,.picker-field){border-radius:var(--field-radius);background:var(--brand-paper);border-color:var(--field-border)}
+.page :is(.category-select,.company-picker,.picker-field):focus-within{border-color:var(--field-focus);box-shadow:var(--field-ring)}
+
+html .el-select .el-select__wrapper:not(.is-small):not(.is-large){min-height:var(--el-component-size)}

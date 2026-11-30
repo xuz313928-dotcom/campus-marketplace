@@ -1,0 +1,534 @@
+spring:
+  application:
+    name: ${APP_NAME:campus-marketplace}
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev,mysql}
+
+  # ✅ BaSui: spring-dotenv 与配置导入均从后端工作目录加载 .env 文件
+  config:
+    import: optional:file:.env[.properties]
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:campus_marketplace_dev}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:50}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT:30000}
+      idle-timeout: ${DB_IDLE_TIMEOUT:600000}
+      max-lifetime: ${DB_MAX_LIFETIME:1800000}
+      pool-name: ${DB_POOL_NAME:CampusMarketplaceHikariCP}
+  
+  # JPA 配置
+  jpa:
+    # 禁用 OpenEntityManagerInView（避免懒加载问题和性能问题）
+    open-in-view: ${JPA_OPEN_IN_VIEW:false}
+    # 🔧 显式指定 PostgreSQL 方言，避免 LIKE 查询类型转换错误
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      # 临时禁用schema validation，允许应用启动（存在实体类与数据库Schema不匹配问题）
+      ddl-auto: ${JPA_DDL_AUTO:none}
+    show-sql: ${JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: ${JPA_FORMAT_SQL:true}
+        # Hibernate Schema Management 配置 🎯
+        #   - halt_on_error: false  忽略索引重复错误（治标不治本）
+        #   - schema_management_tool.hbm2ddl.jdbc_metadata_extraction_strategy: individually  逐个提取元数据
+        hbm2ddl:
+          halt_on_error: false
+        schema_management_tool:
+          hbm2ddl:
+            jdbc_metadata_extraction_strategy: individually
+        # 懒加载配置
+        enable_lazy_load_no_trans: ${JPA_ENABLE_LAZY_NO_TRANS:false}
+        # 批量操作配置
+        jdbc:
+          batch_size: ${JPA_BATCH_SIZE:50}
+        order_inserts: ${JPA_ORDER_INSERTS:true}
+        order_updates: ${JPA_ORDER_UPDATES:true}
+        # 二级缓存配置
+        cache:
+          use_second_level_cache: ${HIBERNATE_SECOND_LEVEL_CACHE:true}
+          use_query_cache: ${HIBERNATE_QUERY_CACHE:true}
+          region:
+            factory_class: ${HIBERNATE_CACHE_FACTORY:org.redisson.hibernate.RedissonRegionFactory}
+
+  # Flyway 数据库迁移配置
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:true}
+    baseline-version: ${FLYWAY_BASELINE_VERSION:0}
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration}
+    validate-on-migrate: ${FLYWAY_VALIDATE_ON_MIGRATE:true}
+
+  # Redis 配置
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      lettuce:
+        pool:
+          max-active: ${REDIS_POOL_MAX_ACTIVE:50}
+          max-idle: ${REDIS_POOL_MAX_IDLE:20}
+          min-idle: ${REDIS_POOL_MIN_IDLE:10}
+          max-wait: 3000ms
+      repositories:
+        enabled: false
+  
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: ${FILE_MAX_SIZE:50MB}
+      max-request-size: ${FILE_MAX_REQUEST_SIZE:52MB}
+      enabled: ${FILE_UPLOAD_ENABLED:true}
+
+  # MVC 配置 - 静态资源路径模式
+  # ✅ BaSui: 已删除 static-path-pattern 配置，使用默认值 /**
+  # 静态资源映射由 WebMvcConfig.addResourceHandlers() 统一管理
+
+  # 🔥 禁用 Spring Boot 默认静态资源自动配置（关键修复！）
+  web:
+    resources:
+      add-mappings: false  # 禁用默认静态资源映射，避免与 API 路由冲突
+
+  # 邮件配置（使用真实 SMTP）
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: ${MAIL_SSL_ENABLE:true}
+          starttls:
+            enable: ${MAIL_STARTTLS_ENABLE:false}
+    from: ${MAIL_FROM:${MAIL_USERNAME:}}
+
+# JWT 配置
+jwt:
+  secret: ${JWT_SECRET:}
+  expiration: ${JWT_EXPIRATION:900000}  # Access Token 过期时间（15分钟 = 900000ms）
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}  # Refresh Token 过期时间（7天 = 604800000ms）
+  header: ${JWT_HEADER:Authorization}
+  prefix: ${JWT_PREFIX:Bearer }
+
+# AES 加密配置
+encrypt:
+  aes:
+    key: ${AES_KEY:}
+
+# 日志配置
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.campus.marketplace: ${LOG_LEVEL_APP:DEBUG}
+    org.hibernate.SQL: ${LOG_LEVEL_SQL:INFO}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${LOG_LEVEL_BINDER:INFO}
+    org.springframework.security: ${LOG_LEVEL_SPRING_SECURITY:DEBUG}
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: ${LOG_PATTERN_FILE:"%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"}
+  file:
+    name: ${LOG_FILE_PATH:logs/campus-marketplace.log}
+    max-size: ${LOG_FILE_MAX_SIZE:10MB}
+    max-history: ${LOG_FILE_MAX_HISTORY:30}
+
+# Actuator 监控配置
+management:
+  endpoints:
+    web:
+      exposure:
+        # 暴露的端点（生产环境应限制）
+        include: ${ACTUATOR_ENDPOINTS:health,info,metrics,prometheus,loggers,caches,threaddump,heapdump}
+        # 排除敏感端点
+        exclude: ${ACTUATOR_EXCLUDE:shutdown}
+      # BaSui临时修复：直接硬编码 /actuator
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: ${ACTUATOR_HEALTH_SHOW_DETAILS:when-authorized}
+      # 健康检查探针
+      probes:
+        enabled: true
+    # 启用日志级别动态调整
+    loggers:
+      enabled: true
+  # Metrics 配置
+  metrics:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: ${METRICS_HTTP_HISTOGRAM:true}
+    tags:
+      application: ${spring.application.name}
+  # 追踪配置
+  tracing:
+    sampling:
+      probability: ${TRACING_PROBABILITY:1.0}
+
+# 服务器配置
+server:
+  port: ${SERVER_PORT:8200}  # 修改默认端口为 8200
+  servlet:
+    # BaSui临时修复：直接硬编码 /api，跳过环境变量
+    context-path: /api
+  tomcat:
+    threads:
+      max: ${TOMCAT_MAX_THREADS:200}
+      min-spare: ${TOMCAT_MIN_SPARE_THREADS:10}
+
+# 通知与合规配置
+notifications:
+  email:
+    rate:
+      perMinute: ${NOTIF_EMAIL_PER_MINUTE:20}
+  webpush:
+    enabled: ${WEBPUSH_ENABLED:false}
+
+# 短信配置（阿里云）
+sms:
+  provider: ${SMS_PROVIDER:aliyun}
+  aliyun:
+    accessKeyId: ${ALIYUN_SMS_ACCESS_KEY_ID:}
+    accessKeySecret: ${ALIYUN_SMS_ACCESS_KEY_SECRET:}
+    signName: ${ALIYUN_SMS_SIGN_NAME:}
+    templateRegister: ${ALIYUN_SMS_TEMPLATE_REGISTER:SMS_0000001}
+    templateReset: ${ALIYUN_SMS_TEMPLATE_RESET:SMS_0000002}
+
+compliance:
+  text:
+    action: ${COMPLIANCE_TEXT_ACTION:REVIEW} # BLOCK/REVIEW/PASS
+  image:
+    enabled: ${COMPLIANCE_IMAGE_ENABLED:false}
+
+# 支付宝支付配置
+alipay:
+  app-id: ${ALIPAY_APP_ID:}
+  private-key: ${ALIPAY_PRIVATE_KEY:}
+  alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+  charset: ${ALIPAY_CHARSET:UTF-8}
+  format: ${ALIPAY_FORMAT:json}
+  sign-type: ${ALIPAY_SIGN_TYPE:RSA2}
+  # 默认与本地后端端口(8200)保持一致，避免端口不一致导致 404
+  sandbox-query-only: ${ALIPAY_SANDBOX_QUERY_ONLY:false}
+  notify-url: ${ALIPAY_NOTIFY_URL:http://localhost:8200/api/payment/alipay/notify}
+  return-url: ${ALIPAY_RETURN_URL:http://localhost:3000/payment/result}
+
+# 微信支付配置
+wechat:
+  pay:
+    # 版本选择：v2=沙箱环境（推荐开发测试），v3=正式/沙箱环境
+    version: ${WECHAT_PAY_VERSION:v3}
+    
+    # V3配置（正式环境或V3沙箱）
+    app-id: ${WECHAT_APP_ID:}
+    mch-id: ${WECHAT_MCH_ID:}
+    private-key-path: ${WECHAT_PRIVATE_KEY_PATH:}
+    merchant-serial-number: ${WECHAT_MERCHANT_SERIAL_NUMBER:}
+    api-v3-key: ${WECHAT_API_V3_KEY:}
+    notify-url: ${WECHAT_NOTIFY_URL:http://localhost:8080/api/payment/wechat/notify}
+    
+    # V2配置（沙箱环境）
+    v2:
+      app-id: ${WECHAT_V2_APP_ID:}
+      mch-id: ${WECHAT_V2_MCH_ID:}
+      mch-key: ${WECHAT_V2_MCH_KEY:}
+      key-path: ${WECHAT_V2_KEY_PATH:}
+      use-sandbox: ${WECHAT_V2_USE_SANDBOX:true}
+      notify-url: ${WECHAT_V2_NOTIFY_URL:http://localhost:8080/api/payment/wechat/notify}
+
+# 应用级自定义配置
+app:
+  cache:
+    prewarm:
+      enabled: ${APP_CACHE_PREWARM_ENABLED:false}
+    # 缓存配置
+    default-ttl: PT30M # 默认30分钟过期
+    ttl:
+      user: PT15M      # 用户缓存15分钟
+      "goods:list": PT5M      # 商品列表5分钟
+      "goods:detail": PT30M   # 商品详情30分钟
+      "favorite:v2:list": PT10M  # 🆕 我的收藏列表缓存10分钟（用户维度，读多写少，且增删收藏会主动失效）
+      category: PT1H  # 分类缓存1小时
+      campus: PT1H    # 校区缓存1小时
+      "notification:template": PT2H # 通知模板2小时
+    warmup:
+      enabled: ${APP_CACHE_WARMUP_ENABLED:false}
+      delay: PT30S
+      caches: [user, goods:detail, category]
+    monitor:
+      enabled: true
+      retention: PT24H
+      hit-rate-threshold: 0.8
+  redis:
+    mode: ${APP_REDIS_MODE:redis} # 可选 redis/in-memory，开发默认使用 redis
+  # 告警配置
+  alert:
+    enabled: ${APP_ALERT_ENABLED:true}
+    email:
+      enabled: ${APP_ALERT_EMAIL_ENABLED:false}
+      recipients: ${APP_ALERT_EMAIL_RECIPIENTS:admin@example.com}
+    webhook:
+      enabled: ${APP_ALERT_WEBHOOK_ENABLED:false}
+      url: ${APP_ALERT_WEBHOOK_URL:}
+  # 安全配置
+  security:
+    # 密码加密密钥（AES-256，32字节，Base64编码）
+    # ⚠️ 注意：此密钥必须与前端配置保持一致
+    # 开发环境：随机生成的安全密钥
+    # 生产环境：通过环境变量 BACKEND_ENCRYPT_KEY 注入
+    encrypt-key: ${BACKEND_ENCRYPT_KEY:}
+    # 历史密钥列表（用于密钥轮换，支持解密旧密文）
+    # 格式：逗号分隔的密钥列表
+    # 示例：old-key-1,old-key-2,old-key-3
+    legacy-keys: ${BACKEND_LEGACY_KEYS:}
+
+# 订单超时与提醒配置（可覆盖）
+order:
+  timeout:
+    minutes: ${ORDER_TIMEOUT_MINUTES:30}              # 待支付超时分钟数（默认30）
+    reminder:
+      lead-minutes: ${ORDER_TIMEOUT_REMINDER_LEAD:5}  # 超时前提醒的提前分钟数（默认5）
+      interval: ${ORDER_TIMEOUT_REMINDER_INTERVAL:600000} # 提醒任务轮询间隔，默认10分钟（毫秒）
+
+# OpenAPI/Swagger 开关
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:true}
+    groups-order: ASC
+    tags-sorter: alpha
+    operations-sorter: alpha
+    display-request-duration: true
+    urls-primary-name: 前台接口
+  group-configs:
+    - group: 前台接口
+      paths-to-match:
+        - /api/**
+      paths-to-exclude:
+        - /api/admin/**
+    - group: 后台接口
+      paths-to-match:
+        - /api/admin/**
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  jpa:
+    hibernate:
+      # 临时禁用schema validation（开发环境）
+      ddl-auto: ${DEV_JPA_DDL_AUTO:none}
+    properties:
+      hibernate:
+        format_sql: true
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+  cache:
+    type: ${SPRING_CACHE_TYPE:simple}
+  flyway:
+    # 开发环境也启用 Flyway 进行数据库版本管理 🎯
+    enabled: ${FLYWAY_ENABLED:true}
+logging:
+  level:
+    org.redisson: WARN
+app:
+  redis:
+    mode: ${APP_REDIS_MODE:redis}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://${TEST_DB_HOST:${CI_DB_HOST:localhost}}:${TEST_DB_PORT:${CI_DB_PORT:5432}}/${TEST_DB_NAME:${CI_DB_NAME:campus_marketplace_test}}
+    username: ${TEST_DB_USERNAME:${CI_DB_USERNAME:postgres}}
+    password: ${TEST_DB_PASSWORD:${CI_DB_PASSWORD:123456}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: ${TEST_DB_POOL_MIN_IDLE:5}
+      maximum-pool-size: ${TEST_DB_POOL_MAX_SIZE:10}
+      connection-timeout: ${TEST_DB_CONNECTION_TIMEOUT:20000}
+  jpa:
+    hibernate:
+      ddl-auto: ${TEST_JPA_DDL_AUTO:none}
+    show-sql: ${TEST_JPA_SHOW_SQL:false}
+  data:
+    redis:
+      host: ${TEST_REDIS_HOST:${CI_REDIS_HOST:localhost}}
+      port: ${TEST_REDIS_PORT:${CI_REDIS_PORT:6379}}
+      password: ${TEST_REDIS_PASSWORD:${CI_REDIS_PASSWORD:}}
+      database: ${TEST_REDIS_DATABASE:0}
+  task:
+    scheduling:
+      enabled: false
+    execution:
+      pool:
+        core-size: ${TEST_EXECUTOR_CORE_SIZE:2}
+      shutdown:
+        await-termination: true
+  main:
+    banner-mode: "off"
+  output:
+    ansi:
+      enabled: DETECT
+  flyway:
+    enabled: true
+  # 🔥 禁用 Spring Boot 默认静态资源自动配置（关键修复！）
+  web:
+    resources:
+      add-mappings: false  # 禁用默认静态资源映射，避免与 API 路由冲突
+app:
+  cache:
+    prewarm:
+      enabled: false
+  redis:
+    mode: ${APP_REDIS_MODE:redis}
+  scheduling:
+    privacy:
+      enabled: false
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: false
+  # ✅ BaSui: 已删除 mvc.static-path-pattern 配置，使用默认值 /**
+server:
+  port: ${TEST_SERVER_PORT:${SERVER_PORT:8200}}  # 测试环境也使用 8200
+  # 测试环境不设置 context-path，因为测试代码中已经包含了 /api 前缀
+management:
+  endpoints:
+    enabled-by-default: false  # ✅ BaSui: 测试环境禁用所有 Actuator 端点
+    web:
+      exposure:
+        include: none
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    hibernate:
+      ddl-auto: ${PROD_JPA_DDL_AUTO:none}
+    show-sql: ${PROD_JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: ${PROD_HIBERNATE_FORMAT_SQL:false}
+        enable_lazy_load_no_trans: ${PROD_ENABLE_LAZY_NO_TRANS:false}
+        jdbc:
+          batch_size: ${PROD_JPA_BATCH_SIZE:100}
+        cache:
+          use_second_level_cache: ${PROD_SECOND_LEVEL_CACHE:true}
+          use_query_cache: ${PROD_QUERY_CACHE:true}
+  data:
+    redis:
+      sentinel:
+        master: ${REDIS_SENTINEL_MASTER:}
+        nodes: ${REDIS_SENTINEL_NODES:}
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      lettuce:
+        pool:
+          max-active: ${REDIS_POOL_MAX_ACTIVE:100}
+          max-idle: ${REDIS_POOL_MAX_IDLE:50}
+          min-idle: ${REDIS_POOL_MIN_IDLE:20}
+          max-wait: 3000ms
+      timeout: 3000ms
+  # 🔥 禁用 Spring Boot 默认静态资源自动配置（关键修复！）
+  web:
+    resources:
+      add-mappings: false  # 禁用默认静态资源映射，避免与 API 路由冲突
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:WARN}
+    com.campus.marketplace: ${LOG_LEVEL_APP:INFO}
+    org.hibernate.SQL: ${LOG_LEVEL_SQL:WARN}
+    org.springframework.security: ${LOG_LEVEL_SPRING_SECURITY:WARN}
+  file:
+    name: ${LOG_FILE_PATH:/var/log/campus-marketplace/campus-marketplace.log}
+    max-size: ${LOG_FILE_MAX_SIZE:50MB}
+    max-history: ${LOG_FILE_MAX_HISTORY:60}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_ENDPOINTS:health,metrics,prometheus}
+        exclude: ${ACTUATOR_EXCLUDE:shutdown,env,beans,configprops,threaddump,heapdump}
+  endpoint:
+    health:
+      show-details: ${ACTUATOR_HEALTH_SHOW_DETAILS:never}
+  metrics:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: ${METRICS_HTTP_HISTOGRAM:true}
+    tags:
+      environment: ${DEPLOY_ENV:prod}
+server:
+  port: ${SERVER_PORT:8200}  # 生产环境默认端口 8200
+  servlet:
+    context-path: ${APP_CONTEXT_PATH:/api}
+  tomcat:
+    threads:
+      max: ${TOMCAT_MAX_THREADS:400}
+      min-spare: ${TOMCAT_MIN_SPARE_THREADS:50}
+    connection-timeout: ${TOMCAT_CONNECTION_TIMEOUT:20000}
+    compression:
+      enabled: true
+      mime-types: text/html,text/xml,text/plain,text/css,application/json,application/javascript
+      min-response-size: 1024
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    key-store: ${SSL_KEY_STORE:}
+    key-store-password: ${SSL_KEY_STORE_PASSWORD:}
+    key-store-type: ${SSL_KEY_STORE_TYPE:PKCS12}
+alipay:
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi.alipay.com/gateway.do}
+wechat:
+  pay:
+    version: ${WECHAT_PAY_VERSION:v3}
+app:
+  redis:
+    mode: ${APP_REDIS_MODE:redis}
+
+# 纠纷超时检查配置
+dispute:
+  timeout:
+    check:
+      # 协商超时检查定时任务 Cron 表达式（默认：每6小时执行一次）
+      # 格式：秒 分 时 日 月 周
+      # 0 0 */6 * * ? = 每天 0点、6点、12点、18点 执行
+      negotiation:
+        cron: ${DISPUTE_TIMEOUT_CHECK_NEGOTIATION_CRON:0 0 */6 * * ?}
+      # 仲裁超时检查定时任务 Cron 表达式（默认：每6小时执行一次）
+      arbitration:
+        cron: ${DISPUTE_TIMEOUT_CHECK_ARBITRATION_CRON:0 0 */6 * * ?}
+
+# 物流系统配置
+logistics:
+  # 是否启用定时任务
+  scheduler:
+    enabled: ${LOGISTICS_SCHEDULER_ENABLED:true}
