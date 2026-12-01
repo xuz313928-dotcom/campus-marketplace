@@ -12,7 +12,7 @@
 
 ## GitHub 同步约定（用户确认，2026-12-01）
 
-- 项目代码同步到私有仓库 https://github.com/xuz313928-dotcom/campus-marketplace ，目标为远程 `github` 的 `main` 分支；用户已授权后续每次代码修改完成并验证后提交、推送，无需重复确认常规同步。
+- 项目代码同步到公开仓库 https://github.com/xuz313928-dotcom/campus-marketplace ，目标为远程 `github` 的 `main` 分支；用户已授权后续每次代码修改完成并验证后提交、推送，无需重复确认常规同步。
 - 每次结束前检查网页端、手机端、管理后台的相关改动。当前网页与手机共用 `frontend/packages/mobile/`，管理后台为 `frontend/packages/admin-vue/`；涉及其他前端包、共享组件、构建配置，也一并核对，不能只同步单个页面。
 - 本次关联的 `backend/`、`cloudflare/`、`services/`、`scripts/`、数据库结构及必要文档改动同时提交。仅提交已完成的本次工作，保留其他尚未完成或并发修改，不盲目暂存整个工作区。
 - 本地开发以 `github/main` 为基线；当前开发分支为 `codex/github-upload`，已跟踪 `github/main`。常规推送可使用 `git push github HEAD:main`。`origin` 是原项目来源，不是用户的同步目标；不得把旧本地 `main` 的原项目历史推到新仓库。

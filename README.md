@@ -437,7 +437,9 @@ perf: 性能优化
 
 ## 📄 许可证
 
-本项目采用 [MIT License](https://opensource.org/licenses/MIT) 开源协议。
+本项目采用 [MIT License](LICENSE) 开源协议，保留原作者 BaSui 署名。
+
+第三方依赖与素材遵循各自许可证；相关声明见 [云端依赖与素材](cloudflare/THIRD_PARTY.md)、[知识检索服务](services/knowledge-runtime/THIRD_PARTY.md) 及对应资源目录中的许可文件。
 
 ---
 
