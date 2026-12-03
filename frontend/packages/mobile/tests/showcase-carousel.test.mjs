@@ -23,11 +23,11 @@ function event(extra={}){return {pointerType:'mouse',pointerId:1,button:0,button
  preventDefault(){this.prevented++;this.defaultPrevented=true;},stopPropagation(){this.stopped++;this.cancelBubble=true;},...extra};}
 function setup(extra={},options={}){
  const scope=vue.effectScope(),hooks={},events=[],cache=[],props=vue.reactive({slides:slides(),active:true,fallback:'/api/site/assets/fallback.png',...extra});
- const docListeners=new Map(),motionListeners=new Set(),frames=new Map(),timers=new Map(),intersections=[],resizes=[];
+ const docListeners=new Map(),windowListeners=new Map(),motionListeners=new Set(),frames=new Map(),timers=new Map(),intersections=[],resizes=[];
  let clock=0,sequence=0,cycle=1200.25;
  const doc={hidden:false,activeElement:null,addEventListener(name,fn){if(!docListeners.has(name))docListeners.set(name,new Set());docListeners.get(name).add(fn);},removeEventListener(name,fn){docListeners.get(name)?.delete(fn);}};
  const motion={matches:!!options.reduced,addEventListener:(name,fn)=>motionListeners.add(fn),removeEventListener:(name,fn)=>motionListeners.delete(fn)};
- const win={innerHeight:900,performance:{now:()=>clock},matchMedia:()=>motion,
+ const win={innerHeight:900,addEventListener(name,fn){if(!windowListeners.has(name))windowListeners.set(name,new Set());windowListeners.get(name).add(fn);},removeEventListener(name,fn){windowListeners.get(name)?.delete(fn);},performance:{now:()=>clock},matchMedia:()=>motion,
   requestAnimationFrame(fn){const id=++sequence;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
   setTimeout(fn,delay){const id=++sequence;timers.set(id,{fn,at:clock+delay});return id;},clearTimeout:id=>timers.delete(id),
   IntersectionObserver:class{constructor(fn,options){this.options=options;this.fn=fn;this.disconnected=false;intersections.push(this);}observe(){}disconnect(){this.disconnected=true;}},
@@ -38,11 +38,11 @@ function setup(extra={},options={}){
  const captures=new Set(),captureCalls=[],releaseCalls=[],focusCalls=[],writes=[];
  let left=0,closed=false;
  // Match native clamping; selected clock tests also model Chrome's integer scrollLeft setter.
- const rail={clientWidth:600,scrollWidth:2400,clientHeight:380,focusVisible:false,getBoundingClientRect:()=>({top:100,bottom:500,height:400}),
+ const rail={clientWidth:600,scrollWidth:2400,clientHeight:380,focusVisible:false,hovered:false,getBoundingClientRect:()=>({top:100,bottom:500,height:400,left:100,right:700}),
   querySelectorAll(){return props.slides.map((slide,index)=>({getBoundingClientRect:()=>({left:100-left+index*cycle/props.slides.length,right:100-left+(index+1)*cycle/props.slides.length-20})}));},
   querySelector(selector){if(selector.includes('clone')&&props.slides.length<2)return null;return{getBoundingClientRect:()=>({left:100-left+(selector.includes('clone')?cycle:0)})};},
   get scrollLeft(){return left;},set scrollLeft(value){const clamped=Math.max(0,Math.min(Math.max(0,this.scrollWidth-this.clientWidth),Number(value)||0));left=options.rounded?Math.round(clamped):clamped;writes.push({requested:value,actual:left});},
-  contains:element=>element===rail||!!element?.withinRail,matches:()=>rail.focusVisible,
+  contains:element=>element===rail||!!element?.withinRail,matches:selector=>selector===':hover'?rail.hovered:rail.focusVisible,
   setPointerCapture(id){captures.add(id);captureCalls.push(id);},hasPointerCapture:id=>captures.has(id),
   releasePointerCapture(id){captures.delete(id);releaseCalls.push(id);},focus(options){focusCalls.push(options);doc.activeElement=rail;}};
  const view=()=>render(props,cache),initial=find(view(),'showcase-rail');
@@ -52,13 +52,15 @@ function setup(extra={},options={}){
  function click(index=0,input={},link){const e=event(input);railNode()?.props.onClickCapture(e);if(!e.cancelBubble)(link||findAll(view(),'showcase-card-link').filter(node=>node.type==='a')[index])?.props.onClick(e);return e;}
  hooks.mount();
  const ready=vue.nextTick();
- return {props,events,rail,captures,captureCalls,releaseCalls,focusCalls,writes,view,railNode,dispatch,click,ready,frames,timers,docListeners,motionListeners,intersections,resizes,doc,
-  frame(at){clock=at;const pending=[...frames.values()];frames.clear();for(const callback of pending)callback(at);},
+ return {props,events,rail,captures,captureCalls,releaseCalls,focusCalls,writes,view,railNode,dispatch,click,ready,frames,timers,docListeners,windowListeners,motionListeners,intersections,resizes,doc,
+  frame(at,clockAt=at){clock=clockAt;const pending=[...frames.values()];frames.clear();for(const callback of pending)callback(at);},
   advance(ms){clock+=ms;for(const [id,timer] of [...timers])if(timer.at<=clock){timers.delete(id);timer.fn();}},
+  runTimers(ms){const end=clock+ms;for(;;){const due=[...timers].filter(([,timer])=>timer.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;clock=due[1].at;timers.delete(due[0]);due[1].fn();}clock=end;},
   visible(value){intersections.filter(item=>!item.disconnected).at(-1)?.fn([{isIntersecting:value,intersectionRatio:value?1:0}]);},
   hidden(value){doc.hidden=value;for(const callback of docListeners.get('visibilitychange')||[])callback();},
   reduced(value){motion.matches=value;for(const callback of motionListeners)callback({matches:value});},
   resize(value=cycle){cycle=value;resizes.filter(item=>!item.disconnected).at(-1)?.fn();},
+  windowEvent(name){for(const callback of windowListeners.get(name)||[])callback();},
   documentPointer(name,input={}){const e=event(input);for(const callback of docListeners.get(name)||[])callback(e);return e;},
   dragging:()=>classes(railNode()).includes('is-dragging'),close(){if(closed)return;closed=true;hooks.unmount();scope.stop();}};
 }
@@ -146,16 +148,35 @@ test('视觉复制卡从键盘和读屏中排除，但仍能打开同一真实�
 });
 
 test('按真实elapsed持续64px/s，Chrome整数scrollLeft不会成为下一帧累计基数',async()=>{
- const h=setup({}, {rounded:true});try{await h.ready;assert.equal(h.frames.size,0);h.visible(true);assert.equal(h.frames.size,1);h.frame(0);for(let i=1;i<=1440;i++){h.frame(i*1000/144);h.dispatch('onScroll');}assert.equal(h.rail.scrollLeft,640);assert.ok(Math.abs(h.writes.at(-1).requested-640)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,0);}finally{h.close();}
+ const h=setup({}, {rounded:true});try{await h.ready;assert.equal(h.frames.size,0);h.visible(true);assert.equal(h.frames.size,1);h.frame(0);for(let i=1;i<=1440;i++){h.frame(i*1000/144);h.dispatch('onScroll');}assert.equal(h.rail.scrollLeft,640);assert.ok(Math.abs(h.writes.at(-1).requested-640)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);}finally{h.close();}
 });
 
 test('以两组首卡rect差保留小数接缝，跨界后可见位置连续且不出现空白区',async()=>{
  const h=setup();try{await h.ready;h.rail.scrollLeft=1199.75;const before=h.rail.querySelector('clone').getBoundingClientRect().left;h.visible(true);h.frame(0);h.frame(31.25);assert.ok(Math.abs(h.rail.scrollLeft-1.5)<1e-9);const after=h.rail.querySelector('original').getBoundingClientRect().left;assert.equal(after-before,-2);assert.equal(h.frames.size,1);assert.ok(h.rail.scrollWidth-h.rail.clientWidth>=1200.25);}finally{h.close();}
 });
 
-test('单卡、减少动态偏好或未进入视口时不自动移动，手动键盘仍可操作',async()=>{
+test('单卡或未进入视口时不自动移动，手动键盘仍可操作',async()=>{
  const single=setup({slides:[slides()[0]]});try{await single.ready;single.visible(true);single.frame(0);single.frame(5000);assert.equal(single.frames.size,0);assert.equal(single.rail.scrollLeft,0);assert.equal(findAll(single.view(),'showcase-card').length,1);}finally{single.close();}
- const h=setup({}, {reduced:true});try{await h.ready;h.visible(true);assert.equal(h.frames.size,0);const wheel=h.dispatch('onWheel',{shiftKey:true,deltaX:0,deltaY:100});assert.equal(wheel.prevented,1);assert.equal(h.rail.scrollLeft,100);h.reduced(false);assert.equal(h.frames.size,0);h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);h.frame(1216);assert.ok(h.rail.scrollLeft>100);}finally{h.close();}
+ const h=setup();try{await h.ready;assert.equal(h.frames.size,0);const key=h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(key.prevented,1);assert.equal(h.rail.scrollLeft,120);h.advance(1200);assert.equal(h.frames.size,0);}finally{h.close();}
+});
+
+test('减少动态偏好以48px/s连续播放，动态切换速度不跳位或补跑',async()=>{
+ const h=setup({}, {reduced:true});try{
+  await h.ready;h.visible(true);assert.equal(h.frames.size,1);h.frame(0);
+  for(let i=1;i<=60;i++)h.frame(i*1000/60);
+  assert.ok(Math.abs(h.rail.scrollLeft-48)<1e-8);
+  h.reduced(false);assert.ok(Math.abs(h.rail.scrollLeft-48)<1e-8);h.frame(100000);assert.ok(Math.abs(h.rail.scrollLeft-48)<1e-8);h.frame(100016);assert.ok(Math.abs(h.rail.scrollLeft-49.024)<1e-8);
+  h.reduced(true);h.frame(200000);assert.ok(Math.abs(h.rail.scrollLeft-49.024)<1e-8);h.frame(200016);assert.ok(Math.abs(h.rail.scrollLeft-49.792)<1e-8);
+  const wheel=h.dispatch('onWheel',{shiftKey:true,deltaX:0,deltaY:100});assert.equal(wheel.prevented,1);assert.ok(Math.abs(h.rail.scrollLeft-149.792)<1e-8);h.advance(1200);h.frame(201216);assert.ok(Math.abs(h.rail.scrollLeft-149.792)<1e-8);h.frame(201232);assert.ok(Math.abs(h.rail.scrollLeft-150.56)<1e-8);
+ }finally{h.close();}
+});
+
+test('减少动态模式仍在悬停、键盘焦点和真实按住期间暂停',async()=>{
+ const h=setup({}, {reduced:true});try{
+  await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerenter');h.frame(5000);assert.equal(h.rail.scrollLeft,0);assert.equal(h.frames.size,0);h.dispatch('onPointerleave');assert.equal(h.frames.size,1);
+  h.doc.activeElement={withinRail:true,matches:()=>true};h.dispatch('onFocusin');assert.equal(h.frames.size,0);h.doc.activeElement=null;h.dispatch('onFocusout');await vue.nextTick();assert.equal(h.frames.size,1);
+  h.dispatch('onPointerdown');h.documentPointer('pointermove',{buttons:1,clientX:10,clientY:10});h.advance(5000);assert.equal(h.frames.size,0);h.documentPointer('pointermove',{buttons:0,clientX:10,clientY:10});h.advance(1200);h.frame(11200);h.frame(11216);assert.ok(Math.abs(h.rail.scrollLeft-.768)<1e-8);
+ }finally{h.close();}
 });
 
 test('切后台、离屏或active关闭停止RAF，恢复的第一帧不补跑离开期间时间',async()=>{
@@ -171,7 +192,7 @@ test('原生touch在pointercancel后仍保持按住暂停，抬手和惯性滚�
 });
 
 test('鼠标阈值前移出区域后在document抬手仍释放暂停，自动scroll不会重开quiet计时',async()=>{
- const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown');h.dispatch('onPointerleave');h.documentPointer('pointerup');h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);for(let i=1;i<=120;i++){h.frame(1200+i*1000/60);h.dispatch('onScroll');}assert.equal(h.timers.size,0);assert.equal(h.frames.size,1);assert.ok(Math.abs(h.rail.scrollLeft-128)<1e-8);}finally{h.close();}
+ const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown');h.dispatch('onPointerleave');h.documentPointer('pointerup');h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);for(let i=1;i<=120;i++){h.frame(1200+i*1000/60);h.dispatch('onScroll');}assert.equal(h.timers.size,1);assert.equal(h.frames.size,1);assert.ok(Math.abs(h.rail.scrollLeft-128)<1e-8);}finally{h.close();}
 });
 
 test('ResizeObserver重测子像素cycle，键盘End停在真实原卡组末尾',async()=>{
@@ -179,10 +200,60 @@ test('ResizeObserver重测子像素cycle，键盘End停在真实原卡组末尾'
 });
 
 test('卸载清理RAF、quiet timer、观察器和所有全局监听，之后不会自动重建',async()=>{
- const h=setup();await h.ready;h.visible(true);h.dispatch('onWheel',{shiftKey:false,deltaX:0,deltaY:20});assert.equal(h.timers.size,1);h.close();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);assert.equal(h.motionListeners.size,0);assert.ok([...h.docListeners.values()].every(listeners=>listeners.size===0));assert.ok(h.intersections.every(observer=>observer.disconnected));assert.ok(h.resizes.every(observer=>observer.disconnected));h.advance(10000);h.frame(10000);h.props.active=false;h.props.active=true;await vue.nextTick();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
+ const h=setup();await h.ready;h.visible(true);h.dispatch('onWheel',{shiftKey:false,deltaX:0,deltaY:20});assert.equal(h.timers.size,1);h.close();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);assert.equal(h.motionListeners.size,0);assert.ok([...h.docListeners.values()].every(listeners=>listeners.size===0));assert.ok([...h.windowListeners.values()].every(listeners=>listeners.size===0));assert.ok(h.intersections.every(observer=>observer.disconnected));assert.ok(h.resizes.every(observer=>observer.disconnected));h.advance(10000);h.frame(10000);h.props.active=false;h.props.active=true;await vue.nextTick();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
 });
 
 
 test('视口刚相切的零比例不启动，注册正比例阈值确保继续进入时启动',async()=>{
  const h=setup();try{await h.ready;const observer=h.intersections.filter(item=>!item.disconnected).at(-1);assert.deepEqual(observer.options.threshold,[0,.01]);observer.fn([{isIntersecting:true,intersectionRatio:0}]);assert.equal(h.frames.size,0);observer.fn([{isIntersecting:true,intersectionRatio:.01}]);assert.equal(h.frames.size,1);}finally{h.close();}
+});
+
+
+test('阈值前移出或垂直意图后漏掉pointerup，无按键移动仍能释放残留暂停',async()=>{
+ for(const abandon of ['leave','vertical']){const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerdown');if(abandon==='leave')h.dispatch('onPointerleave');else h.dispatch('onPointermove',{clientX:403,clientY:230});h.dispatch('onPointermove',{buttons:0});h.advance(1199);assert.equal(h.frames.size,0);h.advance(1);assert.equal(h.frames.size,1);h.frame(1200);h.frame(1216);assert.ok(Math.abs(h.rail.scrollLeft-1.024)<1e-8);}finally{h.close();}}
+});
+
+test('document鼠标移动修正漏掉的leave和up，仍按住时不解除暂停',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerenter');h.dispatch('onPointerdown');h.documentPointer('pointermove',{buttons:1,clientX:10,clientY:10});h.advance(5000);h.frame(5000);assert.equal(h.rail.scrollLeft,0);assert.equal(h.frames.size,0);h.documentPointer('pointermove',{buttons:0,clientX:10,clientY:10});h.advance(1199);assert.equal(h.frames.size,0);h.advance(1);assert.equal(h.frames.size,1);h.frame(6200);h.frame(6216);assert.ok(Math.abs(h.rail.scrollLeft-1.024)<1e-8);}finally{h.close();}
+});
+
+test('无按键移动只释放对应鼠标id，不抢先结束其他触控指针',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown',{pointerId:1});h.dispatch('onPointerdown',{pointerId:2,pointerType:'touch'});h.dispatch('onPointerleave');h.documentPointer('pointermove',{pointerId:1,buttons:0,clientX:10,clientY:10});h.advance(5000);assert.equal(h.frames.size,0);h.documentPointer('pointerup',{pointerId:2,pointerType:'touch'});h.advance(1200);assert.equal(h.frames.size,1);}finally{h.close();}
+});
+
+test('窗口失焦清理丢失的按住和悬停，恢复时重新核对悬停与键盘焦点',async()=>{
+ for(const pointerType of ['mouse','touch']){const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerenter');h.dispatch('onPointerdown',{pointerType});if(pointerType==='touch')h.dispatch('onTouchstartPassive',{touches:[{}]});h.windowEvent('blur');h.windowEvent('focus');h.advance(1200);assert.equal(h.frames.size,1);h.rail.hovered=true;h.windowEvent('focus');assert.equal(h.frames.size,0);h.rail.hovered=false;h.documentPointer('pointermove',{buttons:0,clientX:10,clientY:10});assert.equal(h.frames.size,1);h.doc.activeElement={withinRail:true,matches:()=>true};h.dispatch('onFocusin');h.windowEvent('blur');h.windowEvent('focus');h.advance(5000);assert.equal(h.frames.size,0);h.doc.activeElement=null;h.dispatch('onFocusout');await vue.nextTick();assert.equal(h.frames.size,1);}finally{h.close();}}
+});
+
+test('页面隐藏清理漏事件，恢复可见时保留真实悬停和键盘焦点暂停',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerenter');h.dispatch('onPointerdown');h.hidden(true);h.hidden(false);h.advance(1200);assert.equal(h.frames.size,1);h.hidden(true);h.doc.activeElement={withinRail:true,matches:()=>true};h.hidden(false);assert.equal(h.frames.size,0);h.doc.activeElement=null;h.dispatch('onFocusout');await vue.nextTick();assert.equal(h.frames.size,1);h.hidden(true);h.rail.hovered=true;h.hidden(false);assert.equal(h.frames.size,0);}finally{h.close();}
+});
+
+
+test('没有RAF回调时32ms接续仍按64或48px/s持续推进',async()=>{
+ for(const reduced of [false,true]){const h=setup({}, {reduced});try{
+  await h.ready;h.visible(true);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);h.runTimers(32);assert.equal(h.rail.scrollLeft,0);
+  for(let i=1;i<=32;i++){h.runTimers(32);assert.ok(Math.abs(h.rail.scrollLeft-(reduced?48:64)*i*.032)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);}
+ }finally{h.close();}}
+});
+
+test('RAF恢复后取消接续timer，迟到的旧回调不能重复推进或重建循环',async()=>{
+ const h=setup();try{
+  await h.ready;h.visible(true);const oldRaf=[...h.frames.values()][0];h.runTimers(32);h.runTimers(32);assert.ok(Math.abs(h.rail.scrollLeft-2.048)<1e-8);
+  const oldTimer=[...h.timers.values()][0].fn;oldRaf(64);assert.ok(Math.abs(h.rail.scrollLeft-2.048)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);
+  h.frame(80);assert.ok(Math.abs(h.rail.scrollLeft-3.072)<1e-8);oldTimer();assert.ok(Math.abs(h.rail.scrollLeft-3.072)<1e-8);h.runTimers(16);assert.ok(Math.abs(h.rail.scrollLeft-3.072)<1e-8);
+  h.frame(96);assert.ok(Math.abs(h.rail.scrollLeft-4.096)<1e-8);h.frame(90,100);assert.ok(Math.abs(h.rail.scrollLeft-4.096)<1e-8);h.frame(112);assert.ok(Math.abs(h.rail.scrollLeft-5.12)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);
+ }finally{h.close();}
+});
+
+test('迟到的接续timer仍将单次位移限制到64ms',async()=>{
+ for(const reduced of [false,true]){const h=setup({}, {reduced});try{await h.ready;h.visible(true);h.frame(0);h.advance(100000);assert.ok(Math.abs(h.rail.scrollLeft-(reduced?48:64)*.064)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,1);}finally{h.close();}}
+});
+
+test('悬停、隐藏、离屏、按住、键盘焦点及卸载同时取消RAF和接续timer',async()=>{
+ for(const gate of ['hover','hidden','offscreen','pointer','keyboard','active','unmount']){const h=setup();try{
+  await h.ready;h.visible(true);const staleRaf=[...h.frames.values()][0],staleTimer=[...h.timers.values()][0].fn;
+  if(gate==='hover')h.dispatch('onPointerenter');else if(gate==='hidden')h.hidden(true);else if(gate==='offscreen')h.visible(false);else if(gate==='pointer')h.dispatch('onPointerdown');else if(gate==='keyboard'){h.doc.activeElement={withinRail:true,matches:()=>true};h.dispatch('onFocusin');}else if(gate==='active'){h.props.active=false;await vue.nextTick();}else h.close();
+  assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.runTimers(5000);staleRaf(5000);staleTimer();assert.equal(h.rail.scrollLeft,0);assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
+ }finally{h.close();}}
 });

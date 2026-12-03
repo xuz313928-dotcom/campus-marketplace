@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advanceShowcase} from '../src/lib/showcase-motion.mjs';
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,`${actual} should be near ${expected}`);
-const travel=(intervals,position=0,cycle=1000)=>intervals.reduce((current,elapsed)=>advanceShowcase(current,elapsed,cycle),position);
+const travel=(intervals,position=0,cycle=1000,speed=64)=>intervals.reduce((current,elapsed)=>advanceShowcase(current,elapsed,cycle,speed),position);
 
 test('30、60、144Hz 与不等长帧在相同时间内前进相同距离',()=>{
  for(const frames of [30,60,144])near(travel(Array(frames).fill(1000/frames)),64);
@@ -32,4 +32,11 @@ test('负时间不倒退，长间隔最多推进4.096px',()=>{
 });
 test('没有循环距离时保持原位置，单卡不运动也不归一化',()=>{
  for(const cycle of [0,-1])for(const position of [-15,0,350])assert.equal(advanceShowcase(position,1000,cycle),position);
+});
+
+test('自定义48px/s仍按elapsed累计，保持跨界和长间隔上限',()=>{
+ for(const frames of [30,60,144])near(travel(Array(frames).fill(1000/frames),0,1000,48),48);
+ near(advanceShowcase(99.5,50,100,48),1.9);
+ near(advanceShowcase(12,60_000,1000,48),15.072);
+ near(advanceShowcase(advanceShowcase(20,50,1000,48),50,1000,64),25.6);
 });

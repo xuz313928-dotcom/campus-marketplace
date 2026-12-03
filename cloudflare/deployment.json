@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "68ba3e80-09f0-4259-b4ea-155dbb8ba679",
-  "verifiedAt": "2026-12-03T17:47:18.953Z",
+  "deploymentId": "4c2afb6c-176b-4dc2-ab81-37ac94077914",
+  "verifiedAt": "2026-12-03T18:33:55.485Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -16,7 +16,7 @@
   "vectorIndex": "campus-knowledge",
   "workerSha256": "edd68b1ad7424a90d65665eb4cfead138295aaf4df4781d2f07d52508b0ccb44",
   "staticAssetFiles": 690,
-  "staticAssetBytes": 21203999,
+  "staticAssetBytes": 21210416,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -39,7 +39,7 @@
   ],
   "roleScopesCloudDeployed": true,
   "documentJobScheduler": "DURABLE_OBJECT_ALARMS",
-  "frontendAuthAndSessionTestsPassed": 960,
+  "frontendAuthAndSessionTestsPassed": 972,
   "localSharedFrontendUpdated": true,
   "localBackendRestarted": false,
   "authenticationUpgradeDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "f64b2122-cda7-48a4-a7d7-3bb8ea1fafb7",
+  "versionId": "a8f392ae-02e2-4851-934f-9c604b526a1c",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -2554,40 +2554,54 @@
     "healthStatus": 200
   },
   "showcaseControlsVerification": {
-    "verifiedAt": "2026-12-03T17:50:59.508Z",
+    "verifiedAt": "2026-12-03T18:44:35.047Z",
     "style": "CONTINUOUS_SEAMLESS_HORIZONTAL_RAIL",
     "autoplay": true,
     "circular": true,
     "speedCssPixelsPerSecond": 64,
-    "previousSpeedCssPixelsPerSecond": 32,
+    "reducedMotionSpeedCssPixelsPerSecond": 48,
     "longFrameDeltaCapMilliseconds": 64,
+    "animationFrameStallTimerMilliseconds": 32,
+    "frameAndTimerMutuallyExclusive": true,
     "scrollbarVisible": false,
     "swipePaging": false,
     "paginationControls": false,
-    "adjacentCardsVisible": true,
-    "modes": [
-      "desktop769",
-      "touch390"
+    "localModes": [
+      "desktop769:reduce",
+      "touch390:reduce",
+      "desktop769:no-preference",
+      "touch390:no-preference"
     ],
-    "desktopLiveAutomaticSpeedCssPixelsPerSecond": 64.17736289381563,
-    "desktopLiveHoverCyclesVerified": 2,
-    "desktopLiveHoveredDisplacementCssPixels": 0,
-    "desktopLiveMouseLeaveResumeSpeeds": [
-      64.00640064006403,
-      64
+    "productionModes": [
+      "desktop769:reduce",
+      "touch390:reduce"
     ],
-    "touchLiveAutomaticSpeedCssPixelsPerSecond": 64.16666666666666,
-    "touchLiveHeldDisplacementCssPixels": 0,
-    "touchLiveResumeSpeedCssPixelsPerSecond": 63.63636363636363,
+    "actualEmbeddedBrowserVerified": true,
+    "embeddedReducedMotion": true,
+    "embeddedBeforeFix": {
+      "displacement": 0,
+      "durationMilliseconds": 1300,
+      "animationFrames": 1,
+      "timerTicks": 71
+    },
+    "embeddedAfterFix": {
+      "script": "/assets/index-DMQkShK5.js",
+      "automaticDisplacement": 61.33333206176758,
+      "automaticMilliseconds": 1301.9000000953674,
+      "hoverDisplacement": 0,
+      "resumeDisplacement": 62.666656494140625,
+      "resumeMilliseconds": 1301.1000001430511
+    },
+    "lostPointerAndFocusRecoveryUnitVerified": true,
+    "hoverAndTouchResumeVerified": true,
     "inputQuietMilliseconds": 1200,
-    "frontendTestsPassed": 960,
-    "targetedMotionTestsPassed": 35,
+    "frontendTestsPassed": 972,
+    "targetedMotionTestsPassed": 47,
     "threeLiveEntriesVerified": true,
     "workerPreserved": true,
     "bindingsPreserved": true,
     "limitations": [
-      "Chromium viewport and CDP touch emulation; no new physical-device verification",
-      "Desktop hover and touch were verified in separate anonymous browser invocations"
+      "Phone checks use CDP touch emulation; no new physical-device verification"
     ]
   },
   "crossPageControlsVerification": {
