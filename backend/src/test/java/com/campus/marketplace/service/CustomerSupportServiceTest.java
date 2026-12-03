@@ -3,11 +3,13 @@ package com.campus.marketplace.service;
 import com.campus.marketplace.common.dto.SupportDtos;
 import com.campus.marketplace.common.dto.SupportDtos.*;
 import com.campus.marketplace.common.entity.SupportConversation;
+import com.campus.marketplace.common.entity.AssistantTurn;
 import com.campus.marketplace.common.entity.SupportMessage;
 import com.campus.marketplace.common.entity.SupportSettings;
 import com.campus.marketplace.common.exception.BusinessException;
 import com.campus.marketplace.common.exception.ErrorCode;
 import com.campus.marketplace.repository.SupportConversationRepository;
+import com.campus.marketplace.repository.AssistantTurnRepository;
 import com.campus.marketplace.repository.SupportMessageRepository;
 import com.campus.marketplace.repository.SupportSettingsRepository;
 import com.campus.marketplace.service.algorithm.GroundedModelClient;
@@ -61,6 +63,8 @@ class CustomerSupportServiceTest {
     @Autowired SupportConversationRepository conversations;
     @Autowired SupportMessageRepository messages;
     @Autowired SupportSettingsRepository settings;
+    @Autowired AssistantTurnRepository assistantTurns;
+    @Autowired ObjectMapper json;
     @Autowired TradingAssistantService assistant;
     @Autowired GroundedModelClient model;
     @Autowired CreditPolicy clock;
@@ -68,7 +72,7 @@ class CustomerSupportServiceTest {
     void tx(Runnable work){new TransactionTemplate(txManager).execute(status->{work.run();return null;});}
     void admin(){SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(9L,null,List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));}
     @BeforeEach void setup(){
-        SecurityContextHolder.clearContext();reset(assistant,model);tx(()->{messages.deleteAllInBatch();conversations.deleteAllInBatch();settings.deleteAllInBatch();});admin();
+        SecurityContextHolder.clearContext();reset(assistant,model);tx(()->{messages.deleteAllInBatch();conversations.deleteAllInBatch();settings.deleteAllInBatch();assistantTurns.deleteAllInBatch();});admin();
     }
     @AfterEach void cleanup(){SecurityContextHolder.clearContext();}
     Detail create(){return service.create(1L,new Create("交易咨询",null,null,null,UUID.randomUUID().toString()));}
@@ -423,16 +427,46 @@ class CustomerSupportServiceTest {
         assertThatThrownBy(()->service.send(1L,id,new Send("字".repeat(601),"long"))).isInstanceOf(BusinessException.class);
         assertThat(messages.count()).isEqualTo(1);
     }
+    AssistantTurn storedTurn(Long owner,Long goods,String question) throws Exception {
+        AssistantTurn turn=new AssistantTurn();turn.setOwnerId(owner);turn.setGoodsId(goods);turn.setQuestion(question);
+        turn.setReplyJson(json.writeValueAsString(guidance()));turn.setCreatedAt(clock.now());return assistantTurns.saveAndFlush(turn);
+    }
+    @Test void humanHandoffCopiesRealOwnedQuestionsAndAnswersAndRetriesWithoutDuplicates() throws Exception {
+        AssistantTurn first=storedTurn(1L,28L,"商品成色怎样？"),second=storedTurn(1L,28L,"那卖家呢？");
+        Create request=new Create("商品咨询",28L,null,null,"history-create",null,true,List.of(String.valueOf(second.getId()),String.valueOf(first.getId())));
+        Detail created=service.create(1L,request);assertThat(created.status()).isEqualTo("WAITING");
+        var imported=created.messages().stream().filter(message->message.assistantAnswerId()!=null).toList();
+        assertThat(imported).extracting(Message::role).containsExactly("USER","AI","USER","AI");
+        assertThat(imported).extracting(Message::content).containsExactly(first.getQuestion(),(String)guidance().get("answer"),second.getQuestion(),(String)guidance().get("answer"));
+        assertThat(imported.getFirst().assistantAnswerId()).isEqualTo(String.valueOf(first.getId()));
+        assertThat(imported.get(1).citations()).isNotEmpty();
+        assertThat(service.create(1L,request).messages()).containsExactlyElementsOf(created.messages());
+        assertThat(conversations.count()).isEqualTo(1);assertThat(messages.count()).isEqualTo(5);
+        assertThatThrownBy(()->service.create(1L,new Create("商品咨询",28L,null,null,"history-create",null,true,List.of(String.valueOf(first.getId())))))
+            .hasMessageContaining("问答已变化");
+        verify(assistant,never()).ask(any(),anyString(),any(),any(),any());
+    }
+    @Test void invalidHandoffOwnershipOrContextLeavesNoPartialHumanConversation() throws Exception {
+        AssistantTurn other=storedTurn(2L,28L,"他人的问题"),different=storedTurn(1L,29L,"其他商品"),own=storedTurn(1L,28L,"本人问题");
+        assertThatThrownBy(()->service.create(1L,new Create("咨询",28L,null,null,"history-other",null,true,List.of(String.valueOf(other.getId())))))
+            .hasMessageContaining("其他账号");
+        assertThatThrownBy(()->service.create(1L,new Create("咨询",28L,null,null,"history-context",null,true,List.of(String.valueOf(different.getId())))))
+            .hasMessageContaining("不一致");
+        own.setReplyJson("not-json");assistantTurns.saveAndFlush(own);
+        assertThatThrownBy(()->service.create(1L,new Create("咨询",28L,null,null,"history-broken",null,true,List.of(String.valueOf(own.getId())))))
+            .hasMessageContaining("无法读取");
+        assertThat(conversations.count()).isZero();assertThat(messages.count()).isZero();
+    }
     @Configuration @EnableTransactionManagement
-    @EnableJpaRepositories(basePackageClasses=SupportConversationRepository.class,includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={SupportConversationRepository.class,SupportMessageRepository.class,SupportSettingsRepository.class}))
+    @EnableJpaRepositories(basePackageClasses=SupportConversationRepository.class,includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={SupportConversationRepository.class,SupportMessageRepository.class,SupportSettingsRepository.class,AssistantTurnRepository.class}))
     static class Config {
         @Bean DataSource dataSource(){return new DriverManagerDataSource("jdbc:h2:mem:customer-support-test;MODE=MySQL;DB_CLOSE_DELAY=-1","sa","");}
-        @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource source){var f=new LocalContainerEntityManagerFactoryBean();f.setDataSource(source);f.setJpaVendorAdapter(new HibernateJpaVendorAdapter());f.setManagedTypes(PersistenceManagedTypes.of(SupportConversation.class.getName(),SupportMessage.class.getName(),SupportSettings.class.getName()));f.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop","hibernate.cache.use_second_level_cache","false","hibernate.cache.use_query_cache","false"));return f;}
+        @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource source){var f=new LocalContainerEntityManagerFactoryBean();f.setDataSource(source);f.setJpaVendorAdapter(new HibernateJpaVendorAdapter());f.setManagedTypes(PersistenceManagedTypes.of(SupportConversation.class.getName(),SupportMessage.class.getName(),SupportSettings.class.getName(),AssistantTurn.class.getName()));f.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop","hibernate.cache.use_second_level_cache","false","hibernate.cache.use_query_cache","false"));return f;}
         @Bean PlatformTransactionManager transactionManager(EntityManagerFactory factory){return new JpaTransactionManager(factory);}
         @Bean TradingAssistantService assistant(){return mock(TradingAssistantService.class);}
         @Bean GroundedModelClient model(){return mock(GroundedModelClient.class);}
         @Bean CreditPolicy clock(){return new CreditPolicy(Clock.fixed(Instant.parse("2026-10-26T04:00:00Z"),ZoneId.of("Asia/Shanghai")));}
         @Bean ObjectMapper json(){return new ObjectMapper().findAndRegisterModules();}
-        @Bean CustomerSupportService service(SupportConversationRepository conversations,SupportMessageRepository messages,SupportSettingsRepository settings,TradingAssistantService assistant,GroundedModelClient model,CreditPolicy clock,ObjectMapper json,PlatformTransactionManager transactions){return new CustomerSupportService(conversations,messages,settings,assistant,model,clock,json,transactions);}
+        @Bean CustomerSupportService service(SupportConversationRepository conversations,SupportMessageRepository messages,SupportSettingsRepository settings,TradingAssistantService assistant,GroundedModelClient model,CreditPolicy clock,ObjectMapper json,PlatformTransactionManager transactions,AssistantTurnRepository assistantTurns){return new CustomerSupportService(conversations,messages,settings,assistant,model,clock,json,transactions,assistantTurns);}
     }
 }

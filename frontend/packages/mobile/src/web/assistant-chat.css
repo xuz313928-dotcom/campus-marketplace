@@ -3,13 +3,13 @@ html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"
 html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"]) #app{height:calc(100dvh - var(--web-header-height))!important;min-height:0!important}
 html.campus-web:is([data-web-page="assistant-index"],[data-web-page="chat-index"]) :is(uni-app,uni-page,uni-page-wrapper,uni-page-body){height:100%!important;min-height:0!important;padding-bottom:0!important}
 html.campus-web[data-web-page="assistant-index"] .page.assistant-page{width:100%!important;max-width:none!important;height:calc(100dvh - var(--web-header-height))!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box;background:var(--brand-paper)!important;overflow:hidden}
-html.campus-web .assistant-page .assistant-topbar{min-height:56px!important;padding:8px max(24px,calc((100% - 1000px)/2))!important;border-bottom:1px solid var(--brand-line);box-sizing:border-box}
+html.campus-web .assistant-page .assistant-topbar{min-height:76px!important;padding:14px max(24px,calc((100% - 1000px)/2))!important;border-bottom:1px solid var(--brand-line);box-sizing:border-box}
 html.campus-web .assistant-page .dialogue-body{width:min(820px,100%);box-sizing:border-box;margin:auto;padding:28px 24px 16px!important}
 html.campus-web .assistant-page .assistant-message{border:0!important;border-radius:0!important;padding:8px 0 4px!important;background:transparent!important;box-shadow:none!important}
 html.campus-web .assistant-page .reply-answer{font-size:16px!important;line-height:1.85!important}
 html.campus-web .assistant-page .composer-wrap{box-sizing:border-box;width:min(868px,100%);margin:auto;padding:12px 24px 20px!important;border-top:0!important;background:var(--brand-paper)!important}
-html.campus-web .assistant-page .composer{border-radius:16px!important;box-shadow:none!important}
-html.campus-web .assistant-page .composer:focus-within{border-color:var(--brand-muted)}
+html.campus-web .assistant-page .composer{border-radius:20px!important;box-shadow:0 4px 20px #00000004!important}
+html.campus-web .assistant-page .composer:focus-within{border-color:var(--brand-accent)}
 html.campus-web .assistant-page .composer .question-input{width:100%!important;min-height:44px!important;font-size:16px!important;line-height:24px!important}
 html.campus-web .assistant-page .composer-bottom .send-button{width:44px!important;height:44px!important;border-radius:50%!important;background:var(--brand-accent)!important}
 html.campus-web .assistant-page .composer-bottom .send-button[disabled]{background:var(--brand-fill)!important}
@@ -19,12 +19,12 @@ html.campus-web .assistant-page.is-general-start .greeting-turn{display:block;te
 html.campus-web .assistant-page.is-general-start .greeting-avatar{display:none}
 html.campus-web .assistant-page.is-general-start .greeting-content{max-width:none}
 html.campus-web .assistant-page.is-general-start .greeting-bubble{padding:0!important;border:0!important;background:transparent!important}
-html.campus-web .assistant-page.is-general-start .greeting-text{font-size:26px!important;line-height:1.5!important;font-weight:600}
+html.campus-web .assistant-page.is-general-start .greeting-text{font-size:30px!important;line-height:1.5!important;font-weight:650}
 html.campus-web .assistant-page.is-general-start .starter-replies{justify-content:center;margin-top:24px}
 html.campus-web .assistant-page .context-panel{padding:14px 16px!important;margin:0 0 24px!important;border:1px solid var(--brand-line)!important;border-radius:12px!important}
 html.campus-web .assistant-page .context-product-title{font-size:15px!important}
 html.campus-web .assistant-page .context-product-sub{font-size:14px!important}
-@media(max-width:767px){html.campus-web .assistant-page .assistant-topbar{padding:6px 16px!important}html.campus-web .assistant-page .dialogue-body{padding:20px 16px 8px!important}html.campus-web .assistant-page .composer-wrap{padding:8px 12px max(12px,env(safe-area-inset-bottom))!important}html.campus-web .assistant-page.is-general-start .greeting-text{font-size:22px!important}}
+@media(max-width:767px){html.campus-web .assistant-page .assistant-topbar{min-height:68px!important;padding:12px 16px!important}html.campus-web .assistant-page .dialogue-body{padding:20px 16px 8px!important}html.campus-web .assistant-page .composer-wrap{padding:8px 12px max(12px,env(safe-area-inset-bottom))!important}html.campus-web .assistant-page.is-general-start .greeting-text{font-size:26px!important}}
 
 /* Private chat shares the viewport contract, with a compact message composer. */
 html.campus-web[data-web-page="chat-index"] .page.chat-page{--chat-shell-offset:var(--web-header-height);width:100%!important;max-width:none!important;height:calc(100dvh - var(--web-header-height))!important;min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--brand-paper)!important;overflow:hidden}

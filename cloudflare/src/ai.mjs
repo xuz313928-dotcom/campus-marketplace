@@ -1,5 +1,5 @@
 import{documentChunks,documentChunk,storeDocument}from'./knowledge-store.mjs';
-import{all,one,run,stmt,get,list,row,create,update,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,setting,saveSetting,now,later,DAY}from'./db.mjs';
+import{all,one,run,stmt,get,list,paged,pageParams,row,create,update,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,setting,saveSetting,now,later,DAY}from'./db.mjs';
 import{goodsAccess,goodsDTO}from'./catalog.mjs';
 import{tradeByNumber,tradeView,VIRTUAL_RECEIPT_DAYS}from'./commerce.mjs';
 import{creditAccount,ruleText}from'./credit.mjs';
@@ -68,10 +68,76 @@ export async function assistantAnswer(ctx,question,source={}){
  const action=context.kind==='GENERAL'?{label:virtual?'查看我的订单':'查看我的预约',path:virtual?'/pages/orders/index':'/pages/reservations/index'}:{label:context.kind==='ONLINE'?'查看订单':context.kind==='MEETUP'?'查看预约':'查看商品',path:context.path};
  return{answer,mode,citations:used,actions:[action],retrieval,generatedAt:now(),contextLabel:context.label};
 }
+function assistantHistoryContextInput(source={}){
+ const context={goodsId:source.goodsId==null?null:id(source.goodsId),orderNo:source.orderNo==null||source.orderNo===''?null:text(source.orderNo,1,64),reservationId:source.reservationId==null?null:id(source.reservationId)};
+ if(Object.values(context).filter(value=>value!==null).length>1)fail(400,'一次对话只能关联一件商品或一笔交易');
+ return context;
+}
+function assistantHistoryContext(record){
+ const body=parse(record.body);
+ if(body.requestContext&&typeof body.requestContext==='object')return assistantHistoryContextInput(body.requestContext);
+ // 已保存的旧问答没有线程字段；仅从服务端保存的详情链接恢复其关联信息。
+ for(const action of body.actions||[]){
+  if(typeof action?.path!=='string'||!action.path.startsWith('/pages/'))continue;
+  try{const url=new URL(action.path,'https://campus.invalid');
+   if(url.pathname==='/pages/goods/detail'&&url.searchParams.has('id'))return assistantHistoryContextInput({goodsId:url.searchParams.get('id')});
+   if(url.pathname==='/pages/orders/detail'&&url.searchParams.has('orderNo'))return assistantHistoryContextInput({orderNo:url.searchParams.get('orderNo')});
+   if(url.pathname==='/pages/reservations/detail'&&url.searchParams.has('id'))return assistantHistoryContextInput({reservationId:url.searchParams.get('id')});
+  }catch{}
+ }
+ return assistantHistoryContextInput();
+}
+async function assistantHistoryRoot(ctx,value){
+ const root=await get(ctx.db,'assistant',id(value));
+ if(String(root.owner_id)!==String(ctx.user.id))fail(403,'无权查看此对话');
+ const source=parse(root.body).conversationId;
+ if(source!=null&&String(source)!==String(root.id))fail(404,'对话记录不存在');
+ return root;
+}
+async function assistantHistoryTurns(ctx,root){
+ return all(ctx.db,"SELECT * FROM records WHERE kind='assistant' AND owner_id=? AND deleted_at IS NULL AND (id=? OR CAST(json_extract(body,'$.conversationId') AS TEXT)=?) ORDER BY id ASC",[ctx.user.id,root.id,String(root.id)]);
+}
+function assistantHistoryReply(record,conversationId){
+ const body={...parse(record.body)};delete body.question;delete body.requestContext;
+ return {...body,answerId:String(record.id),conversationId:String(conversationId)};
+}
+function assistantHistorySummary(root,latest,count){
+ const context=assistantHistoryContext(root),body=parse(latest.body);
+ return {id:String(root.id),type:'ASSISTANT',subject:root.title||parse(root.body).question||'助手对话',context,contextType:context.orderNo?'ONLINE':context.reservationId?'MEETUP':context.goodsId?'GOODS':'GENERAL',lastMessagePreview:typeof body.answer==='string'?body.answer.slice(0,160):'',createdAt:root.created_at,updatedAt:latest.created_at,turnCount:Number(count)};
+}
+async function assistantHistoryRoutes(ctx){
+ const{path,method,db,params}=ctx;
+ if(method!=='GET'||!(path==='/algorithms/assistant/history'||/^\/algorithms\/assistant\/history\/\d+$/.test(path)))return undefined;
+ requireUser(ctx);
+ if(path==='/algorithms/assistant/history'){
+  const{page,size}=pageParams(params);
+  const grouped="WITH threads AS (SELECT CAST(COALESCE(json_extract(body,'$.conversationId'),id) AS INTEGER) thread_id,MAX(id) latest_id,COUNT(*) turn_count FROM records WHERE kind='assistant' AND owner_id=? AND deleted_at IS NULL GROUP BY thread_id) ";
+  const joined=" FROM threads t JOIN records r ON r.id=t.thread_id AND r.kind='assistant' AND r.owner_id=? AND r.deleted_at IS NULL JOIN records last ON last.id=t.latest_id";
+  const total=(await one(db,grouped+'SELECT COUNT(*) n'+joined,[ctx.user.id,ctx.user.id])).n;
+  const roots=await all(db,grouped+'SELECT r.*,t.turn_count,last.body latest_body,last.created_at latest_created_at'+joined+' ORDER BY t.latest_id DESC LIMIT ? OFFSET ?',[ctx.user.id,ctx.user.id,size,page*size]);
+  return paged(roots.map(root=>assistantHistorySummary(root,{body:root.latest_body,created_at:root.latest_created_at},root.turn_count)),total,page,size);
+ }
+ const root=await assistantHistoryRoot(ctx,path.split('/').at(-1)),turns=await assistantHistoryTurns(ctx,root),latest=turns.at(-1)||root;
+ return {...assistantHistorySummary(root,latest,turns.length),turns:turns.map(record=>({id:String(record.id),question:parse(record.body).question,reply:assistantHistoryReply(record,root.id),createdAt:record.created_at}))};
+}
+async function assistantHistoryPrepare(ctx,source){
+ if(source.conversationId==null||source.conversationId==='')return {context:assistantHistoryContextInput(source),previousQuestions:source.previousQuestions};
+ const root=await assistantHistoryRoot(ctx,source.conversationId),context=assistantHistoryContext(root);
+ if(['goodsId','orderNo','reservationId'].some(key=>Object.hasOwn(source,key))&&JSON.stringify(assistantHistoryContextInput(source))!==JSON.stringify(context))fail(409,'关联信息已变化，请开启新对话');
+ const turns=await assistantHistoryTurns(ctx,root);
+ return {conversationId:String(root.id),context,previousQuestions:turns.slice(-4).map(record=>parse(record.body).question),messages:turns.slice(-4).flatMap(record=>{const body=parse(record.body);return[{role:'USER',content:body.question},{role:'AI',content:body.answer}];})};
+}
+async function assistantHistoryAsk(ctx){
+ requireUser(ctx);const question=text(ctx.body.question,1,600),thread=await assistantHistoryPrepare(ctx,ctx.body);
+ const result=await assistantAnswer(thread.messages?{...ctx,assistantMessages:thread.messages}:ctx,question,{...ctx.body,...thread.context,previousQuestions:thread.previousQuestions});
+ const record=await create(ctx.db,'assistant',{question,...result,requestContext:thread.context,...(thread.conversationId?{conversationId:thread.conversationId}:{})},{ownerId:ctx.user.id,goodsId:thread.context.goodsId,title:question.slice(0,100)});
+ return {...result,answerId:String(record.id),conversationId:thread.conversationId||String(record.id)};
+}
 export async function aiRoutes(ctx){const{path,method,db,body,params}=ctx;
  if(path==='/algorithms/assistant/status'&&method==='GET')return modelStatus(ctx);
  if(path==='/algorithms/assistant/context'&&method==='GET')return assistantContext(ctx,Object.fromEntries(params));
- if(path==='/algorithms/assistant'&&method==='POST'){requireUser(ctx);const question=text(body.question,1,600);const result=await assistantAnswer(ctx,question,body);const record=await create(db,'assistant',{question,...result},{ownerId:ctx.user.id,title:question.slice(0,100)});return{...result,answerId:record.id};}
+ const history=await assistantHistoryRoutes(ctx);if(history!==undefined)return history;
+ if(path==='/algorithms/assistant'&&method==='POST')return assistantHistoryAsk(ctx);
  if(path==='/admin/algorithms/assistant/config'){requireAdmin(ctx);if(method==='GET')return{draft:draftView(await setting(db,'modelDraft')),active:activeView(await setting(db,'modelActive'))};if(method==='PUT'){const previous=await setting(db,'modelDraft');const encryptedKey=body.apiKey?await encrypt(ctx,text(body.apiKey,1,4096)):previous?.encryptedKey;if(!encryptedKey)fail(400,'请填写服务商密钥');const draft={providerName:text(body.providerName||'自定义模型',1,100),endpoint:endpoint(text(body.endpoint,1,500)),model:text(body.model,1,100),jsonMode:body.jsonMode!==false,encryptedKey,testStatus:'NOT_TESTED',testedAt:null};return draftView(await saveSetting(db,'modelDraft',draft,body.expectedRevision));}}
  const modelAction=path.match(/^\/admin\/algorithms\/assistant\/config\/(test|activate|disable)$/);if(modelAction&&method==='POST'){requireAdmin(ctx);const action=modelAction[1];if(action==='disable'){const active=await setting(db,'modelActive');if(active&&Number(body.revision)!==active.draftRevision)fail(409,'模型配置已变化，请刷新');return activeView(await saveSetting(db,'modelActive',{...active,enabled:false},active?.revision));}const draft=await setting(db,'modelDraft');if(!draft||draft.revision!==Number(body.revision))fail(409,'草稿已发生变化，请重新读取');if(action==='test'){const started=Date.now();let success=false,message='';try{await callModel(ctx,draft,[{role:'system',content:'这是模型连接测试，请返回 JSON {"answer":"连接正常","citationIds":[]}'},{role:'user',content:'连接测试'}]);success=true;message='真实模型接口已返回有效内容';}catch(error){message=String(error.message).slice(0,160);}const saved=await saveSetting(db,'modelDraft',{...draft,testStatus:success?'PASSED':'FAILED',testedAt:now(),testMessage:message,testLatencyMs:Date.now()-started},draft.revision);return{success,message,draft:draftView(saved),latencyMs:saved.testLatencyMs};}if(draft.testStatus!=='PASSED'||!draft.testedAt||Date.parse(draft.testedAt)+1800000<Date.now())fail(409,'请先在三十分钟内通过真实模型测试');return activeView(await saveSetting(db,'modelActive',{...draft,enabled:true,draftRevision:draft.revision,activatedAt:now()}));}
  if(path==='/admin/knowledge/status'&&method==='GET'){requireAdmin(ctx);await refreshKnowledge(ctx);const counts=await one(db,"SELECT COUNT(*) n,SUM(CASE WHEN state='READY' AND json_extract(body,'$.enabled')=1 THEN 1 ELSE 0 END) published,SUM(CASE WHEN state='INDEXING' THEN 1 ELSE 0 END) indexing,SUM(COALESCE(json_extract(body,'$.chunkCount'),json_array_length(json_extract(body,'$.chunks')))) chunks FROM records WHERE kind='knowledge' AND deleted_at IS NULL");const health=await setting(db,'knowledgeHealth');return{ready:!!health?.lastSuccess,engine:'Cloudflare Vectorize + D1',model:EMBEDDING,dimensions:1024,message:health?.lastSuccess?'向量索引已通过真实写入与读取核验':'上传资料后将进行真实向量索引核验',documentCount:counts.n,publishedCount:counts.published||0,indexingCount:counts.indexing||0,chunkCount:counts.chunks||0,maxUploadBytes:10*1024*1024,supportedTypes:['txt','md','pdf','docx']};}

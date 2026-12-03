@@ -14,5 +14,6 @@ public class SupportMessage {
     @Column(nullable=false,columnDefinition="TEXT") private String content;
     @Column(length=32) private String mode;
     @Column(name="citations_json",columnDefinition="TEXT") private String citationsJson;
+    @Column(name="assistant_answer_id") private Long assistantAnswerId;
     @Column(name="created_at",nullable=false) private LocalDateTime createdAt;
 }

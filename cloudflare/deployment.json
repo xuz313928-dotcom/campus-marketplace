@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "40a638f2-f419-4b94-9aec-f9ed60fe8f63",
-  "verifiedAt": "2026-12-03T13:34:55.607Z",
+  "deploymentId": "611446eb-df51-436e-95a8-6c102ae56e74",
+  "verifiedAt": "2026-12-03T15:03:55.235Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "6fea01525c800811c939f8a1923df1b166cfbfaa3b17913d4f87e542ae3612d6",
-  "staticAssetFiles": 716,
-  "staticAssetBytes": 21960223,
+  "workerSha256": "5e66e6c85c6d2ebd8bdee3217762578cdb58a4cd3442e600520d66e6af2bf528",
+  "staticAssetFiles": 717,
+  "staticAssetBytes": 21924926,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_SIGNED_REQUEST_AND_VERIFIED_UNPAID_QUERY",
   "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
-  "workerBytes": 2684505,
+  "workerBytes": 2709138,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -39,7 +39,7 @@
   ],
   "roleScopesCloudDeployed": true,
   "documentJobScheduler": "DURABLE_OBJECT_ALARMS",
-  "frontendAuthAndSessionTestsPassed": 786,
+  "frontendAuthAndSessionTestsPassed": 916,
   "localSharedFrontendUpdated": true,
   "localBackendRestarted": false,
   "authenticationUpgradeDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "5995c0c9-d471-48ff-836c-92e9711d0598",
+  "versionId": "f9f0529d-fbf6-43bb-8fc7-38c8a6f95d75",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -4577,5 +4577,24 @@
   "logisticsIntegrationStatus": "IMPLEMENTED_AWAITING_CUSTOMER_AND_KEY",
   "administrationTestsPassed": 158,
   "externalServicesLiveWorkerRegressionTestsPassed": 49,
-  "logisticsOrderPageTestsPassed": 39
+  "logisticsOrderPageTestsPassed": 39,
+  "assistantSettingsVerification": {
+    "verifiedAt": "2026-12-03T15:03:55.235Z",
+    "avatarUploadSaveRefresh": "ISOLATED_BROWSER_VERIFIED",
+    "assistantHistoryRestoreContinueRefresh": "ISOLATED_BROWSER_VERIFIED",
+    "historyPopupRapidReopen": "VERIFIED",
+    "internalRulePanelsHidden": true,
+    "homeVideoPlayBadgeRemoved": true,
+    "browserViewports": [
+      "WEB_769",
+      "WEB_390",
+      "H5_390"
+    ],
+    "frontendTestsPassed": 916,
+    "javaTestsPassed": 65,
+    "exactWorkerSqliteTestsPassed": 53,
+    "liveEntriesAndHistoryAuthChecked": true,
+    "existingMitxuAnswersRetained": 8,
+    "productionBusinessDataWritten": false
+  }
 }

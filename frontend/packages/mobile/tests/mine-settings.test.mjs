@@ -47,6 +47,14 @@ test('头像复用avatar上传，只接受本站图片路径，取消选择不�
   }
   const cancelled=page({uploadImages:async()=>{throw {errMsg:'chooseImage:fail cancel'};}});await cancelled.load();await cancelled.chooseAvatar();assert.equal(cancelled.profileError.value,'');assert.equal(cancelled.uploading.value,false);
 });
+test('云端返回的/api/uploads头像可预览和保存，不再误判为上传结果异常',async()=>{
+  const url='/api/uploads/4c2a9865-1f3b-47f9-b49e-a8120d5db465.webp';
+  const h=page({uploadImages:async()=>[url]});await h.load();h.avatarFailed.value=true;await h.chooseAvatar();
+  assert.equal(h.avatar.value,url);assert.equal(h.avatarFailed.value,false);assert.equal(h.profileError.value,'');assert.equal(h.dirty.value,true);
+  await h.saveProfile();assert.deepEqual(h.writes[0],{path:'/users/profile',method:'PUT',data:{avatar:url}});assert.equal(h.auth.user.avatar,url);assert.equal(h.dirty.value,false);
+  const bad=page({uploadImages:async()=>['/api/uploads/../secret.png']});await bad.load();await bad.chooseAvatar();assert.equal(bad.avatar.value,personal().avatar);assert.ok(bad.profileError.value);assert.equal(bad.writes.length,0);
+});
+
 test('原生选择头像临时隐藏后可继续，隐藏期间结果延迟到页面显示',async()=>{
   const upload=deferred(),h=page({uploadImages:()=>upload.promise});await h.load();const choosing=h.chooseAvatar();h.hooks.hide();upload.resolve(['/uploads/avatar/picked.jpg']);await choosing;
   assert.equal(h.avatar.value,personal().avatar);h.hooks.show();assert.equal(h.avatar.value,'/uploads/avatar/picked.jpg');assert.equal(h.uploading.value,false);

@@ -50,7 +50,6 @@
      <div class="dept-community-photo">
       <img v-if="post.images?.[0]" v-lazy-source="media(post.images[0])" alt="" loading="lazy" decoding="async"/>
       <video v-else :src="media(post.videoUrl)" aria-hidden="true" playsinline muted preload="metadata"/>
-      <span class="dept-community-play" aria-hidden="true"><ElIcon><VideoPlay/></ElIcon></span>
      </div>
      <div class="dept-community-copy"><h3>{{cleanTitle(post.title)}}</h3></div>
     </a>
@@ -65,7 +64,7 @@ import 'element-plus/es/components/icon/style/css.mjs';
 import 'element-plus/es/components/skeleton/style/css.mjs';
 import {ref,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 import {ElButton,ElIcon,ElSkeleton,ElSkeletonItem} from 'element-plus';
-import {ArrowRight,Bottom,Operation,Shop,Top,VideoPlay} from '@element-plus/icons-vue';
+import {ArrowRight,Bottom,Operation,Shop,Top} from '@element-plus/icons-vue';
 import {auth,media,go} from '../lib/api';
 import {sitePresentation,loadSitePresentation} from '../lib/site-presentation';
 import {campaignTarget} from '../lib/campaign.mjs';
@@ -178,7 +177,6 @@ html.campus-web .department-home>.dept-catalog :deep(.goods-card.is-compact:hove
 .dept-community-photo :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
 .dept-community-copy{display:flex;align-items:center;padding:18px}
 .dept-community-copy h3{margin:0;font-size:17px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
-.dept-community-play{position:absolute;bottom:12px;left:12px;display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.6);border-radius:50%;background:rgba(var(--brand-ink-rgb),.6);color:var(--brand-paper);font-size:20px;pointer-events:none}
 @media(min-width:768px){
  .dept-community-grid.is-single .dept-community-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .dept-community-grid.is-single .dept-community-photo{aspect-ratio:16/9;max-height:300px}

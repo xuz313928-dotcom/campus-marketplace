@@ -2,12 +2,14 @@ package com.campus.marketplace.service;
 
 import com.campus.marketplace.common.dto.SupportDtos.*;
 import com.campus.marketplace.common.entity.SupportConversation;
+import com.campus.marketplace.common.entity.AssistantTurn;
 import com.campus.marketplace.common.entity.SupportMessage;
 import com.campus.marketplace.common.entity.SupportSettings;
 import com.campus.marketplace.common.exception.BusinessException;
 import com.campus.marketplace.common.exception.ErrorCode;
 import com.campus.marketplace.common.utils.SecurityUtil;
 import com.campus.marketplace.repository.SupportConversationRepository;
+import com.campus.marketplace.repository.AssistantTurnRepository;
 import com.campus.marketplace.repository.SupportMessageRepository;
 import com.campus.marketplace.repository.SupportSettingsRepository;
 import com.campus.marketplace.service.algorithm.GroundedModelClient;
@@ -41,6 +43,7 @@ public class CustomerSupportService {
     private final CreditPolicy clock;
     private final ObjectMapper json;
     private final PlatformTransactionManager transactions;
+    private final AssistantTurnRepository assistantTurns;
     private static final String SETTINGS_ID="SUPPORT";
     private static final Set<String> STATES=Set.of("AI","WAITING","HUMAN","CLOSED");
     private static final String QUEUED="已提交人工客服申请，正在等待接入，尚未由人工接待。等待期间可以继续向助手提问；人工接入后停止自动回复。";
@@ -91,7 +94,9 @@ public class CustomerSupportService {
         if((goodsId!=null?1:0)+(orderNo!=null?1:0)+(reservationId!=null?1:0)>1)throw invalid("一次咨询只能关联一个商品、订单或预约");
         String initial=request.initialMessage()==null?null:text(request.initialMessage(),600,"首条消息");
         boolean human=Boolean.TRUE.equals(request.requestHuman());
-        Create normalized=new Create(subject,goodsId,orderNo,reservationId,requestId,initial,human);
+        List<String> imported=assistantIds(request.assistantAnswerIds());
+        if(!human&&!imported.isEmpty())throw invalid("历史问答只可交接到人工咨询");
+        Create normalized=new Create(subject,goodsId,orderNo,reservationId,requestId,initial,human,imported);
         Detail existing=requestId==null?null:tx(()->conversations.findByOwnerIdAndClientRequestId(viewer,requestId).map(row->sameCreate(row,normalized)).orElse(null));
         if(existing!=null)return existing;
         assistant.validateContext(viewer,goodsId,orderNo,reservationId);
@@ -106,6 +111,7 @@ public class CustomerSupportService {
     }
     private Created createRow(Long viewer,Create request,boolean ready){
         SupportSettings config=settings.lockById(SETTINGS_ID).orElse(null);
+        List<AssistantTurn> imported=handoffTurns(viewer,request);
         if(request.clientRequestId()!=null){var old=conversations.findByOwnerIdAndClientRequestId(viewer,request.clientRequestId());if(old.isPresent())return new Created(sameCreate(old.get(),request),null);}
         SupportConversation row=new SupportConversation();row.setOwnerId(viewer);row.setClientRequestId(request.clientRequestId());row.setSubject(request.subject());
         row.setGoodsId(request.goodsId());row.setOrderNo(request.orderNo());row.setReservationId(request.reservationId());
@@ -113,6 +119,7 @@ public class CustomerSupportService {
         row.setStatus(!human&&config!=null&&config.isAiEnabled()&&ready?"AI":"WAITING");row.setCreatedAt(clock.now());row.setUpdatedAt(clock.now());
         conversations.saveAndFlush(row);
         append(row,null,null,"SYSTEM","AI".equals(row.getStatus())?"可以发送问题，AI将尝试按真实记录和平台规则给出有据建议；无法回答时转人工。":QUEUED,human?"HUMAN_REQUEST":"STATUS",null);
+        for(AssistantTurn turn:imported)appendHistory(row,viewer,turn);
         Ticket ticket=null;
         if(request.initialMessage()!=null){
             append(row,viewer,INITIAL_MESSAGE_KEY,"USER",request.initialMessage(),"INITIAL",null);
@@ -127,6 +134,9 @@ public class CustomerSupportService {
         if(!Objects.equals(row.getSubject(),request.subject())||!Objects.equals(row.getGoodsId(),request.goodsId())||!Objects.equals(row.getOrderNo(),request.orderNo())||!Objects.equals(row.getReservationId(),request.reservationId()))
             throw conflict("创建请求编号已使用，请刷新后重新发起咨询");
         List<SupportMessage> history=messages.findByConversationIdOrderByIdAsc(row.getId());
+        List<String> imported=history.stream().filter(message->"USER".equals(message.getRole())&&message.getAssistantAnswerId()!=null)
+            .map(message->String.valueOf(message.getAssistantAnswerId())).distinct().toList();
+        if(!imported.equals(request.assistantAnswerIds()))throw conflict("此申请关联的问答已变化，请重新申请");
         boolean originallyHuman=history.stream().findFirst().map(message->"HUMAN_REQUEST".equals(message.getMode())).orElse(false);
         String originalMessage=history.stream().filter(message->"USER".equals(message.getRole())&&"INITIAL".equals(message.getMode())&&INITIAL_MESSAGE_KEY.equals(message.getClientMessageId())).findFirst().map(SupportMessage::getContent).orElse(null);
         if(!Objects.equals(originalMessage,request.initialMessage())||originallyHuman!=Boolean.TRUE.equals(request.requestHuman()))
@@ -255,6 +265,34 @@ public class CustomerSupportService {
         message.setRole(role);message.setContent(content);message.setMode(mode);message.setCitationsJson(citations);message.setCreatedAt(clock.now());messages.save(message);
         row.setLastMessagePreview(preview(content));row.setUpdatedAt(clock.now());conversations.save(row);
     }
+    private List<String> assistantIds(List<String> values){
+        if(values==null)return List.of();if(values.size()>20)throw invalid("最多交接20轮历史问答");
+        try{return values.stream().map(value->{long id=Long.parseLong(value);if(id<=0)throw new NumberFormatException();return id;})
+            .distinct().sorted().map(String::valueOf).toList();}
+        catch(RuntimeException ex){throw invalid("历史问答编号无效");}
+    }
+    private List<AssistantTurn> handoffTurns(Long viewer,Create request){
+        return request.assistantAnswerIds().stream().map(value->{
+            AssistantTurn turn=assistantTurns.findById(Long.valueOf(value)).orElseThrow(()->invalid("历史问答不存在"));
+            if(!Objects.equals(turn.getOwnerId(),viewer))throw new BusinessException(ErrorCode.FORBIDDEN,"不能交接其他账号的问答");
+            if(!Objects.equals(turn.getGoodsId(),request.goodsId())||!Objects.equals(turn.getOrderNo(),request.orderNo())||!Objects.equals(turn.getReservationId(),request.reservationId()))
+                throw invalid("历史问答关联的商品或交易不一致");
+            return turn;
+        }).toList();
+    }
+    private void appendHistory(SupportConversation row,Long viewer,AssistantTurn turn){
+        try{
+            Map<String,Object> reply=json.readValue(turn.getReplyJson(),new TypeReference<Map<String,Object>>(){});
+            if(!(reply.get("answer") instanceof String answer)||answer.isBlank())throw invalid("历史问答内容暂时无法读取");
+            String citations=reply.get("citations")==null?null:json.writeValueAsString(reply.get("citations"));
+            for(String role:List.of("USER","AI")){
+                SupportMessage message=new SupportMessage();message.setConversationId(row.getId());message.setSenderId("USER".equals(role)?viewer:null);
+                message.setAssistantAnswerId(turn.getId());message.setRole(role);message.setContent("USER".equals(role)?turn.getQuestion():answer);
+                message.setMode("USER".equals(role)?"ASSISTANT_HISTORY":String.valueOf(reply.getOrDefault("mode","ASSISTANT_HISTORY")));
+                message.setCitationsJson("AI".equals(role)?citations:null);message.setCreatedAt(turn.getCreatedAt());messages.save(message);
+            }
+        }catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw invalid("历史问答内容暂时无法读取");}
+    }
     private SupportConversation locked(Long id){
         if(id==null||id<=0)throw invalid("会话编号无效");
         return conversations.lockById(id).orElseThrow(()->new BusinessException(ErrorCode.NOT_FOUND,"客服会话不存在"));
@@ -262,7 +300,7 @@ public class CustomerSupportService {
     private SupportConversation owned(Long id,Long viewer){SupportConversation row=locked(id);if(!Objects.equals(row.getOwnerId(),viewer))throw new BusinessException(ErrorCode.FORBIDDEN,"无权访问该客服会话");return row;}
     private Summary summary(SupportConversation row){return new Summary(String.valueOf(row.getId()),GroundedModelClient.redact(row.getSubject()),row.getStatus(),row.getUpdatedAt(),row.getLastMessagePreview(),contextType(row),contextId(row));}
     private Detail detail(SupportConversation row){
-        List<Message> history=messages.findByConversationIdOrderByIdAsc(row.getId()).stream().map(m->new Message(String.valueOf(m.getId()),m.getRole(),m.getContent(),m.getCreatedAt(),m.getMode(),citations(m.getCitationsJson()))).toList();
+        List<Message> history=messages.findByConversationIdOrderByIdAsc(row.getId()).stream().map(m->new Message(String.valueOf(m.getId()),m.getRole(),m.getContent(),m.getCreatedAt(),m.getMode(),citations(m.getCitationsJson()),m.getAssistantAnswerId()==null?null:String.valueOf(m.getAssistantAnswerId()))).toList();
         return new Detail(String.valueOf(row.getId()),row.getSubject(),row.getStatus(),row.getUpdatedAt(),row.getLastMessagePreview(),contextType(row),contextId(row),history,row.getGoodsId(),row.getOrderNo(),row.getReservationId(),row.getAssignedStaffId());
     }
     private List<PlatformKnowledge.Rule> citations(String value){if(value==null||value.isBlank())return List.of();try{return json.readValue(value,new TypeReference<List<PlatformKnowledge.Rule>>(){});}catch(Exception invalid){return List.of();}}

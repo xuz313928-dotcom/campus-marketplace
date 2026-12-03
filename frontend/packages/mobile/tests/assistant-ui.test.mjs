@@ -7,6 +7,7 @@ import {pageAccount} from '../src/lib/page-session.mjs';
 import {usePagedList} from '../src/lib/paged-list.mjs';
 import {supportContext,supportContextLabel,supportStatusText} from '../src/lib/support-client.mjs';
 import {useSupportSession} from '../src/lib/support-session.mjs';
+import {useAssistantHistory} from '../src/lib/assistant-history.mjs';
 import * as assistantCommerce from '../src/lib/assistant-commerce.mjs';
 
 const require=createRequire(import.meta.url),vue=require('vue');
@@ -32,12 +33,14 @@ function page(handler,options={}){
     if(path.startsWith('/goods'))return{content:[],totalElements:0,last:true,size:12};
     if(path==='/support/status')return{aiEnabled:false,modelReady:false,notice:'由人工客服处理'};
     if(path.startsWith('/support/conversations?'))return{content:[],number:0,last:true};
+    if(path.startsWith('/algorithms/assistant/history?'))return{content:[],number:0,last:true};
+    if(path.startsWith('/algorithms/assistant/history/'))throw new Error('测试未定义助手历史响应：'+path);
     if(path.startsWith('/support/'))throw new Error('测试未定义客服响应：'+path);
     return reply();
   };
   const query=data=>{const entries=Object.entries(data).filter(([,value])=>value!==null&&value!==undefined&&value!=='');return entries.length?'?'+entries.map(([key,value])=>encodeURIComponent(key)+'='+encodeURIComponent(value)).join('&'):'';};
-  const value=vm.runInNewContext(strip(source)+';({ask,question,answer,busy,error,turns,availability,statusError,loadStatus,goodsId,orderNo,reservationId,context,contextError,contextLoading,loadContext,openContext,openAction,openSupport,newConversation,retryTurn,openPicker,closePicker,selectProduct,searchProducts,pickerKeyword,pickerVisible,products,productsError,productsLoading,prompts,interfaceBusy,handoffBanner,handoffFeedback,supportRole,supportActive,supportSession,supportSelectedId,supportConversation,supportBusy,supportDetailError,supportActionError,supportHistory,supportHistoryLoading,supportHistoryError,canSend,sendMessage,openSupportHistory,openSupportConversation,closeSupport,retrySupportDetail,closeSupportHistory,historyChanged,historyVisible})',{
-    ...vue,...assistantCommerce,pagesConfig:JSON.parse(fs.readFileSync(new URL('../src/pages.json',import.meta.url),'utf8')),pageAccount,usePagedList,useSupportSession,supportContext,supportContextLabel,supportStatusText,auth,request,query,
+  const value=vm.runInNewContext(strip(source)+';({ask,question,answer,busy,error,turns,availability,statusError,loadStatus,goodsId,orderNo,reservationId,context,contextError,contextLoading,loadContext,openContext,openAction,openSupport,newConversation,retryTurn,openPicker,closePicker,selectProduct,searchProducts,pickerKeyword,pickerVisible,products,productsError,productsLoading,prompts,interfaceBusy,handoffBanner,handoffFeedback,supportRole,supportActive,supportSession,supportSelectedId,supportConversation,supportBusy,supportDetailError,supportActionError,supportHistory,supportHistoryLoading,supportHistoryError,canSend,sendMessage,openSupportHistory,openSupportConversation,closeSupport,retrySupportDetail,closeSupportHistory,historyChanged,historyVisible,historyPopup,assistantHistory,assistantConversationId,assistantConversations,assistantHistoryLoading,assistantHistoryError,assistantDetailLoading,assistantDetailError,assistantHistoryHasMore,historyMode,openHistory,switchHistoryMode,openAssistantConversation})',{
+    ...vue,...assistantCommerce,pagesConfig:JSON.parse(fs.readFileSync(new URL('../src/pages.json',import.meta.url),'utf8')),pageAccount,usePagedList,useSupportSession,useAssistantHistory,supportContext,supportContextLabel,supportStatusText,auth,request,query,
     media:value=>value,statusText:value=>value||'',time:value=>value||'',notify:value=>toasts.push(value),confirm:async(...args)=>{confirmations.push(args);return true;},requireAuth:()=>!!auth.accessToken,go:path=>routes.push(path),
     onLoad:fn=>hooks.load=fn,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onBeforeUnmount:fn=>hooks.unmount=fn,
   });
@@ -53,11 +56,12 @@ test('正常刷新令牌保留正在返回的助手回答与对话',async()=>{
 });
 
 test('连续追问仅发送最近四条成功的用户问题，不传助手答案或事实',async()=>{
-  const p=page((path,method)=>method==='POST'?reply('服务端已核验的证据，不得作为客户端上下文'):undefined);
+  const p=page((path,method)=>method==='POST'?reply('服务端已核验的证据，不得作为客户端上下文',{conversationId:'910'}):undefined);
   await p.show();for(let i=1;i<=6;i++)await p.send('用户问题'+i);
   const last=p.posts().at(-1).data;
   assert.deepEqual(last.previousQuestions,['用户问题2','用户问题3','用户问题4','用户问题5']);
-  assert.equal(last.question,'用户问题6');assert.deepEqual(Object.keys(last).sort(),['goodsId','orderNo','previousQuestions','question','reservationId']);
+  assert.equal(last.question,'用户问题6');assert.deepEqual(Object.keys(last).sort(),['conversationId','goodsId','orderNo','previousQuestions','question','reservationId']);
+  assert.equal(last.conversationId,'910');
   assert.ok(!JSON.stringify(last).includes('服务端已核验'));
 });
 
@@ -371,7 +375,7 @@ test('已有AI会话申请人工时服务端直接返回HUMAN，仅提示一次�
 
 test('转人工传递已保存问答编号，原文导入确认后不重复显示，并保留输入草稿',async()=>{
  const p=page((path,method,data)=>{
-  if(path==='/algorithms/assistant'&&method==='POST')return reply('卖家交付后7天自动确认收货。',{answerId:187});
+  if(path==='/algorithms/assistant'&&method==='POST')return reply('卖家交付后7天自动确认收货。',{answerId:187,conversationId:'1870'});
   if(path==='/support/conversations'&&method==='POST')return supportDetail({status:'WAITING',assistantAnswerIds:['187'],messages:[{id:'801',role:'USER',content:'虚拟商品怎样交付？',assistantAnswerId:'187'},{id:'802',role:'AI',content:'卖家交付后7天自动确认收货。',assistantAnswerId:'187'}]});
  });
  await p.show();await p.send('虚拟商品怎样交付？');p.question.value='还在编辑的草稿';await p.openSupport();
@@ -380,7 +384,7 @@ test('转人工传递已保存问答编号，原文导入确认后不重复显�
 });
 test('历史问答未被服务器确认导入时，转接可重试且不移除原问题和草稿',async()=>{
  const p=page((path,method)=>{
-  if(path==='/algorithms/assistant'&&method==='POST')return reply('原来的回答',{answerId:188});
+  if(path==='/algorithms/assistant'&&method==='POST')return reply('原来的回答',{answerId:188,conversationId:'1880'});
   if(path==='/support/conversations'&&method==='POST')return supportDetail({status:'WAITING',messages:[]});
  });
  await p.show();await p.send('我已经发送的问题');p.question.value='还没发送的草稿';await p.openSupport();
@@ -390,4 +394,84 @@ test('历史问答未被服务器确认导入时，转接可重试且不移除�
 test('助手按钮兼容两套后端的名称字段，文字不会只剩图标',()=>{
  const template=fs.readFileSync(new URL('../src/pages/assistant/index.vue',import.meta.url),'utf8').split('<script setup>')[0];
  assert.ok(template.includes('{{action.label||action.title}}'));
+});
+
+
+const savedAssistant=(extra={})=>({id:'910',subject:'原来的商品问题',context:{goodsId:'42',orderNo:null,reservationId:null},createdAt:'2026-12-01T08:00:00Z',updatedAt:'2026-12-01T08:10:00Z',turns:[{id:'911',question:'原来的商品问题',reply:reply('原来的商品回答',{answerId:'911',conversationId:'910'}),createdAt:'2026-12-01T08:00:00Z'}],...extra});
+const savedAssistantPage=record=>({content:[{id:record.id,type:'ASSISTANT',subject:record.subject,context:record.context,contextType:'GOODS',lastMessagePreview:record.turns.at(-1).reply.answer,updatedAt:record.updatedAt,turnCount:record.turns.length}],number:0,last:true});
+
+test('对话记录默认读取助手历史，人工咨询按独立分组读取',async()=>{
+  const record=savedAssistant();
+  const p=page(path=>path.startsWith('/algorithms/assistant/history?')?savedAssistantPage(record):path.startsWith('/support/conversations?')?{content:[{id:'70',subject:'人工咨询记录',status:'CLOSED'}],number:0,last:true}:undefined);
+  await p.show();await p.openHistory();assert.equal(p.historyVisible.value,true);assert.equal(p.historyMode.value,'assistant');assert.equal(p.assistantConversations.value[0].id,'910');
+  assert.equal(p.supportHistory.value.length,0);assert.equal(p.calls.filter(call=>call.path.startsWith('/support/conversations?')).length,0);
+  await p.switchHistoryMode('support');assert.equal(p.historyMode.value,'support');assert.equal(p.supportHistory.value[0].subject,'人工咨询记录');
+  assert.equal(p.assistantConversations.value[0].subject,'原来的商品问题');assert.equal(p.posts().length,0);assert.equal(p.supportPosts().length,0);
+});
+
+test('恢复助手记录使用服务端商品关联，追问延续同一线程且只发送成功问题',async()=>{
+  const record=savedAssistant();
+  const p=page((path,method)=>path==='/algorithms/assistant/history/910'?record:path.startsWith('/algorithms/assistant/history?')?savedAssistantPage(record):path==='/algorithms/assistant'&&method==='POST'?reply('本线程的后续回答',{answerId:'912',conversationId:'910'}):undefined,{goodsId:'28'});
+  await p.show();await p.openHistory();await p.openAssistantConversation('910');await flush();
+  assert.equal(p.historyVisible.value,false);assert.equal(p.assistantConversationId.value,'910');assert.equal(p.supportActive.value,false);assert.equal(p.goodsId.value,'42');assert.equal(p.orderNo.value,'');assert.equal(p.reservationId.value,'');
+  assert.equal(p.turns.value.length,1);assert.equal(p.turns.value[0].question,'原来的商品问题');assert.equal(p.answer.value.answer,'原来的商品回答');assert.equal(p.turns.value[0].status,'done');
+  assert.ok(p.calls.some(call=>call.path==='/algorithms/assistant/context?goodsId=42'));
+  await p.send('请再说说交付方式');const posted=p.posts()[0].data;assert.equal(posted.conversationId,'910');assert.equal(posted.goodsId,'42');assert.deepEqual(posted.previousQuestions,['原来的商品问题']);assert.equal(p.turns.value.length,2);assert.equal(p.answer.value.answer,'本线程的后续回答');
+  assert.equal(p.supportPosts().length,0);
+});
+
+test('刷新后的页面仍可从服务端恢复原记录，浏览器没有本地问答也能续聊',async()=>{
+  const record=savedAssistant({context:{goodsId:null,orderNo:'ORD-HISTORY-1',reservationId:null}});
+  const handler=(path,method)=>path.startsWith('/algorithms/assistant/history?')?savedAssistantPage(record):path==='/algorithms/assistant/history/910'?record:path==='/algorithms/assistant'&&method==='POST'?reply('已继续原订单咨询',{answerId:'912',conversationId:'910'}):undefined;
+  const first=page(handler);await first.show();await first.openHistory();first.dispose();
+  const reloaded=page(handler);await reloaded.show();assert.equal(reloaded.turns.value.length,0);await reloaded.openHistory();await reloaded.openAssistantConversation(reloaded.assistantConversations.value[0].id);await flush();await reloaded.send('继续上次的订单问题');
+  assert.equal(reloaded.orderNo.value,'ORD-HISTORY-1');assert.equal(reloaded.posts()[0].data.conversationId,'910');assert.deepEqual(reloaded.posts()[0].data.previousQuestions,['原来的商品问题']);assert.equal(reloaded.answer.value.answer,'已继续原订单咨询');
+});
+
+test('另一条助手记录读取失败保留当前线程、商品与输入草稿，可继续追问',async()=>{
+  const p=page((path,method)=>path==='/algorithms/assistant/history/999'?Promise.reject(new Error('记录暂未读取成功')):path==='/algorithms/assistant'&&method==='POST'?reply('当前商品回答',{answerId:'911',conversationId:'910'}):undefined,{goodsId:'28'});
+  await p.show();await p.send('当前商品问题');p.question.value='还没有发送的草稿';const previous=plain(p.turns.value);await p.openHistory();await p.openAssistantConversation('999');
+  assert.match(p.assistantDetailError.value,/暂未读取/);assert.equal(p.assistantConversationId.value,'910');assert.equal(p.goodsId.value,'28');assert.equal(p.question.value,'还没有发送的草稿');assert.deepEqual(plain(p.turns.value),previous);assert.equal(p.answer.value.answer,'当前商品回答');
+  p.closeSupportHistory();await p.ask();assert.equal(p.posts().at(-1).data.conversationId,'910');assert.deepEqual(p.posts().at(-1).data.previousQuestions,['当前商品问题']);
+});
+
+test('新对话保留当前关联但清空持久化线程编号，下一次发送创建新的记录',async()=>{
+  const p=page((path,method)=>path==='/algorithms/assistant'&&method==='POST'?reply('已保存回答',{conversationId:'910',answerId:'911'}):undefined,{goodsId:'28'});
+  await p.show();await p.send('旧问题');assert.equal(p.assistantConversationId.value,'910');p.newConversation();assert.equal(p.assistantConversationId.value,'');assert.equal(p.goodsId.value,'28');await p.send('新一轮问题');
+  assert.equal(p.posts()[1].data.conversationId,undefined);assert.deepEqual(p.posts()[1].data.previousQuestions,[]);
+});
+
+test('切换账号清除助手历史、当前线程和弹层，旧账号迟到详情不能恢复',async()=>{
+  const pending=deferred(),record=savedAssistant();
+  const p=page((path,method)=>path.startsWith('/algorithms/assistant/history?')?savedAssistantPage(record):path==='/algorithms/assistant/history/910'?pending.promise:path==='/algorithms/assistant'&&method==='POST'?reply('账号一回答',{conversationId:'910'}):undefined);
+  await p.show();await p.send('账号一问题');await p.openHistory();assert.equal(p.assistantConversations.value.length,1);const opening=p.openAssistantConversation('910');p.auth.user={id:2};pending.resolve(record);await opening;await flush();
+  assert.equal(p.assistantConversationId.value,'');assert.equal(p.assistantConversations.value.length,0);assert.equal(p.turns.value.length,0);assert.equal(p.answer.value,null);assert.equal(p.question.value,'');assert.equal(p.goodsId.value,'');assert.equal(p.historyVisible.value,false);assert.equal(p.assistantDetailLoading.value,false);
+});
+
+test('用户页面不渲染内部规则来源，记录入口明确同时覆盖助手与人工',()=>{
+  const template=fs.readFileSync(new URL('../src/pages/assistant/index.vue',import.meta.url),'utf8').split('<script setup>')[0];
+  assert.ok(!template.includes('<AssistantSources'));assert.ok(template.includes('aria-label="对话记录"'));assert.ok(template.includes('role="tab"'));assert.ok(template.includes('助手对话'));assert.ok(template.includes('人工咨询'));
+});
+
+
+test('读取历史期间关闭弹层取消恢复，迟到详情不覆盖当前对话或草稿',async()=>{
+  const pending=deferred(),record=savedAssistant({id:'920',subject:'另一件商品',context:{goodsId:'77',orderNo:null,reservationId:null}});
+  const p=page((path,method)=>path.startsWith('/algorithms/assistant/history?')?savedAssistantPage(record):path==='/algorithms/assistant/history/920'?pending.promise:path==='/algorithms/assistant'&&method==='POST'?reply('当前对话回答',{answerId:'911',conversationId:'910'}):undefined,{goodsId:'28'});
+  await p.show();await p.send('当前对话问题');p.question.value='继续编辑的草稿';await p.openHistory();const opening=p.openAssistantConversation('920');assert.equal(p.interfaceBusy.value,true);p.closeSupportHistory();pending.resolve(record);await opening;await flush();
+  assert.equal(p.historyVisible.value,false);assert.equal(p.assistantConversationId.value,'910');assert.equal(p.goodsId.value,'28');assert.equal(p.turns.value.length,1);assert.equal(p.turns.value[0].question,'当前对话问题');assert.equal(p.question.value,'继续编辑的草稿');assert.equal(p.interfaceBusy.value,false);
+  await p.ask();assert.equal(p.posts().at(-1).data.conversationId,'910');
+});
+
+
+test('新对话与重复关闭不对已关闭的历史弹层调用 close，避免旧关闭定时器吞掉下一次打开',async()=>{
+  const p=page(),events=[];p.historyPopup.value={open(){events.push('open');},close(){events.push('close');}};await p.show();
+  p.newConversation();assert.deepEqual(events,[]);await p.openHistory();assert.deepEqual(events,['open']);p.closeSupportHistory();p.closeSupportHistory();assert.deepEqual(events,['open','close']);
+});
+
+
+test('历史弹层打开尚未挂载时关闭与快速重开，只有最后一次有效打开生效',async()=>{
+  const p=page(),events=[];p.historyPopup.value={open(){events.push('open');},close(){events.push('close');}};await p.show();
+  const cancelled=p.openHistory();p.closeSupportHistory();await cancelled;assert.equal(events.filter(event=>event==='open').length,0);assert.equal(p.historyVisible.value,false);
+  const obsolete=p.openHistory();p.closeSupportHistory();const latest=p.openHistory();await Promise.all([obsolete,latest]);
+  assert.equal(events.filter(event=>event==='open').length,1);assert.equal(p.historyVisible.value,true);assert.equal(p.historyMode.value,'assistant');
 });
