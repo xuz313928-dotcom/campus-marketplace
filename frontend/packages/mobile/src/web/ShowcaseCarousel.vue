@@ -1,5 +1,5 @@
 <template>
- <section v-if="slides.length" v-scroll-reveal="'home-showcase'" class="showcase" aria-label="本期精选宣传轮播" aria-roledescription="轮播图" @pointerdown="focused=false" @focusin="focusIn" @focusout="focusOut" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+ <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选宣传轮播" aria-roledescription="轮播图" @pointerdown="focused=false" @focusin="focusIn" @focusout="focusOut" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
   <header class="showcase-heading"><h2>本期精选</h2></header>
   <div ref="viewport" class="showcase-window">
    <article v-for="(slide,n) in slides" :key="slide.id" :class="['showcase-slide',n===index&&'is-current',slide.textTone==='DARK'&&'dark-copy']" :aria-hidden="n!==index" aria-roledescription="幻灯片" :aria-label="(n+1)+' / '+slides.length">

@@ -1,5 +1,5 @@
 <template>
-  <view v-scroll-reveal="revealKey&&{key:revealKey,stagger:true}" class="goods-card" :class="{'is-compact':compact}" role="link" tabindex="0" :aria-label="accessibleLabel" @click="select" @keydown.enter.prevent="select">
+  <view v-scroll-reveal="revealKey&&{key:revealKey,stagger:true,replay:replayReveal}" class="goods-card" :class="{'is-compact':compact}" role="link" tabindex="0" :aria-label="accessibleLabel" @click="select" @keydown.enter.prevent="select">
     <view class="goods-photo-wrap">
       <image v-if="cover&&!coverFailed" class="goods-photo" aria-hidden="true" :src="media(cover)" mode="aspectFill" lazy-load @error="coverFailed=true" />
       <view v-else class="goods-photo photo-placeholder"><uni-icons type="image" :size="36" color="var(--brand-muted)" /><text>{{coverFailed?'图片加载失败':'暂无图片'}}</text></view>
@@ -28,7 +28,7 @@ import { ref, computed, watch } from 'vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import { money, media } from '../lib/api';
 import { availableTags } from '../lib/catalog-tags.mjs';
-const props=defineProps({goods:{type:Object,required:true},viewerId:{type:[String,Number],default:''},compact:{type:Boolean,default:true},revealKey:{type:String,default:''}});
+const props=defineProps({goods:{type:Object,required:true},viewerId:{type:[String,Number],default:''},compact:{type:Boolean,default:true},revealKey:{type:String,default:''},replayReveal:Boolean});
 const emit=defineEmits(['select']);
 const coverFailed=ref(false),avatarFailed=ref(false),alternateFailed=ref(false);
 const cover=computed(()=>props.goods.coverImage||props.goods.images?.[0]||'');

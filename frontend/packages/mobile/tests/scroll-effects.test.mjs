@@ -30,13 +30,43 @@ test('只露出一条边时不提前完成渐显',()=>{
  observer.enter(card);assert.equal(card.attrs.get('data-scroll-state'),'entering');
 });
 
-test('减少动态效果偏好直接显示屏外内容，不等待滚动和动画',()=>{
+test('减少动态效果偏好保留进入视口的渐显触发，位移和时长由媒体查询处理',()=>{
  const h=setup(true,true),card=element();h.effects.reveal(card,{key:'reduced',stagger:true});
- assert.equal(card.attrs.get('data-scroll-state'),'shown');assert.equal(h.observers.length,0);
+ assert.equal(card.attrs.get('data-scroll-state'),'pending');h.observers[0].enter(card);assert.equal(card.attrs.get('data-scroll-state'),'entering');
 });
 
 test('屏内零尺寸的首次回调直接显示，避免尺寸恢复后没有阈值变化而永久透明',()=>{
  const h=setup(),card=element();h.effects.reveal(card,'zero-size');
  h.observers[0].callback([{target:card,isIntersecting:true,intersectionRatio:1,boundingClientRect:{top:0,bottom:0,left:0}}]);
  assert.equal(card.attrs.get('data-scroll-state'),'shown');assert.equal(h.observers[0].targets.size,0);
+});
+
+
+test('首页内容完全离屏后重新渐显，部分移出不隐藏',()=>{
+ const h=setup(),card=element();h.effects.reveal(card,{key:'home',replay:true});
+ const observer=h.observers[0];observer.enter(card);card.fire('transitionend',{propertyName:'opacity'});
+ assert.equal(card.attrs.get('data-scroll-state'),'shown');assert.equal(observer.targets.size,1);
+ observer.callback([{target:card,isIntersecting:true,intersectionRatio:0.02,boundingClientRect:card.getBoundingClientRect()}]);
+ assert.equal(card.attrs.get('data-scroll-state'),'shown');
+ observer.callback([{target:card,isIntersecting:false,intersectionRatio:0,boundingClientRect:{top:900,bottom:1140,left:0}}]);
+ assert.equal(card.attrs.get('data-scroll-state'),'pending');
+ card.fire('transitionend',{propertyName:'opacity'});assert.equal(card.attrs.get('data-scroll-state'),'pending');
+ observer.enter(card);assert.equal(card.attrs.get('data-scroll-state'),'entering');
+ card.fire('transitionend',{propertyName:'opacity'});card.fire('pointerdown');assert.equal(card.attrs.get('data-scroll-state'),'shown');
+ h.effects.removeReveal(card);assert.equal(observer.targets.size,0);assert.equal(card.listeners.size,0);
+ const back=element();h.effects.reveal(back,{key:'home',replay:true});assert.equal(back.attrs.get('data-scroll-state'),'pending');
+});
+
+test('首屏首页内容保留观察，完全离屏后仍可重播和被键盘立即唤醒',()=>{
+ const h=setup(),hero=element(100);h.effects.reveal(hero,{key:'first',replay:true});
+ assert.equal(hero.attrs.get('data-scroll-state'),'shown');const observer=h.observers[0];
+ observer.callback([{target:hero,isIntersecting:false,intersectionRatio:0,boundingClientRect:{top:-400,bottom:-160,left:0}}]);
+ assert.equal(hero.attrs.get('data-scroll-state'),'pending');hero.fire('focusin');assert.equal(hero.attrs.get('data-scroll-state'),'shown');
+});
+
+
+test('零时长的旧过渡结束事件不能提前结束正在播放的渐显',()=>{
+ const h=setup(),card=element();h.effects.reveal(card,{key:'transition',replay:true});h.observers[0].enter(card);
+ card.fire('transitionend',{propertyName:'opacity',elapsedTime:0});assert.equal(card.attrs.get('data-scroll-state'),'entering');
+ card.fire('transitionend',{propertyName:'opacity',elapsedTime:0.48});assert.equal(card.attrs.get('data-scroll-state'),'shown');
 });
