@@ -14,13 +14,14 @@ export function createScrollEffects(env=globalThis){
   state.end=event=>{if(event.target===el&&event.propertyName==='opacity')finish(el);};
   reveals.set(el,state);el.setAttribute('data-scroll-reveal',state.stagger?'card':'section');
   const bounds=el.getBoundingClientRect();
-  if(!env.IntersectionObserver||seen.has(state.key)||bounds.bottom>bounds.top&&bounds.top<viewport()){present(el,true);return;}
+  if(!env.IntersectionObserver||env.matchMedia?.('(prefers-reduced-motion: reduce)').matches||seen.has(state.key)||bounds.bottom>bounds.top&&bounds.top<viewport()){present(el,true);return;}
   el.setAttribute('data-scroll-state','pending');el.addEventListener('focusin',state.focus);el.addEventListener('pointerdown',state.focus);
+  // Enter after a visible portion clears the viewport edge (MDN IntersectionObserver).
   if(!revealObserver)revealObserver=new env.IntersectionObserver(entries=>{
    let rowTop=-Infinity,column=0;
-   const entered=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left);
-   for(const entry of entered){const state=reveals.get(entry.target);if(!state||!pendingReveals.has(entry.target))continue;if(Math.abs(entry.boundingClientRect.top-rowTop)>32){rowTop=entry.boundingClientRect.top;column=0;}present(entry.target,seen.has(state.key),state.stagger?Math.min(column++,4)*40:0);}
-  },{rootMargin:'0px 0px -24px 0px',threshold:0.01});
+   const entered=entries.filter(entry=>entry.isIntersecting&&entry.intersectionRatio>=0.08).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left);
+   for(const entry of entered){const state=reveals.get(entry.target);if(!state||!pendingReveals.has(entry.target))continue;if(Math.abs(entry.boundingClientRect.top-rowTop)>32){rowTop=entry.boundingClientRect.top;column=0;}present(entry.target,seen.has(state.key)||entry.boundingClientRect.bottom<=entry.boundingClientRect.top,state.stagger?Math.min(column++,3)*60:0);}
+  },{rootMargin:'0px 0px -64px 0px',threshold:0.08});
   pendingReveals.add(el);revealObserver.observe(el);
  }
  function removeReveal(el){const state=reveals.get(el);if(!state)return;stopReveal(el);finish(el);reveals.delete(el);el.removeAttribute('data-scroll-reveal');el.removeAttribute('data-scroll-state');}

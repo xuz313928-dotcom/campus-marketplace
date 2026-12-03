@@ -1,7 +1,7 @@
-:root{--scroll-reveal-ease:var(--web-link-ease,cubic-bezier(0.23,1,0.32,1));--scroll-reveal-duration:420ms;--scroll-reveal-card-duration:280ms}
+:root{--scroll-reveal-ease:var(--web-link-ease,cubic-bezier(0.23,1,0.32,1));--scroll-reveal-duration:560ms;--scroll-reveal-card-duration:480ms;--scroll-reveal-distance:20px}
 #app [data-scroll-reveal][data-scroll-state="pending"],#app [data-scroll-reveal][data-scroll-state="entering"]{transition:opacity var(--scroll-reveal-duration) var(--scroll-reveal-ease),translate var(--scroll-reveal-duration) var(--scroll-reveal-ease)!important;transition-delay:var(--scroll-reveal-delay,0ms)!important}
 #app [data-scroll-reveal="card"]:is([data-scroll-state="pending"],[data-scroll-state="entering"]){transition-duration:var(--scroll-reveal-card-duration)!important}
-[data-scroll-reveal][data-scroll-state="pending"]{opacity:0;translate:0 12px}
+[data-scroll-reveal][data-scroll-state="pending"]{opacity:0;translate:0 var(--scroll-reveal-distance)}
 [data-scroll-reveal][data-scroll-state="entering"]{opacity:1;translate:none}
-@media(prefers-reduced-motion:reduce){#app [data-scroll-reveal][data-scroll-state="pending"],#app [data-scroll-reveal][data-scroll-state="entering"]{translate:none!important;transition:opacity 120ms var(--scroll-reveal-ease)!important;transition-delay:0ms!important}}
+@media(prefers-reduced-motion:reduce){#app [data-scroll-reveal][data-scroll-state="pending"],#app [data-scroll-reveal][data-scroll-state="entering"]{opacity:1!important;translate:none!important;transition:none!important;transition-delay:0ms!important}}
 @media print{[data-scroll-reveal][data-scroll-state]{opacity:1!important;translate:none!important;transition:none!important}}
