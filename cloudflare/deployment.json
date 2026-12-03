@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "6525e4b3-bae0-4a4e-b4e4-f5169249bc67",
-  "verifiedAt": "2026-12-03T15:31:56.374Z",
+  "deploymentId": "e0dadf5b-d6e2-4797-96a0-528595ef3875",
+  "verifiedAt": "2026-12-03T15:59:04.841Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "edd68b1ad7424a90d65665eb4cfead138295aaf4df4781d2f07d52508b0ccb44",
-  "staticAssetFiles": 699,
-  "staticAssetBytes": 22220559,
+  "staticAssetFiles": 702,
+  "staticAssetBytes": 22198993,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -39,7 +39,7 @@
   ],
   "roleScopesCloudDeployed": true,
   "documentJobScheduler": "DURABLE_OBJECT_ALARMS",
-  "frontendAuthAndSessionTestsPassed": 924,
+  "frontendAuthAndSessionTestsPassed": 929,
   "localSharedFrontendUpdated": true,
   "localBackendRestarted": false,
   "authenticationUpgradeDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "7057cb56-7f2b-4574-9c82-8df15a0a5059",
+  "versionId": "767063b2-3100-4a96-830e-8ef7a4b5a7cc",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -4617,5 +4617,23 @@
     "exactWorkerSqliteTestsPassed": 55,
     "threeLiveEntriesVerified": true,
     "productionBusinessDataWritten": false
+  },
+  "notificationGoodsNavigationVerification": {
+    "verifiedAt": "2026-12-03T15:59:04.841Z",
+    "directFullProductNavigation": true,
+    "replacesNotificationPage": true,
+    "markReadFailureDoesNotBlockProduct": true,
+    "ordinaryNotificationFullTextPreserved": true,
+    "browserVariants": [
+      "WEB_769",
+      "H5_390"
+    ],
+    "legacyNotificationLinkVerifiedInIsolation": true,
+    "returnToNotificationListWithoutLoop": true,
+    "frontendTestsPassed": 929,
+    "liveWebAndH5BundlesVerified": true,
+    "threeLiveEntriesVerified": true,
+    "workerUnchanged": true,
+    "productionNotificationWrites": false
   }
 }

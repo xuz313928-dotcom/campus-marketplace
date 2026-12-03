@@ -12,13 +12,13 @@ const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
 const notice=(extra={})=>({id:41,title:'交付安排已更新',content:'第一段完整内容。\n\n第二段保留换行。',type:'ORDER_PAID',relatedType:'order',link:'/orders/ORD123',status:'UNREAD',createdAt:'2026-12-03T10:30:00',...extra});
 function page(request,{previous='pages/notifications/index'}={}){
  const script=parse(source).descriptor.scriptSetup.content.replace(/^import .*;$/gm,'');
- const auth=reactive({accessToken:'fixture',user:{id:1}}),hooks={},routes=[],backCalls=[],calls=[],scope=effectScope();
+ const auth=reactive({accessToken:'fixture',user:{id:1}}),hooks={},routes=[],backCalls=[],redirects=[],feedback=[],calls=[],scope=effectScope();
  const deps={ref,computed,watch,onBeforeUnmount:fn=>hooks.unmount=fn,onLoad:fn=>hooks.load=fn,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,
-  auth,request:(...args)=>{calls.push(args);return request(...args);},go:path=>routes.push(path),time:value=>value,createPageSession,pageAccount,
+  auth,request:(...args)=>{calls.push(args);return request(...args);},go:path=>routes.push(path),time:value=>value,notify:value=>feedback.push(value),createPageSession,pageAccount,
   notificationId,notificationTarget,notificationCategory,notificationActionLabel,
-  getCurrentPages:()=>previous?[{route:previous},{route:'pages/notifications/detail'}]:[{route:'pages/notifications/detail'}],uni:{navigateBack:options=>backCalls.push(options)}};
- const result=scope.run(()=>new Function(...Object.keys(deps),script+';return{noticeId,notice,loading,error,readError,marking,target,load,markRead,back,login};')(...Object.values(deps)));
- hooks.load({id:'41'});return{...result,auth,hooks,routes,backCalls,calls,show:async()=>{hooks.show();await flush();},close:()=>{hooks.unmount();scope.stop();}};
+  getCurrentPages:()=>previous?[{route:previous},{route:'pages/notifications/detail'}]:[{route:'pages/notifications/detail'}],uni:{navigateBack:options=>backCalls.push(options),redirectTo:options=>redirects.push(options)}};
+ const result=scope.run(()=>new Function(...Object.keys(deps),script+';return{noticeId,notice,loading,error,readError,marking,target,goodsTarget,redirecting,redirectError,load,markRead,openTarget,back,login};')(...Object.values(deps)));
+ hooks.load({id:'41'});return{...result,auth,hooks,routes,backCalls,redirects,feedback,calls,show:async()=>{hooks.show();await flush();},close:()=>{hooks.unmount();scope.stop();}};
 }
 
 test('详情读取全文后复用已读接口，正文换行和可信订单入口完整保留',async()=>{
@@ -60,4 +60,29 @@ test('注册独立详情路由，消息主导航归属正确且不套用列表�
  const descriptor=parse(source).descriptor;assert.equal(compileTemplate({id:'notification-detail',source:descriptor.template.content,filename:'detail.vue'}).errors.length,0);
  assert.ok(!descriptor.template.content.includes('v-html'));assert.ok(!descriptor.template.content.includes('rich-text'));assert.ok(descriptor.template.content.includes('{{notice.content}}'));
  const list=readFileSync(new URL('../src/pages/notifications/index.vue',import.meta.url),'utf8');assert.ok(!list.includes('selected?.id'));assert.ok(!list.includes('notification-content"'));
+});
+
+const goodsNotice=(extra={})=>notice({type:'GOODS',relatedType:null,relatedId:466,link:null,...extra});
+test('商品通知先等待已读完成，再替换中转页进入真实商品详情',async()=>{
+ const read=deferred();const h=page(async(path,method)=>method==='PUT'?read.promise:goodsNotice());
+ try{h.hooks.show();await flush();assert.equal(h.redirects.length,0);assert.equal(h.marking.value,true);read.resolve(null);await flush();assert.equal(h.notice.value.status,'READ');assert.equal(h.redirects.length,1);assert.equal(h.redirects[0].url,'/pages/goods/detail?id=466');assert.equal(h.routes.length,0);assert.equal(h.redirecting.value,true);}finally{h.close();}
+});
+test('已读商品通知与旧通知深链接直接替换进入商品，不重复写已读',async()=>{
+ const h=page(async()=>goodsNotice({id:467,status:'READ'}),{previous:''});
+ try{h.hooks.load({id:'467'});await h.show();assert.equal(h.calls[0][0],'/notifications/467');assert.equal(h.calls.some(c=>c[1]==='PUT'),false);assert.equal(h.redirects[0].url,'/pages/goods/detail?id=466');assert.equal(h.routes.length,0);}finally{h.close();}
+});
+test('标记已读失败给出简短反馈，仍可进入商品；跳转失败保留通知和替换重试',async()=>{
+ const h=page(async(path,method)=>{if(method==='PUT')throw Error('网络失败');return goodsNotice();});
+ try{await h.show();assert.equal(h.redirects.length,1);assert.equal(h.notice.value.status,'UNREAD');assert.deepEqual(h.feedback,['已读状态暂未同步']);h.redirects[0].fail();assert.equal(h.redirecting.value,false);assert.match(h.redirectError.value,/重试/);assert.equal(h.notice.value.content,notice().content);await h.openTarget();assert.equal(h.redirects.length,2);assert.equal(h.redirects[1].url,'/pages/goods/detail?id=466');assert.equal(h.routes.length,0);}finally{h.close();}
+});
+test('读取或已读等待期间离页和换账号都不能产生迟到商品跳转',async()=>{
+ for(const stage of ['get','read'])for(const action of ['hide','account']){
+  const pending=deferred();const h=page((path,method)=>stage==='get'&&method!=='PUT'?pending.promise:method==='PUT'?pending.promise:Promise.resolve(goodsNotice()));
+  try{h.hooks.show();await flush();if(action==='hide')h.hooks.hide();else{h.auth.accessToken='';h.auth.user={id:2};}pending.resolve(stage==='get'?goodsNotice():null);await flush();assert.equal(h.redirects.length,0);assert.equal(h.routes.length,0);}finally{h.close();}
+ }
+});
+test('普通通知保持全文页，商品关联编号无效时不自动跳转',async()=>{
+ for(const item of [notice({type:'SYSTEM_ANNOUNCEMENT',relatedType:null,relatedId:null,link:null}),goodsNotice({relatedId:'466&x=1'}),goodsNotice({relatedId:'1'.repeat(20)})]){
+  const h=page(async(path,method)=>method==='PUT'?null:item);try{await h.show();assert.equal(h.redirects.length,0);assert.equal(h.notice.value.content,item.content);assert.equal(h.notice.value.status,'READ');}finally{h.close();}
+ }
 });
