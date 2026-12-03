@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import java.util.Optional;
 
 /**
  * 通知数据访问接口
@@ -35,6 +36,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             @Param("status") NotificationStatus status,
             Pageable pageable
     );
+
+    @Query("SELECT n FROM Notification n WHERE n.id = :id AND n.receiverId = :receiverId AND n.status <> 'DELETED'")
+    Optional<Notification> findVisibleForReceiver(@Param("id") Long id, @Param("receiverId") Long receiverId);
 
     /**
      * 查询用户未读通知数量

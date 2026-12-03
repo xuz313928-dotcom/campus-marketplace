@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ref, computed, watch, reactive, effectScope } from 'vue';
 import { parse } from 'vue/compiler-sfc';
 import { availableTags, selectedTagIds } from '../src/lib/catalog-tags.mjs';
-import { notificationTarget, notificationCategory } from '../src/lib/notifications.mjs';
+import { notificationTarget, notificationCategory, notificationPath } from '../src/lib/notifications.mjs';
 import { createPageSession, pageAccount } from '../src/lib/page-session.mjs';
 import { priceRangeError, flattenCategories } from '../src/lib/form-validation.mjs';
 const defer=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
@@ -13,12 +13,12 @@ const query=params=>'?'+Object.entries(params).filter(([,v])=>v!=='').map(([k,v]
 function page(path,request,exposed){
  const src=parse(readFileSync(new URL('../src/pages/'+path,import.meta.url),'utf8')).descriptor.scriptSetup.content.replace(/^import .*;$/gm,'');
  const auth=reactive({user:{id:1},accessToken:'a'}),hooks={},scope=effectScope(),routes=[];
- const deps={ref,computed,watch,auth,request,query,createPageSession,pageAccount,notificationTarget,notificationCategory,marketEntryVersion,takeMarketCategory,availableTags,selectedTagIds,priceRangeError,flattenCategories,
+ const deps={ref,computed,watch,auth,request,query,createPageSession,pageAccount,notificationTarget,notificationCategory,notificationPath,marketEntryVersion,takeMarketCategory,availableTags,selectedTagIds,priceRangeError,flattenCategories,
  onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onTabItemTap:fn=>hooks.tab=fn,onReachBottom:fn=>hooks.bottom=fn,onPullDownRefresh:fn=>hooks.pull=fn,go:p=>routes.push(p),notify:()=>{},time:x=>x,money:x=>x,media:x=>x,uni:{showTabBar(){},hideTabBar(){}}};
  const result=scope.run(()=>new Function(...Object.keys(deps),src+';return {'+exposed+'};')(...Object.values(deps)));
  return {...result,auth,hooks,routes,close:()=>scope.stop()};
 }
-const expose='load,loadCount,items,unread,error,countError,actionError,loading,busy,filterIndex,hasMore,open,selected,markAll,changeFilter';
+const expose='load,loadCount,items,unread,error,countError,actionError,loading,busy,filterIndex,hasMore,open,markAll,changeFilter';
 test('标签选择保留字符串大编号、去重、过滤停用并限制最多十项',()=>{
  const tags=Array.from({length:12},(_,i)=>({id:String(900+i),name:'标签'+i}));
  assert.equal(selectedTagIds(tags.map(t=>t.id),tags).length,10);
@@ -28,7 +28,7 @@ test('标签选择保留字符串大编号、去重、过滤停用并限制最�
 test('通知跳转只映射受支持的本地资源，不打开外部或脚本链接',()=>{
  assert.equal(notificationTarget({relatedType:'goods',relatedId:38,link:'https://evil.test'}),'/pages/goods/detail?id=38');
  assert.equal(notificationTarget({type:'ORDER_PAID',link:'/orders/O123'}),'/pages/orders/detail?orderNo=O123');
- assert.equal(notificationTarget({type:'ORDER_PAID',relatedId:5,link:'https://evil.test'}),'/pages/orders/index');
+ assert.equal(notificationTarget({type:'ORDER_PAID',relatedId:5,link:'https://evil.test'}),'');
  for(const link of ['javascript:alert(1)','//evil.test','https://evil.test','/admin/users'])assert.equal(notificationTarget({link}), '');
  assert.equal(notificationTarget({relatedType:'goods',relatedId:'1&x=2'}),'');
 });
@@ -40,20 +40,21 @@ test('通知列表失败不伪装为空列表，未读计数失败不伪装为�
  const h=page('notifications/index.vue',async()=>{throw Error('网络中断');},expose);
  try{await h.load();await h.loadCount();assert.equal(h.error.value,'网络中断');assert.equal(h.unread.value,null);assert.ok(h.countError.value);}finally{h.close();}
 });
-test('标记已读失败保留未读状态并展示完整通知及重试错误',async()=>{
- const h=page('notifications/index.vue',async()=>{throw Error('暂不可用');},expose);
- try{const item={id:1,status:'UNREAD',content:'完整内容'};await h.open(item);assert.equal(item.status,'UNREAD');assert.equal(h.selected.value.content,'完整内容');assert.match(h.actionError.value,/标记已读失败/);assert.equal(h.busy.value,false);}finally{h.close();}
+test('通知点击进入独立详情，不在列表展开或提前标记已读',async()=>{
+ const calls=[];const h=page('notifications/index.vue',async(...args)=>calls.push(args),expose);
+ try{const item={id:1,status:'UNREAD',content:'完整内容'};await h.open(item);assert.equal(item.status,'UNREAD');assert.deepEqual(h.routes,['/pages/notifications/detail?id=1']);assert.equal(calls.length,0);assert.equal(h.busy.value,false);}finally{h.close();}
 });
-test('未读列表标记后从第一页刷新，避免分页移动漏掉下一条',async()=>{
- const calls=[];const h=page('notifications/index.vue',async(path,method)=>{calls.push([path,method]);if(path.includes('unread-count'))return 1;if(method==='PUT')return null;return {content:[{id:2,status:'UNREAD'}],last:true};},expose);
- try{h.filterIndex.value=1;await h.open({id:1,status:'UNREAD'});assert.equal(h.selected.value.status,'READ');assert.equal(h.items.value[0].id,2);assert.ok(calls.some(([p])=>p.includes('status=UNREAD&page=0')));}finally{h.close();}
+
+test('从详情返回通知列表会重新读取第一页和未读数量',async()=>{
+ const calls=[];const h=page('notifications/index.vue',async path=>{calls.push(path);return path.includes('unread-count')?0:{content:[{id:1,status:'READ'}],last:true};},expose);
+ try{h.filterIndex.value=1;h.hooks.show();await Promise.resolve();await Promise.resolve();assert.equal(h.unread.value,0);assert.ok(calls.some(path=>path.includes('status=UNREAD&page=0')));}finally{h.close();}
 });
-test('换账号或离开页面后，旧通知请求和已读结果不得回写',async()=>{
- for(const action of ['switch','hide']){
-  const pending=defer();const h=page('notifications/index.vue',()=>pending.promise,expose);
-  try{const work=h.open({id:1,status:'UNREAD'});if(action==='switch')h.auth.user={id:2};else h.hooks.hide();pending.resolve(null);await work;assert.equal(h.items.value.length,0);assert.equal(h.busy.value,false);if(action==='switch')assert.equal(h.selected.value,null);}finally{h.close();}
- }
+
+test('无效通知编号和退出账号不会跳转到通知详情',async()=>{
+ const h=page('notifications/index.vue',async()=>null,expose);
+ try{h.open({id:'1&other=2'});h.auth.user={id:2};h.auth.accessToken='';h.open({id:1});assert.deepEqual(h.routes,[]);assert.equal(h.items.value.length,0);}finally{h.close();}
 });
+
 test('快速切换通知筛选时，较慢的旧列表不能覆盖当前筛选',async()=>{
  const slow=defer();const h=page('notifications/index.vue',path=>path.includes('unread-count')?Promise.resolve(1):path.includes('status=UNREAD')?Promise.resolve({content:[{id:2}],last:true}):slow.promise,expose);
  try{const first=h.load();await h.changeFilter({currentIndex:1});slow.resolve({content:[{id:1}],last:true});await first;assert.equal(h.items.value[0].id,2);}finally{h.close();}

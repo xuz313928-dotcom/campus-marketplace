@@ -164,7 +164,7 @@
  .page.customer-page .image-pick-actions{display:flex;flex-wrap:wrap}
  .page.customer-page .image-pick-actions button{flex:1;min-width:124px}
 }
-@media(prefers-reduced-motion:no-preference){.page.customer-page :is(.mine-product-image,.goods-photo){transition:transform .22s ease}.page.customer-page :is(.mine-product,.goods-card):hover :is(.mine-product-image,.goods-photo){transform:scale(1.025)}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.page.customer-page .mine-product-image{transition:transform .22s ease}.page.customer-page .mine-product:hover .mine-product-image{transform:scale(1.025)}}
 .page.customer-page .credit-summary-score-label,.page.customer-page .credit-summary-score-unit,.page.customer-page .credit-summary-grade{font-size:15px;color:var(--brand-muted)}
 .page.customer-page .credit-summary-metrics>view>text{font-size:14px;color:var(--brand-muted)}
 .page.customer-page .credit-summary-metrics>view>text:first-child{font-size:22px;color:var(--brand-ink)}

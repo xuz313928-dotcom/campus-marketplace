@@ -192,8 +192,6 @@ html.campus-web .web-search .web-image-search { order: -1; flex-shrink: 0; margi
   html.campus-web .department-home .goods-card { transition: transform 180ms ease, box-shadow 180ms ease !important; }
   html.campus-web .department-home .goods-card:hover { transform: translateY(-5px) !important; }
   html.campus-web .department-home .goods-photo-wrap { border-radius: 18px !important; background: var(--brand-fill) !important; }
-  html.campus-web .department-home .goods-photo { transition: transform 260ms ease !important; }
-  html.campus-web .department-home .goods-card:hover .goods-photo { transform: scale(1.045) !important; }
   html.campus-web .department-home .goods-name { font-size: 15px !important; font-weight: 750 !important; line-height: 1.35 !important; }
   html.campus-web .department-home .goods-price { color: var(--brand-accent) !important; font-size: 22px !important; font-weight: 900 !important; }
 
@@ -719,7 +717,7 @@ html.campus-web[data-web-page] .page input, html.campus-web[data-web-page] .page
 }
 @media (hover:hover) and (pointer:fine) {
   html.campus-web[data-web-page] .page .page-heading-actions button:not([disabled]):hover { background:var(--web-fill); }
-  html.campus-web[data-web-page] :is(.favorite-card,.history-item,.mine-product):hover .goods-photo { transform:scale(1.045); }
+  html.campus-web[data-web-page] .mine-product:hover .goods-photo { transform:scale(1.045); }
 }
 
 @media(min-width:1024px){

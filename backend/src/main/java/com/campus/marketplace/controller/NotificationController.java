@@ -51,6 +51,13 @@ public class NotificationController {
         return ApiResponse.success(result);
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "查询通知详情", description = "只读查询当前用户的一条通知及完整正文")
+    public ApiResponse<NotificationResponse> getNotification(@PathVariable Long id) {
+        return ApiResponse.success(notificationService.getNotification(id));
+    }
+
         @GetMapping("/unread-count")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "查询未读数量", description = "获取当前用户的未读通知数量")

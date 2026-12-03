@@ -45,7 +45,7 @@ export function webWorkspace(path){
  if(path==='/pages/community/publish'||path==='/pages/publish/index')return 'editor';
  if(path==='/pages/messages/index')return 'inbox';
  // 详情页有自己的内容层级，侧栏只服务于列表型工作区。
- if(path==='/pages/orders/detail'||path==='/pages/reservations/detail'||path==='/pages/chat/index'||path==='/pages/assistant/index')return '';
+ if(path==='/pages/orders/detail'||path==='/pages/reservations/detail'||path==='/pages/chat/index'||path==='/pages/assistant/index'||path==='/pages/notifications/detail')return '';
  if(/^\/pages\/(notifications|disputes)\//.test(path))return 'inbox';
  // 预约和私信属于同一个“消息与预约”工作区，兼容旧的预约路由时也回到消息侧栏。
  if(/^\/pages\/reservations\//.test(path))return 'inbox';

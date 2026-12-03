@@ -203,6 +203,16 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional(readOnly = true)
+    public NotificationResponse getNotification(Long id) {
+        Long currentUserId = SecurityUtil.getCurrentUserId();
+        if (id == null || id <= 0) throw new BusinessException(ErrorCode.NOT_FOUND, "通知不存在或已删除");
+        Notification notification = notificationRepository.findVisibleForReceiver(id, currentUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "通知不存在或已删除"));
+        return convertToResponse(notification);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public long getUnreadCount() {
         // 🎯 获取当前用户ID
         Long currentUserId = SecurityUtil.getCurrentUserId();

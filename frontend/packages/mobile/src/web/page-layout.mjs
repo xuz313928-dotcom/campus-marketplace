@@ -22,6 +22,7 @@ export const pageLayouts=Object.freeze({
  '/pages/refunds/index':{kind:'service-list',ownHeading:true},
  '/pages/disputes/index':{kind:'service-list',ownHeading:true},
  '/pages/notifications/index':{kind:'notifications',ownHeading:true},
+ '/pages/notifications/detail':{kind:'notification-detail',ownHeading:true},
  '/pages/credit/index':{kind:'credit',ownHeading:true},
  '/pages/mine/index':{kind:'account',ownHeading:true},
  '/pages/mine/settings':{kind:'settings',ownHeading:true},

@@ -13,10 +13,8 @@
       <StatePanel v-if="loading&&!items.length" state="loading" title="正在同步通知" />
       <StatePanel v-else-if="!items.length&&!error" :title="filterIndex===1?'未读通知已看完':'这里还没有通知'"  />
       <view v-for="item in items" :key="item.id" :class="['notification-card',item.status==='UNREAD'&&'is-unread']">
-        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><text class="notification-title">{{item.title}}</text><text v-if="selected?.id!==item.id" class="notification-preview">{{item.content}}</text><view class="notification-footer"><uni-icons :type="selected?.id===item.id?'up':'right'" :size="13" color="var(--brand-muted)" /></view></button>
-        <view v-if="selected?.id===item.id" class="notification-content"><text class="safe-text">{{item.content}}</text><button v-if="notificationTarget(item)" class="secondary notification-link" :disabled="busy" @click="go(notificationTarget(item))">查看相关详情<uni-icons type="right" :size="13" color="var(--brand-muted)" /></button></view>
+        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" :aria-label="'查看通知：'+item.title" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><text class="notification-title">{{item.title}}</text><text class="notification-preview">{{item.content}}</text><view class="notification-footer"><text>查看通知</text><uni-icons type="right" :size="14" color="var(--brand-muted)" /></view></button>
       </view>
-      <view v-if="selected&&filterIndex===1&&selected.status==='READ'" class="notification-card"><view class="notification-content"><text class="notification-title">{{selected.title}}</text><text class="safe-text">{{selected.content}}</text><view class="notification-footer">已标记为已读，可在“全部”或“已读”中再次查看</view><button v-if="notificationTarget(selected)" class="secondary notification-link" @click="go(notificationTarget(selected))">查看相关详情</button></view></view>
       <button v-if="hasMore" class="secondary full" :loading="loading" :disabled="loading||busy" @click="load(false)">加载更多</button>
     </template>
   </view>
@@ -27,14 +25,14 @@ import { ref, watch } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';
 import { auth, request, query, go, time, notify } from '../../lib/api';
 import { createPageSession, pageAccount } from '../../lib/page-session.mjs';
-import { notificationTarget, notificationCategory } from '../../lib/notifications.mjs';
+import { notificationPath, notificationCategory } from '../../lib/notifications.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import StatePanel from '../../components/StatePanel.vue';
-const items=ref([]),unread=ref(null),filterIndex=ref(0),page=ref(0),hasMore=ref(false),selected=ref(null),loading=ref(false),busy=ref(false),error=ref(''),countError=ref(''),actionError=ref('');
+const items=ref([]),unread=ref(null),filterIndex=ref(0),page=ref(0),hasMore=ref(false),loading=ref(false),busy=ref(false),error=ref(''),countError=ref(''),actionError=ref('');
 const session=createPageSession(()=>pageAccount(auth));
 let loadVersion=0,countVersion=0;
 function reset(){
-  session.invalidate();loadVersion++;countVersion++;items.value=[];unread.value=null;page.value=0;hasMore.value=false;selected.value=null;loading.value=false;busy.value=false;error.value='';countError.value='';actionError.value='';filterIndex.value=0;
+  session.invalidate();loadVersion++;countVersion++;items.value=[];unread.value=null;page.value=0;hasMore.value=false;loading.value=false;busy.value=false;error.value='';countError.value='';actionError.value='';filterIndex.value=0;
 }
 watch(()=>pageAccount(auth),reset,{flush:'sync'});
 async function loadCount(){
@@ -58,20 +56,11 @@ async function load(resetPage=true){
 }
 function changeFilter(event){
   if(busy.value||event.currentIndex===filterIndex.value)return;
-  filterIndex.value=event.currentIndex;selected.value=null;actionError.value='';return load(true);
+  filterIndex.value=event.currentIndex;actionError.value='';return load(true);
 }
-async function open(item){
+function open(item){
   if(busy.value||!auth.accessToken)return;
-  selected.value=selected.value?.id===item.id?null:item;
-  if(item.status!=='UNREAD')return;
-  const ticket=session.capture();busy.value=true;actionError.value='';
-  try{
-    await request('/notifications/mark-read','PUT',[item.id]);
-    if(!session.isCurrent(ticket))return;
-    item.status='READ';selected.value=item;
-    if(filterIndex.value===1)await load(true);else await loadCount();
-  }catch(e){if(session.isCurrent(ticket))actionError.value='已展开通知，但标记已读失败：'+e.message;}
-  finally{if(session.isCurrent(ticket))busy.value=false;}
+  const path=notificationPath(item);if(path)go(path);
 }
 async function markAll(){
   if(busy.value||loading.value||unread.value===0||!auth.accessToken)return;
@@ -79,7 +68,7 @@ async function markAll(){
   try{
     await request('/notifications/mark-all-read','PUT');
     if(!session.isCurrent(ticket))return;
-    selected.value=null;notify('已将当前通知全部标为已读');await load(true);
+    notify('已将当前通知全部标为已读');await load(true);
   }catch(e){if(session.isCurrent(ticket))actionError.value=e.message;}
   finally{if(session.isCurrent(ticket))busy.value=false;}
 }

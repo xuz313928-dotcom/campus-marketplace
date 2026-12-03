@@ -77,6 +77,9 @@ public interface NotificationService {
      */
     Page<NotificationResponse> listNotifications(NotificationStatus status, Pageable pageable);
 
+    /** 只读查询当前账号的一条有效通知，返回完整正文。 */
+    NotificationResponse getNotification(Long id);
+
     /**
      * 查询未读通知数量
      *

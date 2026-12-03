@@ -82,6 +82,38 @@ class NotificationControllerMockMvcTest {
     }
 
     @Test
+    @DisplayName("未登录不能读取通知详情")
+    void notificationDetail_requiresAuthentication() throws Exception {
+        mockMvc.perform(get("/notifications/42")).andExpect(status().isForbidden());
+        verify(notificationService, never()).getNotification(any());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("详情复用通知响应并完整保留正文，GET不调用标已读")
+    void notificationDetail_returnsCompleteResponseWithoutMarkingRead() throws Exception {
+        String content = "第一段正文\n\n" + "详细说明".repeat(120);
+        when(notificationService.getNotification(42L)).thenReturn(NotificationResponse.builder()
+                .id(42L).title("交易进度更新").content(content).type(NotificationType.ORDER_PAID)
+                .relatedId(9L).relatedType("order").link("/orders/ORD123")
+                .createdAt(LocalDateTime.parse("2026-12-03T09:30:00")).status(NotificationStatus.UNREAD).build());
+        mockMvc.perform(get("/notifications/42").param("receiverId", "999"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(42))
+                .andExpect(jsonPath("$.data.content").value(content)).andExpect(jsonPath("$.data.status").value("UNREAD"))
+                .andExpect(jsonPath("$.data.relatedType").value("order")).andExpect(jsonPath("$.data.link").value("/orders/ORD123"));
+        verify(notificationService).getNotification(42L);verify(notificationService, never()).markAsRead(any());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("不可见通知详情返回统一业务404")
+    void notificationDetail_missingReturnsBusiness404() throws Exception {
+        when(notificationService.getNotification(42L)).thenThrow(new BusinessException(ErrorCode.NOT_FOUND, "通知不存在或已删除"));
+        mockMvc.perform(get("/notifications/42")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(404)).andExpect(jsonPath("$.message").value("通知不存在或已删除"));
+    }
+
+    @Test
     @DisplayName("获取未读数量返回整型数据")
     @WithMockUser
     void getUnreadCount_success() throws Exception {

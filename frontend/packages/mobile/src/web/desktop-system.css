@@ -111,8 +111,6 @@
     .department-home .dept-service-art img,
     .department-home .dept-story-image img,
     .department-home .showcase-target img,
-    .search-goods-grid .goods-photo,
-    .favorite-card img,
     .mine-product-cover img,
     .history-card img
   ) {
@@ -137,8 +135,6 @@
       .department-home .dept-service:hover img,
       .department-home .dept-story:hover img,
       .department-home .showcase-target:hover img,
-      .search-goods-grid .goods-card:hover .goods-photo,
-      .favorite-card:hover img,
       .mine-product:hover img,
       .history-card:hover img
     ) { transform: scale(1.045); }

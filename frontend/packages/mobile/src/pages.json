@@ -145,6 +145,12 @@
       }
     },
     {
+      "path": "pages/notifications/detail",
+      "style": {
+        "navigationBarTitleText": "通知详情"
+      }
+    },
+    {
       "path": "pages/assistant/index",
       "style": {
         "navigationBarTitleText": "助手与客服"
