@@ -1,101 +1,80 @@
 <template>
- <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选宣传轮播" aria-roledescription="轮播图" @pointerdown="focused=false" @focusin="focusIn" @focusout="focusOut" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+ <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选">
   <header class="showcase-heading"><h2>本期精选</h2></header>
-  <div ref="viewport" class="showcase-window" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @dragstart.prevent>
-   <swiper class="showcase-slider" :current="index" :autoplay="autoplay" :interval="3000" :duration="reduced?0:420" :circular="slides.length>1" :vertical="false" :disable-touch="slides.length<2" @change="changed">
-   <swiper-item v-for="(slide,n) in slides" :key="slide.id">
-   <article :class="['showcase-slide',n===index&&'is-current',slide.textTone==='DARK'&&'dark-copy']" :aria-hidden="n!==index" aria-roledescription="幻灯片" :aria-label="(n+1)+' / '+slides.length">
-    <img draggable="false" v-lazy-source="n===index||n===(index+1)%slides.length||n===(index+slides.length-1)%slides.length?media(slide.desktopImageUrl||slide.imageUrl):null" :alt="slide.title" loading="lazy" decoding="async" @error="imageFailed"/>
-    <div v-if="slide.textTone!=='NONE'" class="showcase-copy"><p v-if="slide.overline">{{slide.overline}}</p><h3>{{slide.title}}</h3><p v-if="slide.description" class="showcase-description">{{slide.description}}</p><span v-if="target(slide)" class="showcase-link">{{slide.buttonText||'探索更多'}} </span></div>
-    <a v-if="target(slide)" class="showcase-target" draggable="false" :href="'#'+target(slide)" :tabindex="n===index?0:-1" :aria-label="slide.title" @click.prevent="openSlide(slide,$event)"/>
+  <div ref="viewport" class="showcase-rail" :class="{'is-dragging':dragging,'is-single':slides.length===1}" role="group" tabindex="0" aria-label="精选专题，可左右滚动浏览" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @lostpointercapture="endGesture" @pointerleave="leaveGesture" @click.capture="guardClick" @dragstart.prevent @wheel="scrollWithWheel" @keydown="scrollWithKeys">
+   <article v-for="slide in slides" :key="slide.id" :class="['showcase-card',slide.textTone==='DARK'&&'dark-copy']">
+    <img :key="slide.desktopImageUrl||slide.imageUrl" class="showcase-card-image" draggable="false" v-lazy-source="media(slide.desktopImageUrl||slide.imageUrl)" :alt="slide.title" loading="lazy" decoding="async" @error="imageFailed"/>
+    <div v-if="slide.textTone!=='NONE'" class="showcase-card-copy"><p v-if="slide.overline" class="showcase-card-kicker">{{slide.overline}}</p><h3>{{slide.title}}</h3><p v-if="slide.description" class="showcase-card-description">{{slide.description}}</p><span v-if="target(slide)" class="showcase-card-cta">{{slide.buttonText||'探索更多'}}</span></div>
+    <a v-if="target(slide)" class="showcase-card-link" draggable="false" :href="'#'+target(slide)" :aria-label="slide.title" @click.prevent="openSlide(slide,$event)"/>
    </article>
-   </swiper-item>
-   </swiper>
-   <template v-if="slides.length>1">
-    <button class="showcase-arrow previous" role="button" tabindex="0" aria-label="上一张专题" @click="step(-1)" @keydown.enter.space.prevent="step(-1)" @pointerenter="hoverArrow($event,true)" @pointerleave="hoverArrow($event,false)"><ElIcon aria-hidden="true"><ArrowLeft/></ElIcon></button>
-    <button class="showcase-arrow next" role="button" tabindex="0" aria-label="下一张专题" @click="step(1)" @keydown.enter.space.prevent="step(1)" @pointerenter="hoverArrow($event,true)" @pointerleave="hoverArrow($event,false)"><ElIcon aria-hidden="true"><ArrowRight/></ElIcon></button>
-   </template>
-  </div>
-  <div v-if="slides.length>1" class="showcase-pagination" role="group" aria-label="精选轮播控制">
-   <button v-for="(slide,n) in slides" :key="slide.id" role="button" tabindex="0" :aria-label="'切换至'+slide.title" :aria-pressed="n===index" :class="{selected:n===index}" @click="select(n)" @keydown.enter.space.prevent="select(n)"><span/></button>
   </div>
  </section>
 </template>
 <script setup>
 import {vScrollReveal,vLazySource} from '../lib/scroll-effects.mjs';
-import {computed,ref,watch,onMounted,onBeforeUnmount} from 'vue';
-import {ElIcon} from 'element-plus';
-import {ArrowLeft,ArrowRight} from '@element-plus/icons-vue';
+import {ref,watch,onBeforeUnmount} from 'vue';
 import {media} from '../lib/api';
 import {campaignTarget} from '../lib/campaign.mjs';
 import pages from '../pages.json';
 const props=defineProps({slides:{type:Array,default:()=>[]},active:Boolean,fallback:String}),emit=defineEmits(['open']);
-const viewport=ref(null),index=ref(0),arrowHovered=ref(false),focused=ref(false),hidden=ref(false),visible=ref(false),reduced=ref(false);
-const autoplay=computed(()=>props.active&&visible.value&&!hidden.value&&!arrowHovered.value&&!focused.value&&props.slides.length>1&&props.slides[index.value]?.motionEnabled!==false);
-let observer,motion,gestureStart,swiped=false;
+const viewport=ref(null),dragging=ref(false);
+let gesture=null,swiped=false;
 const target=slide=>campaignTarget(slide.linkUrl,pages.pages);
-function select(value){index.value=value;}
-function step(delta){select((index.value+delta+props.slides.length)%props.slides.length);}
-function changed(event){
- const next=event.detail.current;
- if(next>=0&&next<props.slides.length)index.value=next;
- if(event.detail.source==='touch')swiped=true;
+function startGesture(event){
+ if(gesture)return;
+ swiped=false;
+ if(event.pointerType!=='mouse'||event.button!==0||event.isPrimary===false)return;
+ const rail=viewport.value;if(event.clientY>=rail.getBoundingClientRect().top+rail.clientHeight)return;
+ gesture={id:event.pointerId,x:event.clientX,y:event.clientY,left:viewport.value.scrollLeft};
 }
-function startGesture(event){swiped=false;gestureStart={x:event.clientX,y:event.clientY};}
 function trackGesture(event){
- if(!gestureStart)return;
- const dx=Math.abs(event.clientX-gestureStart.x),dy=Math.abs(event.clientY-gestureStart.y);
- if(dx>10&&dx>dy)swiped=true;
+ if(!gesture||event.pointerId!==gesture.id)return;
+ if(event.buttons!==undefined&&(event.buttons&1)===0){endGesture(event);return;}
+ const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+ if(!dragging.value){
+  if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
+  if(Math.abs(dy)>Math.abs(dx)){swiped=true;gesture=null;return;}
+  dragging.value=true;swiped=true;
+  viewport.value.setPointerCapture?.(event.pointerId);
+  viewport.value.focus?.({preventScroll:true});
+ }
+ event.preventDefault();viewport.value.scrollLeft=gesture.left-dx;
 }
-function endGesture(){gestureStart=null;}
+function endGesture(event){
+ if(!gesture||event&&event.pointerId!==gesture.id)return;
+ const id=gesture.id;gesture=null;dragging.value=false;
+ if(viewport.value?.hasPointerCapture?.(id))viewport.value.releasePointerCapture(id);
+}
+function leaveGesture(){if(!dragging.value)gesture=null;}
+function guardClick(event){
+ if(swiped&&event.detail!==0){swiped=false;event.preventDefault();event.stopPropagation();}
+}
 function openSlide(slide,event){
  if(swiped&&event.detail!==0){swiped=false;return;}
- swiped=false;emit('open',slide);
+ swiped=false;if(target(slide))emit('open',slide);
 }
-function hoverArrow(event,hovered){if(event.pointerType!=='touch')arrowHovered.value=hovered;}
-function focusIn(event){try{if(event.target.matches(':focus-visible'))focused.value=true;}catch{focused.value=false;}}
-function focusOut(event){if(!event.currentTarget.contains(event.relatedTarget))focused.value=false;}
+function scrollWithWheel(event){
+ const rail=viewport.value;if(!rail||!event.shiftKey||Math.abs(event.deltaY)<=Math.abs(event.deltaX))return;
+ const unit=event.deltaMode===1?16:event.deltaMode===2?rail.clientWidth:1;
+ const next=Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,rail.scrollLeft+event.deltaY*unit));
+ if(next===rail.scrollLeft)return;event.preventDefault();rail.scrollLeft=next;
+}
+function scrollWithKeys(event){
+ if(event.altKey||event.ctrlKey||event.metaKey)return;
+ const rail=viewport.value;if(!rail)return;
+ const next=event.key==='ArrowLeft'?rail.scrollLeft-120:event.key==='ArrowRight'?rail.scrollLeft+120:event.key==='Home'?0:event.key==='End'?rail.scrollWidth-rail.clientWidth:null;
+ if(next===null)return;event.preventDefault();rail.scrollLeft=Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,next));
+}
 function imageFailed(event){const img=event.target;if(!props.fallback||img.dataset.fallback)return;img.dataset.fallback='1';img.src=props.fallback;}
-watch(()=>props.slides.map(x=>x.id).join(','),()=>{index.value=0;});
-function observe(element){
- observer?.disconnect();
- visible.value=false;
- if(!element)return;
- if(typeof IntersectionObserver==='undefined'){visible.value=true;return;}
- observer=new IntersectionObserver(([entry])=>{visible.value=entry.intersectionRatio>=.2;},{threshold:.2});
- observer.observe(element);
-}
-watch(viewport,observe,{flush:'post'});
-const visibilityChanged=()=>{hidden.value=document.hidden;};
-const motionChanged=()=>{reduced.value=motion.matches;};
-onMounted(()=>{
- hidden.value=document.hidden;
- motion=window.matchMedia('(prefers-reduced-motion: reduce)');motionChanged();motion.addEventListener('change',motionChanged);
- document.addEventListener('visibilitychange',visibilityChanged);
-});
-onBeforeUnmount(()=>{
- observer?.disconnect();
- motion?.removeEventListener('change',motionChanged);
- document.removeEventListener('visibilitychange',visibilityChanged);
-});
+watch(()=>props.slides.map(slide=>slide.id).join(','),()=>{endGesture();swiped=false;if(viewport.value)viewport.value.scrollLeft=0;},{flush:'post'});
+watch(()=>props.active,value=>{if(!value){endGesture();swiped=false;}});
+onBeforeUnmount(()=>endGesture());
 </script>
 <style scoped>
-.showcase{max-width:1360px;margin:0 auto;padding:48px 32px 0;box-sizing:content-box}.showcase-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 22px}.showcase-heading h2{font-size:26px;font-weight:550;letter-spacing:-.6px;margin:0}.showcase-window{position:relative;height:clamp(380px,34vw,490px);overflow:hidden;background:var(--brand-fill);isolation:isolate}.showcase-slider{display:block;width:100%;height:100%}.showcase-slide{position:relative;width:100%;height:100%;overflow:hidden}.showcase-slide>img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}.showcase-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:52px 68px;color:var(--brand-paper);background:linear-gradient(90deg,rgba(var(--brand-ink-rgb), 0.333),transparent 75%)}.showcase-copy>p:first-child{font-size:12px;letter-spacing:1.5px;margin:0 0 16px}.showcase-copy h3{max-width:640px;font-size:clamp(38px,4vw,64px);line-height:1.18;letter-spacing:-1.2px;font-weight:550;white-space:pre-line;margin:0}.showcase-copy .showcase-description{font-size:14px;line-height:1.8;margin:20px 0 0;max-width:400px}.showcase-link{display:inline-flex;border-bottom:0;padding-bottom:0;margin-top:26px;font-size:13px}.dark-copy .showcase-copy{color:var(--brand-ink);background:linear-gradient(90deg,rgba(255,255,255,.94),rgba(255,255,255,.65) 32%,transparent 70%)}.showcase-target{position:absolute;inset:0}.showcase-target:focus-visible{outline:3px solid var(--brand-accent);outline-offset:-4px}.showcase-pagination{display:flex;align-items:center;justify-content:center;gap:2px;padding-top:6px}.showcase-pagination button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;margin:0;background:none;border:0;cursor:pointer}.showcase-pagination span{width:26px;height:3px;border-radius:4px;background:var(--brand-line);transition:background 150ms}.showcase-pagination .selected span{background:var(--brand-ink);color:var(--brand-paper)}.showcase button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:3px}@media(min-width:1600px){.showcase{max-width:1440px}}@media(prefers-reduced-motion:reduce){.showcase-pagination span{transition:none}}
-
-@media(hover:hover) and (pointer:fine){.showcase-window.near-left .previous,.showcase-window.near-right .next{opacity:1;pointer-events:auto;transform:translateY(-50%) scale(1)}}
-
-.showcase-pagination button::after{border:0}
-
-.showcase-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;box-sizing:border-box;border:1px solid var(--brand-line);border-radius:50%;background:var(--brand-paper);color:var(--brand-ink);font-size:21px;line-height:1;cursor:pointer}
-.showcase-arrow::after{border:0}
-.showcase-arrow.previous{left:12px}
-.showcase-arrow.next{right:12px}
-.showcase-arrow .el-icon{width:1em;height:1em}
-@media(max-width:767px){.showcase-arrow{top:14px;transform:none}}
-@media(hover:hover) and (pointer:fine){
- .showcase-arrow{opacity:0;pointer-events:none;transition:opacity 150ms ease,color 150ms ease}
- .showcase-window:hover .showcase-arrow,.showcase-arrow:focus-visible{opacity:1;pointer-events:auto}
- .showcase-arrow:hover{color:var(--brand-accent-ink)}
-}
-@media(prefers-reduced-motion:reduce){.showcase-arrow{transition:none}}
+.showcase{max-width:1360px;margin:0 auto;padding:48px 32px 0;box-sizing:border-box}.showcase-heading{margin:0 0 22px}.showcase-heading h2{font-size:26px;font-weight:550;letter-spacing:-.6px;margin:0}
+.showcase-rail{display:flex;gap:20px;min-width:0;overflow-x:auto;overflow-y:hidden;padding-bottom:14px;overscroll-behavior-x:contain;scroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--brand-muted) transparent;cursor:grab;user-select:none}.showcase-rail.is-dragging{cursor:grabbing}.showcase-rail:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}.showcase-rail::-webkit-scrollbar{height:5px}.showcase-rail::-webkit-scrollbar-thumb{background:var(--brand-muted);border-radius:999px}.showcase-rail::-webkit-scrollbar-track{background:transparent}
+.showcase-card{position:relative;flex:0 0 58%;min-width:0;height:380px;overflow:hidden;border-radius:16px;background:var(--brand-fill)}.showcase-rail.is-single .showcase-card{flex-basis:100%}.showcase-card-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}.showcase-card-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:32px;color:var(--brand-paper);background:linear-gradient(0deg,rgba(var(--brand-ink-rgb),.72),rgba(var(--brand-ink-rgb),.06) 85%)}.showcase-card-kicker{font-size:14px;line-height:1.5;margin:0 0 12px}.showcase-card-copy h3{max-width:14ch;font-size:clamp(28px,3vw,40px);line-height:1.25;letter-spacing:-.6px;font-weight:650;white-space:pre-line;margin:0}.showcase-card-description{font-size:15px;line-height:1.65;margin:16px 0 0;max-width:28ch}.showcase-card-cta{display:inline-flex;margin-top:24px;font-size:15px;font-weight:550;line-height:1.5}.dark-copy .showcase-card-copy{color:var(--brand-ink);background:linear-gradient(0deg,rgba(255,255,255,.96),rgba(255,255,255,.08) 95%)}.showcase-card-link{position:absolute;inset:0;cursor:inherit}.showcase-card-link:focus-visible{outline:3px solid var(--brand-accent);outline-offset:-5px;border-radius:inherit}
+@media(min-width:1600px){.showcase{max-width:1440px}.showcase-card{flex-basis:54%;height:420px}}
+@media(max-width:1023px){.showcase-card{flex-basis:86%;height:360px}.showcase-card-copy h3{font-size:34px}}
+@media(max-width:600px){.showcase{padding:32px 16px 0}.showcase-rail{gap:14px}.showcase-card{flex-basis:88%;height:330px;border-radius:12px}.showcase-card-copy{padding:24px}.showcase-card-copy h3{font-size:29px}.showcase-card-kicker{font-size:14px}.showcase-card-description{font-size:14px}}
 </style>
