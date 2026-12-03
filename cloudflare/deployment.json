@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "42355dd5-4e03-4104-aad0-211f5eeb6f90",
-  "verifiedAt": "2026-12-03T12:44:06.420Z",
+  "deploymentId": "2b1762ca-b788-4cd2-b364-feec7c70b400",
+  "verifiedAt": "2026-12-03T13:08:50.154Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6fea01525c800811c939f8a1923df1b166cfbfaa3b17913d4f87e542ae3612d6",
-  "staticAssetFiles": 700,
-  "staticAssetBytes": 23221398,
+  "staticAssetFiles": 719,
+  "staticAssetBytes": 22449226,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -100,8 +100,8 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 328,
-  "currentBuildStaticAssetBytes": 13880659,
-  "retainedVersionAssets": 372,
+  "currentBuildStaticAssetBytes": 13886824,
+  "retainedVersionAssets": 391,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
   "navigationFailureRecoveryDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 372,
+  "retainedAssetFiles": 391,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "17be4809-c84b-49c6-a4f1-cd5e843cf6cb",
+  "versionId": "09e40c38-00ab-4ea2-8149-8c4349f19d6d",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -1506,7 +1506,7 @@
   },
   "progressiveScroll": {
     "deployed": true,
-    "verifiedAt": "2026-12-03T12:44:06.420Z",
+    "verifiedAt": "2026-12-03T13:08:50.154Z",
     "heroImmediate": true,
     "sectionDurationMs": 560,
     "cardDurationMs": 480,
@@ -1525,10 +1525,10 @@
     "workerPreserved": true,
     "bindingsPreserved": true,
     "productionVerified": [
-      "1440px, 769px and 390px real wheel: first entry and repeat entry have interpolated opacity",
-      "reduced motion retains a 200ms fade without translation",
-      "48 loaded products and keyboard focus",
-      "independent H5 and admin 390px entries without horizontal overflow"
+      "real wheel interpolation and replay across public content pages at 1440px, 769px and independent 390px H5",
+      "reduced motion retains fade without translation",
+      "private content and controls checked with isolated browser fixtures",
+      "independent H5 and admin public entry checks"
     ],
     "limitations": [
       "Chromium emulation; no new physical-device verification"
@@ -1536,7 +1536,33 @@
     "designReference": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API",
     "reducedMotionTranslate": "none",
     "homeReplayAfterLeavingViewport": true,
-    "zeroDurationEndIgnored": true
+    "zeroDurationEndIgnored": true,
+    "defaultContentCardReplay": true,
+    "formsAndFixedBarsStatic": true,
+    "crossPageScope": [
+      "goods lists and image search",
+      "community feed and detail",
+      "goods detail and reviews",
+      "personal publications, favorites and history",
+      "messages and notifications",
+      "orders and reservations, including detail",
+      "refund and dispute lists",
+      "credit records and knowledge title"
+    ],
+    "crossPageVerification": {
+      "modes": [
+        "mobile",
+        "narrow",
+        "reduced",
+        "desktop"
+      ],
+      "livePublicPageVisits": 21,
+      "isolatedPrivatePageVisits": 64,
+      "productionPrivateDataVerified": false,
+      "horizontalOverflow": 0,
+      "animatedInputOrFixedBarAncestors": 0,
+      "consoleErrors": 0
+    }
   },
   "messageCopySimplification": {
     "deployed": true,

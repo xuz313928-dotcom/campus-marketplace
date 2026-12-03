@@ -34,7 +34,7 @@
     <StatePanel v-else-if="!items.length" title="还没有预约记录" action-text="去集市看看" compact @action="go('/pages/home/index')" />
     <StatePanel v-else-if="!visibleItems.length" title="当前筛选下暂无预约" action-text="查看全部预约" compact @action="activeFilter='all'"/>
     <view v-else class="reservation-list">
-      <view v-for="item in visibleItems" :key="item.id" class="reservation-card">
+      <view v-for="item in visibleItems" :key="item.id" v-scroll-reveal="{key:'reservation:'+item.id,replay:true,stagger:true}" class="reservation-card">
         <button role="button" tabindex="0" class="reservation-main" :disabled="busyId===String(item.id)" @click="openDetail(item)" @keydown.enter.prevent="openDetail(item)">
           <view class="reservation-thumb"><image v-if="item.goodsCoverImage&&!failedImages[item.id]" :src="media(item.goodsCoverImage)" mode="aspectFill" lazy-load @error="failedImages[item.id]=true" /><view v-else><uni-icons type="shop" :size="22" color="var(--brand-muted)" /></view></view>
           <view class="reservation-copy">
@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import StatePanel from './StatePanel.vue';
 import StatusSelect from './StatusSelect.vue';

@@ -9,7 +9,7 @@
     <StatePanel v-else-if="error" state="error" title="退款记录加载失败" :description="error" action-text="重新加载" @action="load"/>
     <StatePanel v-else-if="!items.length" state="empty" :title="status||appliedKeyword?'没有符合条件的退款记录':'暂无退款申请'"  :action-text="status||appliedKeyword?'查看全部':'查看订单'" @action="status||appliedKeyword?resetFilters():go('/pages/orders/index')"/>
     <template v-else>
-      <view v-for="entry in items" :key="entry.refundNo" class="refund-card">
+      <view v-for="entry in items" :key="entry.refundNo" v-scroll-reveal="{key:'refund:'+entry.refundNo,replay:true,stagger:true}" class="refund-card">
         <view class="refund-card-top"><text class="refund-number">{{entry.refundNo}}</text><StatusPill :text="labels[entry.status]||entry.status" :tone="statusTone(entry.status)"/></view>
         <text class="refund-reason">{{entry.reason||'退款申请'}}</text>
         <view class="refund-amount"><text>申请金额</text><view><text>¥</text>{{money(entry.amount)}}</view></view>
@@ -22,6 +22,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import StatusSelect from '../../components/StatusSelect.vue';
 import { ref, watch, onBeforeUnmount } from 'vue';

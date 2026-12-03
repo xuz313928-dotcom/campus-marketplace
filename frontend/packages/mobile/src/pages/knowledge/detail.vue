@@ -4,7 +4,7 @@
     <StatePanel v-if="loading" state="loading" title="正在读取资料" />
     <StatePanel v-else-if="error" state="error" title="资料暂不可查看" :description="error" action-text="重新读取" @action="load" />
     <template v-else-if="document">
-      <view class="document-heading"><text class="document-title" role="heading" aria-level="1">{{document.title}}</text><text class="document-meta">{{document.updatedAt?'更新于 '+time(document.updatedAt):'已发布资料'}}</text></view>
+      <view v-scroll-reveal="{key:'knowledge-heading:'+id,replay:true}" class="document-heading"><text class="document-title" role="heading" aria-level="1">{{document.title}}</text><text class="document-meta">{{document.updatedAt?'更新于 '+time(document.updatedAt):'已发布资料'}}</text></view>
       
       <view class="document-body"><view v-for="chunk in visibleChunks" :key="chunk.chunkNo" class="document-chunk"><text v-if="chunk.pageNumber" class="chunk-label">第 {{chunk.pageNumber}} 页</text><text class="chunk-text" selectable>{{withoutPageMetadata(chunk.text)}}</text></view></view>
       <button v-if="hasMore" class="more-chunks" @click="more">继续阅读<uni-icons type="bottom" :size="14" color="var(--brand-muted)"/></button>
@@ -13,6 +13,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import { withoutPageMetadata } from '../../lib/assistant-commerce.mjs';
 import { ref, watch, onBeforeUnmount } from 'vue';

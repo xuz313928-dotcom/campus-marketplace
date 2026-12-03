@@ -18,8 +18,8 @@
     </button>
     <StatePanel v-if="loading && !rows.length" compact state="loading" title="正在加载公开评价"/>
     <StatePanel v-else-if="error && !rows.length" compact state="error" title="评价暂时加载失败" :description="error" action-text="重新加载" @action="reload"/>
-    <view v-else-if="!rows.length" class="review-empty"><uni-icons type="chatbubble" :size="compact?20:36" color="var(--brand-muted)"/><text>{{compact?'还没有同学评价这件商品':'暂无商品评价'}}</text></view>
-    <view v-for="entry in displayedRows" :key="entry.id" class="review-item">
+    <view v-else-if="!rows.length" v-scroll-reveal="{key:'goods-reviews-empty:'+goodsId,replay:true}" class="review-empty"><uni-icons type="chatbubble" :size="compact?20:36" color="var(--brand-muted)"/><text>{{compact?'还没有同学评价这件商品':'暂无商品评价'}}</text></view>
+    <view v-for="entry in displayedRows" :key="entry.id" v-scroll-reveal="{key:'goods-review:'+goodsId+':'+entry.id,replay:true,stagger:true}" class="review-item">
       <view class="review-author"><view class="review-avatar"><image v-if="entry.reviewerAvatar&&!avatarFailed[entry.id]" :src="media(entry.reviewerAvatar)" mode="aspectFill" @error="avatarFailed[entry.id]=true"/><uni-icons v-else type="person-filled" size="21" color="var(--brand-accent-ink)"/></view><view class="author-copy"><text>{{ entry.anonymous?'匿名用户':entry.reviewerName||'交易用户' }}</text><text class="entry-note">{{ entry.reviewerRole==='SELLER'?'卖家评价买家':'买家评价卖家' }} · {{ time(entry.createdAt) }}</text></view><text class="review-source">{{ entry.source==='ONLINE'?'线上':'线下' }}</text></view>
       <uni-rate :value="entry.rating" readonly :size="15" :margin="3" active-color="var(--brand-accent-ink)"/>
       <text class="review-body">{{ entry.textHidden?'该评价文字已隐藏':entry.content||'对方仅提交了评分' }}</text>
@@ -31,6 +31,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { auth, request, go, media, time, statusText } from '../lib/api';
 import { pageAccount } from '../lib/page-session.mjs';

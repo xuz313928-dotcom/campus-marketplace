@@ -13,7 +13,7 @@
       <StatePanel v-if="loading&&!items.length" state="loading" title="正在同步通知" />
       <StatePanel v-else-if="!items.length&&!error" :title="filterIndex===1?'未读通知已看完':'这里还没有通知'"  />
       <view v-for="item in items" :key="item.id" :class="['notification-card',item.status==='UNREAD'&&'is-unread']">
-        <button class="notification-open" :disabled="busy" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><text class="notification-title">{{item.title}}</text><text v-if="selected?.id!==item.id" class="notification-preview">{{item.content}}</text><view class="notification-footer"><uni-icons :type="selected?.id===item.id?'up':'right'" :size="13" color="var(--brand-muted)" /></view></button>
+        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><text class="notification-title">{{item.title}}</text><text v-if="selected?.id!==item.id" class="notification-preview">{{item.content}}</text><view class="notification-footer"><uni-icons :type="selected?.id===item.id?'up':'right'" :size="13" color="var(--brand-muted)" /></view></button>
         <view v-if="selected?.id===item.id" class="notification-content"><text class="safe-text">{{item.content}}</text><button v-if="notificationTarget(item)" class="secondary notification-link" :disabled="busy" @click="go(notificationTarget(item))">查看相关详情<uni-icons type="right" :size="13" color="var(--brand-muted)" /></button></view>
       </view>
       <view v-if="selected&&filterIndex===1&&selected.status==='READ'" class="notification-card"><view class="notification-content"><text class="notification-title">{{selected.title}}</text><text class="safe-text">{{selected.content}}</text><view class="notification-footer">已标记为已读，可在“全部”或“已读”中再次查看</view><button v-if="notificationTarget(selected)" class="secondary notification-link" @click="go(notificationTarget(selected))">查看相关详情</button></view></view>
@@ -22,6 +22,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import { ref, watch } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';
 import { auth, request, query, go, time, notify } from '../../lib/api';

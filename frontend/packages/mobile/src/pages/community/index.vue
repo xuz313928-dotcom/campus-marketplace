@@ -12,8 +12,8 @@
    
   </view>
   <view id="community-feed" class="community-feed">
-   <view v-scroll-reveal="webPortal&&'community-feed-heading'" class="community-feed-heading" :class="{'has-mobile-search':!webPortal&&mode==='all'}">
-    <text v-if="webPortal" role="heading" aria-level="2">校园动态</text>
+   <view class="community-feed-heading" :class="{'has-mobile-search':!webPortal&&mode==='all'}">
+    <text v-if="webPortal" v-scroll-reveal="{key:'community-feed-title',replay:true}" role="heading" aria-level="2">校园动态</text>
     <button v-if="!webPortal&&mode==='all'&&!searchOpen" class="mobile-feed-search" role="button" aria-label="搜索校园动态" @click="toggleSearch">
      <uni-icons type="search" size="20" color="currentColor"/><text>搜索校园动态</text>
     </button>

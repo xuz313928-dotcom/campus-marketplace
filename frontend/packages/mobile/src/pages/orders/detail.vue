@@ -14,7 +14,7 @@
         <view v-if="progressIndex>=0" class="trade-progress"><view v-for="(label,index) in progressLabels" :key="label" :class="['progress-item',index<=progressIndex&&'done',index===progressIndex&&'current']"><view class="progress-line"/><view class="progress-dot"><uni-icons v-if="index<progressIndex" type="checkmarkempty" size="12" color="var(--brand-ink)"/><text v-else>{{index+1}}</text></view><text>{{label}}</text></view></view>
       </view>
 
-      <view class="order-card product-card">
+      <view v-scroll-reveal="{key:'order-product:'+orderNo,replay:true}" class="order-card product-card">
         <view class="party-row"><view class="party-name"><uni-icons :type="isBuyer?'shop':'person'" size="19" color="var(--brand-ink)"/><text>{{isBuyer?(order.sellerUsername||'卖家'):(order.buyerUsername||'买家')}}</text></view><button class="contact-button" :disabled="busy||loading" @click="contact"><uni-icons type="chatbubble" size="16" color="var(--brand-muted)"/><text>联系{{isBuyer?'卖家':'买家'}}</text></button></view>
         <button class="product-link" :disabled="busy||loading" @click="go('/pages/goods/detail?id='+order.goodsId)">
           <image v-if="order.goodsImage&&!imageFailed" class="goods-image" :src="media(order.goodsImage)" mode="aspectFill" @error="imageFailed=true"/><view v-else class="goods-image image-placeholder"><uni-icons type="image" size="29" color="var(--brand-muted)"/></view>
@@ -71,7 +71,7 @@
           <view class="logistics-summary"><view><text class="carrier-name">{{logisticsCompanyName}}</text><text v-if="logistics.trackingNumber" class="tracking-number">{{logistics.trackingNumber}}</text></view><text v-if="logistics.status" class="tracking-status">{{logisticsStatusText(logistics.status)}}</text></view>
           <text v-if="logistics.trackingMessage" :class="['tracking-message',logistics.trackingAvailable===false&&'tracking-unavailable']">{{logistics.trackingMessage}}</text><text v-else-if="logistics.trackingAvailable===false" class="tracking-message tracking-unavailable">暂无物流轨迹，可凭运单号查询。</text>
           <view v-if="logistics.currentLocation||logistics.estimatedDeliveryTime||logistics.actualDeliveryTime" class="tracking-facts"><text v-if="logistics.currentLocation">当前位置：{{logistics.currentLocation}}</text><text v-if="logistics.estimatedDeliveryTime">预计送达：{{time(logistics.estimatedDeliveryTime)}}</text><text v-if="logistics.actualDeliveryTime">实际送达：{{time(logistics.actualDeliveryTime)}}</text></view>
-          <uni-collapse v-if="logistics.trackRecords?.length" :show-animation="false"><uni-collapse-item title="查看物流轨迹" :border="false"><view class="tracking-list"><view v-for="(entry,index) in logistics.trackRecords" :key="String(entry.time)+'-'+index" class="tracking-record"><view class="tracking-point"/><view><text class="tracking-description">{{entry.statusDesc}}</text><text v-if="entry.location" class="tracking-location">{{entry.location}}</text><text v-if="entry.time" class="tracking-time">{{time(entry.time)}}</text></view></view></view></uni-collapse-item></uni-collapse><text v-else class="no-tracks">暂无已保存的物流轨迹</text>
+          <uni-collapse v-if="logistics.trackRecords?.length" :show-animation="false"><uni-collapse-item title="查看物流轨迹" :border="false"><view class="tracking-list"><view v-for="(entry,index) in logistics.trackRecords" :key="String(entry.time)+'-'+index" v-scroll-reveal="{key:'tracking:'+orderNo+':'+index,replay:true,stagger:true}" class="tracking-record"><view class="tracking-point"/><view><text class="tracking-description">{{entry.statusDesc}}</text><text v-if="entry.location" class="tracking-location">{{entry.location}}</text><text v-if="entry.time" class="tracking-time">{{time(entry.time)}}</text></view></view></view></uni-collapse-item></uni-collapse><text v-else class="no-tracks">暂无已保存的物流轨迹</text>
         </template>
       </view>
 
@@ -80,10 +80,10 @@
         
         <ReviewComposer v-if="canReviewReservation(order)" v-model:rating="rating" v-model:content="reviewContent" :disabled="busy||loading||!!error" :submitting="reviewSubmitting" :require-content="true" :target-label="isBuyer?'卖家':'买家'" :deadline-text="order.reviewDeadline?'请在 '+time(order.reviewDeadline)+' 前提交。':''" :error="reviewError" @submit="review"/>
         <view v-else class="inline-notice review-notice">{{reviewUnavailableText(order)}}</view>
-        <view v-for="entry in order.reviews||[]" :key="entry.id" class="published-review"><view class="published-review-heading"><text>{{entry.reviewerRole==='SELLER'?'卖家评价':'买家评价'}}</text><uni-rate :value="entry.rating||0" readonly :size="16" :margin="2" active-color="var(--brand-accent-ink)"/></view><text class="review-content">{{entry.content}}</text></view>
+        <view v-for="entry in order.reviews||[]" :key="entry.id" v-scroll-reveal="{key:'order-review:'+entry.id,replay:true,stagger:true}" class="published-review"><view class="published-review-heading"><text>{{entry.reviewerRole==='SELLER'?'卖家评价':'买家评价'}}</text><uni-rate :value="entry.rating||0" readonly :size="16" :margin="2" active-color="var(--brand-accent-ink)"/></view><text class="review-content">{{entry.content}}</text></view>
       </view>
 
-      <view v-if="order.creditInfo&&order.completedAt" class="order-card credit-card">
+      <view v-if="order.creditInfo&&order.completedAt" v-scroll-reveal="{key:'order-credit:'+orderNo,replay:true}" class="order-card credit-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="medal" size="19" color="var(--brand-ink)"/><text>履约信用</text></view><button class="quiet-button" @click="go('/pages/credit/index')">查看信用<uni-icons type="right" size="12" color="var(--brand-muted)"/></button></view>
         <view class="credit-message">{{creditMessage(order.creditInfo.creditStatus)}}</view><text v-if="order.creditInfo.creditEligibleAt" class="credit-date">观察期至 {{time(order.creditInfo.creditEligibleAt)}}</text><text v-if="order.creditInfo.creditRuleText" class="credit-rule">{{order.creditInfo.creditRuleText}}</text>
       </view>
@@ -106,6 +106,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import SupportEntry from '../../components/SupportEntry.vue';
 import { reviewUnavailableText } from '../../lib/reservation-ui.mjs';

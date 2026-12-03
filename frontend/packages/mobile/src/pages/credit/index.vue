@@ -2,7 +2,7 @@
   <view class="page customer-page trust-page">
     <view class="credit-toolbar"><view class="credit-brand"><uni-icons type="medal" :size="17" color="var(--brand-accent-ink)"/><text role="heading" aria-level="1">校园信用档案</text></view><button class="refresh-button" :disabled="loading" :loading="loading" @click="load" aria-label="刷新信用记录"><uni-icons v-if="!loading" type="refreshempty" :size="17" color="var(--brand-muted)"/><text>{{loading?'更新中':'刷新'}}</text></button></view>
     <view v-if="info" class="credit-summary-card">
-      <view class="credit-summary-score"><text class="credit-summary-score-label">当前履约信用</text><view><text class="credit-summary-score-value">{{decimalText(info.bayesianScore??info.creditScore)}}</text><text class="credit-summary-score-unit">/ 100</text></view><text class="credit-summary-grade">{{grade}}</text><view class="credit-summary-metrics"><view><text>{{historyCountText}}</text><text>信用记录</text></view><view><text>{{pendingCountText}}</text><text>待入账</text></view></view></view>
+      <view v-scroll-reveal="{key:'credit-summary',replay:true}" class="credit-summary-score"><text class="credit-summary-score-label">当前履约信用</text><view><text class="credit-summary-score-value">{{decimalText(info.bayesianScore??info.creditScore)}}</text><text class="credit-summary-score-unit">/ 100</text></view><text class="credit-summary-grade">{{grade}}</text><view class="credit-summary-metrics"><view><text>{{historyCountText}}</text><text>信用记录</text></view><view><text>{{pendingCountText}}</text><text>待入账</text></view></view></view>
       <button class="credit-rules-link" @click="openRules">计分规则<uni-icons type="right" :size="14" color="currentColor"/></button>
     </view>
     <StatePanel v-if="error" state="error" title="信用暂未更新" :description="error" :action-text="loading?'':'重试'" @action="load"/>
@@ -16,7 +16,7 @@
         <template v-else>
           <view class="history-filter"><uni-segmented-control :current="historyFilter" :values="['全部','入账','扣分 / 调整']" style-type="text" active-color="var(--brand-ink)" @clickItem="historyFilter=$event.currentIndex"/></view>
           <StatePanel v-if="!visibleHistory.length" compact title="暂无已加载记录" />
-          <button v-for="entry in visibleHistory" :key="entry.id" class="ledger-row" @click="openLedger(entry)">
+          <button v-for="entry in visibleHistory" :key="entry.id" v-scroll-reveal="{key:'credit-history:'+entry.id,replay:true,stagger:true}" class="ledger-row" @click="openLedger(entry)">
             <view :class="['ledger-symbol',deltaTone(entry)]"><uni-icons :type="entry.reversed||entry.reversesEventId?'refreshempty':creditNumber(entry.changeValue)>0?'checkmarkempty':creditNumber(entry.changeValue)<0?'minus':'list'" :size="20" :color="deltaTone(entry)==='positive'?'var(--brand-accent-ink)':deltaTone(entry)==='negative'?'var(--brand-accent-ink)':'var(--brand-muted)'"/></view>
             <view class="ledger-main"><view class="ledger-top"><text>{{creditEventTitle(entry)}}</text><text :class="['ledger-amount',deltaTone(entry),entry.reversed&&'is-reversed']">{{creditEventDelta(entry.changeValue)}}</text></view><view class="ledger-sub"><text>{{creditEventSource(entry)}} · {{creditShortTime(entry.createdAt)}}</text><view class="ledger-state"><text>{{entry.reversed?'已撤销':'详情'}}</text><uni-icons type="right" :size="10" color="var(--brand-muted)"/></view></view></view>
           </button>
@@ -28,7 +28,7 @@
         <template v-else>
           <StatePanel v-if="observingError" compact state="error" :title="observing.length?'部分记录读取失败':'待入账记录读取失败'" :description="observingError" action-text="重试" @action="load"/>
           <StatePanel v-if="!observingError&&!observing.length" compact :title="hasMoreObservations?'当前已查记录中暂无待入账':'暂无待入账记录'" />
-          <button v-for="item in visibleObservations" :key="item.id" class="pending-row" @click="go(item.path)">
+          <button v-for="item in visibleObservations" :key="item.id" v-scroll-reveal="{key:'credit-pending:'+item.id,replay:true,stagger:true}" class="pending-row" @click="go(item.path)">
             <ProtectedImage v-if="item.image||item.goodsImage" class="pending-image" :src="item.image||item.goodsImage"/><view v-else :class="['pending-placeholder',item.creditStatus==='BLOCKED'&&'is-blocked']"><uni-icons :type="item.creditStatus==='BLOCKED'?'info':'calendar'" :size="23" :color="item.creditStatus==='BLOCKED'?'var(--brand-accent-ink)':'var(--brand-accent-ink)'"/></view>
             <view class="pending-main"><view class="pending-top"><text class="pending-title">{{item.title||'交易记录'}}</text><text :class="['pending-state',item.creditStatus==='BLOCKED'&&'is-blocked']">{{creditPendingLabel(item)}}</text></view><text class="pending-channel">{{item.source}}</text><view class="pending-bottom"><text>{{creditPendingWhen(item)}}</text><uni-icons type="right" :size="12" color="var(--brand-muted)"/></view></view>
           </button>
@@ -70,6 +70,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';
 import StatePanel from '../../components/StatePanel.vue';

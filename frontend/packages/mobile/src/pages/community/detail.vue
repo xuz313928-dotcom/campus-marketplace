@@ -22,16 +22,16 @@
    <view class="post-author">
     <image v-if="post.authorAvatar" :src="media(post.authorAvatar)" mode="aspectFill"/>
     <view v-else class="author-avatar">{{(post.authorName||'同学').slice(0,1)}}</view>
-    <view class="author-copy"><text>{{post.authorName||'校园同学'}}</text><text>{{time(post.createdAt)}}{{post.campusName?' · '+post.campusName:''}}</text></view>
+    <view v-scroll-reveal="{key:'post-author:'+id,replay:true}" class="author-copy"><text>{{post.authorName||'校园同学'}}</text><text>{{time(post.createdAt)}}{{post.campusName?' · '+post.campusName:''}}</text></view>
     <button v-if="isOwner" :disabled="removing" @click="remove">删除</button><button v-else @click="contact">聊一聊</button>
    </view>
-   <view v-if="post.status!=='APPROVED'" class="review-note"><text>{{postStatus(post.status)}}</text><text v-if="post.status==='REJECTED'&&post.rejectReason">{{post.rejectReason}}</text></view>
-   <view class="post-content"><text class="post-title" role="heading" aria-level="1">{{cleanDisplayTitle(post.title)}}</text><text class="post-body">{{post.content}}</text><text v-if="webPortal" class="post-stats">{{post.viewCount||0}} 次浏览</text></view>
+   <view v-if="post.status!=='APPROVED'" v-scroll-reveal="{key:'post-status:'+id,replay:true}" class="review-note"><text>{{postStatus(post.status)}}</text><text v-if="post.status==='REJECTED'&&post.rejectReason">{{post.rejectReason}}</text></view>
+   <view class="post-content"><text v-scroll-reveal="{key:'post-title:'+id,replay:true}" class="post-title" role="heading" aria-level="1">{{cleanDisplayTitle(post.title)}}</text><text class="post-body">{{post.content}}</text><text v-if="webPortal" class="post-stats">{{post.viewCount||0}} 次浏览</text></view>
    <view id="post-comments" class="comments">
     <view class="comments-heading"><text>评论</text><text>{{post.replyCount||0}}</text></view>
     <text v-if="commentError" class="media-error">{{commentError}}</text>
-    <view v-for="reply in replies" :key="reply.id" class="reply"><view class="reply-avatar">{{(reply.authorName||'同学').slice(0,1)}}</view><view><text class="reply-author">{{reply.authorName||'校园同学'}}</text><text class="reply-content">{{reply.content}}</text><text class="reply-time">{{time(reply.createdAt)}}<text v-if="String(reply.authorId)===String(post.authorId)" class="author-tag">作者</text></text></view></view>
-    <text v-if="!replies.length&&!commentError" class="empty-comments">还没有评论</text><button v-if="replyMore" :disabled="commentsLoading" :loading="commentsLoading" @click="loadReplies(false)">更多评论</button>
+    <view v-for="reply in replies" :key="reply.id" v-scroll-reveal="{key:'post-reply:'+id+':'+reply.id,replay:true,stagger:true}" class="reply"><view class="reply-avatar">{{(reply.authorName||'同学').slice(0,1)}}</view><view><text class="reply-author">{{reply.authorName||'校园同学'}}</text><text class="reply-content">{{reply.content}}</text><text class="reply-time">{{time(reply.createdAt)}}<text v-if="String(reply.authorId)===String(post.authorId)" class="author-tag">作者</text></text></view></view>
+    <text v-if="!replies.length&&!commentError" v-scroll-reveal="{key:'post-comments-empty:'+id,replay:true}" class="empty-comments">还没有评论</text><button v-if="replyMore" :disabled="commentsLoading" :loading="commentsLoading" @click="loadReplies(false)">更多评论</button>
    </view>
    <view class="post-actions">
     <view class="comment-input"><uni-icons type="compose" :size="18" color="var(--brand-muted)"/><input v-model="comment" aria-label="评论内容" :disabled="sending||removing" :focus="commentFocus" :cursor-spacing="24" :adjust-position="true" maxlength="1000" placeholder="说点什么…" confirm-type="send" @focus="commentFocus=true" @blur="commentFocus=false" @confirm="sendComment"/></view>
@@ -42,6 +42,7 @@
  </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import { ref,computed,watch } from 'vue';
 import { onLoad,onShow,onHide,onUnload } from '@dcloudio/uni-app';
 import { auth,request,go,media,money,time,statusText,requireAuth,notify,confirm } from '../../lib/api';

@@ -8,7 +8,7 @@
       <StatePanel v-if="loading" state="loading" title="正在加载你的发布"/>
       <StatePanel v-else-if="!error&&!goods.length&&page>=0" title="还没有发布闲置"  action-text="去发布" @action="go('/pages/publish/index')"/>
       <view v-else-if="goods.length" class="mine-goods-grid">
-        <button v-for="item in displayedGoods" :key="item.id" class="mine-product" role="link" tabindex="0" :aria-label="item.title+'，'+publicationStatus(item.status)+'，查看详情'" @click="openGoods(item)" @keydown.enter.prevent="openGoods(item)">
+        <button v-for="item in displayedGoods" :key="item.id" v-scroll-reveal="{key:'my-publication:'+item.id,replay:true,stagger:true}" class="mine-product" role="link" tabindex="0" :aria-label="item.title+'，'+publicationStatus(item.status)+'，查看详情'" @click="openGoods(item)" @keydown.enter.prevent="openGoods(item)">
           <view class="mine-product-cover"><image v-if="(item.images?.[0]||item.coverImage)&&!photoErrors.has(item.images?.[0]||item.coverImage)" class="mine-product-image" aria-hidden="true" :alt="item.title" :src="media(item.images?.[0]||item.coverImage)" mode="aspectFill" lazy-load @error="photoErrors.add(item.images?.[0]||item.coverImage)"/><view v-else class="product-placeholder"><uni-icons type="image" size="32" color="var(--brand-muted)"/><text>{{item.images?.[0]||item.coverImage?'图片暂未加载':'暂无图片'}}</text></view><text v-if="!showcase" :class="['product-status',item.status==='APPROVED'&&'status-selling',item.status==='REJECTED'&&'status-rejected']">{{publicationStatus(item.status)}}</text></view>
           <view class="mine-product-body"><text class="mine-product-title">{{item.title}}</text><view class="mine-product-bottom"><view v-if="validPrice(item.price)" class="mine-product-price"><text>¥</text>{{money(item.price)}}</view><text v-else class="price-unavailable">价格暂未提供</text><uni-icons type="right" size="13" color="var(--brand-muted)"/></view></view>
         </button>
@@ -19,6 +19,7 @@
 </template>
 <script setup>
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import PageHeader from './PageHeader.vue';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { auth, request, query, go, money, media, statusText } from '../lib/api';

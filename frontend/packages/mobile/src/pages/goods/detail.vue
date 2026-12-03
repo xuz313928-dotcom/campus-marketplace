@@ -8,7 +8,7 @@
     <template v-if="goods">
       <view id="goods-overview" class="detail-columns">
         <view class="photo-column" :style="{'--photo-ratio':photoRatio}">
-          <view class="photo-stage">
+          <view v-scroll-reveal="{key:'goods-photo:'+id,replay:true}" class="photo-stage">
             <swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
               <swiper-item v-for="(url,index) in images" :key="url">
                 <image v-if="!failedPhotos[url]" :src="media(url)" mode="aspectFit" :aria-label="'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
@@ -30,11 +30,11 @@
 
         <view class="information-column">
           <view class="product-panel">
-          <view class="seller-card">
+          <view v-scroll-reveal="{key:'goods-seller:'+id,replay:true}" class="seller-card">
             <view class="seller-avatar"><image v-if="goods.seller?.avatar&&!sellerAvatarFailed" :src="media(goods.seller.avatar)" mode="aspectFill" @error="sellerAvatarFailed=true"/><text v-else>{{sellerName.slice(0,1).toUpperCase()}}</text></view>
             <view class="seller-copy"><text class="seller-name">{{sellerName}}</text><view class="seller-credit"><uni-icons type="medal" size="14" color="var(--brand-muted)"/><text>{{sellerScore===null?'信用信息暂不可用':'履约信用 '+sellerScore+' / 100'}}</text></view></view>
           </view>
-          <view class="goods-summary">
+          <view v-scroll-reveal="{key:'goods-summary:'+id,replay:true}" class="goods-summary">
             <text class="goods-title" role="heading" aria-level="1">{{displayTitle}}</text>
             <view class="price-line"><view class="price-group"><view class="goods-price"><text class="currency">¥</text><text>{{money(goods.price)}}</text></view><text v-if="Number(goods.originalPrice)>Number(goods.price)" class="original-price">原价 ¥{{money(goods.originalPrice)}}</text></view><text :class="['goods-availability',goods.status==='APPROVED'&&'is-available']">{{statusText(goods.status)}}</text></view>
             <view v-if="conditionLabel||goods.categoryName||deliveryLabel" class="goods-attributes"><view v-if="conditionLabel"><text>成色</text><text>{{conditionLabel}}</text></view><view v-if="goods.categoryName"><text>分类</text><text>{{goods.categoryName}}</text></view><view v-if="deliveryLabel"><text>交付</text><text>{{deliveryLabel}}</text></view></view>
@@ -56,9 +56,9 @@
       </view>
       <view class="goods-reading">
         <view id="goods-description" class="detail-section description-section">
-          <text class="section-heading" role="heading" aria-level="2">商品描述</text>
+          <text v-scroll-reveal="{key:'goods-description-heading:'+id,replay:true}" class="section-heading" role="heading" aria-level="2">商品描述</text>
           <view class="safe-text goods-description">{{goods.description||(isOwner?'还没有填写商品描述。':'卖家还没有补充描述。')}}</view>
-          <view v-if="goods.viewCount!=null||goods.createdAt" class="goods-meta"><text v-if="goods.viewCount!=null">{{goods.viewCount}} 次浏览</text><text v-if="goods.createdAt">{{time(goods.createdAt)}} 发布</text></view>
+          <view v-if="goods.viewCount!=null||goods.createdAt" v-scroll-reveal="{key:'goods-meta:'+id,replay:true}" class="goods-meta"><text v-if="goods.viewCount!=null">{{goods.viewCount}} 次浏览</text><text v-if="goods.createdAt">{{time(goods.createdAt)}} 发布</text></view>
         </view>
         <view v-if="images.length>1" class="detail-section detail-photos" aria-label="商品图片">
           <text class="section-heading" role="heading" aria-level="2">商品图片</text>
@@ -70,8 +70,8 @@
         <view id="goods-trade" class="detail-section trade-section">
           <text class="section-heading" role="heading" aria-level="2">交易方式</text>
           <view class="trade-methods">
-            <view class="trade-method"><view class="method-icon"><uni-icons type="calendar" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>预约见面</text><text>和卖家约好时间、地点，当面查验商品。</text></view></view>
-            <view class="trade-method"><view class="method-icon"><uni-icons type="cart" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>线上购买</text><text>在平台下单，付款与交付进度可在订单里查看。</text></view></view>
+            <view v-scroll-reveal="{key:'goods-meetup-method:'+id,replay:true}" class="trade-method"><view class="method-icon"><uni-icons type="calendar" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>预约见面</text><text>和卖家约好时间、地点，当面查验商品。</text></view></view>
+            <view v-scroll-reveal="{key:'goods-order-method:'+id,replay:true}" class="trade-method"><view class="method-icon"><uni-icons type="cart" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>线上购买</text><text>在平台下单，付款与交付进度可在订单里查看。</text></view></view>
           </view>
           <view class="service-section"><RiskAdvisory :goods-id="id" compact :show-assistant="false"/><SupportEntry :goods-id="id" compact/></view>
         </view>
@@ -92,6 +92,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import {goodsConditionText,goodsDeliveryText} from '../../lib/goods-labels.mjs';
 import SupportEntry from '../../components/SupportEntry.vue';
 import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';

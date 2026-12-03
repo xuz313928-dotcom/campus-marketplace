@@ -45,7 +45,7 @@
           <button role="button" tabindex="0" class="clear-filter" @click="clearFilters" @keydown.enter.prevent="clearFilters">查看全部会话</button>
         </view>
         <view v-if="visibleItems.length" class="conversation-list">
-          <button role="button" tabindex="0" v-for="entry in visibleItems" :key="entry.conversationId" :class="['conversation-row', unreadCount(entry.unreadCount)>0 && 'is-unread']" :disabled="navigating" @click="openConversation(entry)" @keydown.enter.prevent="openConversation(entry)">
+          <button role="button" tabindex="0" v-for="entry in visibleItems" :key="entry.conversationId" v-scroll-reveal="{key:'conversation:'+entry.conversationId,replay:true,stagger:true}" :class="['conversation-row', unreadCount(entry.unreadCount)>0 && 'is-unread']" :disabled="navigating" @click="openConversation(entry)" @keydown.enter.prevent="openConversation(entry)">
             <view class="conversation-avatar-wrap"><view class="conversation-avatar">
               <image v-if="entry.otherAvatar && !failedAvatars[entry.conversationId]" :src="media(entry.otherAvatar)" mode="aspectFill" @error="failedAvatars[entry.conversationId]=true" />
               <text v-else>{{conversationName(entry).slice(0,1).toUpperCase()}}</text>
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {rememberConversationEntry} from '../../lib/conversation-entry.mjs';
 import PageHeader from '../../components/PageHeader.vue';

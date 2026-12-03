@@ -17,7 +17,7 @@
       </view>
       <template v-else>
         <view class="journal-result-count">{{total}} 笔订单</view>
-        <view class="journal-order" v-for="item in items" :key="item.orderNo" role="link" tabindex="0" :aria-label="'订单 '+item.goodsTitle+'，查看详情'" @click="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.enter.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.space.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)">
+        <view class="journal-order" v-for="item in items" :key="item.orderNo" v-scroll-reveal="{key:'order:'+item.orderNo,replay:true,stagger:true}" role="link" tabindex="0" :aria-label="'订单 '+item.goodsTitle+'，查看详情'" @click="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.enter.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.space.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)">
           <view class="journal-order-heading"><text>{{role==='buyer'?(item.sellerUsername||'卖家'):(item.buyerUsername||'买家')}}</text><StatusPill :text="orderStatusLabel(item)||statusText(item.status)" :tone="statusTone(item.status)"/></view>
           <view class="journal-order-body"><image v-if="item.goodsImage" class="journal-order-image" :src="media(item.goodsImage)" :alt="item.goodsTitle" aria-hidden="true" mode="aspectFill"/><view v-else class="journal-order-image journal-no-photo"><uni-icons type="image" :size="30" color="var(--brand-muted)"/></view><view class="journal-order-copy"><text class="journal-order-title">{{item.goodsTitle}}</text><text class="journal-order-date">{{time(item.createdAt)}}</text><text class="journal-order-amount">¥{{money(item.actualAmount)}}</text></view></view>
           <view class="journal-order-footer"><button role="button" tabindex="0" :class="{'journal-pay':item.status==='PENDING_PAYMENT'&&role==='buyer'}" @click.stop="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.enter.stop.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)">{{orderActionLabel(item,role)}}</button></view>
@@ -28,6 +28,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import StatusSelect from '../../components/StatusSelect.vue';
 import {orderActionLabel,orderStatusLabel} from '../../lib/transaction.mjs';

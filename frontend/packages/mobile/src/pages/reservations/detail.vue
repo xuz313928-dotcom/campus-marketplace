@@ -13,7 +13,7 @@
 
       <view class="reservation-layout">
         <view class="reservation-main">
-      <view class="detail-card meeting-card">
+      <view v-scroll-reveal="{key:'meeting:'+id,replay:true}" class="detail-card meeting-card">
         <view class="section-heading"><text>见面安排</text></view>
         <view class="meeting-row"><view class="meeting-icon"><uni-icons type="calendar" size="20" color="var(--brand-accent-ink)"/></view><view class="meeting-copy"><text class="meeting-label">见面时间</text><text class="meeting-value meeting-time">{{ time(item.meetupTime) }}</text></view></view>
         <view class="meeting-row"><view class="meeting-icon"><uni-icons type="location" size="20" color="var(--brand-accent-ink)"/></view><view class="meeting-copy"><text class="meeting-label">见面地点</text><text class="meeting-value">{{ item.meetupPlace || '暂未填写' }}</text><text v-if="item.meetupAddress&&item.meetupAddress!==item.meetupPlace" class="meeting-address">{{item.meetupAddress}}</text></view></view>
@@ -30,7 +30,7 @@
         <template v-else><view class="section-heading"><text>交易互评</text><uni-icons type="star" size="20" color="var(--brand-accent-ink)"/></view><view class="review-unavailable">{{ reviewUnavailableText(item) }}</view></template>
         
         <view v-if="!item.reviews?.length" class="review-empty">暂无公开评价</view>
-        <view v-for="(entry, index) in item.reviews" :key="index" class="review-entry"><view class="review-heading"><view class="review-author">{{ entry.role === 'BUYER' ? '买家评价' : '卖家评价' }}<text v-if="entry.role === item.viewerRole" class="my-review">我的评价</text></view><uni-rate :value="Number(entry.stars)" :size="16" :margin="3" readonly active-color="var(--brand-accent-ink)"/></view><view v-if="entry.tags" class="review-tags"><uni-tag v-for="tag in splitTags(entry.tags)" :key="tag" :text="tag" custom-style="background:#fff8df;border-color:#fff8df;color:#7b662c;font-size:12px;"/></view><view class="safe-text review-content">{{ entry.content || '未填写文字评价' }}</view></view>
+        <view v-for="(entry, index) in item.reviews" :key="index" v-scroll-reveal="{key:'reservation-review:'+id+':'+index,replay:true,stagger:true}" class="review-entry"><view class="review-heading"><view class="review-author">{{ entry.role === 'BUYER' ? '买家评价' : '卖家评价' }}<text v-if="entry.role === item.viewerRole" class="my-review">我的评价</text></view><uni-rate :value="Number(entry.stars)" :size="16" :margin="3" readonly active-color="var(--brand-accent-ink)"/></view><view v-if="entry.tags" class="review-tags"><uni-tag v-for="tag in splitTags(entry.tags)" :key="tag" :text="tag" custom-style="background:#fff8df;border-color:#fff8df;color:#7b662c;font-size:12px;"/></view><view class="safe-text review-content">{{ entry.content || '未填写文字评价' }}</view></view>
       </view>
 
       <view v-if="finished" class="detail-card credit-card">
@@ -69,7 +69,7 @@
           <view v-if="actionArea === 'appeal' && actionError" class="error action-error">{{ actionError }}</view>
         </view>
       </view>
-      <view class="detail-card records-card"><button class="details-toggle" @click="recordsOpen = !recordsOpen"><view><text class="section-title">交易记录</text></view><view class="record-count"><text>{{ item.events?.length || 0 }}</text><uni-icons :type="recordsOpen ? 'up' : 'down'" size="15" color="var(--brand-muted)"/></view></button><view v-if="recordsOpen" class="records-content"><view v-if="item.events?.length" class="timeline"><view v-for="(event, index) in item.events" :key="index" class="timeline-item"><text class="safe-text">{{ event.note }}</text><text class="event-time">{{ time(event.createdAt) }}</text></view></view><text v-else class="field-note">暂无交易记录</text></view></view>
+      <view class="detail-card records-card"><button class="details-toggle" @click="recordsOpen = !recordsOpen"><view><text class="section-title">交易记录</text></view><view class="record-count"><text>{{ item.events?.length || 0 }}</text><uni-icons :type="recordsOpen ? 'up' : 'down'" size="15" color="var(--brand-muted)"/></view></button><view v-if="recordsOpen" class="records-content"><view v-if="item.events?.length" class="timeline"><view v-for="(event, index) in item.events" :key="index" v-scroll-reveal="{key:'reservation-event:'+id+':'+index,replay:true,stagger:true}" class="timeline-item"><text class="safe-text">{{ event.note }}</text><text class="event-time">{{ time(event.createdAt) }}</text></view></view><text v-else class="field-note">暂无交易记录</text></view></view>
       </view>
         </view>
       </view>
@@ -77,6 +77,7 @@
   </view>
 </template>
 <script setup>
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import SupportEntry from '../../components/SupportEntry.vue';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { onLoad, onShow, onHide } from '@dcloudio/uni-app';
