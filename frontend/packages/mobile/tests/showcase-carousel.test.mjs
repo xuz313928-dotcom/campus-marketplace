@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as vue from 'vue';
 import {parse,compileScript} from 'vue/compiler-sfc';
 import {campaignTarget} from '../src/lib/campaign.mjs';
+import {advanceShowcase} from '../src/lib/showcase-motion.mjs';
 const pages=JSON.parse(fs.readFileSync(new URL('../src/pages.json',import.meta.url),'utf8'));
 const descriptor=parse(fs.readFileSync(new URL('../src/web/ShowcaseCarousel.vue',import.meta.url),'utf8')).descriptor;
 const compiled=compileScript(descriptor,{id:'showcase-carousel',inlineTemplate:true}).content
@@ -20,30 +21,51 @@ const find=(node,name)=>descendants(node).find(child=>classes(child).includes(na
 const findAll=(node,name)=>descendants(node).filter(child=>classes(child).includes(name));
 function event(extra={}){return {pointerType:'mouse',pointerId:1,button:0,buttons:1,isPrimary:true,clientX:400,clientY:200,detail:1,prevented:0,stopped:0,
  preventDefault(){this.prevented++;this.defaultPrevented=true;},stopPropagation(){this.stopped++;this.cancelBubble=true;},...extra};}
-function setup(extra={}){
+function setup(extra={},options={}){
  const scope=vue.effectScope(),hooks={},events=[],cache=[],props=vue.reactive({slides:slides(),active:true,fallback:'/api/site/assets/fallback.png',...extra});
- const component=new Function('vue','media','campaignTarget','pages','vScrollReveal','vLazySource',compiled)(
-  {...vue,withDirectives:node=>node,onBeforeUnmount:fn=>hooks.unmount=fn},value=>'/resolved'+value,campaignTarget,pages,{},{});
+ const docListeners=new Map(),motionListeners=new Set(),frames=new Map(),timers=new Map(),intersections=[],resizes=[];
+ let clock=0,sequence=0,cycle=1200.25;
+ const doc={hidden:false,activeElement:null,addEventListener(name,fn){if(!docListeners.has(name))docListeners.set(name,new Set());docListeners.get(name).add(fn);},removeEventListener(name,fn){docListeners.get(name)?.delete(fn);}};
+ const motion={matches:!!options.reduced,addEventListener:(name,fn)=>motionListeners.add(fn),removeEventListener:(name,fn)=>motionListeners.delete(fn)};
+ const win={innerHeight:900,performance:{now:()=>clock},matchMedia:()=>motion,
+  requestAnimationFrame(fn){const id=++sequence;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
+  setTimeout(fn,delay){const id=++sequence;timers.set(id,{fn,at:clock+delay});return id;},clearTimeout:id=>timers.delete(id),
+  IntersectionObserver:class{constructor(fn,options){this.options=options;this.fn=fn;this.disconnected=false;intersections.push(this);}observe(){}disconnect(){this.disconnected=true;}},
+  ResizeObserver:class{constructor(fn){this.fn=fn;this.disconnected=false;resizes.push(this);}observe(){}disconnect(){this.disconnected=true;}}};
+ const component=new Function('vue','media','campaignTarget','advanceShowcase','pages','vScrollReveal','vLazySource','window','document',compiled)(
+  {...vue,withDirectives:node=>node,onMounted:fn=>hooks.mount=fn,onBeforeUnmount:fn=>hooks.unmount=fn},value=>'/resolved'+value,campaignTarget,advanceShowcase,pages,{},{},win,doc);
  const render=scope.run(()=>component.setup(props,{expose(){},emit:(name,slide)=>events.push({name,slide})}));
- const captures=new Set(),captureCalls=[],releaseCalls=[],focusCalls=[];
+ const captures=new Set(),captureCalls=[],releaseCalls=[],focusCalls=[],writes=[];
  let left=0,closed=false;
- // The browser owns clamping and native scroll position; JS must move it continuously.
- const rail={clientWidth:600,scrollWidth:2400,clientHeight:380,getBoundingClientRect:()=>({top:100,bottom:500,height:400}),
-  get scrollLeft(){return left;},set scrollLeft(value){left=Math.max(0,Math.min(Math.max(0,this.scrollWidth-this.clientWidth),Number(value)||0));},
+ // Match native clamping; selected clock tests also model Chrome's integer scrollLeft setter.
+ const rail={clientWidth:600,scrollWidth:2400,clientHeight:380,focusVisible:false,getBoundingClientRect:()=>({top:100,bottom:500,height:400}),
+  querySelectorAll(){return props.slides.map((slide,index)=>({getBoundingClientRect:()=>({left:100-left+index*cycle/props.slides.length,right:100-left+(index+1)*cycle/props.slides.length-20})}));},
+  querySelector(selector){if(selector.includes('clone')&&props.slides.length<2)return null;return{getBoundingClientRect:()=>({left:100-left+(selector.includes('clone')?cycle:0)})};},
+  get scrollLeft(){return left;},set scrollLeft(value){const clamped=Math.max(0,Math.min(Math.max(0,this.scrollWidth-this.clientWidth),Number(value)||0));left=options.rounded?Math.round(clamped):clamped;writes.push({requested:value,actual:left});},
+  contains:element=>element===rail||!!element?.withinRail,matches:()=>rail.focusVisible,
   setPointerCapture(id){captures.add(id);captureCalls.push(id);},hasPointerCapture:id=>captures.has(id),
-  releasePointerCapture(id){captures.delete(id);releaseCalls.push(id);},focus:options=>focusCalls.push(options)};
+  releasePointerCapture(id){captures.delete(id);releaseCalls.push(id);},focus(options){focusCalls.push(options);doc.activeElement=rail;}};
  const view=()=>render(props,cache),initial=find(view(),'showcase-rail');
- if(initial)initial.ref.r.value=rail;
+ if(initial)initial.ref.r.value=vue.markRaw(rail);
  const railNode=()=>find(view(),'showcase-rail');
  function dispatch(name,input={}){const e=event(input);railNode()?.props[name]?.(e);return e;}
- function click(index=0,input={},link){const e=event(input);railNode()?.props.onClickCapture(e);if(!e.cancelBubble)(link||findAll(view(),'showcase-card-link')[index])?.props.onClick(e);return e;}
- return {props,events,rail,captures,captureCalls,releaseCalls,focusCalls,view,railNode,dispatch,click,
+ function click(index=0,input={},link){const e=event(input);railNode()?.props.onClickCapture(e);if(!e.cancelBubble)(link||findAll(view(),'showcase-card-link').filter(node=>node.type==='a')[index])?.props.onClick(e);return e;}
+ hooks.mount();
+ const ready=vue.nextTick();
+ return {props,events,rail,captures,captureCalls,releaseCalls,focusCalls,writes,view,railNode,dispatch,click,ready,frames,timers,docListeners,motionListeners,intersections,resizes,doc,
+  frame(at){clock=at;const pending=[...frames.values()];frames.clear();for(const callback of pending)callback(at);},
+  advance(ms){clock+=ms;for(const [id,timer] of [...timers])if(timer.at<=clock){timers.delete(id);timer.fn();}},
+  visible(value){intersections.filter(item=>!item.disconnected).at(-1)?.fn([{isIntersecting:value,intersectionRatio:value?1:0}]);},
+  hidden(value){doc.hidden=value;for(const callback of docListeners.get('visibilitychange')||[])callback();},
+  reduced(value){motion.matches=value;for(const callback of motionListeners)callback({matches:value});},
+  resize(value=cycle){cycle=value;resizes.filter(item=>!item.disconnected).at(-1)?.fn();},
+  documentPointer(name,input={}){const e=event(input);for(const callback of docListeners.get(name)||[])callback(e);return e;},
   dragging:()=>classes(railNode()).includes('is-dragging'),close(){if(closed)return;closed=true;hooks.unmount();scope.stop();}};
 }
 function startDrag(h,{from=400,to=350,id=1}={}){h.dispatch('onPointerdown',{pointerId:id,clientX:from});return h.dispatch('onPointermove',{pointerId:id,clientX:to});}
 
 test('同时提供全部真实专题，合法链接沿用已注册业务页，空列表无空浏览器区域',()=>{
- const h=setup();try{const cards=findAll(h.view(),'showcase-card'),links=findAll(h.view(),'showcase-card-link');assert.equal(cards.length,3);assert.equal(links.length,3);assert.deepEqual(links.map(link=>link.props.href),h.props.slides.map(slide=>'#'+campaignTarget(slide.linkUrl,pages.pages)));assert.equal(h.railNode().props.tabindex,'0');assert.equal(h.railNode().props.role,'group');assert.ok(cards.every(card=>!card.props.hidden));}finally{h.close();}
+ const h=setup();try{const cards=findAll(h.view(),'showcase-card'),links=findAll(h.view(),'showcase-card-link');assert.equal(cards.length,6);assert.equal(links.filter(link=>link.type==='a').length,3);assert.deepEqual(links.filter(link=>link.type==='a').map(link=>link.props.href),h.props.slides.map(slide=>'#'+campaignTarget(slide.linkUrl,pages.pages)));assert.equal(h.railNode().props.tabindex,'0');assert.equal(h.railNode().props.role,'group');assert.ok(cards.every(card=>!card.props.hidden));}finally{h.close();}
  const empty=setup({slides:[]});try{assert.equal(find(empty.view(),'showcase-rail'),undefined);}finally{empty.close();}
 });
 
@@ -98,7 +120,7 @@ test('Shift滚轮正确转换行和页单位，并由浏览器限制到可滚动
 });
 
 test('左右键每次滚动120px，Home/End到边界，页面按键与系统组合键不被劫持',()=>{
- const h=setup();try{h.rail.scrollLeft=300;assert.equal(h.dispatch('onKeydown',{key:'ArrowRight'}).prevented,1);assert.equal(h.rail.scrollLeft,420);h.dispatch('onKeydown',{key:'ArrowLeft'});assert.equal(h.rail.scrollLeft,300);h.dispatch('onKeydown',{key:'End'});assert.equal(h.rail.scrollLeft,1800);h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(h.rail.scrollLeft,1800);h.dispatch('onKeydown',{key:'Home'});assert.equal(h.rail.scrollLeft,0);h.dispatch('onKeydown',{key:'ArrowLeft'});assert.equal(h.rail.scrollLeft,0);for(const input of [{key:'PageDown'},{key:'ArrowDown'},{key:'Enter'},{key:'ArrowRight',altKey:true},{key:'Home',ctrlKey:true},{key:'End',metaKey:true}]){const e=h.dispatch('onKeydown',input);assert.equal(e.prevented,0);assert.equal(h.rail.scrollLeft,0);}}finally{h.close();}
+ const h=setup();try{h.rail.scrollLeft=300;assert.equal(h.dispatch('onKeydown',{key:'ArrowRight'}).prevented,1);assert.equal(h.rail.scrollLeft,420);h.dispatch('onKeydown',{key:'ArrowLeft'});assert.equal(h.rail.scrollLeft,300);h.dispatch('onKeydown',{key:'End'});assert.equal(h.rail.scrollLeft,580.25);h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(h.rail.scrollLeft,580.25);h.dispatch('onKeydown',{key:'Home'});assert.equal(h.rail.scrollLeft,0);h.dispatch('onKeydown',{key:'ArrowLeft'});assert.equal(h.rail.scrollLeft,0);for(const input of [{key:'PageDown'},{key:'ArrowDown'},{key:'Enter'},{key:'ArrowRight',altKey:true},{key:'Home',ctrlKey:true},{key:'End',metaKey:true}]){const e=h.dispatch('onKeydown',input);assert.equal(e.prevented,0);assert.equal(h.rail.scrollLeft,0);}}finally{h.close();}
 });
 
 test('专题列表替换或重排会清理capture并回到开头，新专题点击不继承旧手势',async()=>{
@@ -116,4 +138,51 @@ test('图片fallback对每个真实图片元素只尝试一次，未配置时不
 test('恶意或未注册链接不渲染入口，旧DOM延迟点击也不会发出打开事件',()=>{
  for(const linkUrl of ['javascript:alert(1)','https://evil.test','//evil.test','/pages/not-registered','/pages/search/index#bad','/admin/users']){const h=setup({slides:[{...slides()[0],linkUrl}]});try{assert.equal(campaignTarget(linkUrl,pages.pages),'');assert.equal(find(h.view(),'showcase-card-link'),undefined);h.click();assert.equal(h.events.length,0);}finally{h.close();}}
  const h=setup();try{const stale=findAll(h.view(),'showcase-card-link')[0];h.props.slides[0].linkUrl='javascript:alert(1)';h.click(0,{},stale);assert.equal(h.events.length,0);}finally{h.close();}
+});
+
+
+test('视觉复制卡从键盘和读屏中排除，但仍能打开同一真实专题',()=>{
+ const h=setup();try{const cards=findAll(h.view(),'showcase-card'),originals=cards.filter(card=>card.props['data-showcase-copy']==='original'),clones=cards.filter(card=>card.props['data-showcase-copy']==='clone');assert.equal(originals.length,3);assert.equal(clones.length,3);assert.ok(clones.every(card=>card.props['aria-hidden']==='true'));assert.ok(originals.every(card=>card.props['aria-hidden']===undefined));assert.ok(clones.every(card=>descendants(card).every(node=>node.type!=='a'&&node.props?.tabindex===undefined)));const clone=find(clones[1],'showcase-clone-link');clone.props.onClick(event());assert.equal(h.events.length,1);assert.equal(h.events[0].slide,h.props.slides[1]);assert.equal(descendants(h.view()).filter(node=>node.type==='a').length,3);assert.equal(descendants(h.view()).filter(node=>node.type==='button').length,0);}finally{h.close();}
+});
+
+test('按真实elapsed持续32px/s，Chrome整数scrollLeft不会成为下一帧累计基数',async()=>{
+ const h=setup({}, {rounded:true});try{await h.ready;assert.equal(h.frames.size,0);h.visible(true);assert.equal(h.frames.size,1);h.frame(0);for(let i=1;i<=1440;i++){h.frame(i*1000/144);h.dispatch('onScroll');}assert.equal(h.rail.scrollLeft,320);assert.ok(Math.abs(h.writes.at(-1).requested-320)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,0);}finally{h.close();}
+});
+
+test('以两组首卡rect差保留小数接缝，跨界后可见位置连续且不出现空白区',async()=>{
+ const h=setup();try{await h.ready;h.rail.scrollLeft=1199.75;const before=h.rail.querySelector('clone').getBoundingClientRect().left;h.visible(true);h.frame(0);h.frame(31.25);assert.ok(Math.abs(h.rail.scrollLeft-.5)<1e-9);const after=h.rail.querySelector('original').getBoundingClientRect().left;assert.equal(after-before,-1);assert.equal(h.frames.size,1);assert.ok(h.rail.scrollWidth-h.rail.clientWidth>=1200.25);}finally{h.close();}
+});
+
+test('单卡、减少动态偏好或未进入视口时不自动移动，手动键盘仍可操作',async()=>{
+ const single=setup({slides:[slides()[0]]});try{await single.ready;single.visible(true);single.frame(0);single.frame(5000);assert.equal(single.frames.size,0);assert.equal(single.rail.scrollLeft,0);assert.equal(findAll(single.view(),'showcase-card').length,1);}finally{single.close();}
+ const h=setup({}, {reduced:true});try{await h.ready;h.visible(true);assert.equal(h.frames.size,0);const wheel=h.dispatch('onWheel',{shiftKey:true,deltaX:0,deltaY:100});assert.equal(wheel.prevented,1);assert.equal(h.rail.scrollLeft,100);h.reduced(false);assert.equal(h.frames.size,0);h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);h.frame(1216);assert.ok(h.rail.scrollLeft>100);}finally{h.close();}
+});
+
+test('切后台、离屏或active关闭停止RAF，恢复的第一帧不补跑离开期间时间',async()=>{
+ for(const gate of ['hidden','offscreen','active']){const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.frame(50);const before=h.rail.scrollLeft;if(gate==='hidden')h.hidden(true);else if(gate==='offscreen')h.visible(false);else{h.props.active=false;await vue.nextTick();}assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.frame(100000);assert.equal(h.rail.scrollLeft,before);if(gate==='hidden')h.hidden(false);else if(gate==='offscreen')h.visible(true);else{h.props.active=true;await vue.nextTick();}assert.equal(h.frames.size,1);h.frame(100000);assert.equal(h.rail.scrollLeft,before);h.frame(100016);assert.ok(Math.abs(h.rail.scrollLeft-before-.512)<1e-8);}finally{h.close();}}
+});
+
+test('悬停和键盘可见焦点暂停，移出后续播；鼠标拖动主动focus不形成永久暂停',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.frame(50);const before=h.rail.scrollLeft;h.dispatch('onPointerenter');assert.equal(h.frames.size,0);h.frame(5000);assert.equal(h.rail.scrollLeft,before);h.dispatch('onPointerleave');assert.equal(h.frames.size,1);h.frame(5000);h.frame(5016);assert.ok(h.rail.scrollLeft>before);h.doc.activeElement={withinRail:true,matches:()=>true};h.dispatch('onFocusin');assert.equal(h.frames.size,0);h.doc.activeElement=null;h.dispatch('onFocusout');await vue.nextTick();assert.equal(h.frames.size,1);h.rail.focusVisible=true;startDrag(h);h.dispatch('onFocusin');h.dispatch('onPointerup');h.advance(1200);assert.equal(h.frames.size,1);}finally{h.close();}
+});
+
+test('原生touch在pointercancel后仍保持按住暂停，抬手和惯性滚动安静1200ms再续',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.dispatch('onPointerdown',{pointerType:'touch'});const start=h.dispatch('onTouchstartPassive',{touches:[{}]});assert.equal(start.prevented,0);h.dispatch('onPointercancel',{pointerType:'touch'});h.advance(5000);assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.dispatch('onTouchendPassive',{touches:[]});h.advance(1100);assert.equal(h.frames.size,0);h.rail.scrollLeft=180;h.dispatch('onScroll');h.advance(1199);assert.equal(h.frames.size,0);h.advance(1);assert.equal(h.frames.size,1);h.frame(7300);assert.equal(h.rail.scrollLeft,180);h.frame(7316);assert.ok(h.rail.scrollLeft>180);}finally{h.close();}
+});
+
+test('鼠标阈值前移出区域后在document抬手仍释放暂停，自动scroll不会重开quiet计时',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown');h.dispatch('onPointerleave');h.documentPointer('pointerup');h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);for(let i=1;i<=120;i++){h.frame(1200+i*1000/60);h.dispatch('onScroll');}assert.equal(h.timers.size,0);assert.equal(h.frames.size,1);assert.ok(Math.abs(h.rail.scrollLeft-64)<1e-8);}finally{h.close();}
+});
+
+test('ResizeObserver重测子像素cycle，键盘End停在真实原卡组末尾',async()=>{
+ const h=setup();try{await h.ready;h.visible(true);h.resize(1000.75);h.dispatch('onKeydown',{key:'End'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'Home'});assert.equal(h.rail.scrollLeft,0);h.advance(1200);h.frame(1200);h.frame(1250);assert.ok(Math.abs(h.rail.scrollLeft-1.6)<1e-8);}finally{h.close();}
+});
+
+test('卸载清理RAF、quiet timer、观察器和所有全局监听，之后不会自动重建',async()=>{
+ const h=setup();await h.ready;h.visible(true);h.dispatch('onWheel',{shiftKey:false,deltaX:0,deltaY:20});assert.equal(h.timers.size,1);h.close();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);assert.equal(h.motionListeners.size,0);assert.ok([...h.docListeners.values()].every(listeners=>listeners.size===0));assert.ok(h.intersections.every(observer=>observer.disconnected));assert.ok(h.resizes.every(observer=>observer.disconnected));h.advance(10000);h.frame(10000);h.props.active=false;h.props.active=true;await vue.nextTick();assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
+});
+
+
+test('视口刚相切的零比例不启动，注册正比例阈值确保继续进入时启动',async()=>{
+ const h=setup();try{await h.ready;const observer=h.intersections.filter(item=>!item.disconnected).at(-1);assert.deepEqual(observer.options.threshold,[0,.01]);observer.fn([{isIntersecting:true,intersectionRatio:0}]);assert.equal(h.frames.size,0);observer.fn([{isIntersecting:true,intersectionRatio:.01}]);assert.equal(h.frames.size,1);}finally{h.close();}
 });

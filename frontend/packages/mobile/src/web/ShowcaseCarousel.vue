@@ -1,31 +1,81 @@
 <template>
  <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选">
   <header class="showcase-heading"><h2>本期精选</h2></header>
-  <div ref="viewport" class="showcase-rail" :class="{'is-dragging':dragging,'is-single':slides.length===1}" role="group" tabindex="0" aria-label="精选专题，可左右滚动浏览" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @lostpointercapture="endGesture" @pointerleave="leaveGesture" @click.capture="guardClick" @dragstart.prevent @wheel="scrollWithWheel" @keydown="scrollWithKeys">
-   <article v-for="slide in slides" :key="slide.id" :class="['showcase-card',slide.textTone==='DARK'&&'dark-copy']">
-    <img :key="slide.desktopImageUrl||slide.imageUrl" class="showcase-card-image" draggable="false" v-lazy-source="media(slide.desktopImageUrl||slide.imageUrl)" :alt="slide.title" loading="lazy" decoding="async" @error="imageFailed"/>
-    <div v-if="slide.textTone!=='NONE'" class="showcase-card-copy"><p v-if="slide.overline" class="showcase-card-kicker">{{slide.overline}}</p><h3>{{slide.title}}</h3><p v-if="slide.description" class="showcase-card-description">{{slide.description}}</p><span v-if="target(slide)" class="showcase-card-cta">{{slide.buttonText||'探索更多'}}</span></div>
-    <a v-if="target(slide)" class="showcase-card-link" draggable="false" :href="'#'+target(slide)" :aria-label="slide.title" @click.prevent="openSlide(slide,$event)"/>
+  <div ref="viewport" class="showcase-rail" :class="{'is-dragging':dragging,'is-single':slides.length===1}" role="group" tabindex="0" aria-label="精选专题，可左右滚动浏览" @touchstart.passive="touchChanged" @touchend.passive="touchChanged" @touchcancel.passive="touchChanged" @pointerenter="enterRail" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @lostpointercapture="endGesture" @pointerleave="leaveGesture" @focusin="refreshFocus" @focusout="focusLeft" @scroll="scrolled" @click.capture="guardClick" @dragstart.prevent @wheel="scrollWithWheel" @keydown="scrollWithKeys">
+   <article v-for="entry in entries" :key="(entry.clone?'clone:':'original:')+entry.slide.id" :data-showcase-copy="entry.clone?'clone':'original'" :aria-hidden="entry.clone?'true':undefined" :class="['showcase-card',entry.clone&&'showcase-card-clone',entry.slide.textTone==='DARK'&&'dark-copy']">
+    <img :key="entry.slide.desktopImageUrl||entry.slide.imageUrl" class="showcase-card-image" draggable="false" v-lazy-source="media(entry.slide.desktopImageUrl||entry.slide.imageUrl)" :alt="entry.clone?'':entry.slide.title" loading="lazy" decoding="async" @error="imageFailed"/>
+    <div v-if="entry.slide.textTone!=='NONE'" class="showcase-card-copy"><p v-if="entry.slide.overline" class="showcase-card-kicker">{{entry.slide.overline}}</p><h3>{{entry.slide.title}}</h3><p v-if="entry.slide.description" class="showcase-card-description">{{entry.slide.description}}</p><span v-if="target(entry.slide)" class="showcase-card-cta">{{entry.slide.buttonText||'探索更多'}}</span></div>
+    <a v-if="!entry.clone&&target(entry.slide)" class="showcase-card-link" draggable="false" :href="'#'+target(entry.slide)" :aria-label="entry.slide.title" @click.prevent="openSlide(entry.slide,$event)"/>
+    <div v-else-if="entry.clone&&target(entry.slide)" class="showcase-card-link showcase-clone-link" @click="openSlide(entry.slide,$event)"/>
    </article>
   </div>
  </section>
 </template>
 <script setup>
 import {vScrollReveal,vLazySource} from '../lib/scroll-effects.mjs';
-import {ref,watch,onBeforeUnmount} from 'vue';
+import {ref,computed,watch,nextTick,onMounted,onBeforeUnmount} from 'vue';
 import {media} from '../lib/api';
 import {campaignTarget} from '../lib/campaign.mjs';
+import {advanceShowcase} from '../lib/showcase-motion.mjs';
 import pages from '../pages.json';
 const props=defineProps({slides:{type:Array,default:()=>[]},active:Boolean,fallback:String}),emit=defineEmits(['open']);
 const viewport=ref(null),dragging=ref(false);
-let gesture=null,swiped=false;
+const entries=computed(()=>{const originals=props.slides.map(slide=>({slide,clone:false}));return props.slides.length>1?[...originals,...props.slides.map(slide=>({slide,clone:true}))]:originals;});
 const target=slide=>campaignTarget(slide.linkUrl,pages.pages);
+let gesture=null,swiped=false,mounted=false,disposed=false,frameId=null,lastFrame=null,position=0,lastWritten=null,cycle=0,originalEnd=0,syncPosition=true,touches=0;
+let intersection=null,resize=null,motion=null,inView=false,reduced=false,hovered=false,keyboardFocus=false,pointerFocus=false,quietUntil=0,resumeTimer=null;
+const pointers=new Set(),now=()=>window.performance.now();
+function stopFrames(){if(frameId!==null)window.cancelAnimationFrame(frameId);frameId=null;lastFrame=null;}
+function baseReady(){return mounted&&!disposed&&props.active&&inView&&!document.hidden&&!reduced&&cycle>0&&!!viewport.value;}
+function canMove(){return baseReady()&&!hovered&&!keyboardFocus&&!pointers.size&&!touches&&now()>=quietUntil;}
+function updateAuto(){
+ if(resumeTimer!==null)window.clearTimeout(resumeTimer);resumeTimer=null;
+ if(!baseReady()||hovered||keyboardFocus||pointers.size||touches){stopFrames();return;}
+ if(now()<quietUntil){stopFrames();resumeTimer=window.setTimeout(updateAuto,quietUntil-now());return;}
+ if(frameId===null){if(syncPosition){position=viewport.value.scrollLeft;syncPosition=false;}lastFrame=null;frameId=window.requestAnimationFrame(advance);}
+}
+function advance(timestamp){
+ frameId=null;if(!canMove()){updateAuto();return;}
+ if(lastFrame!==null){position=advanceShowcase(position,timestamp-lastFrame,cycle);viewport.value.scrollLeft=position;lastWritten=viewport.value.scrollLeft;}
+ lastFrame=timestamp;frameId=window.requestAnimationFrame(advance);
+}
+function pauseForInput(){quietUntil=now()+1200;syncPosition=true;lastWritten=null;updateAuto();}
+function measure(){
+ const rail=viewport.value,first=rail?.querySelector('[data-showcase-copy="original"]'),copy=rail?.querySelector('[data-showcase-copy="clone"]');
+ const last=rail?[...rail.querySelectorAll('[data-showcase-copy="original"]')].at(-1):null;
+ originalEnd=first&&last?Math.max(0,last.getBoundingClientRect().right-first.getBoundingClientRect().left-rail.clientWidth):0;
+ const distance=first&&copy?copy.getBoundingClientRect().left-first.getBoundingClientRect().left:0;
+ cycle=props.slides.length>1&&distance>0&&rail.scrollWidth-rail.clientWidth>=distance-.5?distance:0;
+ syncPosition=true;stopFrames();updateAuto();
+}
+function bindRail(rail){
+ intersection?.disconnect();resize?.disconnect();intersection=null;resize=null;stopFrames();cycle=0;inView=false;
+ if(!mounted||!rail){updateAuto();return;}
+ if(window.IntersectionObserver){intersection=new window.IntersectionObserver(records=>{inView=records.some(item=>item.isIntersecting&&item.intersectionRatio>0);updateAuto();},{threshold:[0,.01]});intersection.observe(rail);}
+ else{const bounds=rail.getBoundingClientRect();inView=bounds.bottom>0&&bounds.top<window.innerHeight;}
+ if(window.ResizeObserver){resize=new window.ResizeObserver(measure);resize.observe(rail);}
+ measure();
+}
+function touchChanged(event){touches=event.touches.length;pauseForInput();}
+function enterRail(event){if(event.pointerType==='mouse'){hovered=true;updateAuto();}}
+function leaveGesture(){hovered=false;if(!dragging.value)gesture=null;updateAuto();}
+function refreshFocus(){
+ const element=document.activeElement,rail=viewport.value;
+ keyboardFocus=!!rail?.contains(element)&&!!element?.matches?.(':focus-visible')&&!(element===rail&&pointerFocus);
+ updateAuto();
+}
+function focusLeft(){void nextTick(()=>{if(disposed)return;if(!viewport.value?.contains(document.activeElement))pointerFocus=false;refreshFocus();});}
+function scrolled(){
+ const rail=viewport.value;if(!rail||lastWritten!==null&&Math.abs(rail.scrollLeft-lastWritten)<.5)return;
+ pauseForInput();
+}
 function startGesture(event){
+ pointers.add(event.pointerId);pointerFocus=true;keyboardFocus=false;pauseForInput();
  if(gesture)return;
  swiped=false;
  if(event.pointerType!=='mouse'||event.button!==0||event.isPrimary===false)return;
  const rail=viewport.value;if(event.clientY>=rail.getBoundingClientRect().top+rail.clientHeight)return;
- gesture={id:event.pointerId,x:event.clientX,y:event.clientY,left:viewport.value.scrollLeft};
+ gesture={id:event.pointerId,x:event.clientX,y:event.clientY,left:rail.scrollLeft};
 }
 function trackGesture(event){
  if(!gesture||event.pointerId!==gesture.id)return;
@@ -35,26 +85,21 @@ function trackGesture(event){
   if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
   if(Math.abs(dy)>Math.abs(dx)){swiped=true;gesture=null;return;}
   dragging.value=true;swiped=true;
-  viewport.value.setPointerCapture?.(event.pointerId);
-  viewport.value.focus?.({preventScroll:true});
+  viewport.value.setPointerCapture?.(event.pointerId);viewport.value.focus?.({preventScroll:true});
  }
  event.preventDefault();viewport.value.scrollLeft=gesture.left-dx;
 }
 function endGesture(event){
- if(!gesture||event&&event.pointerId!==gesture.id)return;
- const id=gesture.id;gesture=null;dragging.value=false;
- if(viewport.value?.hasPointerCapture?.(id))viewport.value.releasePointerCapture(id);
+ const held=event?pointers.delete(event.pointerId):pointers.size>0;
+ if(!event){pointers.clear();touches=0;}
+ if(gesture&&(!event||event.pointerId===gesture.id)){const id=gesture.id;gesture=null;dragging.value=false;if(viewport.value?.hasPointerCapture?.(id))viewport.value.releasePointerCapture(id);}
+ else if(event&&!held)return;
+ if(event)pauseForInput();else updateAuto();
 }
-function leaveGesture(){if(!dragging.value)gesture=null;}
-function guardClick(event){
- if(swiped&&event.detail!==0){swiped=false;event.preventDefault();event.stopPropagation();}
-}
-function openSlide(slide,event){
- if(swiped&&event.detail!==0){swiped=false;return;}
- swiped=false;if(target(slide))emit('open',slide);
-}
+function guardClick(event){if(swiped&&event.detail!==0){swiped=false;event.preventDefault();event.stopPropagation();}}
+function openSlide(slide,event){if(swiped&&event.detail!==0){swiped=false;return;}swiped=false;if(target(slide))emit('open',slide);}
 function scrollWithWheel(event){
- const rail=viewport.value;if(!rail||!event.shiftKey||Math.abs(event.deltaY)<=Math.abs(event.deltaX))return;
+ pauseForInput();const rail=viewport.value;if(!rail||!event.shiftKey||Math.abs(event.deltaY)<=Math.abs(event.deltaX))return;
  const unit=event.deltaMode===1?16:event.deltaMode===2?rail.clientWidth:1;
  const next=Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,rail.scrollLeft+event.deltaY*unit));
  if(next===rail.scrollLeft)return;event.preventDefault();rail.scrollLeft=next;
@@ -62,17 +107,27 @@ function scrollWithWheel(event){
 function scrollWithKeys(event){
  if(event.altKey||event.ctrlKey||event.metaKey)return;
  const rail=viewport.value;if(!rail)return;
- const next=event.key==='ArrowLeft'?rail.scrollLeft-120:event.key==='ArrowRight'?rail.scrollLeft+120:event.key==='Home'?0:event.key==='End'?rail.scrollWidth-rail.clientWidth:null;
- if(next===null)return;event.preventDefault();rail.scrollLeft=Math.max(0,Math.min(rail.scrollWidth-rail.clientWidth,next));
+ const next=event.key==='ArrowLeft'?rail.scrollLeft-120:event.key==='ArrowRight'?rail.scrollLeft+120:event.key==='Home'?0:event.key==='End'?originalEnd:null;
+ if(next===null)return;pointerFocus=false;pauseForInput();refreshFocus();event.preventDefault();rail.scrollLeft=Math.max(0,Math.min(originalEnd,next));
 }
 function imageFailed(event){const img=event.target;if(!props.fallback||img.dataset.fallback)return;img.dataset.fallback='1';img.src=props.fallback;}
-watch(()=>props.slides.map(slide=>slide.id).join(','),()=>{endGesture();swiped=false;if(viewport.value)viewport.value.scrollLeft=0;},{flush:'post'});
-watch(()=>props.active,value=>{if(!value){endGesture();swiped=false;}});
-onBeforeUnmount(()=>endGesture());
+function visibilityChanged(){updateAuto();}
+function motionChanged(event){reduced=event.matches;updateAuto();}
+watch(viewport,rail=>bindRail(rail),{flush:'post'});
+watch(()=>props.slides.map(slide=>slide.id).join(','),()=>{endGesture();swiped=false;if(viewport.value)viewport.value.scrollLeft=0;void nextTick(measure);},{flush:'post'});
+watch(()=>props.active,value=>{if(!value){endGesture();swiped=false;hovered=false;keyboardFocus=false;}else refreshFocus();updateAuto();});
+onMounted(()=>{
+ mounted=true;motion=window.matchMedia('(prefers-reduced-motion: reduce)');reduced=motion.matches;motion.addEventListener?.('change',motionChanged);
+ document.addEventListener('visibilitychange',visibilityChanged);document.addEventListener('pointerup',endGesture);document.addEventListener('pointercancel',endGesture);bindRail(viewport.value);
+});
+onBeforeUnmount(()=>{
+ disposed=true;endGesture();stopFrames();if(resumeTimer!==null)window.clearTimeout(resumeTimer);intersection?.disconnect();resize?.disconnect();motion?.removeEventListener?.('change',motionChanged);
+ document.removeEventListener('visibilitychange',visibilityChanged);document.removeEventListener('pointerup',endGesture);document.removeEventListener('pointercancel',endGesture);
+});
 </script>
 <style scoped>
 .showcase{max-width:1360px;margin:0 auto;padding:48px 32px 0;box-sizing:border-box}.showcase-heading{margin:0 0 22px}.showcase-heading h2{font-size:26px;font-weight:550;letter-spacing:-.6px;margin:0}
-.showcase-rail{display:flex;gap:20px;min-width:0;overflow-x:auto;overflow-y:hidden;padding-bottom:14px;overscroll-behavior-x:contain;scroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--brand-muted) transparent;cursor:grab;user-select:none}.showcase-rail.is-dragging{cursor:grabbing}.showcase-rail:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}.showcase-rail::-webkit-scrollbar{height:5px}.showcase-rail::-webkit-scrollbar-thumb{background:var(--brand-muted);border-radius:999px}.showcase-rail::-webkit-scrollbar-track{background:transparent}
+.showcase-rail{display:flex;gap:20px;min-width:0;overflow-x:auto;overflow-y:hidden;padding-bottom:14px;overscroll-behavior-x:contain;scroll-behavior:auto;scrollbar-width:none;-ms-overflow-style:none;cursor:grab;user-select:none}.showcase-rail.is-dragging{cursor:grabbing}.showcase-rail:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}.showcase-rail::-webkit-scrollbar{display:none;width:0;height:0}
 .showcase-card{position:relative;flex:0 0 58%;min-width:0;height:380px;overflow:hidden;border-radius:16px;background:var(--brand-fill)}.showcase-rail.is-single .showcase-card{flex-basis:100%}.showcase-card-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}.showcase-card-copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:32px;color:var(--brand-paper);background:linear-gradient(0deg,rgba(var(--brand-ink-rgb),.72),rgba(var(--brand-ink-rgb),.06) 85%)}.showcase-card-kicker{font-size:14px;line-height:1.5;margin:0 0 12px}.showcase-card-copy h3{max-width:14ch;font-size:clamp(28px,3vw,40px);line-height:1.25;letter-spacing:-.6px;font-weight:650;white-space:pre-line;margin:0}.showcase-card-description{font-size:15px;line-height:1.65;margin:16px 0 0;max-width:28ch}.showcase-card-cta{display:inline-flex;margin-top:24px;font-size:15px;font-weight:550;line-height:1.5}.dark-copy .showcase-card-copy{color:var(--brand-ink);background:linear-gradient(0deg,rgba(255,255,255,.96),rgba(255,255,255,.08) 95%)}.showcase-card-link{position:absolute;inset:0;cursor:inherit}.showcase-card-link:focus-visible{outline:3px solid var(--brand-accent);outline-offset:-5px;border-radius:inherit}
 @media(min-width:1600px){.showcase{max-width:1440px}.showcase-card{flex-basis:54%;height:420px}}
 @media(max-width:1023px){.showcase-card{flex-basis:86%;height:360px}.showcase-card-copy h3{font-size:34px}}
