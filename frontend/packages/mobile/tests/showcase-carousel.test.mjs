@@ -145,12 +145,12 @@ test('视觉复制卡从键盘和读屏中排除，但仍能打开同一真实�
  const h=setup();try{const cards=findAll(h.view(),'showcase-card'),originals=cards.filter(card=>card.props['data-showcase-copy']==='original'),clones=cards.filter(card=>card.props['data-showcase-copy']==='clone');assert.equal(originals.length,3);assert.equal(clones.length,3);assert.ok(clones.every(card=>card.props['aria-hidden']==='true'));assert.ok(originals.every(card=>card.props['aria-hidden']===undefined));assert.ok(clones.every(card=>descendants(card).every(node=>node.type!=='a'&&node.props?.tabindex===undefined)));const clone=find(clones[1],'showcase-clone-link');clone.props.onClick(event());assert.equal(h.events.length,1);assert.equal(h.events[0].slide,h.props.slides[1]);assert.equal(descendants(h.view()).filter(node=>node.type==='a').length,3);assert.equal(descendants(h.view()).filter(node=>node.type==='button').length,0);}finally{h.close();}
 });
 
-test('按真实elapsed持续32px/s，Chrome整数scrollLeft不会成为下一帧累计基数',async()=>{
- const h=setup({}, {rounded:true});try{await h.ready;assert.equal(h.frames.size,0);h.visible(true);assert.equal(h.frames.size,1);h.frame(0);for(let i=1;i<=1440;i++){h.frame(i*1000/144);h.dispatch('onScroll');}assert.equal(h.rail.scrollLeft,320);assert.ok(Math.abs(h.writes.at(-1).requested-320)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,0);}finally{h.close();}
+test('按真实elapsed持续64px/s，Chrome整数scrollLeft不会成为下一帧累计基数',async()=>{
+ const h=setup({}, {rounded:true});try{await h.ready;assert.equal(h.frames.size,0);h.visible(true);assert.equal(h.frames.size,1);h.frame(0);for(let i=1;i<=1440;i++){h.frame(i*1000/144);h.dispatch('onScroll');}assert.equal(h.rail.scrollLeft,640);assert.ok(Math.abs(h.writes.at(-1).requested-640)<1e-8);assert.equal(h.frames.size,1);assert.equal(h.timers.size,0);}finally{h.close();}
 });
 
 test('以两组首卡rect差保留小数接缝，跨界后可见位置连续且不出现空白区',async()=>{
- const h=setup();try{await h.ready;h.rail.scrollLeft=1199.75;const before=h.rail.querySelector('clone').getBoundingClientRect().left;h.visible(true);h.frame(0);h.frame(31.25);assert.ok(Math.abs(h.rail.scrollLeft-.5)<1e-9);const after=h.rail.querySelector('original').getBoundingClientRect().left;assert.equal(after-before,-1);assert.equal(h.frames.size,1);assert.ok(h.rail.scrollWidth-h.rail.clientWidth>=1200.25);}finally{h.close();}
+ const h=setup();try{await h.ready;h.rail.scrollLeft=1199.75;const before=h.rail.querySelector('clone').getBoundingClientRect().left;h.visible(true);h.frame(0);h.frame(31.25);assert.ok(Math.abs(h.rail.scrollLeft-1.5)<1e-9);const after=h.rail.querySelector('original').getBoundingClientRect().left;assert.equal(after-before,-2);assert.equal(h.frames.size,1);assert.ok(h.rail.scrollWidth-h.rail.clientWidth>=1200.25);}finally{h.close();}
 });
 
 test('单卡、减少动态偏好或未进入视口时不自动移动，手动键盘仍可操作',async()=>{
@@ -159,7 +159,7 @@ test('单卡、减少动态偏好或未进入视口时不自动移动，手动�
 });
 
 test('切后台、离屏或active关闭停止RAF，恢复的第一帧不补跑离开期间时间',async()=>{
- for(const gate of ['hidden','offscreen','active']){const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.frame(50);const before=h.rail.scrollLeft;if(gate==='hidden')h.hidden(true);else if(gate==='offscreen')h.visible(false);else{h.props.active=false;await vue.nextTick();}assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.frame(100000);assert.equal(h.rail.scrollLeft,before);if(gate==='hidden')h.hidden(false);else if(gate==='offscreen')h.visible(true);else{h.props.active=true;await vue.nextTick();}assert.equal(h.frames.size,1);h.frame(100000);assert.equal(h.rail.scrollLeft,before);h.frame(100016);assert.ok(Math.abs(h.rail.scrollLeft-before-.512)<1e-8);}finally{h.close();}}
+ for(const gate of ['hidden','offscreen','active']){const h=setup();try{await h.ready;h.visible(true);h.frame(0);h.frame(50);const before=h.rail.scrollLeft;if(gate==='hidden')h.hidden(true);else if(gate==='offscreen')h.visible(false);else{h.props.active=false;await vue.nextTick();}assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.frame(100000);assert.equal(h.rail.scrollLeft,before);if(gate==='hidden')h.hidden(false);else if(gate==='offscreen')h.visible(true);else{h.props.active=true;await vue.nextTick();}assert.equal(h.frames.size,1);h.frame(100000);assert.equal(h.rail.scrollLeft,before);h.frame(100016);assert.ok(Math.abs(h.rail.scrollLeft-before-1.024)<1e-8);}finally{h.close();}}
 });
 
 test('悬停和键盘可见焦点暂停，移出后续播；鼠标拖动主动focus不形成永久暂停',async()=>{
@@ -171,11 +171,11 @@ test('原生touch在pointercancel后仍保持按住暂停，抬手和惯性滚�
 });
 
 test('鼠标阈值前移出区域后在document抬手仍释放暂停，自动scroll不会重开quiet计时',async()=>{
- const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown');h.dispatch('onPointerleave');h.documentPointer('pointerup');h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);for(let i=1;i<=120;i++){h.frame(1200+i*1000/60);h.dispatch('onScroll');}assert.equal(h.timers.size,0);assert.equal(h.frames.size,1);assert.ok(Math.abs(h.rail.scrollLeft-64)<1e-8);}finally{h.close();}
+ const h=setup();try{await h.ready;h.visible(true);h.dispatch('onPointerdown');h.dispatch('onPointerleave');h.documentPointer('pointerup');h.advance(1200);assert.equal(h.frames.size,1);h.frame(1200);for(let i=1;i<=120;i++){h.frame(1200+i*1000/60);h.dispatch('onScroll');}assert.equal(h.timers.size,0);assert.equal(h.frames.size,1);assert.ok(Math.abs(h.rail.scrollLeft-128)<1e-8);}finally{h.close();}
 });
 
 test('ResizeObserver重测子像素cycle，键盘End停在真实原卡组末尾',async()=>{
- const h=setup();try{await h.ready;h.visible(true);h.resize(1000.75);h.dispatch('onKeydown',{key:'End'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'Home'});assert.equal(h.rail.scrollLeft,0);h.advance(1200);h.frame(1200);h.frame(1250);assert.ok(Math.abs(h.rail.scrollLeft-1.6)<1e-8);}finally{h.close();}
+ const h=setup();try{await h.ready;h.visible(true);h.resize(1000.75);h.dispatch('onKeydown',{key:'End'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'ArrowRight'});assert.equal(h.rail.scrollLeft,380.75);h.dispatch('onKeydown',{key:'Home'});assert.equal(h.rail.scrollLeft,0);h.advance(1200);h.frame(1200);h.frame(1250);assert.ok(Math.abs(h.rail.scrollLeft-3.2)<1e-8);}finally{h.close();}
 });
 
 test('卸载清理RAF、quiet timer、观察器和所有全局监听，之后不会自动重建',async()=>{

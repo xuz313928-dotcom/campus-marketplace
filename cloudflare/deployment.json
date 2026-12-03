@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "0a0e0e67-c2fc-466f-9413-1e64cc784b03",
-  "verifiedAt": "2026-12-03T17:35:28.880Z",
+  "deploymentId": "68ba3e80-09f0-4259-b4ea-155dbb8ba679",
+  "verifiedAt": "2026-12-03T17:47:18.953Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "edd68b1ad7424a90d65665eb4cfead138295aaf4df4781d2f07d52508b0ccb44",
-  "staticAssetFiles": 692,
-  "staticAssetBytes": 21199639,
+  "staticAssetFiles": 690,
+  "staticAssetBytes": 21203999,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "16fabbd5-ff63-4c05-aa89-e5d816302ab5",
+  "versionId": "f64b2122-cda7-48a4-a7d7-3bb8ea1fafb7",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -2554,11 +2554,12 @@
     "healthStatus": 200
   },
   "showcaseControlsVerification": {
-    "verifiedAt": "2026-12-03T17:35:28.880Z",
+    "verifiedAt": "2026-12-03T17:50:59.508Z",
     "style": "CONTINUOUS_SEAMLESS_HORIZONTAL_RAIL",
     "autoplay": true,
     "circular": true,
-    "speedCssPixelsPerSecond": 32,
+    "speedCssPixelsPerSecond": 64,
+    "previousSpeedCssPixelsPerSecond": 32,
     "longFrameDeltaCapMilliseconds": 64,
     "scrollbarVisible": false,
     "swipePaging": false,
@@ -2566,30 +2567,27 @@
     "adjacentCardsVisible": true,
     "modes": [
       "desktop769",
-      "touch390",
-      "reduced769"
+      "touch390"
     ],
-    "additionalDesktop1280ContinuousAndSeamVerified": true,
-    "continuousAndSeamVerified": true,
-    "hoverAndKeyboardFocusPause": true,
-    "nativeTouchHoldAndInputQuietVerified": true,
+    "desktopLiveAutomaticSpeedCssPixelsPerSecond": 64.17736289381563,
+    "desktopLiveHoverCyclesVerified": 2,
+    "desktopLiveHoveredDisplacementCssPixels": 0,
+    "desktopLiveMouseLeaveResumeSpeeds": [
+      64.00640064006403,
+      64
+    ],
+    "touchLiveAutomaticSpeedCssPixelsPerSecond": 64.16666666666666,
+    "touchLiveHeldDisplacementCssPixels": 0,
+    "touchLiveResumeSpeedCssPixelsPerSecond": 63.63636363636363,
     "inputQuietMilliseconds": 1200,
-    "offscreenPauseVerified": true,
-    "documentVisibilityVerification": "ISOLATED_VISIBILITYCHANGE_FIXTURE",
-    "dynamicReducedMotionVerified": true,
-    "clonesExcludedFromTabOrder": true,
-    "clonesAriaHidden": true,
-    "originalAndCloneLinksVerified": true,
-    "keyboardEndOriginalOnly": true,
-    "liveThreeCardRailVerified": true,
-    "liveAutoSpeedCssPixelsPerSecond": 32.00160008000401,
     "frontendTestsPassed": 960,
+    "targetedMotionTestsPassed": 35,
     "threeLiveEntriesVerified": true,
     "workerPreserved": true,
     "bindingsPreserved": true,
     "limitations": [
       "Chromium viewport and CDP touch emulation; no new physical-device verification",
-      "Document visibility tested through an isolated visibilitychange fixture"
+      "Desktop hover and touch were verified in separate anonymous browser invocations"
     ]
   },
   "crossPageControlsVerification": {
