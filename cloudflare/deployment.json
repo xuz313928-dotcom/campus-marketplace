@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "2b1762ca-b788-4cd2-b364-feec7c70b400",
-  "verifiedAt": "2026-12-03T13:08:50.154Z",
+  "deploymentId": "40a638f2-f419-4b94-9aec-f9ed60fe8f63",
+  "verifiedAt": "2026-12-03T13:34:55.607Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6fea01525c800811c939f8a1923df1b166cfbfaa3b17913d4f87e542ae3612d6",
-  "staticAssetFiles": 719,
-  "staticAssetBytes": 22449226,
+  "staticAssetFiles": 716,
+  "staticAssetBytes": 21960223,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -100,8 +100,8 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 328,
-  "currentBuildStaticAssetBytes": 13886824,
-  "retainedVersionAssets": 391,
+  "currentBuildStaticAssetBytes": 13886860,
+  "retainedVersionAssets": 388,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
   "navigationFailureRecoveryDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 391,
+  "retainedAssetFiles": 388,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "09e40c38-00ab-4ea2-8149-8c4349f19d6d",
+  "versionId": "5995c0c9-d471-48ff-836c-92e9711d0598",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -2554,75 +2554,31 @@
     "healthStatus": 200
   },
   "showcaseControlsVerification": {
-    "verifiedAt": "2026-11-30T08:35:48.330Z",
+    "verifiedAt": "2026-12-03T13:34:55.607Z",
+    "style": "HORIZONTAL_CIRCULAR_SWIPER",
     "intervalMs": 3000,
-    "chrome": [
-      {
-        "id": "web-1099",
-        "visibleWait": 2684,
-        "arrow": {
-          "width": 44,
-          "height": 44,
-          "dx": 0,
-          "dy": 0,
-          "right": 36,
-          "shape": "50%",
-          "aboveTitle": false
-        },
-        "cta": {
-          "height": 44,
-          "visible": true,
-          "overflow": 0,
-          "href": "#/pages/community/index"
-        },
-        "communityReached": true
-      },
-      {
-        "id": "touch-390",
-        "visibleWait": 2707,
-        "arrow": {
-          "width": 44,
-          "height": 44,
-          "dx": 0,
-          "dy": 0,
-          "right": 24,
-          "shape": "50%",
-          "aboveTitle": true
-        },
-        "cta": {
-          "height": 44,
-          "visible": true,
-          "overflow": 0,
-          "href": "#/pages/community/index"
-        },
-        "communityReached": true
-      }
+    "durationMs": 420,
+    "reducedMotionDurationMs": 0,
+    "visiblePauseControl": false,
+    "modes": [
+      "desktop",
+      "narrow",
+      "touch",
+      "reduced"
     ],
-    "firefox": [
-      {
-        "id": "reduced-1099",
-        "visibleWait": 2907,
-        "arrow": {
-          "width": 44,
-          "height": 44,
-          "dx": 0,
-          "dy": 0,
-          "right": 36,
-          "shape": "50%",
-          "aboveTitle": false
-        },
-        "cta": {
-          "height": 44,
-          "visible": true,
-          "overflow": 0,
-          "href": "#/pages/community/index"
-        },
-        "communityReached": true
-      }
-    ],
-    "frontendTestsPassed": 878,
-    "updatedAssetHashesVerified": 55,
-    "healthStatus": 200
+    "horizontalIntermediateFramesVerified": true,
+    "circularLastToFirst": true,
+    "mouseDragWithoutNavigation": true,
+    "touchSwipe": true,
+    "verticalPageScroll": true,
+    "ordinaryClickAndKeyboard": true,
+    "frontendTestsPassed": 900,
+    "workerPreserved": true,
+    "bindingsPreserved": true,
+    "reference": "https://uniapp.dcloud.net.cn/component/swiper.html",
+    "limitations": [
+      "Chromium viewport and touch emulation; no new physical-device verification"
+    ]
   },
   "crossPageControlsVerification": {
     "checkedAt": "2026-11-30T09:07:42.131Z",
