@@ -111,7 +111,7 @@ function locationTarget(){
  const [path,query='']=hash.replace(/^#\/?/,'').split('?');
  const key=path==='goods'?'inventory':tabs.some(item=>item.key===path)?path:'dashboard';
  const section=new URLSearchParams(query).get('section')||'risk';
- return {key,section:['risk','model','assistant','services'].includes(section)?section:'risk'};
+ return {key,section:['risk','model','external','assistant','services'].includes(section)?section:'risk'};
 }
 function rememberLocation(replace=false){
  if(typeof window==='undefined')return;

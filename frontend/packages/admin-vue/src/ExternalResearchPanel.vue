@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { ElMessage } from 'element-plus'
+import { api, sessionVersion, date, type Row } from './api'
+const props=defineProps<{revision:number}>()
+const base='/admin/algorithms/external-research',maximumBytes=200*1024
+const record=ref<Row|null>(null),candidate=ref<Row|null>(null),filename=ref(''),error=ref(''),loading=ref(false),busy=ref(''),verification=ref<Row|null>(null),loaded=ref(false)
+const bundle=computed<Row|null>(()=>record.value?.bundle||null)
+const metricRows=computed(()=>bundle.value?[
+ {key:'teacher',name:'教师模型',detail:'使用真实交付标签训练',...bundle.value.report?.metrics?.teacher},
+ {key:'student',name:'蒸馏学生',detail:'拟合教师的训练集软概率',...bundle.value.report?.metrics?.student},
+ {key:'baseline',name:'常数基线',detail:'训练集晚交付发生率',...bundle.value.report?.metrics?.baseline}
+]:[])
+const splitRows=computed(()=>['train','validation','test'].map((key,index)=>({name:['训练集','验证集','独立测试集'][index],...bundle.value?.splits?.[key]})))
+const brierObservation=computed(()=>{
+ const metrics=bundle.value?.report?.metrics,student=metrics?.student?.brier,baseline=metrics?.baseline?.brier
+ if(typeof student!=='number'||typeof baseline!=='number')return ''
+ return '学生模型 Brier '+metric(student,6)+'，'+(student>baseline?'高于':student<baseline?'低于':'等于')+'常数基线 '+metric(baseline,6)+'（越低越好）。'+(student>baseline?'本次学生模型的概率误差更大。':'')
+})
+let alive=true,sequence=0,fileSequence=0
+const current=(s:number,v:number)=>alive&&s===sequence&&v===sessionVersion.value
+function metric(value:unknown,digits=5){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'—'}
+function count(value:unknown){return typeof value==='number'&&Number.isFinite(value)?value.toLocaleString('zh-CN'):'—'}
+function sourceUrl(value:unknown){try{const url=new URL(String(value));return url.protocol==='https:'?url.href:''}catch{return ''}}
+function clear(){record.value=null;candidate.value=null;filename.value='';verification.value=null;error.value='';loading.value=false;busy.value='';loaded.value=false;fileSequence++}
+async function load(){
+ if(busy.value)return
+ const s=++sequence,v=sessionVersion.value;loading.value=true;error.value=''
+ try{const value=await api(base);if(!current(s,v))return;if(value.available&&!value.bundle)throw new Error('研究结果响应缺少报告，请重新读取');record.value=value.available?value:null;verification.value=null;loaded.value=true}
+ catch(e){if(current(s,v)){error.value=(e as Error).message;loaded.value=false}}
+ finally{if(current(s,v))loading.value=false}
+}
+watch(sessionVersion,()=>{sequence++;clear();void load()},{immediate:true,flush:'sync'})
+watch(()=>props.revision,()=>{if(!busy.value)void load()})
+onBeforeUnmount(()=>{alive=false;sequence++;fileSequence++})
+async function chooseFile(event:Event){
+ const input=event.target as HTMLInputElement,file=input.files?.[0];input.value=''
+ if(!file||busy.value||loading.value)return
+ const v=sessionVersion.value,s=++fileSequence;candidate.value=null;filename.value='';error.value=''
+ try{
+  if(file.size>maximumBytes)throw new Error('请选择不超过200KB的研究结果 JSON')
+  const content=await file.text()
+  if(!alive||v!==sessionVersion.value||s!==fileSequence)return
+  if(new TextEncoder().encode(content).byteLength>maximumBytes)throw new Error('研究结果超过200KB')
+  let value:Row
+  try{value=JSON.parse(content)}catch{throw new Error('JSON格式无效，请选择训练脚本生成的 bundle.json')}
+  if(!value||typeof value!=='object'||Array.isArray(value)||value.sourceType!=='EXTERNAL_OLIST_DELIVERY_V1'||value.usage!=='RESEARCH_ONLY'||!value.provenance||!value.report||!value.models?.student)throw new Error('请选择 Olist 训练脚本生成的 RESEARCH_ONLY 结果包')
+  candidate.value=value;filename.value=file.name
+ }catch(e){if(alive&&v===sessionVersion.value&&s===fileSequence)error.value=(e as Error).message}
+}
+async function importBundle(){
+ if(busy.value||loading.value||!candidate.value)return
+ const s=++sequence,v=sessionVersion.value;busy.value='import';error.value='';verification.value=null
+ try{const value=await api(base+'/import','POST',{bundle:candidate.value});if(!current(s,v))return;if(!value.available||!value.bundle)throw new Error('导入响应缺少研究报告，请重新读取确认');record.value=value;loaded.value=true;candidate.value=null;filename.value='';ElMessage.success('外部研究结果已导入')}
+ catch(e){if(current(s,v))error.value=(e as Error).message}
+ finally{if(current(s,v))busy.value=''}
+}
+async function verify(){
+ if(busy.value||loading.value||!record.value||!loaded.value)return
+ const s=++sequence,v=sessionVersion.value;busy.value='verify';error.value='';verification.value=null
+ try{
+  const value=await api(base+'/verify','POST',{})
+  if(!current(s,v))return
+  if(typeof value.passed!=='boolean'||!Array.isArray(value.results)||!Number.isInteger(value.checked)||value.checked<1||value.checked!==value.results.length||value.results.some((row:Row)=>typeof row.matched!=='boolean'||!Number.isFinite(row.actual)||!Number.isFinite(row.expected)))throw new Error('验证响应不完整，未确认推理一致性，请重新验证')
+  if(value.recordId!=null&&value.recordId!==record.value?.recordId)throw new Error('研究报告已被更新，请重新读取后验证')
+  verification.value={...value,passed:value.passed&&value.results.every((row:Row)=>row.matched)}
+ }catch(e){if(current(s,v))error.value=(e as Error).message}
+ finally{if(current(s,v))busy.value=''}
+}
+async function exportBundle(){
+ if(busy.value||loading.value||!record.value||!loaded.value)return
+ const s=++sequence,v=sessionVersion.value;busy.value='export';error.value=''
+ try{const value=await api(base+'/export');if(!current(s,v))return;const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='olist-external-research.json';link.click();URL.revokeObjectURL(url)}
+ catch(e){if(current(s,v))error.value=(e as Error).message}
+ finally{if(current(s,v))busy.value=''}
+}
+</script>
+<template>
+ <div class="external-research" v-loading="loading">
+  <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/>
+  <el-card shadow="never">
+   <div class="research-heading"><div><div class="research-title"><h3>外部真实交付研究</h3><el-tag type="warning">RESEARCH_ONLY</el-tag></div><p>Olist 巴西电商历史订单 · 教师模型 → 蒸馏学生 → 独立测试</p></div><el-button :disabled="!!busy" :loading="loading" @click="load">重新读取</el-button></div>
+   <el-alert title="仅供外部数据研究，不用于本站信用、风险标签或交易裁决。" type="info" :closable="false" show-icon/>
+   <p class="research-boundary">真实标签表示实际交付时间晚于预计时间；学生模型拟合教师软概率。外部样本不计入本站120件独立商品门槛。</p>
+   <div class="import-actions"><label class="file-picker" :class="{disabled:!!busy||loading}"><input type="file" accept=".json,application/json" :disabled="!!busy||loading" aria-label="选择外部研究结果JSON" @change="chooseFile"/><span>选择结果 JSON</span></label><span class="filename">{{filename||'单个文件不超过200KB'}}</span><el-button type="primary" :disabled="!candidate||loading||!!busy" :loading="busy==='import'" @click="importBundle">导入研究结果</el-button></div>
+  </el-card>
+  <el-card v-if="loaded&&!bundle" shadow="never"><el-empty description="尚未导入外部研究结果"/><div class="empty-guide"><h3>先运行真实数据实验，再导入报告</h3><p>在项目根目录按 <code>scripts/external-olist.md</code> 安装依赖并运行：</p><code class="script-command">python scripts/train-external-olist.py</code><p>选择生成的 <code>cloudflare/.runtime/external-olist/bundle.json</code>，点击「导入研究结果」。训练在本地脚本完成；这里保存报告并核验学生模型推理。</p></div></el-card>
+  <template v-if="bundle">
+   <div class="research-metrics"><el-card shadow="never"><span>原始订单 / 商品行</span><strong>{{count(bundle.dataset?.rawOrders)}} <small>/ {{count(bundle.dataset?.rawItems)}}</small></strong></el-card><el-card shadow="never"><span>有效真实订单</span><strong>{{count(bundle.dataset?.usableSamples)}}</strong></el-card><el-card shadow="never"><span>独立测试订单</span><strong>{{count(bundle.splits?.test?.samples)}}</strong></el-card></div>
+   <el-card shadow="never"><div class="section-heading"><div><h3>独立测试结果</h3><p>教师与学生使用相同时间测试集；阈值在验证集选择。Brier 越低越好。</p></div><el-tag type="info">实际晚交付标签</el-tag></div>
+    <el-table :data="metricRows" class="metrics-table"><el-table-column label="方案" min-width="190"><template #default="{row}"><strong>{{row.name}}</strong><small class="model-detail">{{row.detail}}</small></template></el-table-column><el-table-column v-for="item in [{key:'f1',name:'F1'},{key:'precision',name:'精确率'},{key:'recall',name:'召回率'},{key:'falsePositiveRate',name:'误报率'},{key:'rocAuc',name:'ROC AUC'},{key:'brier',name:'Brier ↓'}]" :key="item.key" :label="item.name" min-width="110"><template #default="{row}">{{metric(row[item.key],item.key==='brier'?6:5)}}</template></el-table-column></el-table>
+    <el-alert v-if="brierObservation" :title="brierObservation" type="warning" :closable="false" show-icon class="research-observation"/>
+    <p>蒸馏测试概率误差 MAE {{metric(bundle.report?.fidelity?.test?.mae)}}；教师与学生阈值判断一致率 {{metric(bundle.report?.fidelity?.test?.thresholdAgreement)}}。</p>
+   </el-card>
+   <el-card shadow="never"><h3>时间切分与样本</h3><el-table :data="splitRows"><el-table-column prop="name" label="分区" min-width="120"/><el-table-column label="样本" min-width="100"><template #default="{row}">{{count(row.samples)}}</template></el-table-column><el-table-column label="晚交付" min-width="100"><template #default="{row}">{{count(row.positives)}}</template></el-table-column><el-table-column label="购买时间起点" min-width="175"><template #default="{row}">{{date(row.start)}}</template></el-table-column><el-table-column label="购买时间终点" min-width="175"><template #default="{row}">{{date(row.end)}}</template></el-table-column></el-table><p>训练使用实际交付标签；学生只学习教师在训练集上的概率。验证集选择参数，独立测试集只用于最终报告。</p></el-card>
+   <el-card shadow="never"><div class="section-heading"><div><h3>学生模型推理核验</h3><p>将服务端推理与结果包中的脱敏样例逐项比较；通过只表示跨运行时推理一致。</p></div><div class="result-actions"><el-button :disabled="!!busy||loading||!loaded" :loading="busy==='verify'" @click="verify">核验推理一致性</el-button><el-button :disabled="!!busy||loading||!loaded" :loading="busy==='export'" @click="exportBundle">导出研究结果</el-button></div></div>
+    <el-alert v-if="verification" :type="verification.passed?'success':'error'" :title="verification.passed?'推理一致性核验通过':'推理一致性核验未通过'" :description="'本次检查 '+verification.checked+' 个样例；不代表模型预测准确或可用于校园业务。'" :closable="false" show-icon/>
+    <el-table v-if="verification" :data="verification.results"><el-table-column label="样例" width="80"><template #default="{row}">{{row.index+1}}</template></el-table-column><el-table-column label="服务端概率" min-width="120"><template #default="{row}">{{metric(row.actual,8)}}</template></el-table-column><el-table-column label="导出期望概率" min-width="120"><template #default="{row}">{{metric(row.expected,8)}}</template></el-table-column><el-table-column label="一致" width="90"><template #default="{row}"><el-tag :type="row.matched?'success':'danger'">{{row.matched?'是':'否'}}</el-tag></template></el-table-column></el-table>
+    <p v-else>尚未执行本次推理核验。</p>
+   </el-card>
+   <el-card shadow="never"><el-collapse><el-collapse-item title="数据来源、许可与校验和" name="provenance"><p>{{bundle.provenance?.attribution}}</p><p>导入时间 {{date(record?.importedAt)}} · 实验生成 {{date(bundle.createdAt)}}</p><p v-if="record?.artifactSha256" class="checksum">结果包 SHA256：{{record.artifactSha256}}</p><div v-for="source in bundle.provenance?.sources||[]" :key="source.name" class="source-entry"><strong>{{source.name}}</strong><p>{{count(source.rows)}} 行 · {{source.license}} · 获取时间 {{date(source.fetchedAt)}}</p><a v-if="sourceUrl(source.landingUrl||source.url)" :href="sourceUrl(source.landingUrl||source.url)" target="_blank" rel="noopener noreferrer">查看原发布者数据集</a><p class="checksum">SHA256：{{source.sha256}}</p></div><a v-if="sourceUrl(bundle.provenance?.licenseUrl)" :href="sourceUrl(bundle.provenance.licenseUrl)" target="_blank" rel="noopener noreferrer">查看许可条款</a><p>非商业教学研究；保留 Olist 署名并按原许可使用数据。</p></el-collapse-item><el-collapse-item title="过滤规则与研究限制" name="limitations"><p>取消、未交付、多卖家及关键数据无效订单被排除；分区前不可获得的标签也不参与训练或调参。晚交付标签不能认定卖家责任，巴西电商指标不能替代校园平台效果。</p><p>教师训练软目标为训练内预测，学生压缩可能损失准确率。本站模型继续依据本站独立复核标签训练。</p><pre class="filter-summary">{{JSON.stringify(bundle.dataset?.excluded||{},null,2)}}</pre></el-collapse-item></el-collapse></el-card>
+  </template>
+ </div>
+</template>
+<style scoped>
+.external-research{display:grid;gap:20px}.el-card{border:1px solid var(--brand-line);border-radius:16px}.research-heading,.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.research-title{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.research-title h3{margin:0}h3{font-size:17px;color:var(--brand-ink);margin:0 0 12px}p{font-size:13px;color:var(--brand-muted);line-height:1.8;margin:10px 0}.research-boundary{margin:14px 0}.import-actions,.result-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.import-actions{margin-top:18px}.import-actions .el-button,.result-actions .el-button{margin:0}.file-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border:1px solid var(--brand-line);border-radius:5px;color:var(--brand-ink);font-size:13px;cursor:pointer;overflow:hidden}.file-picker input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.file-picker:focus-within{outline:2px solid var(--brand-accent);outline-offset:3px}.file-picker.disabled{opacity:.5;cursor:default}.file-picker.disabled input{cursor:default}.filename{font-size:12px;color:var(--brand-muted);overflow-wrap:anywhere;max-width:100%}.research-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.research-metrics span{display:block;font-size:13px;color:var(--brand-muted)}.research-metrics strong{display:block;color:var(--brand-ink);font-size:24px;line-height:1.7;margin-top:12px}.research-metrics small{font-size:15px;font-weight:400}.model-detail{display:block;font-size:12px;line-height:1.6;color:var(--brand-muted);font-weight:400}.research-observation{margin-top:18px}.source-entry{border-top:1px solid var(--brand-line);padding:15px 0}.source-entry strong{font-size:13px}.checksum,.script-command,.filter-summary{overflow-wrap:anywhere;word-break:break-word}.checksum{font-family:monospace;font-size:12px}.empty-guide{max-width:700px;margin:0 auto 20px}.script-command{display:block;white-space:pre-wrap;padding:14px;border:1px solid var(--brand-line);border-radius:8px;background:var(--brand-canvas);font-size:13px;line-height:1.7}code{font-size:12px;overflow-wrap:anywhere}.filter-summary{white-space:pre-wrap;background:var(--brand-canvas);padding:12px;font-size:12px;line-height:1.7}a{color:var(--brand-accent-ink);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}@media(max-width:900px){.research-metrics{grid-template-columns:1fr}.research-heading,.section-heading{flex-direction:column}.research-metrics strong{font-size:22px}}@media(max-width:650px){.result-actions{width:100%}.result-actions .el-button{flex:1}.import-actions{align-items:flex-start}.import-actions .filename{flex-basis:100%}.import-actions .el-button{margin-top:4px}}
+</style>

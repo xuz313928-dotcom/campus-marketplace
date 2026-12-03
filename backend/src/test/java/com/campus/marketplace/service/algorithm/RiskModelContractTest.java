@@ -1,0 +1,56 @@
+package com.campus.marketplace.service.algorithm;
+import com.campus.marketplace.common.entity.RiskAssessment;
+import com.campus.marketplace.repository.*;
+import com.campus.marketplace.service.meetup.CreditPolicy;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import java.time.*;
+import java.util.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+class RiskModelContractTest {
+    final ObjectMapper json=new ObjectMapper().findAndRegisterModules();
+    final RiskAssessmentRepository assessments=mock(RiskAssessmentRepository.class);
+    final RiskModelRepository models=mock(RiskModelRepository.class);
+    final CreditPolicy clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));
+    final AlgorithmProperties config=new AlgorithmProperties();
+    RiskModelService service(){config.setForestTrees(16);return new RiskModelService(models,assessments,config,clock,json);}
+    RiskAssessment row(int i) throws Exception {
+        var a=new RiskAssessment();a.setId((long)i);a.setGoodsId((long)i);a.setSellerId(2L);a.setRequesterId(3L);a.setReviewerId(1L);
+        a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusMinutes(i));a.setReviewedAt(a.getObservedAt().plusSeconds(10));
+        a.setReviewLabel(i%2);a.setReviewReason("独立核对商品与真实交易依据已完成");
+        var f=new LinkedHashMap<String,Object>();for(String key:RiskRules.FEATURES)f.put(key,.5);f.put("orders24h",2);f.put("creditEvidence",3);
+        a.setFeaturesJson(json.writeValueAsString(Map.of("features",f)));a.setResultJson("{\"mode\":\"RULE_ONLY\",\"ruleScore\":0.2,\"riskScore\":0.2,\"anomalyScore\":null}");return a;
+    }
+    @SuppressWarnings("unchecked") @Test void statusTrainingAndExportEligibilityShareFiltering() throws Exception {
+        var good=row(1);var duplicate=row(2);duplicate.setGoodsId(good.getGoodsId());
+        var identity=row(3);identity.setRequesterId(null);var dependent=row(4);dependent.setReviewerId(dependent.getSellerId());
+        var label=row(5);label.setReviewLabel(7);var time=row(6);time.setReviewedAt(clock.now().plusDays(1));
+        var features=row(7);features.setFeaturesJson("{\"features\":{\"orders24h\":2}}");var reason=row(8);reason.setReviewReason("太短");
+        when(assessments.labelled()).thenReturn(List.of(duplicate,reason,features,time,label,dependent,identity,good));
+        var service=service();var status=service.status();
+        assertThat(status).containsEntry("labelledSnapshots",8).containsEntry("trainableSamples",1).containsEntry("minimumTrainingSamples",120);
+        var filtering=(Map<String,Object>)status.get("sampleFiltering");assertThat(filtering).containsEntry("rawLabelled",8).containsEntry("eligibleUnique",1);
+        assertThat((Map<String,Integer>)filtering.get("excluded")).containsEntry("duplicateGoods",1).containsEntry("invalidIdentity",1)
+            .containsEntry("dependentReviewer",1).containsEntry("invalidLabel",1).containsEntry("invalidTime",1).containsEntry("incompatibleFeatures",1).containsEntry("invalidReviewReason",1);
+        var ready=(Map<String,Object>)status.get("trainingReadiness");assertThat(ready).containsEntry("available",false).containsEntry("code","INSUFFICIENT_LABELS");
+        assertThat(service.reviewedDataset().rows()).containsExactly(good);
+        assertThat(service.train()).containsAllEntriesOf(ready);verify(models,never()).save(any());
+    }
+    @SuppressWarnings("unchecked") @Test void readinessChecksTimeAndClassesBeforeTraining() throws Exception {
+        var rows=new ArrayList<RiskAssessment>();for(int i=1;i<=120;i++)rows.add(row(i));
+        rows.get(90).setReviewedAt(rows.get(110).getObservedAt());when(assessments.labelled()).thenReturn(rows);
+        var service=service();var ready=(Map<String,Object>)service.status().get("trainingReadiness");
+        assertThat(ready).containsEntry("available",false).containsEntry("code","LATE_VALIDATION_LABELS");
+        assertThat(service.train()).containsAllEntriesOf(ready);verify(models,never()).save(any());
+        rows.get(90).setReviewedAt(rows.get(90).getObservedAt().plusSeconds(10));for(var a:rows)a.setReviewLabel(0);
+        assertThat((Map<String,Object>)service.status().get("trainingReadiness")).containsEntry("code","MISSING_CLASSES");
+    }
+    @SuppressWarnings("unchecked") @Test void validReadinessDoesNotTrainAndTheSameDatasetCanTrain() throws Exception {
+        var rows=new ArrayList<RiskAssessment>();for(int i=1;i<=120;i++)rows.add(row(i));when(assessments.labelled()).thenReturn(rows);
+        var service=service();assertThat((Map<String,Object>)service.status().get("trainingReadiness")).containsEntry("available",true).containsEntry("code","READY");
+        verify(models,never()).save(any());var trained=service.train();assertThat(trained).containsEntry("available",true);
+        assertThat((Map<String,Object>)trained.get("report")).containsEntry("trainSize",72).containsEntry("validationSize",24).containsEntry("testSize",24);
+        verify(models).save(any());
+    }
+}

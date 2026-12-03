@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {ref,watch,reactive,effectScope} from 'vue'
+import {computed,ref,watch,reactive,effectScope} from 'vue'
 import {parse} from 'vue/compiler-sfc'
 import ts from 'typescript'
 const descriptor=parse(fs.readFileSync(new URL('../src/AlgorithmsPanel.vue',import.meta.url),'utf8')).descriptor
@@ -9,8 +9,8 @@ const source=ts.transpileModule(descriptor.scriptSetup.content.replace(/^import 
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
 function panel(api){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0}),downloads=[]
- const deps={ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,exportData,exporting};')(...Object.values(deps)))
+ const deps={computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,exportData,exporting};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -39,4 +39,30 @@ test('导出期间切换管理员不会下载上一会话的数据',async()=>{
 test('样本不足的训练请求展示真实原因，不生成测试指标',async()=>{
  const p=panel(async(path,method)=>method==='POST'?{available:false,reason:'真实独立标签不足'}:response(path))
  try{await tick();await p.train();assert.equal(p.result.value.available,false);assert.match(p.result.value.reason,/标签不足/);assert.equal(p.status.value.report,undefined);assert.equal(p.training.value,false)}finally{p.close()}
+})
+
+test('平台规则读取失败不吞掉已成功的状态和快照',async()=>{
+ const p=panel(async path=>{if(path.endsWith('/knowledge'))throw new Error('知识库暂不可用');if(path.includes('/assessments?'))return{content:[{id:12}],totalElements:1};return{mode:'RULE_ONLY',trainableSamples:0}})
+ try{await tick();assert.equal(p.status.value.mode,'RULE_ONLY');assert.equal(p.rows.value[0].id,12);assert.equal(p.busy.value,false);assert.match(p.loadErrors.value[2],/知识库暂不可用/)}finally{p.close()}
+})
+test('训练成功直接展示返回报告，刷新失败不会变成尚无训练结果',async()=>{
+ let afterTraining=false;const trainedReport={trainSize:72,validationSize:24,testSize:24}
+ const p=panel(async(path,method)=>{if(method==='POST'){afterTraining=true;return{available:true,report:trainedReport}}if(afterTraining&&path.endsWith('/status'))throw new Error('状态刷新失败');return response(path)})
+ try{await tick();await p.train();assert.deepEqual(p.report.value,trainedReport);assert.equal(p.reportHeading.value,'本次训练结果');assert.match(p.loadErrors.value[0],/状态刷新失败/);assert.equal(p.result.value.available,true)}finally{p.close()}
+})
+test('本次训练不可用时保留历史报告并明确标记本次未生成新模型',async()=>{
+ const oldReport={trainSize:90};const p=panel(async(path,method)=>method==='POST'?{available:false,samples:2,reason:'仅2件有效独立商品'}:path.endsWith('/status')?{mode:'VALIDATED_FUSION',report:oldReport}:response(path))
+ try{await tick();await p.train();assert.deepEqual(p.report.value,oldReport);assert.match(p.reportHeading.value,/本次未生成新模型/);assert.equal(p.status.value.mode,'VALIDATED_FUSION');assert.equal(p.result.value.samples,2)}finally{p.close()}
+})
+test('状态未满足训练条件时不会提交训练，已标注数不冒充可训练样本',async()=>{
+ let writes=0;const p=panel(async(path,method)=>{if(method==='POST')writes++;return path.endsWith('/status')?{mode:'RULE_ONLY',labelledSnapshots:150,trainableSamples:3,trainingReadiness:{available:false,samples:3,reason:'不同商品不足'}}:response(path)})
+ try{await tick();await p.train();assert.equal(writes,0);assert.equal(p.status.value.labelledSnapshots,150);assert.equal(p.status.value.trainableSamples,3)}finally{p.close()}
+})
+test('未知模式不标成融合，同时支持已保存快照的两种风险值字段',async()=>{
+ const p=panel(async path=>response(path))
+ try{await tick();assert.equal(p.modeName('UNKNOWN'),'未知模式');assert.equal(p.modeName(null),'未读取');assert.equal(p.snapshotScore({resultJson:'{"fusedScore":0.42}'}),.42);assert.equal(p.snapshotScore({resultJson:'{"riskScore":0}'}),0);assert.equal(p.snapshotScore({resultJson:'{}'}),null)}finally{p.close()}
+})
+test('刷新快照不会清除尚未处理的操作错误',async()=>{
+ const p=panel(async(path,method)=>{if(method==='POST')throw new Error('复核不独立');return response(path)})
+ try{await tick();p.review({id:1});p.reason.value='已经核对完整真实证据用于独立复核';await p.save();await p.load();assert.match(p.error.value,/复核不独立/)}finally{p.close()}
 })

@@ -1,0 +1,21 @@
+{
+ "schemaVersion":1,"sourceType":"EXTERNAL_OLIST_DELIVERY_V1","labelSource":"source_observed_delivery","distillationTargets":"teacher_probability","usage":"RESEARCH_ONLY",
+ "createdAt":"2026-12-03T19:00:36.533500+00:00",
+ "provenance":{"sources":[
+  {"name":"olist_orders_dataset.csv","landingUrl":"https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce","url":"https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_orders_dataset.csv?raw=true","license":"CC BY-NC-SA 4.0","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","rows":200,"bytes":1000,"fetchedAt":"2026-12-03T18:59:17.871993+00:00"},
+  {"name":"olist_order_items_dataset.csv","landingUrl":"https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce","url":"https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_order_items_dataset.csv?raw=true","license":"CC BY-NC-SA 4.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","rows":240,"bytes":2000,"fetchedAt":"2026-12-03T18:59:22.510378+00:00"}
+ ]},
+ "dataset":{"rawOrders":200,"rawItems":240,"eligibleOrders":180,"usableSamples":120,"positiveLabels":60,"negativeLabels":60},
+ "splits":{
+  "train":{"samples":72,"positives":36,"negatives":36,"start":"2024-01-01T00:00:00","end":"2024-01-31T00:00:00","labelCutoff":"2024-02-01T00:00:00"},
+  "validation":{"samples":24,"positives":12,"negatives":12,"start":"2024-02-01T00:00:00","end":"2024-02-28T00:00:00","labelCutoff":"2024-03-01T00:00:00"},
+  "test":{"samples":24,"positives":12,"negatives":12,"start":"2024-03-01T00:00:00","end":"2024-03-31T00:00:00","labelCutoff":null}
+ },
+ "models":{"student":{"type":"regression_tree","inputPrecision":"float32","threshold":0.5,"featureNames":["quantity"],"root":0,"nodes":[{"featureIndex":0,"threshold":0.1,"left":1,"right":2},{"value":0.2},{"value":0.8}]}},
+ "report":{"metrics":{
+  "baseline":{"precision":0.5,"recall":0.5,"f1":0.5,"falsePositiveRate":0.5,"rocAuc":0.5,"prAuc":0.5,"brier":0.2,"threshold":0.5,"logLoss":0.4},
+  "teacher":{"precision":0.5,"recall":0.5,"f1":0.5,"falsePositiveRate":0.5,"rocAuc":0.5,"prAuc":0.5,"brier":0.2,"threshold":0.5,"logLoss":0.4},
+  "student":{"precision":0.5,"recall":0.5,"f1":0.5,"falsePositiveRate":0.5,"rocAuc":0.5,"prAuc":0.5,"brier":0.2,"threshold":0.5,"logLoss":0.4}
+ }},
+ "verification":{"examples":[{"features":{"quantity":0.1},"studentProbability":0.8,"teacherProbability":0.75,"observedLabel":1}]}
+}

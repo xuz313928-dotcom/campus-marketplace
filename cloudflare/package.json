@@ -9,7 +9,7 @@
     "verify:frontends": "node scripts/build-frontends.mjs --verify-only",
     "build:worker": "node scripts/build-worker.mjs",
     "build": "node scripts/build-worker.mjs && node scripts/build-frontends.mjs",
-    "test": "node --test tests/integration.test.mjs tests/parser-and-model.test.mjs tests/map-proxy.test.mjs tests/public-reviews.test.mjs tests/commerce-lifecycle.test.mjs tests/knowledge-contract.test.mjs tests/private-file-access.test.mjs tests/search-constraints.test.mjs",
+    "test": "node --test tests/integration.test.mjs tests/parser-and-model.test.mjs tests/map-proxy.test.mjs tests/public-reviews.test.mjs tests/commerce-lifecycle.test.mjs tests/knowledge-contract.test.mjs tests/private-file-access.test.mjs tests/search-constraints.test.mjs tests/risk-contract.test.mjs tests/external-research.test.mjs",
     "deploy": "npx wrangler@4 deploy",
     "smoke:cloud": "node scripts/cloud-smoke.mjs",
     "smoke:extensions": "node scripts/cloud-v2-smoke.mjs"

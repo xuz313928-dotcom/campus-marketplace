@@ -122,8 +122,8 @@ test('客服与知识库导航受角色限制，模型入口直达已有AI配置
 
 test('算法面板仅在客服直达时打开assistant，默认风险页保持不变',()=>{
  const algorithm=compile('AlgorithmsPanel')
- for(const initialSection of [undefined,'assistant','unknown']){const scope=effectScope();const deps={ref,watch:()=>{},onBeforeUnmount:()=>{},defineProps:()=>({revision:0,initialSection}),defineEmits:()=>()=>{},api:async()=>{},sessionVersion:ref(0),date:String,ElMessage:{}}
-  try{const value=scope.run(()=>new Function(...Object.keys(deps),algorithm+';return section.value;')(...Object.values(deps)));assert.equal(value,initialSection==='assistant'?'assistant':'risk')}finally{scope.stop()}}
+ for(const initialSection of [undefined,'assistant','external','unknown']){const scope=effectScope();const deps={computed,ref,watch:()=>{},onBeforeUnmount:()=>{},defineProps:()=>({revision:0,initialSection}),defineEmits:()=>()=>{},api:async()=>{},sessionVersion:ref(0),date:String,ElMessage:{}}
+  try{const value=scope.run(()=>new Function(...Object.keys(deps),algorithm+';return section.value;')(...Object.values(deps)));assert.equal(value,['assistant','external'].includes(initialSection)?initialSection:'risk')}finally{scope.stop()}}
 })
 
 

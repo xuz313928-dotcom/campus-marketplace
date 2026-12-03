@@ -3,15 +3,95 @@ import{all,one,stmt,create,get,parse,setting,saveSetting,now,fail}from'./db.mjs'
 export const FEATURES=['cancelRate30d','breachRate30d','counterpartyConcentration30d','orders24h','priceDeviation','creditProbability','creditEvidence'];
 export function normalizer(n){if(n<=1)return 0;let h=0;for(let i=1;i<n;i++)h+=1/i;return 2*h-2*(n-1)/n;}
 const numeric=v=>typeof v==='number'&&Number.isFinite(v);
-const vector=f=>FEATURES.map(k=>numeric(f[k])?f[k]:NaN);
+const vector=f=>FEATURES.map(k=>numeric(f?.[k])?f[k]:NaN);
 function median(v){v=v.filter(numeric).sort((a,b)=>a-b);return!v.length?0:v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;}
 export function impute(v,medians){if(v.length!==medians.length)throw Error('Feature schema mismatch');return[...v.map((x,i)=>numeric(x)?x:medians[i]),...v.map(x=>numeric(x)?0:1)];}
 class JavaRandom{constructor(seed){this.seed=(BigInt(seed)^0x5deece66dn)&((1n<<48n)-1n);}next(bits){this.seed=(this.seed*0x5deece66dn+11n)&((1n<<48n)-1n);return Number(this.seed>>(48n-BigInt(bits)));}int(n){if((n&-n)===n)return Math.floor(n*this.next(31)/2147483648);let x,r;do{x=this.next(31);r=x%n;}while(x-r+n-1>=2147483648);return r;}double(){return(this.next(26)*134217728+this.next(27))/9007199254740992;}}
 export function fit(raw,count=64,sampleSize=128,seed=20261022){if(raw.length<2||!raw[0].length)throw Error('Insufficient forest samples');const width=raw[0].length;if(raw.some(x=>x.length!==width))throw Error('Feature width mismatch');const medians=Array.from({length:width},(_,i)=>median(raw.map(x=>x[i]))),rows=raw.map(x=>impute(x,medians)),random=new JavaRandom(seed),n=Math.min(sampleSize,rows.length),depth=Math.ceil(Math.log2(n));function build(rows,d){if(rows.length<=1||d>=depth)return{feature:-1,size:rows.length};const ranges=rows[0].map((_,j)=>{let lo=Infinity,hi=-Infinity;for(const row of rows){lo=Math.min(lo,row[j]);hi=Math.max(hi,row[j]);}return{feature:j,lo,hi};}).filter(x=>x.hi>x.lo);if(!ranges.length)return{feature:-1,size:rows.length};const range=ranges[random.int(ranges.length)],split=range.lo+random.double()*(range.hi-range.lo),left=[],right=[];for(const row of rows)(row[range.feature]<=split?left:right).push(row);if(!left.length||!right.length)return{feature:-1,size:rows.length};return{feature:range.feature,split,size:rows.length,left:build(left,d+1),right:build(right,d+1)};}const trees=[];for(let i=0;i<count;i++){const subset=[...rows];for(let j=subset.length;j>1;j--){const k=random.int(j);[subset[j-1],subset[k]]=[subset[k],subset[j-1]];}trees.push(build(subset.slice(0,n),0));}return{sampleSize:n,medians,trees};}
 export function score(forest,raw){const x=impute(raw,forest.medians);let sum=0;for(const root of forest.trees){let node=root,depth=0;while(node.feature>=0){node=x[node.feature]<=node.split?node.left:node.right;depth++;}sum+=depth+normalizer(node.size);}return Math.pow(2,-sum/forest.trees.length/normalizer(forest.sampleSize));}
-export function ruleScore(v,profile=0){const ramp=(x,a,b)=>numeric(x)?Math.max(0,Math.min(1,(x-a)/(b-a))):0;const weights=profile?[1,3,1,1,2,2,0]:[2,3,1,1,2,2,0],severity=[ramp(v[0],.3,.8),ramp(v[1],.05,.5),ramp(v[2],.6,1),ramp(v[3],5,20),ramp(v[4],.3,1),numeric(v[6])&&v[6]>=3?ramp(1-v[5],.5,.85):0,0];let sum=0,total=0;for(let i=0;i<v.length;i++)if(numeric(v[i])){sum+=weights[i]*severity[i];total+=weights[i];}return total?sum/total:0;}
+export function ruleResult(v,profile=0){
+ if(v.length!==FEATURES.length)throw Error('Feature schema mismatch');
+ const ramp=(x,a,b)=>numeric(x)?Math.max(0,Math.min(1,(x-a)/(b-a))):0;
+ const weights=profile?[1,3,1,1,2,2,0]:[2,3,1,1,2,2,0];
+ const severity=[ramp(v[0],.3,.8),ramp(v[1],.05,.5),ramp(v[2],.6,1),ramp(v[3],5,20),ramp(v[4],.3,1),numeric(v[6])&&v[6]>=3?ramp(1-v[5],.5,.85):0,0];
+ const labels=['近30日取消率','责任违约占结案交易比例','单一对手成交占比','近24小时建单数','同类同成色成交中位价偏离','历史履约概率','信用证据量'];
+ let sum=0,total=0;const hits=[],missing=[];
+ for(let i=0;i<v.length;i++){
+  if(!numeric(v[i])){missing.push(FEATURES[i]);continue;}
+  sum+=weights[i]*severity[i];total+=weights[i];
+  if(severity[i]>0)hits.push({feature:FEATURES[i],label:labels[i],value:v[i],severity:severity[i],weight:weights[i],reason:labels[i]+'偏离参考区间，仅供核验，不构成违约裁决'});
+ }
+ return{score:total?sum/total:0,hits,missing};
+}
+export const ruleScore=(v,profile=0)=>ruleResult(v,profile).score;
+export function riskDecision(features,riskScore,threshold=.65){
+ const insufficientEvidence=!numeric(features.creditEvidence)||features.creditEvidence<3||FEATURES.filter(k=>!numeric(features[k])).length>2;
+ let riskLevel=riskScore>=threshold?'HIGH':riskScore>=threshold*.6?'MEDIUM':'LOW';
+ if(riskLevel==='LOW'&&insufficientEvidence)riskLevel='INSUFFICIENT_DATA';
+ return{riskLevel,insufficientEvidence};
+}
+export function ruleAssessment(features){
+ const rule=ruleResult(vector(features));
+ return{mode:'RULE_ONLY',modelReady:false,riskScore:rule.score,ruleScore:rule.score,fusedScore:null,anomalyScore:null,isolationScore:null,lambda:1,threshold:.65,ruleHits:rule.hits,missingFeatures:rule.missing,...riskDecision(features,rule.score)};
+}
 export function classification(labels,scores,threshold){let tp=0,fp=0,tn=0,fn=0;if(!labels.length||labels.length!==scores.length)throw Error('Invalid evaluation set');labels.forEach((label,i)=>{if(![0,1].includes(label)||!numeric(scores[i])||scores[i]<0||scores[i]>1)throw Error('Invalid classification');if(scores[i]>=threshold){if(label)tp++;else fp++;}else{if(label)fn++;else tn++;}});const precision=tp+fp?tp/(tp+fp):0,recall=tp+fn?tp/(tp+fn):0;return{tp,fp,tn,fn,precision,recall,f1:precision+recall?2*precision*recall/(precision+recall):0,falsePositiveRate:fp+tn?fp/(fp+tn):0};}
-export function trainDataset(source){const rows=[...source].sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt)||a.id-b.id),unique=new Map();for(const r of rows){if(!r.reviewerId||!r.requesterId||r.reviewerId===r.sellerId||r.reviewerId===r.requesterId||!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||![0,1].includes(r.label))continue;if(!unique.has(r.goodsId))unique.set(r.goodsId,r);}const data=[...unique.values()];const unavailable=reason=>({available:false,samples:data.length,reason,mode:'RULE_ONLY'});if(data.length<120)return unavailable('真实独立复核样本不足，至少需要120件不同商品的有效独立标签；继续仅规则模式。');const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);if(!(Date.parse(train.at(-1).observedAt)<Date.parse(valid[0].observedAt)&&Date.parse(valid.at(-1).observedAt)<Date.parse(test[0].observedAt)))return unavailable('相同时间的决策快照不能跨训练、验证和测试分区。');if(valid.some(r=>Date.parse(r.reviewedAt)>=Date.parse(test[0].observedAt)))return unavailable('验证标签在测试决策之后才可用，不能用于回放调参。');if(new Set(valid.map(r=>r.label)).size<2||new Set(test.map(r=>r.label)).size<2)return unavailable('验证集和测试集必须同时包含正常与风险标签。');const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));let best,bestMetrics;for(let profile=0;profile<2;profile++){const rules=valid.map(r=>ruleScore(vector(r.features),profile));for(const lambda of[0,.25,.5,.75,1])for(const threshold of[.35,.45,.55,.65,.75]){const scores=rules.map((r,i)=>lambda*r+(1-lambda)*validForest[i]),m=classification(valid.map(r=>r.label),scores,threshold);if(!bestMetrics||m.f1>bestMetrics.f1||m.f1===bestMetrics.f1&&m.falsePositiveRate<bestMetrics.falsePositiveRate){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}}}const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,testFusion:classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold),testRuleOnly:classification(labels,tr,best.threshold),testForestOnly:classification(labels,tf,best.threshold),creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};return{available:true,model:{...best,forest},report};}
-export async function activeModel(ctx){const selected=await setting(ctx.db,'riskActive');if(!selected?.modelId)return null;try{return await get(ctx.db,'risk_model',selected.modelId);}catch{return null;}}
-export async function trainRisk(ctx){const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.independentLabel') IS NOT NULL ORDER BY created_at,id LIMIT 5000");const data=records.filter(r=>parse(r.body).featureSchemaVersion==='RISK_FEATURES_V1').map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:0,features:b.features};});const result=trainDataset(data);if(!result.available)return result;const{forest,...parameters}=result.model;const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:records.length},{ownerId:ctx.user.id,title:'独立标签孤立森林',state:'VALIDATED'});for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user.id,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));await saveSetting(ctx.db,'riskActive',{modelId:model.id});return{available:true,modelId:model.id,mode:'VALIDATED_FUSION',report:result.report};}
-export async function scoreActive(ctx,features){const model=await activeModel(ctx);if(!model)return null;const b=parse(model.body),trees=await all(ctx.db,"SELECT body FROM records WHERE kind='risk_tree' AND json_extract(body,'$.modelId')=? AND deleted_at IS NULL ORDER BY CAST(title AS INTEGER)",[model.id]);if(trees.length!==b.treeCount)fail(503,'模型树记录不完整，请重新训练');const v=vector(features),a=score({sampleSize:b.sampleSize,medians:b.medians,trees:trees.map(r=>parse(r.body).tree)},v),r=ruleScore(v,b.parameters.ruleProfile);return{modelId:model.id,mode:'VALIDATED_FUSION',isolationScore:a,ruleScore:r,fusedScore:b.parameters.lambda*r+(1-b.parameters.lambda)*a,threshold:b.parameters.threshold,lambda:b.parameters.lambda,featureDeviations:FEATURES.map((feature,i)=>({feature,value:numeric(v[i])?v[i]:null,trainingMedian:b.medians[i]})).filter((x,i)=>numeric(v[i])&&Math.abs(v[i]-b.medians[i])>.1).slice(0,3),deviationNote:'以训练集特征中位数作解释，不能视为因果判断。'};}
+// One eligibility path is shared by status, export and training. Labels never come from model predictions.
+export function prepareDataset(source,asOf=Date.now()){
+ const excluded={invalidIdentity:0,dependentReviewer:0,invalidLabel:0,invalidTime:0,incompatibleFeatures:0,invalidReviewReason:0,duplicateGoods:0};
+ const unique=new Map();
+ const rows=[...source].sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt)||a.id-b.id);
+ for(const r of rows){
+  let reason=null;
+  if(![r.goodsId,r.sellerId,r.requesterId,r.reviewerId].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
+  else if(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId)reason='dependentReviewer';
+  else if(![0,1].includes(r.label))reason='invalidLabel';
+  else if(!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||Date.parse(r.reviewedAt)>asOf)reason='invalidTime';
+  else if(r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
+  else if(typeof r.reviewReason!=='string'||r.reviewReason.trim().length<10||r.reviewReason.trim().length>500)reason='invalidReviewReason';
+  else if(unique.has(r.goodsId))reason='duplicateGoods';
+  if(reason)excluded[reason]++;else unique.set(r.goodsId,r);
+ }
+ const data=[...unique.values()];
+ return{data,sampleFiltering:{rawLabelled:source.length,eligibleUnique:data.length,excluded}};
+}
+export function datasetReadiness(prepared,minimum=120){
+ const {data,sampleFiltering}=prepared;minimum=Math.max(120,minimum);
+ const result=(available,code,reason)=>({available,samples:data.length,minimumTrainingSamples:minimum,code,reason,sampleFiltering});
+ if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`真实独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
+ const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
+ if(!(Date.parse(train.at(-1).observedAt)<Date.parse(valid[0].observedAt)&&Date.parse(valid.at(-1).observedAt)<Date.parse(test[0].observedAt)))return result(false,'TEMPORAL_OVERLAP','相同时间的决策快照不能跨训练、验证和测试分区。');
+ if(valid.some(r=>Date.parse(r.reviewedAt)>=Date.parse(test[0].observedAt)))return result(false,'LATE_VALIDATION_LABELS','验证标签在测试决策之后才可用，不能用于回放调参。');
+ if(new Set(valid.map(r=>r.label)).size<2||new Set(test.map(r=>r.label)).size<2)return result(false,'MISSING_CLASSES','验证集和测试集必须同时包含正常与风险标签。');
+ return result(true,'READY','有效独立样本与时间分区已满足训练条件，尚需执行训练与独立测试。');
+}
+export function trainDataset(source){const prepared=prepareDataset(source),{data}=prepared,readiness=datasetReadiness(prepared);if(!readiness.available)return{...readiness,mode:'RULE_ONLY'};
+const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));let best,bestMetrics;for(let profile=0;profile<2;profile++){const rules=valid.map(r=>ruleScore(vector(r.features),profile));for(const lambda of[0,.25,.5,.75,1])for(const threshold of[.35,.45,.55,.65,.75]){const scores=rules.map((r,i)=>lambda*r+(1-lambda)*validForest[i]),m=classification(valid.map(r=>r.label),scores,threshold);if(!bestMetrics||m.f1>bestMetrics.f1||m.f1===bestMetrics.f1&&m.falsePositiveRate<bestMetrics.falsePositiveRate){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}}}const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,testFusion:classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold),testRuleOnly:classification(labels,tr,best.threshold),testForestOnly:classification(labels,tf,best.threshold),creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};return{...readiness,available:true,model:{...best,forest},report};}
+export async function activeModel(ctx){
+ const selected=await setting(ctx.db,'riskActive');if(!selected?.modelId)return null;
+ try{
+  const record=await get(ctx.db,'risk_model',selected.modelId),b=parse(record.body),p=b.parameters;
+  if(record.state!=='VALIDATED'||!p||JSON.stringify(p.featureSchema)!==JSON.stringify(FEATURES)||!numeric(p.lambda)||p.lambda<0||p.lambda>1||!numeric(p.threshold)||p.threshold<=0||p.threshold>1||![0,1].includes(p.ruleProfile)||!Array.isArray(b.medians)||b.medians.length!==FEATURES.length||b.medians.some(x=>!numeric(x))||!Number.isInteger(b.treeCount)||b.treeCount<1||!numeric(b.sampleSize)||b.sampleSize<2)return null;
+  const count=await one(ctx.db,"SELECT COUNT(*) n FROM records WHERE kind='risk_tree' AND json_extract(body,'$.modelId')=? AND deleted_at IS NULL",[record.id]);
+  return count.n===b.treeCount?record:null;
+ }catch{return null;}
+}
+export async function loadRiskDataset(ctx){
+ const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.independentLabel') IS NOT NULL ORDER BY created_at,id");
+ return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,snapshot:b};});
+}
+export async function trainRisk(ctx){
+ const data=await loadRiskDataset(ctx),result=trainDataset(data);
+ if(!result.available){const active=await activeModel(ctx);return{...result,mode:active?'VALIDATED_FUSION':'RULE_ONLY',activeModelRetained:!!active};}
+ const{forest,...parameters}=result.model;
+ const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples},{ownerId:ctx.user.id,title:'独立标签孤立森林',state:'VALIDATED'});
+ for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user.id,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
+ await saveSetting(ctx.db,'riskActive',{modelId:model.id});
+ return{available:true,modelId:model.id,mode:'VALIDATED_FUSION',samples:result.samples,sampleFiltering:result.sampleFiltering,report:result.report};
+}
+export async function scoreActive(ctx,features){
+ const model=await activeModel(ctx);if(!model)return null;
+ const b=parse(model.body),trees=await all(ctx.db,"SELECT body FROM records WHERE kind='risk_tree' AND json_extract(body,'$.modelId')=? AND deleted_at IS NULL ORDER BY CAST(title AS INTEGER)",[model.id]);
+ if(trees.length!==b.treeCount)fail(503,'模型树记录不完整，请重新训练');
+ const v=vector(features),a=score({sampleSize:b.sampleSize,medians:b.medians,trees:trees.map(r=>parse(r.body).tree)},v),rule=ruleResult(v,b.parameters.ruleProfile),riskScore=b.parameters.lambda*rule.score+(1-b.parameters.lambda)*a;
+ return{modelId:model.id,mode:'VALIDATED_FUSION',modelReady:true,isolationScore:a,anomalyScore:a,ruleScore:rule.score,riskScore,fusedScore:riskScore,threshold:b.parameters.threshold,lambda:b.parameters.lambda,ruleHits:rule.hits,missingFeatures:rule.missing,...riskDecision(features,riskScore,b.parameters.threshold),featureDeviations:FEATURES.map((feature,i)=>({feature,value:numeric(v[i])?v[i]:null,trainingMedian:b.medians[i],relativeDeviation:numeric(v[i])?Math.abs(v[i]-b.medians[i])/Math.max(1,Math.abs(b.medians[i])):0})).filter(x=>x.value!==null).sort((a,b)=>b.relativeDeviation-a.relativeDeviation).slice(0,3),deviationNote:'以训练集特征中位数作解释，不能视为因果判断。'};
+}
