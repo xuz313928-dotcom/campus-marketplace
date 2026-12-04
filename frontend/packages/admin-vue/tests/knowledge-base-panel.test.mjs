@@ -10,12 +10,12 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 const service=extra=>({ready:true,engine:'Qdrant',model:'BAAI/bge-small-zh-v1.5',dimensions:512,documentCount:1,publishedCount:0,chunkCount:2,indexingCount:0,message:'服务已就绪',maxUploadBytes:10485760,supportedTypes:['txt','md','pdf','docx'],...extra})
 const doc=extra=>({id:'1',title:'校园交易说明',filename:'说明.txt',revision:'revision-1',status:'READY',enabled:false,chunkCount:2,indexedChunkCount:2,error:null,updatedAt:'2026-10-27T12:00:00',...extra})
 const page=(content=[doc()],extra={})=>({content,totalElements:content.length,totalPages:content.length?1:0,...extra})
-function harness(handler){
- const scope=effectScope(),session=ref({userInfo:{id:'7',roles:['ADMIN']}}),sessionVersion=ref(0),props=reactive({revision:0}),calls=[],notices=[],unmount=[],timers=new Map(),listeners=new Map();let timerId=0
+function harness(handler,view){
+ const scope=effectScope(),session=ref({userInfo:{id:'7',roles:['ADMIN']}}),sessionVersion=ref(0),props=reactive({revision:0,view}),calls=[],notices=[],unmount=[],timers=new Map(),listeners=new Map();let timerId=0
  const document={visibilityState:'visible',addEventListener:(key,value)=>listeners.set(key,value),removeEventListener:key=>listeners.delete(key)}
  const api=async(path,method='GET',body)=>{calls.push({path,method,body});const result=handler?.(path,method,body);if(result!==undefined)return result;if(path==='/admin/knowledge/status')return service();if(path.startsWith('/admin/knowledge/documents?'))return page();if(path==='/admin/knowledge/documents/1')return{document:doc(),chunks:[{chunkNo:0,text:'真实文档原文',pageNumber:null}]};throw Error('未定义响应 '+path)}
  const deps={computed,nextTick,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,api,date:String,session,sessionVersion,ElMessage:{success:text=>notices.push(text)},ElMessageBox:{confirm:async()=>{}},document,setInterval:(fn,delay)=>{assert.equal(delay,5000);timers.set(++timerId,fn);return timerId},clearInterval:id=>timers.delete(id)}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {allowed,service,statusLoading,statusError,rows,page,total,listLoading,listError,listLoaded,file,title,operation,actionError,canUpload,selectedId,preview,drawer,previewLoading,previewError,question,limit,searchResult,searchLoading,searchError,hasIndexing,chooseFile,removeFile,upload,updateDocument,changePage,openDocument,loadPreview,search,refresh};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {uploadOpen,allowed,service,statusLoading,statusError,rows,page,total,listLoading,listError,listLoaded,file,title,operation,actionError,canUpload,selectedId,preview,drawer,previewLoading,previewError,question,limit,searchResult,searchLoading,searchError,hasIndexing,chooseFile,removeFile,upload,updateDocument,changePage,openDocument,loadPreview,search,refresh};')(...Object.values(deps)))
  return{...value,props,calls,notices,session,sessionVersion,writes:()=>calls.filter(call=>call.method!=='GET'),poll:async()=>{for(const fn of [...timers.values()])fn();await tick()},timerCount:()=>timers.size,hide:()=>{document.visibilityState='hidden';listeners.get('visibilitychange')?.()},show:()=>{document.visibilityState='visible';listeners.get('visibilitychange')?.()},switch:(roles=['ADMIN'])=>{sessionVersion.value++;session.value={userInfo:{id:'8',roles}}},close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 
@@ -83,4 +83,10 @@ test('不安全或非法检索文档编号拒绝展示，避免跳转到精度�
   const h=harness(path=>path.endsWith('/search')?{engine:'QDRANT',status:'READY',vectorUsed:true,hits:[{documentId:id,generation:'g1',chunkNo:0,title:'交易规则',text:'依据',pageNumber:null,score:0.8}],elapsedMs:4}:undefined)
   try{await tick();h.question.value='交易规则';await h.search();assert.match(h.searchError.value,/返回异常/);assert.equal(h.searchResult.value,null)}finally{h.close()}
  }
+})
+test('检索测试独立页只读取服务状态，不加载或轮询文档列表',async()=>{
+ const h=harness(path=>path.endsWith('/status')?service({indexingCount:3}):undefined,'search');try{await tick();assert.deepEqual(h.calls.map(x=>x.path),['/admin/knowledge/status']);assert.equal(h.timerCount(),0);await h.refresh();assert.equal(h.calls.length,2);assert.ok(h.calls.every(x=>x.path==='/admin/knowledge/status'))}finally{h.close()}
+})
+test('上传弹窗失败保留文件和标题，成功后关闭且文档仍待手动发布',async()=>{
+ let fail=true;const h=harness((path,method)=>method==='POST'?(fail?Promise.reject(Error('上传失败')):doc({enabled:false})):undefined);try{await tick();h.uploadOpen.value=true;h.chooseFile({raw:new File(['交易规则'],'规则.txt')});await h.upload();assert.equal(h.uploadOpen.value,true);assert.ok(h.file.value);fail=false;await h.upload();assert.equal(h.uploadOpen.value,false);assert.equal(h.file.value,null);assert.ok(h.writes().every(x=>!x.path.includes('/enabled')))}finally{h.close()}
 })

@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "4cbaa03a-9a77-4672-a575-d64e0ce61ea8",
-  "verifiedAt": "2026-12-04T10:14:31.025184+00:00",
+  "deploymentId": "a201269b-38bd-49e7-a339-e6f9a0c66769",
+  "verifiedAt": "2026-12-04T12:37:39.295315+00:00",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "673a1e5bb109cdeb6105dfa9c2c78af34f835e4396207150f65afc30032e77a4",
-  "staticAssetFiles": 734,
-  "staticAssetBytes": 24468197,
+  "staticAssetFiles": 625,
+  "staticAssetBytes": 22024108,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "325ca180-98e0-4a96-9b73-98c438db01fc",
+  "versionId": "3386ecb0-d516-4c1a-b808-def7582eee08",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -4980,5 +4980,65 @@
       "page_refresh"
     ],
     "creditAndModelDataChanged": false
+  },
+  "adminOtherWorkflowVerification": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "newIndependentRoutes": [
+      "promotions",
+      "knowledge-search",
+      "support-settings"
+    ],
+    "existingRoutesPreserved": [
+      "presentation",
+      "knowledge",
+      "support"
+    ],
+    "summaryLists": [
+      "inventory",
+      "reviews",
+      "campuses",
+      "categories",
+      "tags",
+      "roles",
+      "payments",
+      "logistics",
+      "reports",
+      "notifications",
+      "logs"
+    ],
+    "detailActionsPreserved": true,
+    "knowledgeUpload": "DIALOG_WITH_DRAFT_AND_ERROR_PRESERVATION",
+    "supportMobile": "LIST_AND_CONVERSATION_SEPARATE_WITH_BACK_ACTION",
+    "supportMessageFontPx": 15,
+    "aiSetup": "ONE_EXPLICIT_STEP_AT_A_TIME_SAVE_TEST_ACTIVATE",
+    "logFilters": "OPERATOR_AND_DATE_OPTIONAL",
+    "adminTestsPassed": 238,
+    "webMobileAdminBuildsPassed": true,
+    "liveEntryAndMainJsShaMatches": 6,
+    "currentFrontendFiles": 340,
+    "desktopViewport": {
+      "width": 1365,
+      "height": 900,
+      "overflow": false
+    },
+    "mobileViewport": {
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    "browserChecks": [
+      "eleven_summary_lists",
+      "category_detail_and_edit_form",
+      "goods_detail_chinese_delivery",
+      "knowledge_real_documents_and_upload_dialog",
+      "separate_search_and_support_settings",
+      "mobile_support_actual_history",
+      "mobile_promotion_cards_and_editor_actions",
+      "independent_branding",
+      "collapsed_log_filters",
+      "larger_support_message_text",
+      "ai_setup_loaded_with_current_active_model"
+    ],
+    "productionBusinessMutations": false
   }
 }

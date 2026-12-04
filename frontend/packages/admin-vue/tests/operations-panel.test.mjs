@@ -11,7 +11,7 @@ const source=compile(parse(readFileSync(new URL('../src/OperationsPanel.vue',imp
 function panel(key,api,can=()=>true){
  const scope=effectScope(),sessionVersion=ref(0),messages=[]
  const deps={FormData,computed,reactive,ref,watch,onMounted:()=>{},onBeforeUnmount:()=>{},defineProps:()=>({resourceKey:key,revision:0}),api,sessionVersion,resources,resourceUrl,formPayload,displayLabels,opts,can,date:String,amount:String,label:String,tone:()=>'',safeUrl:String,ElMessage:{success:x=>messages.push(x),error:x=>messages.push(x)},ElMessageBox:{confirm:async()=>{}}}
- const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
+ const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {listColumns,detailFields,uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
  return {...result,messages,sessionVersion,close:()=>scope.stop()}
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
@@ -114,3 +114,7 @@ test('支付详情读取 order 包装中的真实字段，不能显示空白抽�
  const p=panel('payments',async()=>({order:{id:42,orderNo:'PAY-42',actualAmount:123.45,status:'PAID'},logs:[{id:8}]}));
  try{await p.inspect({orderNo:'PAY-42'});assert.equal(p.detail.value.orderNo,'PAY-42');assert.equal(p.detail.value.amount,123.45);assert.equal(p.detail.value.paymentLogs.length,1);}finally{p.close();}
 });
+
+test('运营列表仅显示摘要字段，商品详情保留卖家与商品类型等完整资料',async()=>{
+ const p=panel('inventory',async()=>({content:[],totalElements:0}));try{assert.deepEqual(p.listColumns.value.map(x=>x.key),['title','price','stock','status','createdAt']);await p.inspect({id:9,title:'真实记录',sellerId:7,goodsType:'PHYSICAL',price:20});assert.equal(p.detail.value.sellerId,7);assert.ok(p.detailFields.value.includes('goodsType'));assert.ok(p.detailFields.value.includes('sellerId'))}finally{p.close()}
+})

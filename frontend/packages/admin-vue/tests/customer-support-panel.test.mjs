@@ -13,12 +13,12 @@ const summary=(id='1',status='WAITING')=>({id,subject:'商品交付咨询 '+id,s
 const detail=(id='1',status='WAITING',extra={})=>({...summary(id,status),messages:[{id:'m1',role:'USER',content:'请帮我核对交付流程',createdAt:'2026-10-26T12:00:00'}],goodsId:'28',assignedStaffId:status==='HUMAN'?7:null,...extra})
 const list=(content=[summary('1'),summary('2')],totalElements=content.length)=>({content,totalElements})
 const defaults=path=>path==='/admin/support/config'?configuration():path.includes('?')?list():detail(path.split('/').at(-1))
-function panel(api=async path=>defaults(path),confirm=async()=>{}){
- const scope=effectScope(),version=ref(0),session=ref({userInfo:{id:'7',roles:['ADMIN']}}),props=reactive({revision:0}),events=[],unmount=[],timers=new Map(),listeners=new Map()
+function panel(api=async path=>defaults(path),confirm=async()=>{},view){
+ const scope=effectScope(),version=ref(0),session=ref({userInfo:{id:'7',roles:['ADMIN']}}),props=reactive({revision:0,view}),events=[],unmount=[],timers=new Map(),listeners=new Map()
  let timerId=0
  const document={visibilityState:'visible',addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
  const deps={computed,nextTick,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,defineEmits:()=>name=>events.push(name),api,date:String,session,sessionVersion:version,ElMessageBox:{confirm},document,setInterval:(fn,delay)=>{assert.equal(delay,5000);timers.set(++timerId,fn);return timerId},clearInterval:id=>timers.delete(id)}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {allowed,config,configLoading,configSaving,configError,rows,page,total,status,listLoading,listError,listLoaded,selectedId,detail,detailLoading,detailError,operation,actionError,draft,canReply,canTakeover,canClose,loadConfig,saveAi,loadList,changeStatus,changePage,selectConversation,loadDetail,act,refresh,roleName,messagesViewport,assignedToMe,conversationStatus,statusNote};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {clearSelection,allowed,config,configLoading,configSaving,configError,rows,page,total,status,listLoading,listError,listLoaded,selectedId,detail,detailLoading,detailError,operation,actionError,draft,canReply,canTakeover,canClose,loadConfig,saveAi,loadList,changeStatus,changePage,selectConversation,loadDetail,act,refresh,roleName,messagesViewport,assignedToMe,conversationStatus,statusNote};')(...Object.values(deps)))
  return{...value,props,version,session,events,pollTick:async()=>{for(const callback of [...timers.values()])callback();await tick()},timerCount:()=>timers.size,listenerCount:()=>listeners.size,setVisible:visible=>{document.visibilityState=visible?'visible':'hidden';listeners.get('visibilitychange')?.()},switch:(roles=['ADMIN'])=>{version.value++;session.value={userInfo:{id:'7',roles}}},close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 
@@ -180,4 +180,11 @@ test('已关闭会话不继续定时拉取详情，队列仍刷新并保留历�
 test('轮询网络失败后仍阻止盲回，下一次完整读成功才恢复可回复状态',async()=>{
  const pending=deferred();let reads=0;const p=panel(path=>path.endsWith('/1')?(++reads===1?Promise.resolve(detail('1','HUMAN')):reads===2?Promise.reject(new Error('读取暂时失败')):pending.promise):Promise.resolve(defaults(path)))
  try{await tick();await p.selectConversation(p.rows.value[0]);await p.pollTick();assert.match(p.detailError.value,/读取暂时/);assert.equal(p.canReply.value,false);await p.pollTick();assert.match(p.detailError.value,/读取暂时/);assert.equal(p.canReply.value,false);pending.resolve(detail('1','HUMAN'));await tick();assert.equal(p.detailError.value,'');assert.equal(p.canReply.value,true)}finally{p.close()}
+})
+
+test('接待设置独立页只读取配置，不加载会话或启动会话轮询',async()=>{
+ const paths=[],p=panel(async path=>{paths.push(path);return defaults(path)},async()=>{},'settings');try{await tick();assert.deepEqual(paths,['/admin/support/config']);assert.equal(p.timerCount(),0);p.props.revision++;await tick();assert.deepEqual(paths,['/admin/support/config','/admin/support/config'])}finally{p.close()}
+})
+test('返回会话列表保留未发出的回复，重新进入后可继续编辑',async()=>{
+ const p=panel(async path=>path.includes('?')?list():path.endsWith('/config')?configuration():detail('1','HUMAN'));try{await tick();await p.selectConversation(p.rows.value[0]);p.draft.value='尚未发送的处理说明';p.clearSelection();assert.equal(p.selectedId.value,'');assert.equal(p.detail.value,null);await p.selectConversation(p.rows.value[0]);assert.equal(p.draft.value,'尚未发送的处理说明')}finally{p.close()}
 })

@@ -31,7 +31,8 @@ const algorithmPages=[
  {key:'service-settings',section:'services',name:'外部服务',icon:Grid,note:'检查邮件、地图、支付和物流服务。'}
 ]
 const algorithmPage=(key:string)=>algorithmPages.find(page=>page.key===key)
-const tabs=[{key:'presentation',name:'品牌与宣传',icon:Picture,note:'维护网站品牌和首页、登录、消息、社区的图片／视频宣传。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'向量知识库',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'助手与客服',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
+const workPages=[{key:'promotions',name:'宣传内容',icon:Picture,note:'按展示位置管理首页、登录页和社区的宣传内容。'},{key:'knowledge-search',name:'检索测试',icon:Search,note:'输入问题，检查助手能够检索到的已发布文档。'},{key:'support-settings',name:'接待设置',icon:ChatLineSquare,note:'设置 AI 自动接待，查看模型是否可用。'}]
+const tabs=[{key:'presentation',name:'网站品牌',icon:Picture,note:'维护网站品牌和首页、登录、消息、社区的图片／视频宣传。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'知识文档',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'客服会话',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,...workPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
 const revision=ref(0),accessError=ref('')
 async function initAccess(){try{await refreshAccess();accessError.value=''}catch(e){accessError.value=(e as Error).message}}
 const supportAllowed=computed(()=>Array.isArray(session.value?.userInfo?.roles)&&session.value!.userInfo.roles.some((role:unknown)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(String(role))))
@@ -43,13 +44,13 @@ const algorithmSection=ref('risk')
 function configureSupportModel(){navigate('ai-settings')}
 const navGroups=computed(()=>[
  {name:'工作概览',keys:['dashboard']},
- {name:'消息与客服',keys:['support','knowledge','platform-rules','notifications']},
+ {name:'消息与客服',keys:['support','knowledge','knowledge-search','platform-rules','notifications']},
  {name:'商品与交易',keys:['inventory','trades','payments','logistics','delivery-priority']},
  {name:'信誉与售后',keys:['risk-reviews','credit','reviews','meetups','disputes','refunds','appeals','reports']},
- {name:'用户与运营',keys:['presentation','community','users','campuses','categories','tags']},
- {name:'系统设置',keys:['ai-settings','service-settings','roles','logs']},
+ {name:'用户与运营',keys:['presentation','promotions','community','users','campuses','categories','tags']},
+ {name:'系统设置',keys:['support-settings','ai-settings','service-settings','roles','logs']},
  {name:'模型管理',keys:['risk-training','delivery-models']}
-].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>(!algorithmPage(t.key)||can('system:config:view'))&&(t.key!=='community'||can('system:post:approve'))&&(!['support','knowledge','presentation'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
+].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>(!algorithmPage(t.key)||can('system:config:view'))&&(t.key!=='community'||can('system:post:approve'))&&(!['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('MEETUP'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
 const userStatus=ref(''),userKeyword=ref(''),refundStatus=ref(''),refundKeyword=ref('')
@@ -98,7 +99,7 @@ async function signIn(){if(loginBusy.value)return;
 }catch(e){loginError.value=(e as Error).message;if(loginStep.value==='password') await newCaptcha()}finally{loginBusy.value=false}}
 async function logout(){const version=sessionVersion.value;try{await api('/auth/logout','POST')}catch{}if(version!==sessionVersion.value)return;saveSession(null);drawer.value=false;await newCaptcha()}
 let loadSequence=0
-async function load(){ if(!session.value)return; if(tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
+async function load(){ if(!session.value)return; if(workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
  try {
   const p='page='+(page.value-1)+'&size=20'; let data:any
   if(tab.value==='credit'){account.value=null;if(!/^\d+$/.test(userId.value)){rows.value=[];total.value=0;account.value=null;return} data=await api('/admin/trades/credit?userId='+userId.value+'&'+p);if(sequence!==loadSequence)return;account.value=data.account;data=data.events}
@@ -119,7 +120,7 @@ async function refreshView(){
  await refreshOpenDetail(currentDetail)
 }
 function openCredit(row:Row){if(!/^[1-9]\d*$/.test(String(row.id)))return;account.value=null;rows.value=[];total.value=0;userId.value=String(row.id);navigate('credit')}
-function navigate(key:string,remember=true){if(key==='goods')key='inventory';if(key==='algorithms')key=(algorithmPages.find(page=>page.section===algorithmSection.value)||algorithmPages[0]).key;if(algorithmPage(key)&&!can('system:config:view'))return;if(!tabs.some(item=>item.key===key))return;if(key==='community'&&!can('system:post:approve'))return;if(['support','knowledge','presentation'].includes(key)&&!supportAllowed.value)return;algorithmSection.value=algorithmPage(key)?.section||'risk';menuOpen.value=false;++loadSequence;loading.value=false;error.value='';action.value='';tab.value=key;menuSearch.value='';page.value=1;query.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';drawer.value=false;if(remember)rememberLocation();void load();return true}
+function navigate(key:string,remember=true){if(key==='goods')key='inventory';if(key==='algorithms')key=(algorithmPages.find(page=>page.section===algorithmSection.value)||algorithmPages[0]).key;if(algorithmPage(key)&&!can('system:config:view'))return;if(!tabs.some(item=>item.key===key))return;if(key==='community'&&!can('system:post:approve'))return;if(['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(key)&&!supportAllowed.value)return;algorithmSection.value=algorithmPage(key)?.section||'risk';menuOpen.value=false;++loadSequence;loading.value=false;error.value='';action.value='';tab.value=key;menuSearch.value='';page.value=1;query.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';drawer.value=false;if(remember)rememberLocation();void load();return true}
 // Keep module navigation addressable, including browser back and page refresh.
 function locationTarget(){
  const hash=typeof window==='undefined'?'':window.location.hash;
@@ -230,22 +231,22 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
   <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>{{siteBrand.siteName}}</b><span class="topbar-context">管理后台</span></div><div><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
    <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
     <el-alert v-if="accessError" title="权限列表加载失败" :description="accessError" type="error" :closable="false"><el-button link @click="initAccess">重试</el-button></el-alert>
-    <SitePresentationPanel v-if="tab==='presentation'" :key="'presentation-'+sessionVersion" :revision="revision" @changed="loadBranding"/>
+    <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding"/>
     <DashboardPanel v-else-if="tab==='dashboard'" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="navigate"/>
     <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
     <AiModelSettings v-else-if="tab==='ai-settings'" :key="'ai-'+sessionVersion" :revision="revision"/>
     <IntegrationSettings v-else-if="tab==='service-settings'" :key="'services-'+sessionVersion" :revision="revision"/>
     <DeliveryPredictionPanel v-else-if="tab==='delivery-priority'" :key="'delivery-'+sessionVersion" :revision="revision"/>
     <ExternalResearchPanel v-else-if="tab==='delivery-models'" :key="'delivery-models-'+sessionVersion" :revision="revision"/>
-    <KnowledgeBasePanel v-else-if="tab==='knowledge'" :key="'knowledge-'+sessionVersion" :revision="revision"/>
-    <CustomerSupportPanel v-else-if="tab==='support'" :key="'support-'+sessionVersion" :revision="revision" @configure="configureSupportModel"/>
+    <KnowledgeBasePanel v-else-if="['knowledge','knowledge-search'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :view="tab==='knowledge-search'?'search':'documents'"/>
+    <CustomerSupportPanel v-else-if="['support','support-settings'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :view="tab==='support-settings'?'settings':'inbox'" @configure="configureSupportModel"/>
     <CommunityPanel v-else-if="tab==='community'" :key="'community-'+sessionVersion" :revision="revision"/>
     <OperationsPanel v-else-if="resources[tab]" :key="tab+'-'+sessionVersion" :resource-key="tab" :revision="revision"/>
     <template v-else>
     <div v-if="tab==='credit'" class="credit-summary"><div><span class="muted">查询用户</span><div class="search-user"><el-input v-model="userId" inputmode="numeric" placeholder="请输入用户编号" @keyup.enter="page=1;load()"/><el-button type="primary" @click="page=1;load()">查询</el-button></div></div><CreditEvidenceSummary v-if="account" :account="account"/></div>
     <section class="table-card"><div class="table-toolbar"><div class="toolbar-label"><el-segmented v-if="tab==='trades'" v-model="tradeType" :options="[{label:'线下预约',value:'MEETUP'},{label:'线上订单',value:'ONLINE'}]"/><span v-else>{{tab==='goods'?'历史待处理':tab==='appeals'?'待复核申请':tab==='credit'?'变动记录':'全部记录'}}</span><el-tag type="info" effect="plain">{{total}} 条</el-tag></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索账号（全部用户）" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button></div><el-input v-else v-model="query" :prefix-icon="Search" placeholder="查找当前页记录" clearable class="table-search" /></div>
      <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button link @click="load">重试</el-button></el-alert>
-     <RecordCards :rows="filtered" :fields="mobileFields" :status="rowStatus" :busy="loading" :action-label="['trades','credit'].includes(tab)?'查看详情':'查看 / 处理'" @inspect="inspect"/>
+     <RecordCards :rows="filtered" :fields="mobileFields" :status="rowStatus" :busy="loading" :action-label="['trades','credit'].includes(tab)?'查看详情':'查看详情'" @inspect="inspect"/>
      <el-table class="record-responsive-table" :data="filtered" v-loading="loading" row-key="id" style="width:100%" :empty-text="error?'数据未加载，请重试':tab==='credit'&&!account?'输入用户编号查看信用流水':'暂无符合条件的记录'">
       <el-table-column v-if="tab==='goods'" label="商品" min-width="250"><template #default="{row}"><div class="goods-cell"><img v-if="goodsImage(row)" :src="goodsImage(row)" alt="商品图"/><div v-else class="thumb-placeholder">闲</div><div><b>{{row.title}}</b><small>商品 #{{row.id}} · {{row.sellerUsername || row.sellerNickname || '卖家 #'+row.sellerId}}</small></div></div></template></el-table-column>
       <template v-if="tab==='trades'"><el-table-column label="交易编号" min-width="170"><template #default="{row}">{{tradeNumber(row)}}</template></el-table-column><el-table-column prop="title" label="商品" min-width="190"/><el-table-column label="参与人" width="170"><template #default="{row}"><div>买家 #{{row.buyerId}}</div><small class="muted">卖家 #{{row.sellerId}}</small></template></el-table-column></template>
@@ -258,7 +259,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
       <el-table-column v-if="['goods','trades','disputes','refunds'].includes(tab)" label="金额" width="110"><template #default="{row}"><b>{{amount(row.price ?? row.amount ?? row.refundAmount)}}</b></template></el-table-column>
       <el-table-column v-if="tab!=='credit'" label="状态" width="125"><template #default="{row}"><el-tag :type="tone(row.status)" effect="light">{{rowStatus(row)}}</el-tag></template></el-table-column>
       <el-table-column label="创建时间" min-width="170"><template #default="{row}">{{date(row.createdAt)}}</template></el-table-column>
-      <el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">{{['trades','credit'].includes(tab)?'查看详情':'查看 / 处理'}}</el-button></template></el-table-column>
+      <el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">{{['trades','credit'].includes(tab)?'查看详情':'查看详情'}}</el-button></template></el-table-column>
      </el-table>
      <div class="table-footer"><span>当前页 {{filtered.length}} 条</span><el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="load" /></div>
     </section>

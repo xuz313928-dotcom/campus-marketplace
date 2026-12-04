@@ -13,7 +13,7 @@ const initial=()=>({active:{revision:'active-1',enabled:true,model:'current-mode
 function panel(api,confirm=async()=>true){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0}),events=[],unmount=[],timers=[];let clock=Date.now()
  const deps={Date:{now:()=>clock},setInterval:fn=>{timers.push(fn);return fn},clearInterval:fn=>{const i=timers.indexOf(fn);if(i>=0)timers.splice(i,1)},computed,reactive,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,defineEmits:()=>name=>events.push(name),api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},ElMessageBox:{confirm}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {form,draft,active,loading,busy,error,lastTest,dirty,complete,canActivate,testExpired,testStatusLabel,load,reload,save,testConnection,activate,disable};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {setupStep,setupActionLabel,continueSetup,form,draft,active,loading,busy,error,lastTest,dirty,complete,canActivate,testExpired,testStatusLabel,load,reload,save,testConnection,activate,disable};')(...Object.values(deps)))
  return{...value,version,props,events,advance:ms=>{clock+=ms;timers.forEach(fn=>fn())},close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 test('配置只读密钥存在状态，输入框始终为空',async()=>{
@@ -79,3 +79,8 @@ test('重新读取遗留测试中状态，提醒管理员重新测试而非永�
  const p=panel(async()=>({...initial(),draft:saved({testStatus:'TESTING'})}))
  try{await tick();assert.equal(p.busy.value,false);assert.equal(p.canActivate.value,false);assert.match(p.testStatusLabel.value,/未完成.*重新测试/)}finally{p.close()}
 })
+
+test('单一步骤按钮分别保存测试启用，不在保存时自动测试或启用',async()=>{
+ const calls=[];const p=panel(async(path,method)=>{if(method)calls.push(path);if(method==='PUT')return saved({revision:'new-draft'});if(path.endsWith('/test'))return{success:true,message:'通过',durationMs:10,draft:saved({revision:'new-draft',canActivate:true,testStatus:'PASSED'})};if(path.endsWith('/activate'))return{revision:'new-draft',enabled:true};return initial()});try{await tick();p.form.model='new-model';assert.equal(p.setupStep.value,'save');p.continueSetup();await tick();assert.equal(calls.length,1);assert.equal(p.setupStep.value,'test');p.continueSetup();await tick();assert.equal(calls.length,2);assert.equal(p.setupStep.value,'activate');p.continueSetup();await tick();assert.equal(calls.length,3);assert.equal(p.setupStep.value,'active');assert.equal(p.setupActionLabel.value,'当前配置已启用')}finally{p.close()}
+})
+test('连接测试失败或过期时单步入口继续要求测试，不能跳到启用',async()=>{const p=panel(async path=>path.endsWith('/test')?{success:false,message:'失败',durationMs:1,draft:saved({testStatus:'FAILED'})}:initial());try{await tick();p.continueSetup();await tick();assert.equal(p.setupStep.value,'test');p.draft.value=saved({canActivate:true,testStatus:'PASSED'});p.advance(1800001);assert.equal(p.setupStep.value,'test');assert.equal(p.canActivate.value,false)}finally{p.close()}})

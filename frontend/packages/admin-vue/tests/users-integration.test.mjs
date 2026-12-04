@@ -118,3 +118,7 @@ test('算法旧地址兼容七个独立页面，刷新和后退保留各自位�
 test('独立功能在侧栏仅有一个入口，不再提供算法大杂烩页面',()=>{
  const p=workbench(async()=>({}));try{const keys=p.navGroups.value.flatMap(g=>g.items.map(i=>i.key));assert.equal(keys.length,new Set(keys).size);assert.equal(keys.includes('algorithms'),false);for(const key of ['risk-reviews','risk-training','delivery-priority','delivery-models','ai-settings','platform-rules','service-settings'])assert.equal(keys.filter(k=>k===key).length,1)}finally{p.close()}
 });
+
+test('客服设置检索测试与宣传独立地址支持刷新，侧栏入口不重复且仍受管理员限制',()=>{
+ const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser);try{p.session.value={userInfo:{id:1,roles:['ADMIN']}};for(const key of ['support','support-settings','knowledge','knowledge-search','presentation','promotions']){browser.location.hash='#/'+key;p.syncLocation();assert.equal(p.tab.value,key);p.syncLocation();assert.equal(p.tab.value,key);assert.equal(p.navGroups.value.flatMap(x=>x.items).filter(x=>x.key===key).length,1)}p.session.value={userInfo:{id:2,roles:['STUDENT']}};for(const key of ['support-settings','knowledge-search','promotions']){assert.equal(p.navigate(key),undefined);assert.ok(!p.navGroups.value.flatMap(x=>x.items).some(x=>x.key===key))}}finally{p.close()}
+})
