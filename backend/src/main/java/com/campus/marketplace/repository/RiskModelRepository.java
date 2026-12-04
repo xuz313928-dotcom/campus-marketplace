@@ -4,4 +4,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 public interface RiskModelRepository extends JpaRepository<RiskModel,Long> {
     Optional<RiskModel> findFirstByOrderByIdDesc();
+    java.util.List<RiskModel> findAllByOrderByIdDesc();
 }

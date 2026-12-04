@@ -67,17 +67,28 @@ export function datasetReadiness(prepared,minimum=120){
  if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`真实独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
  const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
  if(!(Date.parse(train.at(-1).observedAt)<Date.parse(valid[0].observedAt)&&Date.parse(valid.at(-1).observedAt)<Date.parse(test[0].observedAt)))return result(false,'TEMPORAL_OVERLAP','相同时间的决策快照不能跨训练、验证和测试分区。');
+ if(train.some(r=>Date.parse(r.reviewedAt)>=Date.parse(valid[0].observedAt)))return result(false,'LATE_TRAINING_LABELS','训练标签在验证决策之后才可用，不能用于回放训练。');
  if(valid.some(r=>Date.parse(r.reviewedAt)>=Date.parse(test[0].observedAt)))return result(false,'LATE_VALIDATION_LABELS','验证标签在测试决策之后才可用，不能用于回放调参。');
  if(new Set(valid.map(r=>r.label)).size<2||new Set(test.map(r=>r.label)).size<2)return result(false,'MISSING_CLASSES','验证集和测试集必须同时包含正常与风险标签。');
  return result(true,'READY','有效独立样本与时间分区已满足训练条件，尚需执行训练与独立测试。');
 }
 export function trainDataset(source){const prepared=prepareDataset(source),{data}=prepared,readiness=datasetReadiness(prepared);if(!readiness.available)return{...readiness,mode:'RULE_ONLY'};
-const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));let best,bestMetrics;for(let profile=0;profile<2;profile++){const rules=valid.map(r=>ruleScore(vector(r.features),profile));for(const lambda of[0,.25,.5,.75,1])for(const threshold of[.35,.45,.55,.65,.75]){const scores=rules.map((r,i)=>lambda*r+(1-lambda)*validForest[i]),m=classification(valid.map(r=>r.label),scores,threshold);if(!bestMetrics||m.f1>bestMetrics.f1||m.f1===bestMetrics.f1&&m.falsePositiveRate<bestMetrics.falsePositiveRate){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}}}const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,testFusion:classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold),testRuleOnly:classification(labels,tr,best.threshold),testForestOnly:classification(labels,tf,best.threshold),creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};return{...readiness,available:true,model:{...best,forest},report};}
+const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));let best,bestMetrics,baseline,baselineMetrics;for(let profile=0;profile<2;profile++){const rules=valid.map(r=>ruleScore(vector(r.features),profile));for(const lambda of[0,.25,.5,.75,1])for(const threshold of[.35,.45,.55,.65,.75]){const scores=rules.map((r,i)=>lambda*r+(1-lambda)*validForest[i]),m=classification(valid.map(r=>r.label),scores,threshold);if(lambda===1&&(!baselineMetrics||m.f1>baselineMetrics.f1||m.f1===baselineMetrics.f1&&m.falsePositiveRate<baselineMetrics.falsePositiveRate)){baseline={threshold,ruleProfile:profile};baselineMetrics=m;}if(!bestMetrics||m.f1>bestMetrics.f1||m.f1===bestMetrics.f1&&m.falsePositiveRate<bestMetrics.falsePositiveRate){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}}}const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,testFusion:classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold),ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:classification(labels,test.map(r=>ruleScore(vector(r.features),baseline.ruleProfile)),baseline.threshold),testForestOnly:classification(labels,tf,best.threshold),creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};return{...readiness,available:true,model:{...best,forest},report};}
+// Fixed release checks; test-set outcomes never choose model parameters.
+// Reference: https://scikit-learn.org/stable/common_pitfalls.html
+export function deploymentGate(report){
+ const failures=[];
+ for(const [name,m] of [['验证集',report.validation],['测试集',report.testFusion]]){
+  if(!m||!['precision','recall','f1','falsePositiveRate'].every(k=>numeric(m[k])&&m[k]>=0&&m[k]<=1)||m.precision<.6||m.recall<.5||m.f1<.6||m.falsePositiveRate>.2)failures.push(name+'未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件');
+ }
+ if(report.testFusion.f1+1e-12<report.testRuleOnly.f1)failures.push('独立测试效果低于规则基线');
+ return{passed:failures.length===0,failures,policyVersion:'RISK_RELEASE_V1',thresholds:{precision:.6,recall:.5,f1:.6,falsePositiveRate:.2}};
+}
 export async function activeModel(ctx){
  const selected=await setting(ctx.db,'riskActive');if(!selected?.modelId)return null;
  try{
   const record=await get(ctx.db,'risk_model',selected.modelId),b=parse(record.body),p=b.parameters;
-  if(record.state!=='VALIDATED'||!p||JSON.stringify(p.featureSchema)!==JSON.stringify(FEATURES)||!numeric(p.lambda)||p.lambda<0||p.lambda>1||!numeric(p.threshold)||p.threshold<=0||p.threshold>1||![0,1].includes(p.ruleProfile)||!Array.isArray(b.medians)||b.medians.length!==FEATURES.length||b.medians.some(x=>!numeric(x))||!Number.isInteger(b.treeCount)||b.treeCount<1||!numeric(b.sampleSize)||b.sampleSize<2)return null;
+  if(record.state!=='VALIDATED'||b.report?.deploymentGate?.passed!==true||!p||JSON.stringify(p.featureSchema)!==JSON.stringify(FEATURES)||!numeric(p.lambda)||p.lambda<0||p.lambda>1||!numeric(p.threshold)||p.threshold<=0||p.threshold>1||![0,1].includes(p.ruleProfile)||!Array.isArray(b.medians)||b.medians.length!==FEATURES.length||b.medians.some(x=>!numeric(x))||!Number.isInteger(b.treeCount)||b.treeCount<1||!numeric(b.sampleSize)||b.sampleSize<2)return null;
   const count=await one(ctx.db,"SELECT COUNT(*) n FROM records WHERE kind='risk_tree' AND json_extract(body,'$.modelId')=? AND deleted_at IS NULL",[record.id]);
   return count.n===b.treeCount?record:null;
  }catch{return null;}
@@ -90,10 +101,11 @@ export async function trainRisk(ctx){
  const data=await loadRiskDataset(ctx),result=trainDataset(data);
  if(!result.available){const active=await activeModel(ctx);return{...result,mode:active?'VALIDATED_FUSION':'RULE_ONLY',activeModelRetained:!!active};}
  const{forest,...parameters}=result.model;
- const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples},{ownerId:ctx.user.id,title:'独立标签孤立森林',state:'VALIDATED'});
- for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user.id,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
- await saveSetting(ctx.db,'riskActive',{modelId:model.id});
- return{available:true,modelId:model.id,mode:'VALIDATED_FUSION',samples:result.samples,sampleFiltering:result.sampleFiltering,report:result.report};
+ const gate=deploymentGate(result.report);result.report.deploymentGate=gate;
+ const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples},{ownerId:ctx.user.id,title:'独立标签孤立森林',state:gate.passed?'VALIDATED':'REJECTED'});
+ if(gate.passed)for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user.id,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
+ if(gate.passed)await saveSetting(ctx.db,'riskActive',{modelId:model.id});
+ return{available:true,activated:gate.passed,deploymentGate:gate,reason:gate.passed?'验证通过，模型已启用':gate.failures.join('；'),modelId:model.id,mode:await activeModel(ctx)?'VALIDATED_FUSION':'RULE_ONLY',samples:result.samples,sampleFiltering:result.sampleFiltering,report:result.report};
 }
 export async function scoreActive(ctx,features){
  const model=await activeModel(ctx);if(!model)return null;

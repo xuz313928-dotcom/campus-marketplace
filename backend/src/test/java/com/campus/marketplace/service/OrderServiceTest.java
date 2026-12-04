@@ -38,6 +38,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("订单服务测试")
 class OrderServiceTest {
+    @org.mockito.Mock com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
 
     @Mock
     private OrderRepository orderRepository;

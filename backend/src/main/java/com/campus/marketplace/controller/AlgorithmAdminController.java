@@ -32,6 +32,10 @@ public class AlgorithmAdminController {
     public record Review(@NotNull @Min(0) @Max(1) Integer label,@NotBlank @Size(min=10,max=500) String reason) {}
     @GetMapping("/status") public ApiResponse<?> status(){
         Map<String,Object> result=new LinkedHashMap<>(models.status());
+        var snapshots=assessments.findAll().stream().filter(a->!models.controlledTest(a)).toList();
+        var pending=snapshots.stream().filter(a->a.getReviewLabel()==null).toList();Long operator=SecurityUtil.getCurrentUserId();
+        var reviewable=pending.stream().filter(a->reviewBlockReason(a,operator)==null).toList();var data=models.reviewedDataset().rows();
+        result.put("sampleCollection",Map.of("snapshots",snapshots.size(),"uniqueGoods",snapshots.stream().map(RiskAssessment::getGoodsId).filter(Objects::nonNull).distinct().count(),"reviewableGoods",reviewable.stream().map(RiskAssessment::getGoodsId).distinct().count(),"readOnlySnapshots",pending.size()-reviewable.size(),"normalLabels",data.stream().filter(a->a.getReviewLabel()==0).count(),"riskLabels",data.stream().filter(a->a.getReviewLabel()==1).count(),"remainingGoods",Math.max(0,120-data.size()),"automaticCapture",true));
         result.put("assistant",model.availability());result.put("knowledgeVersion",knowledge.version());
         return ApiResponse.success(result);
     }
@@ -57,6 +61,11 @@ public class AlgorithmAdminController {
         String block=reviewBlockReason(row,operator);if(block!=null)throw new BusinessException(ErrorCode.PARAM_ERROR,block);
         row.setReviewLabel(request.label());row.setReviewReason(reason);row.setReviewerId(operator);row.setReviewedAt(clock.now());
         assessments.save(row);return ApiResponse.success(Map.of("id",id,"label",request.label(),"notice","仅登记复核标签，不扣分或处置账号"));
+    }
+    @GetMapping("/assessments/{id}/evidence") public ApiResponse<?> reviewEvidence(@PathVariable Long id){
+        var a=assessments.findById(id).orElseThrow(()->new BusinessException(ErrorCode.NOT_FOUND));
+        var result=new LinkedHashMap<String,Object>();result.put("assessmentId",id);result.put("observedAt",a.getObservedAt());result.put("automaticLabel",false);
+        result.put("trades",assessments.tradeEvidence(a.getGoodsId()));result.put("decisions",assessments.decisionEvidence(a.getGoodsId()));return ApiResponse.success(result);
     }
     @PostMapping("/train") public ApiResponse<?> train(){return ApiResponse.success(models.train());}
     @GetMapping("/export") public ApiResponse<?> export(){

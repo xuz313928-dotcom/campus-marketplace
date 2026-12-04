@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 class OrderCancellationPaymentSafetyTest {
+    @org.mockito.Mock com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
  @Mock AuditLogService audit;@Mock OrderRepository orders;@Mock GoodsRepository goods;@Mock UserRepository users;@Mock AlipayPaymentService alipay;@Mock OrderProperties properties;@Mock CouponUserRelationRepository coupons;
  @InjectMocks OrderServiceImpl service;
  AutoCloseable mocks;MockedStatic<SecurityUtil> security;Order order;User user;

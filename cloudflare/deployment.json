@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "ca595663-1f15-4be3-bb2e-a5eff70beb13",
-  "verifiedAt": "2026-12-04T14:52:42.900Z",
+  "deploymentId": "815d7c86-3893-4ae4-abdc-a6bc1c5409bb",
+  "verifiedAt": "2026-12-04T15:24:42.982Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "82b149356e0742b3e8f4fad299e6352fe5da963b101f62f06c23f022307c4d89",
-  "staticAssetFiles": 607,
-  "staticAssetBytes": 20610864,
+  "workerSha256": "a5016e0dd5426d499fcdae65f1b4f07120687c70c8b56617e073be6c13ee009b",
+  "staticAssetFiles": 724,
+  "staticAssetBytes": 23014147,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
-  "workerBytes": 2796406,
+  "workerBytes": 2805285,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -100,7 +100,7 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 340,
-  "currentBuildStaticAssetBytes": 13992441,
+  "currentBuildStaticAssetBytes": 13996144,
   "retainedVersionAssets": 388,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 267,
+  "retainedAssetFiles": 384,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "56c83a12-954e-4301-8e2d-d8024592e08f",
+  "versionId": "491852ad-6c97-47a5-bb33-4c7af5ed2d88",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5211,5 +5211,94 @@
       "Controlled test transactions do not replace independent real-world risk-review labels.",
       "Sandbox upstream transient HTTP 504 can occur; the existing refund number supports idempotent retry."
     ]
+  },
+  "riskSamplePipelineVerification": {
+    "verifiedAt": "2026-12-04T15:24:42.982Z",
+    "status": "PIPELINE_DEPLOYED_REAL_LABELS_STILL_REQUIRED",
+    "automaticCapture": {
+      "onlineOrder": true,
+      "meetup": true,
+      "featuresCapturedBeforeTrade": true,
+      "tradeAndSnapshotAtomic": true,
+      "independentLabelsAutomaticallyCreated": false
+    },
+    "reviewEvidence": {
+      "actualTradeAndDecisionRecords": true,
+      "privateContactDataOmitted": true,
+      "explicitIndependentConclusionRequired": true,
+      "readFailureCanRetry": true
+    },
+    "releaseChecks": {
+      "trainingLabelAvailabilityBeforeValidation": true,
+      "validationOnlyParameterSelection": true,
+      "independentlyTunedRuleBaseline": true,
+      "minimumPrecision": 0.6,
+      "minimumRecall": 0.5,
+      "minimumF1": 0.6,
+      "maximumFalsePositiveRate": 0.2,
+      "testF1MustNotUnderperformRuleBaseline": true,
+      "rejectedReportsPreserved": true,
+      "incumbentRetainedOnFailure": true
+    },
+    "liveChecksPassed": 9,
+    "liveRealSampleInventory": {
+      "snapshots": 1,
+      "uniqueGoods": 1,
+      "reviewableGoods": 1,
+      "readOnlySnapshots": 0,
+      "normalLabels": 0,
+      "riskLabels": 0,
+      "remainingGoods": 120,
+      "automaticCapture": true
+    },
+    "liveTrainingAttempt": {
+      "available": false,
+      "code": "INSUFFICIENT_LABELS",
+      "samples": 0
+    },
+    "historicalConfirmedTestSnapshotsExcluded": 3,
+    "independentLabelsCreated": 0,
+    "riskModelActivated": false,
+    "qaGoodsOffline": 2,
+    "tests": {
+      "cloud": 175,
+      "webAndMobileShared": 974,
+      "admin": 241,
+      "javaRelated": 115
+    },
+    "threeFrontendBuildsPassed": true,
+    "liveWorkerShaMatches": true,
+    "entryHashes": [
+      {
+        "entry": "/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/mobile/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/admin/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      }
+    ],
+    "browser": {
+      "desktop": {
+        "width": 1440,
+        "height": 900,
+        "horizontalOverflow": false
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "horizontalOverflow": false,
+        "visibleTextBelow12px": 0
+      },
+      "reviewDialogShowsActualLinkedRecords": true
+    },
+    "remainingWork": "120 eligible independent real-world labels with valid temporal partitions and both outcome classes are still required; no production trained campus risk model is claimed."
   }
 }

@@ -16,8 +16,8 @@ public class RiskModelService {
     private final ObjectMapper json;
     public record Trained(IsolationForest.Model forest,double lambda,double threshold,int ruleProfile,List<String> featureSchema) {}
     public Optional<Trained> active(){
-        return models.findFirstByOrderByIdDesc().flatMap(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
-            catch(Exception ex){return Optional.empty();}});
+        return models.findAllByOrderByIdDesc().stream().filter(m->{try{return json.readTree(m.getReportJson()).path("deploymentGate").path("passed").asBoolean(false);}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
+            catch(Exception ex){return Optional.<Trained>empty();}}).flatMap(Optional::stream).findFirst();
     }
     public record ReviewDataset(List<RiskAssessment> rows,int rawLabelled,Map<String,Integer> excluded) {
         public Map<String,Object> filtering(){return Map.of("rawLabelled",rawLabelled,"eligibleUnique",rows.size(),"excluded",excluded);}
@@ -64,6 +64,8 @@ public class RiskModelService {
             int a=(int)(rows.size()*.6),b=(int)(rows.size()*.8);var train=rows.subList(0,a);var valid=rows.subList(a,b);var test=rows.subList(b,rows.size());
             if(!train.getLast().getObservedAt().isBefore(valid.getFirst().getObservedAt())||!valid.getLast().getObservedAt().isBefore(test.getFirst().getObservedAt())){
                 code="TEMPORAL_OVERLAP";reason="相同时间的决策快照不能跨时间分区，请补充独立时段样本";
+            }else if(train.stream().anyMatch(r->!r.getReviewedAt().isBefore(valid.getFirst().getObservedAt()))){
+                code="LATE_TRAINING_LABELS";reason="训练标签在验证决策之后才可用，不能用于回放训练";
             }else if(valid.stream().anyMatch(r->!r.getReviewedAt().isBefore(test.getFirst().getObservedAt()))){
                 code="LATE_VALIDATION_LABELS";reason="验证标签在测试决策之后才可用，不能用于回放调参";
             }else if(valid.stream().map(RiskAssessment::getReviewLabel).distinct().count()<2||test.stream().map(RiskAssessment::getReviewLabel).distinct().count()<2){
@@ -82,7 +84,7 @@ public class RiskModelService {
         status.put("halfLifeDays",clock.validatedHalfLife());
         status.put("halfLifeCalibration","信用半衰期仍为候选，须由独立履约标签验证，风险标签不能替代履约结果");
         models.findFirstByOrderByIdDesc().ifPresent(m->{status.put("modelId",m.getId());status.put("trainedAt",m.getTrainedAt());
-            try{status.put("report",json.readValue(m.getReportJson(),Map.class));}catch(Exception ignored){}});
+            try{var report=json.readValue(m.getReportJson(),Map.class);status.put("report",report);status.put("latestTraining",Map.of("id",m.getId(),"report",report,"trainedAt",m.getTrainedAt(),"activated",json.readTree(m.getReportJson()).path("deploymentGate").path("passed").asBoolean(false)));}catch(Exception ignored){}});
         return status;
     }
     @Transactional public Map<String,Object> train(){
@@ -92,10 +94,11 @@ public class RiskModelService {
         List<RiskAssessment> train=rows.subList(0,trainEnd),valid=rows.subList(trainEnd,validationEnd),test=rows.subList(validationEnd,rows.size());
         var forest=IsolationForest.fit(train.stream().map(this::vector).toList(),Math.max(16,Math.min(256,properties.getForestTrees())),
             Math.max(16,Math.min(256,properties.getForestSampleSize())),20261022L);
-        Trained best=null;AlgorithmMetrics.Classification bestMetrics=null;
+        Trained best=null,baseline=null;AlgorithmMetrics.Classification bestMetrics=null,baselineMetrics=null;
         for(int profile=0;profile<2;profile++)for(double lambda:new double[]{0,.25,.5,.75,1})for(double threshold:new double[]{.35,.45,.55,.65,.75}){
             Trained candidate=new Trained(forest,lambda,threshold,profile,RiskRules.FEATURES);
             var metrics=evaluate(valid,candidate,"FUSION");
+            if(lambda==1&&(baselineMetrics==null||metrics.f1()>baselineMetrics.f1()||metrics.f1()==baselineMetrics.f1()&&metrics.falsePositiveRate()<baselineMetrics.falsePositiveRate())){baseline=candidate;baselineMetrics=metrics;}
             if(bestMetrics==null||metrics.f1()>bestMetrics.f1()||metrics.f1()==bestMetrics.f1()&&metrics.falsePositiveRate()<bestMetrics.falsePositiveRate()){
                 best=candidate;bestMetrics=metrics;
             }
@@ -106,13 +109,24 @@ public class RiskModelService {
         report.put("validationStart",valid.getFirst().getObservedAt());report.put("testStart",test.getFirst().getObservedAt());
         report.put("featureSchema",RiskRules.FEATURES);report.put("lambda",best.lambda());report.put("threshold",best.threshold());report.put("ruleProfile",best.ruleProfile());
         report.put("validation",bestMetrics);report.put("testFusion",evaluate(test,best,"FUSION"));
-        report.put("testRuleOnly",evaluate(test,best,"RULE"));report.put("testForestOnly",evaluate(test,best,"FOREST"));
+        report.put("ruleBaseline",Map.of("threshold",baseline.threshold(),"ruleProfile",baseline.ruleProfile(),"validation",baselineMetrics));report.put("testRuleOnly",evaluate(test,baseline,"RULE"));report.put("testForestOnly",evaluate(test,best,"FOREST"));
+        var gate=deploymentGate((AlgorithmMetrics.Classification)report.get("validation"),(AlgorithmMetrics.Classification)report.get("testFusion"),(AlgorithmMetrics.Classification)report.get("testRuleOnly"));
+        report.put("deploymentGate",gate);
         report.put("creditBrier","未计算：需独立履约结果标签与预测快照，不能用风险标签冒充");
         try{
             RiskModel row=new RiskModel();row.setTrainedAt(clock.now());row.setModelJson(json.writeValueAsString(best));
             row.setReportJson(json.writeValueAsString(report));models.save(row);
         }catch(Exception e){throw new IllegalStateException("算法模型保存失败",e);}
-        return Map.of("available",true,"report",report,"sampleFiltering",dataset.filtering());
+        return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering());
+    }
+    public static Map<String,Object> deploymentGate(AlgorithmMetrics.Classification validation,AlgorithmMetrics.Classification test,AlgorithmMetrics.Classification baseline){
+        var failures=new ArrayList<String>();
+        for(var entry:Map.of("验证集",validation,"测试集",test).entrySet()){
+            var m=entry.getValue();
+            if(m.precision()<.6||m.recall()<.5||m.f1()<.6||m.falsePositiveRate()>.2)failures.add(entry.getKey()+"未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件");
+        }
+        if(test.f1()+1e-12<baseline.f1())failures.add("独立测试效果低于规则基线");
+        return Map.of("passed",failures.isEmpty(),"failures",failures,"policyVersion","RISK_RELEASE_V1","thresholds",Map.of("precision",.6,"recall",.5,"f1",.6,"falsePositiveRate",.2));
     }
     private double[] vector(RiskAssessment row){
         try{

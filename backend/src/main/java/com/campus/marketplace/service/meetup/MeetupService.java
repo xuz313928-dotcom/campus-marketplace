@@ -30,6 +30,7 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class MeetupService {
+    private final com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
 
     private final MeetupReservationRepository reservationRepository;
     private final MeetupEventRepository eventRepository;
@@ -84,6 +85,7 @@ public class MeetupService {
         if (!seller.isActive() || seller.getDeletedAt() != null) {
             throw new BusinessException(ErrorCode.MEETUP_CONFLICT, "卖家账号不可用，暂不能预约");
         }
+        transactionRisk.assessForTrade(goods.getId(),buyer.getId());
         LocalDateTime now = policy.now();
         MeetupReservation reservation = new MeetupReservation();
         reservation.setGoodsId(goods.getId());

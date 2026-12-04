@@ -10,6 +10,12 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment,L
     @Query("select r from RiskAssessment r where r.reviewLabel is not null order by r.observedAt,r.id")
     List<RiskAssessment> labelled();
     Page<RiskAssessment> findAllByOrderByIdDesc(Pageable pageable);
+    interface TradeEvidence {Long getId();String getKind();String getStatus();java.time.LocalDateTime getCreatedAt();java.time.LocalDateTime getCompletedAt();}
+    interface DecisionEvidence {Long getId();String getKind();String getStatus();Long getTradeId();String getPenaltyType();}
+    @Query(value="select id,'order' as kind,status,created_at as createdAt,completed_at as completedAt from t_order where goods_id=:goods union all select id,'meetup' as kind,status,created_at as createdAt,completed_at as completedAt from t_meetup_reservation where goods_id=:goods",nativeQuery=true)
+    List<TradeEvidence> tradeEvidence(@org.springframework.data.repository.query.Param("goods") Long goods);
+    @Query(value="select c.id,'case' as kind,c.status,c.reservation_id as tradeId,c.penalty_type as penaltyType from t_meetup_case c join t_meetup_reservation m on c.reservation_id=m.id where m.goods_id=:goods union all select d.id,'dispute' as kind,d.status,d.order_id as tradeId,cast(null as char) as penaltyType from t_dispute d join t_order o on d.order_id=o.id where o.goods_id=:goods union all select r.id,'refund' as kind,r.status,o.id as tradeId,cast(null as char) as penaltyType from t_refund_request r join t_order o on r.order_no=o.order_no where o.goods_id=:goods",nativeQuery=true)
+    List<DecisionEvidence> decisionEvidence(@org.springframework.data.repository.query.Param("goods") Long goods);
     long countByReviewLabelIsNull();
     long countByReviewLabelIsNotNull();
     interface GoodsContext {

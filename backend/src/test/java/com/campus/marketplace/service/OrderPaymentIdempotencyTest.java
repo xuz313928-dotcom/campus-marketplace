@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class OrderPaymentIdempotencyTest {
+    @org.mockito.Mock com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
     @Mock OrderRepository orders; @Mock GoodsRepository goods; @Mock CacheManager cacheManager;
     @InjectMocks OrderServiceImpl service;
     Order order;

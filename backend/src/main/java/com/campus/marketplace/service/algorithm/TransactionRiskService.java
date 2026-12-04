@@ -53,10 +53,17 @@ public class TransactionRiskService {
         return result;
     }
     @Transactional public Map<String,Object> assess(Long goodsId,Long viewer){
-        var snapshot=features.capture(goodsId,viewer);var result=explain(snapshot);
+        return record(features.capture(goodsId,viewer),viewer,"USER_REQUEST");
+    }
+    @Transactional public Map<String,Object> assessForTrade(Long goodsId,Long viewer){
+        return record(features.capture(goodsId,viewer),viewer,"TRADE_CREATED");
+    }
+    private Map<String,Object> record(RiskFeatureService.Snapshot snapshot,Long viewer,String source){
+        var result=explain(snapshot);
         try{
-            RiskAssessment row=new RiskAssessment();row.setGoodsId(goodsId);row.setSellerId(snapshot.sellerId());row.setRequesterId(viewer);row.setObservedAt(snapshot.observedAt());
-            row.setFeaturesJson(json.writeValueAsString(snapshot));row.setResultJson(json.writeValueAsString(result));assessments.save(row);
+            RiskAssessment row=new RiskAssessment();row.setGoodsId(snapshot.goodsId());row.setSellerId(snapshot.sellerId());row.setRequesterId(viewer);row.setObservedAt(snapshot.observedAt());
+            var envelope=(com.fasterxml.jackson.databind.node.ObjectNode)json.valueToTree(snapshot);envelope.put("collectionSource",source);
+            row.setFeaturesJson(json.writeValueAsString(envelope));row.setResultJson(json.writeValueAsString(result));assessments.save(row);
             result.put("assessmentId",row.getId());return result;
         }catch(Exception e){throw new IllegalStateException("风险核验记录保存失败",e);}
     }

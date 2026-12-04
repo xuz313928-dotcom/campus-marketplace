@@ -1,6 +1,5 @@
 import{FEATURES,activeModel,scoreActive,trainRisk,ruleAssessment,loadRiskDataset,prepareDataset,datasetReadiness}from'./risk-model.mjs';
-import{modelStatus}from'./ai.mjs';
-import{all,one,run,stmt,get,list,row,create,update,parse,text,id,fail,requireUser,requireAdmin,setting,now,later,DAY}from'./db.mjs';
+import{all,one,run,stmt,get,list,row,create,insertRecord,update,parse,text,id,fail,requireUser,requireAdmin,setting,now,later,DAY}from'./db.mjs';
 import{goodsAccess}from'./catalog.mjs';
 import{creditAccount}from'./credit.mjs';
 export async function assess(ctx,goodsId,persist=true){const goods=await goodsAccess(ctx,goodsId),b=parse(goods.body),ended=now(),start=later(-30*DAY),uid=goods.owner_id;const credit=await creditAccount(ctx.db,uid);const counts=await one(ctx.db,"SELECT COUNT(*) total,SUM(CASE WHEN state='CANCELLED' THEN 1 ELSE 0 END) cancelled,SUM(CASE WHEN owner_id=? AND created_at>=? THEN 1 ELSE 0 END) recent FROM records WHERE kind IN ('order','meetup') AND (owner_id=? OR peer_id=?) AND created_at>=? AND created_at<=? AND deleted_at IS NULL",[uid,later(-DAY),uid,uid,start,ended]);const completed=await all(ctx.db,"SELECT id,owner_id,peer_id FROM records WHERE kind IN ('order','meetup') AND state='COMPLETED' AND (owner_id=? OR peer_id=?) AND json_extract(body,'$.completedAt')>=? AND json_extract(body,'$.completedAt')<=? AND deleted_at IS NULL",[uid,uid,start,ended]);const breachRows=await all(ctx.db,"SELECT DISTINCT trade_id FROM credit_events WHERE user_id=? AND kind='BREACH' AND state='SETTLED' AND completed_at>=? AND completed_at<=?",[uid,start,ended]);const closed=new Set([...completed.map(r=>r.id),...breachRows.map(r=>r.trade_id)]),breaches={n:breachRows.length},peers=new Map();for(const r of completed){const peer=r.owner_id===uid?r.peer_id:r.owner_id;peers.set(peer,(peers.get(peer)||0)+1);}const prices=b.categoryId&&b.condition?(await all(ctx.db,"SELECT CAST(json_extract(t.body,'$.actualAmount') AS REAL) price FROM records t JOIN records g ON t.goods_id=g.id WHERE t.kind IN ('order','meetup') AND t.state='COMPLETED' AND t.goods_id<>? AND json_extract(t.body,'$.completedAt')>=? AND json_extract(t.body,'$.completedAt')<? AND json_extract(g.body,'$.categoryId')=? AND json_extract(g.body,'$.condition')=? AND NOT EXISTS(SELECT 1 FROM users qa WHERE qa.id=g.owner_id AND json_extract(qa.profile,'$.qaCohort') IS NOT NULL) ORDER BY price",[goods.id,later(-90*DAY),ended,b.categoryId,b.condition])).map(r=>r.price).filter(n=>Number.isFinite(n)&&n>0):[];const median=prices.length<3?null:prices.length%2?prices[(prices.length-1)/2]:(prices[prices.length/2-1]+prices[prices.length/2])/2;const features={cancelRate30d:counts.total?Number(counts.cancelled||0)/counts.total:null,breachRate30d:closed.size?breaches.n/closed.size:null,counterpartyConcentration30d:completed.length?Math.max(0,...peers.values())/completed.length:null,orders24h:Number(counts.recent||0),priceDeviation:median?Math.abs(b.price-median)/median:null,creditProbability:credit.bayesianScore/100,creditEvidence:credit.evidenceAmount};const observedAt=now();
@@ -19,6 +18,25 @@ export async function assess(ctx,goodsId,persist=true){const goods=await goodsAc
  assessment.requesterId=ctx.user?.id||null;
  if(persist&&ctx.user){const record=await create(ctx.db,'risk',assessment,{ownerId:goods.owner_id,peerId:ctx.user.id,goodsId:goods.id,title:goods.title,state:'UNREVIEWED'});assessment.assessmentId=record.id;}
  return assessment;
+}
+// Capture once with the transaction, before its outcome can enter the features.
+export async function createAssessedTrade(ctx,kind,body,goods,state){
+ const assessment=await assess(ctx,goods.id,false),captureKey=crypto.randomUUID();
+ await ctx.db.batch([
+  insertRecord(ctx.db,kind,{...body,riskSnapshotKey:captureKey},{ownerId:ctx.user.id,peerId:goods.owner_id,goodsId:goods.id,title:goods.title,state}),
+  insertRecord(ctx.db,'risk',{...assessment,captureKey,collectionSource:'TRADE_CREATED',tradeKind:kind},{ownerId:goods.owner_id,peerId:ctx.user.id,goodsId:goods.id,title:goods.title,state:'UNREVIEWED'})
+ ]);
+ return one(ctx.db,"SELECT * FROM records WHERE kind=? AND json_extract(body,'$.riskSnapshotKey')=?",[kind,captureKey]);
+}
+async function collectionStatus(ctx,prepared){
+ const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'");
+ const pending=records.filter(r=>parse(r.body).independentLabel==null),reviewable=pending.filter(r=>reviewPolicy(r,parse(r.body),ctx.user.id).canReview);
+ return{snapshots:records.length,uniqueGoods:new Set(records.map(r=>r.goods_id).filter(validId)).size,reviewableGoods:new Set(reviewable.map(r=>r.goods_id)).size,readOnlySnapshots:pending.length-reviewable.length,normalLabels:prepared.data.filter(r=>r.label===0).length,riskLabels:prepared.data.filter(r=>r.label===1).length,remainingGoods:Math.max(0,120-prepared.data.length),automaticCapture:true};
+}
+async function reviewEvidence(ctx,record){
+ const trades=await all(ctx.db,"SELECT * FROM records WHERE kind IN ('order','meetup') AND goods_id=? AND deleted_at IS NULL ORDER BY id",[record.goods_id]);
+ const decisions=await all(ctx.db,"SELECT * FROM records WHERE kind IN ('case','dispute','refund','appeal') AND goods_id=? AND deleted_at IS NULL ORDER BY id",[record.goods_id]);
+ return{assessmentId:record.id,observedAt:parse(record.body).asOf,automaticLabel:false,trades:trades.map(r=>{const b=parse(r.body);return{id:r.id,kind:r.kind,status:r.state,createdAt:r.created_at,completedAt:b.completedAt||null,paymentVerified:b.paymentVerified===true,buyerConfirmed:b.buyerConfirmed===true,sellerConfirmed:b.sellerConfirmed===true,refundedAmount:b.refundedAmount||0};}),decisions:decisions.map(r=>{const b=parse(r.body);return{id:r.id,kind:r.kind,status:r.state,tradeId:b.tradeId||null,penaltyType:b.penaltyType||null,channelVerified:b.channelVerified===true,updatedAt:r.updated_at};})};
 }
 async function exportReviewed(ctx){
  const prepared=prepareDataset(await loadRiskDataset(ctx));
@@ -82,13 +100,16 @@ export async function riskRoutes(ctx){
  if(path==='/admin/algorithms/status'&&method==='GET'){
   requireAdmin(ctx);
   const prepared=prepareDataset(await loadRiskDataset(ctx)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
+  const last=await one(db,"SELECT * FROM records WHERE kind='risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1"),latestTraining=last?{id:last.id,status:last.state,...parse(last.body),activated:model?.id===last.id}:null;
   const counts=await one(db,"SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'),0) assessmentCount,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NULL),0) pendingSnapshots,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NOT NULL),0) reviewedSnapshots,COALESCE(SUM(json_extract(body,'$.datasetOrigin')='CONTROLLED_QA'),0) testSnapshots FROM records WHERE kind='risk' AND deleted_at IS NULL");
-  return{labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
+  return{labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
  }
  if(path==='/admin/algorithms/assessments'&&method==='GET'){
   requireAdmin(ctx);
   return assessmentList(ctx);
  }
+ const evidence=path.match(/^\/admin\/algorithms\/assessments\/(\d+)\/evidence$/);
+ if(evidence&&method==='GET'){requireAdmin(ctx);return reviewEvidence(ctx,await get(db,'risk',id(evidence[1])));}
  const review=path.match(/^\/admin\/algorithms\/assessments\/(\d+)\/(review|label)$/);
  if(review&&method==='POST'){
   requireAdmin(ctx);const r=await get(db,'risk',id(review[1])),b=parse(r.body);

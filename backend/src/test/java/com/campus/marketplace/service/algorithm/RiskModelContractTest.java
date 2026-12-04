@@ -54,6 +54,24 @@ class RiskModelContractTest {
         assertThat((Map<String,Object>)trained.get("report")).containsEntry("trainSize",72).containsEntry("validationSize",24).containsEntry("testSize",24);
         verify(models).save(any());
     }
+    @SuppressWarnings("unchecked") @Test void lateTrainingTruthCannotUseValidationFuture() throws Exception {
+        var rows=new ArrayList<RiskAssessment>();for(int i=1;i<=120;i++)rows.add(row(i));rows.get(10).setReviewedAt(rows.get(80).getObservedAt());when(assessments.labelled()).thenReturn(rows);
+        assertThat((Map<String,Object>)service().status().get("trainingReadiness")).containsEntry("code","LATE_TRAINING_LABELS");verify(models,never()).save(any());
+    }
+    @Test void releaseGateRejectsPoorHeldOutMetricsAndRegressionAgainstRuleBaseline(){
+        var good=new AlgorithmMetrics.Classification(10,1,11,2,.909,.833,.87,.083);
+        var poor=new AlgorithmMetrics.Classification(1,10,2,11,.091,.083,.087,.833);
+        assertThat(RiskModelService.deploymentGate(good,poor,good)).containsEntry("passed",false);
+        assertThat(RiskModelService.deploymentGate(good,good,poor)).containsEntry("passed",true);
+    }
+    @Test void rejectedLatestModelDoesNotReplaceValidatedIncumbent() throws Exception {
+        var old=new com.campus.marketplace.common.entity.RiskModel();var rejected=new com.campus.marketplace.common.entity.RiskModel();
+        var forest=IsolationForest.fit(List.of(new double[]{0,0,0,0,0,0,0},new double[]{1,1,1,1,1,1,1}),16,2,42L);
+        old.setModelJson(json.writeValueAsString(new RiskModelService.Trained(forest,.5,.65,0,RiskRules.FEATURES)));old.setReportJson("{\"deploymentGate\":{\"passed\":true}}");
+        rejected.setModelJson(old.getModelJson());rejected.setReportJson("{\"deploymentGate\":{\"passed\":false}}");
+        when(models.findAllByOrderByIdDesc()).thenReturn(List.of(rejected,old));assertThat(service().active()).isPresent();
+        when(models.findAllByOrderByIdDesc()).thenReturn(List.of(rejected));assertThat(service().active()).isEmpty();
+    }
     @Test void legacyMissingVersionIsNotSilentlyAcceptedAsTrainingEvidence() throws Exception {
         var legacy=row(1);var original=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(legacy.getFeaturesJson());original.remove("featureSchemaVersion");legacy.setFeaturesJson(json.writeValueAsString(original));
         when(assessments.labelled()).thenReturn(List.of(legacy));var dataset=service().reviewedDataset();assertThat(dataset.rows()).isEmpty();assertThat(dataset.excluded()).containsEntry("incompatibleFeatures",1);

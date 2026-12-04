@@ -31,6 +31,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MeetupPreviewTest {
+    @org.mockito.Mock com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
     @Mock MeetupReservationRepository reservations;
     @Mock MeetupEventRepository events;
     @Mock MeetupCaseRepository cases;

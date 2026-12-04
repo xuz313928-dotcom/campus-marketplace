@@ -53,6 +53,7 @@ import static org.mockito.Mockito.when;
 /** Verifies the observable reservation lifecycle without Redis, a web server, or external accounts. */
 @ExtendWith(MockitoExtension.class)
 class MeetupServiceTest {
+    @org.mockito.Mock com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
 
     @Mock private MeetupReservationRepository reservations;
     @Mock private MeetupEventRepository events;

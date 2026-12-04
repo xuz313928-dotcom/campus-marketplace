@@ -50,6 +50,7 @@ import java.time.format.DateTimeFormatter;
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
+    private final com.campus.marketplace.service.algorithm.TransactionRiskService transactionRisk;
 
     private final OrderRepository orderRepository;
     private final GoodsRepository goodsRepository;
@@ -137,6 +138,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(ErrorCode.GOODS_NOT_APPROVED, "卖家账号不可用，暂不能购买");
         }
 
+        transactionRisk.assessForTrade(goods.getId(),buyer.getId());
         String orderNo = generateOrderNo();
         BigDecimal amount = goods.getPrice();
         BigDecimal discountAmount = BigDecimal.ZERO;

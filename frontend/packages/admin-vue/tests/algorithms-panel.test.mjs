@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -97,4 +97,19 @@ test('训练和规则独立页面只读取各自的数据，刷新不加载其�
   const calls=[],p=panel(async path=>{calls.push(path);return response(path)},section);
   try{await tick();assert.deepEqual(calls,expected);p.props.revision++;await tick();assert.deepEqual(calls,[...expected,...expected]);assert.equal(p.rows.value.length,0)}finally{p.close()}
  }
+});
+
+
+test('切换快照后，迟到的关联证据不覆盖新快照',async()=>{
+ const first=deferred();const p=panel(async path=>path.includes('/1/evidence')?first.promise:path.includes('/2/evidence')?{trades:[{id:22}],decisions:[]}:response(path));
+ try{await tick();p.review({id:1});p.review({id:2});await tick();assert.equal(p.evidenceRows.value.trades[0].id,22);first.resolve({trades:[{id:11}],decisions:[]});await tick();assert.equal(p.evidenceRows.value.trades[0].id,22)}finally{p.close()}
+});
+test('关联证据失败可重试且保留正在填写的依据',async()=>{
+ let ok=false;const p=panel(async path=>{if(path.endsWith('/evidence')){if(!ok)throw new Error('证据读取失败');return{trades:[],decisions:[]}}return response(path)});
+ try{await tick();p.review({id:1});p.reason.value='已填写但未提交的独立核对依据';await tick();assert.match(p.evidenceError.value,/读取失败/);assert.equal(p.evidenceRows.value,null);ok=true;await p.loadEvidence();assert.equal(p.evidenceRows.value.trades.length,0);assert.ok(p.reason.value.includes('未提交'))}finally{p.close()}
+});
+test('训练完成但上线检查失败时，仍显示本次失败报告',async()=>{
+ const report={trainSize:72,deploymentGate:{passed:false,failures:['独立测试不达标']}};
+ const p=panel(async(path,method)=>method==='POST'?{available:true,activated:false,reason:'独立测试不达标',report}:response(path));
+ try{await tick();await p.train();assert.equal(p.result.value.activated,false);assert.deepEqual(p.report.value,report);assert.equal(p.status.value.mode,'RULE_ONLY')}finally{p.close()}
 });
