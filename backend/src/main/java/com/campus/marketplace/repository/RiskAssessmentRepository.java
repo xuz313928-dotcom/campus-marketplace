@@ -10,4 +10,18 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment,L
     @Query("select r from RiskAssessment r where r.reviewLabel is not null order by r.observedAt,r.id")
     List<RiskAssessment> labelled();
     Page<RiskAssessment> findAllByOrderByIdDesc(Pageable pageable);
+    long countByReviewLabelIsNull();
+    long countByReviewLabelIsNotNull();
+    interface GoodsContext {
+        Long getId();String getTitle();String getStatus();Boolean getDeleted();
+    }
+    interface ActorContext {
+        Long getId();String getDisplayName();
+    }
+    // Native read-only projection includes soft-deleted goods, so history can distinguish deletion from absence.
+    @Query(value="select id,title,status,deleted from t_goods where id in (:ids)",nativeQuery=true)
+    List<GoodsContext> assessmentGoodsContext(@org.springframework.data.repository.query.Param("ids") Collection<Long> ids);
+    @Query(value="select id,coalesce(nullif(trim(nickname),''),username) as displayName from t_user where id in (:ids)",nativeQuery=true)
+    List<ActorContext> assessmentActorContext(@org.springframework.data.repository.query.Param("ids") Collection<Long> ids);
+
 }

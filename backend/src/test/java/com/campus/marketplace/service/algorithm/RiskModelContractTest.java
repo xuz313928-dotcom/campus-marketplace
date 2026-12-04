@@ -20,7 +20,7 @@ class RiskModelContractTest {
         a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusMinutes(i));a.setReviewedAt(a.getObservedAt().plusSeconds(10));
         a.setReviewLabel(i%2);a.setReviewReason("独立核对商品与真实交易依据已完成");
         var f=new LinkedHashMap<String,Object>();for(String key:RiskRules.FEATURES)f.put(key,.5);f.put("orders24h",2);f.put("creditEvidence",3);
-        a.setFeaturesJson(json.writeValueAsString(Map.of("features",f)));a.setResultJson("{\"mode\":\"RULE_ONLY\",\"ruleScore\":0.2,\"riskScore\":0.2,\"anomalyScore\":null}");return a;
+        a.setFeaturesJson(json.writeValueAsString(Map.of("featureSchemaVersion","RISK_FEATURES_V1","features",f)));a.setResultJson("{\"mode\":\"RULE_ONLY\",\"ruleScore\":0.2,\"riskScore\":0.2,\"anomalyScore\":null}");return a;
     }
     @SuppressWarnings("unchecked") @Test void statusTrainingAndExportEligibilityShareFiltering() throws Exception {
         var good=row(1);var duplicate=row(2);duplicate.setGoodsId(good.getGoodsId());
@@ -28,8 +28,9 @@ class RiskModelContractTest {
         var label=row(5);label.setReviewLabel(7);var time=row(6);time.setReviewedAt(clock.now().plusDays(1));
         var features=row(7);features.setFeaturesJson("{\"features\":{\"orders24h\":2}}");var reason=row(8);reason.setReviewReason("太短");
         when(assessments.labelled()).thenReturn(List.of(duplicate,reason,features,time,label,dependent,identity,good));
+        when(assessments.count()).thenReturn(11L);when(assessments.countByReviewLabelIsNull()).thenReturn(3L);when(assessments.countByReviewLabelIsNotNull()).thenReturn(8L);
         var service=service();var status=service.status();
-        assertThat(status).containsEntry("labelledSnapshots",8).containsEntry("trainableSamples",1).containsEntry("minimumTrainingSamples",120);
+        assertThat(status).containsEntry("labelledSnapshots",8).containsEntry("trainableSamples",1).containsEntry("minimumTrainingSamples",120).containsEntry("assessmentCount",11L).containsEntry("pendingSnapshots",3L).containsEntry("reviewedSnapshots",8L);
         var filtering=(Map<String,Object>)status.get("sampleFiltering");assertThat(filtering).containsEntry("rawLabelled",8).containsEntry("eligibleUnique",1);
         assertThat((Map<String,Integer>)filtering.get("excluded")).containsEntry("duplicateGoods",1).containsEntry("invalidIdentity",1)
             .containsEntry("dependentReviewer",1).containsEntry("invalidLabel",1).containsEntry("invalidTime",1).containsEntry("incompatibleFeatures",1).containsEntry("invalidReviewReason",1);
@@ -53,4 +54,9 @@ class RiskModelContractTest {
         assertThat((Map<String,Object>)trained.get("report")).containsEntry("trainSize",72).containsEntry("validationSize",24).containsEntry("testSize",24);
         verify(models).save(any());
     }
+    @Test void legacyMissingVersionIsNotSilentlyAcceptedAsTrainingEvidence() throws Exception {
+        var legacy=row(1);var original=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(legacy.getFeaturesJson());original.remove("featureSchemaVersion");legacy.setFeaturesJson(json.writeValueAsString(original));
+        when(assessments.labelled()).thenReturn(List.of(legacy));var dataset=service().reviewedDataset();assertThat(dataset.rows()).isEmpty();assertThat(dataset.excluded()).containsEntry("incompatibleFeatures",1);
+    }
+
 }

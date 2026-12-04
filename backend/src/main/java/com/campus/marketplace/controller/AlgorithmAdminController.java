@@ -37,7 +37,14 @@ public class AlgorithmAdminController {
     }
     @GetMapping("/knowledge") public ApiResponse<?> knowledge(){return ApiResponse.success(Map.of("version",knowledge.version(),"rules",knowledge.all()));}
     @GetMapping("/assessments") public ApiResponse<?> list(@RequestParam(defaultValue="0")int page,@RequestParam(defaultValue="20")int size){
-        return ApiResponse.success(assessments.findAllByOrderByIdDesc(PageRequest.of(Math.max(0,page),Math.max(1,Math.min(100,size)))));
+        Long operator=SecurityUtil.getCurrentUserId();
+        var result=assessments.findAllByOrderByIdDesc(PageRequest.of(Math.max(0,page),Math.max(1,Math.min(100,size))));
+        Set<Long> goodsIds=new HashSet<>(),actorIds=new HashSet<>();
+        for(var a:result){if(a.getGoodsId()!=null)goodsIds.add(a.getGoodsId());if(a.getSellerId()!=null)actorIds.add(a.getSellerId());if(a.getRequesterId()!=null)actorIds.add(a.getRequesterId());}
+        Map<Long,RiskAssessmentRepository.GoodsContext> goods=new HashMap<>();Map<Long,String> actors=new HashMap<>();
+        if(!goodsIds.isEmpty())for(var g:assessments.assessmentGoodsContext(goodsIds))goods.put(g.getId(),g);
+        if(!actorIds.isEmpty())for(var u:assessments.assessmentActorContext(actorIds))actors.put(u.getId(),u.getDisplayName());
+        return ApiResponse.success(result.map(a->assessmentView(a,operator,goods.get(a.getGoodsId()),actors)));
     }
     @PostMapping("/assessments/{id}/review") @Transactional public ApiResponse<?> review(@PathVariable Long id,@Valid @RequestBody Review request){
         String reason=request.reason()==null?"":request.reason().trim();
@@ -47,6 +54,7 @@ public class AlgorithmAdminController {
         if(operator.equals(row.getSellerId())||operator.equals(row.getRequesterId()))
             throw new BusinessException(ErrorCode.FORBIDDEN,"风险标签须由非交易决策参与方独立复核");
         if(row.getReviewLabel()!=null)throw new BusinessException(ErrorCode.INVALID_OPERATION,"该快照已有复核标签，避免覆盖实验真值");
+        String block=reviewBlockReason(row,operator);if(block!=null)throw new BusinessException(ErrorCode.PARAM_ERROR,block);
         row.setReviewLabel(request.label());row.setReviewReason(reason);row.setReviewerId(operator);row.setReviewedAt(clock.now());
         assessments.save(row);return ApiResponse.success(Map.of("id",id,"label",request.label(),"notice","仅登记复核标签，不扣分或处置账号"));
     }
@@ -73,6 +81,37 @@ public class AlgorithmAdminController {
         return ApiResponse.success(Map.of("datasetType","REAL_REVIEWED_SNAPSHOTS","featureSchema",RiskRules.FEATURES,"rows",rows,
             "sampleFiltering",dataset.filtering(),"containsPersonalData",false,
             "notice","风险标签不能代替履约标签；不含联系人、账号、原始聊天和收货信息"));
+    }
+    private Map<String,Object> evidence(RiskAssessment a){
+        var result=new LinkedHashMap<String,Object>();var missing=new ArrayList<String>();Map<String,Object> features=null;String state="MISSING";
+        try{
+            var snapshot=json.readTree(a.getFeaturesJson());var f=snapshot==null?null:snapshot.get("features");
+            if(f!=null&&f.isObject()){
+                features=new LinkedHashMap<>();for(String key:RiskRules.FEATURES){var value=f.get(key);boolean valid=value!=null&&value.isNumber()&&Double.isFinite(value.asDouble());features.put(key,valid?value.asDouble():null);if(!valid)missing.add(key);}
+                state=!models.compatibleFeatures(a)?"INCOMPATIBLE":missing.size()==RiskRules.FEATURES.size()?"MISSING":missing.isEmpty()?"COMPLETE":"PARTIAL";
+            }else if(f!=null&&!f.isNull())state="INCOMPATIBLE";
+        }catch(Exception ex){state="INCOMPATIBLE";}
+        if(features==null)missing.addAll(RiskRules.FEATURES);
+        boolean resultAvailable=false;try{var recorded=json.readTree(a.getResultJson());resultAvailable=recorded!=null&&Set.of("HIGH","MEDIUM","LOW","INSUFFICIENT_DATA").contains(recorded.path("riskLevel").asText());}catch(Exception ignored){}
+        result.put("evidenceStatus",state);result.put("features",features);result.put("missingFeatures",missing);result.put("resultAvailable",resultAvailable);return result;
+    }
+    private String reviewBlockReason(RiskAssessment a,Long operator){
+        if(Objects.equals(operator,a.getSellerId())||Objects.equals(operator,a.getRequesterId()))return "发布者和核验发起人不能为本快照提供独立标签";
+        if(a.getReviewLabel()!=null)return "该快照已登记复核标签，不能覆盖独立真值";
+        if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1)return "历史快照缺少商品、发布者或核验发起人，不能登记用于独立训练的标签";
+        if(a.getObservedAt()==null||a.getObservedAt().isAfter(clock.now()))return "快照缺少有效决策时间，不能登记独立训练标签";
+        String state=(String)evidence(a).get("evidenceStatus");
+        if("MISSING".equals(state))return "快照缺少可核验的决策特征，不能登记独立结论";
+        if("INCOMPATIBLE".equals(state))return "历史快照特征版本缺失或不兼容，不能作为独立训练证据";
+        return null;
+    }
+    private Map<String,Object> assessmentView(RiskAssessment a,Long operator,RiskAssessmentRepository.GoodsContext goods,Map<Long,String> actors){
+        Map<String,Object> row=new LinkedHashMap<>();row.put("id",a.getId());row.put("goodsId",a.getGoodsId());row.put("sellerId",a.getSellerId());row.put("requesterId",a.getRequesterId());
+        row.put("observedAt",a.getObservedAt());row.put("featuresJson",a.getFeaturesJson());row.put("resultJson",a.getResultJson());row.put("reviewerId",a.getReviewerId());row.put("reviewReason",a.getReviewReason());row.put("reviewedAt",a.getReviewedAt());
+        Integer label=a.getReviewLabel();boolean valid=label!=null&&Set.of(0,1).contains(label);row.put("reviewLabel",valid?label:null);row.put("reviewState",label==null?"PENDING":valid?"REVIEWED":"INVALID");
+        row.putAll(evidence(a));row.put("goodsTitle",goods==null?null:goods.getTitle());row.put("goodsStatus",goods==null?null:goods.getStatus());
+        row.put("goodsAvailability",goods==null?"NOT_FOUND":Boolean.TRUE.equals(goods.getDeleted())?"DELETED":Set.of("APPROVED","LOCKED","SOLD").contains(Objects.toString(goods.getStatus(),""))?"AVAILABLE":"OFFLINE");
+        row.put("sellerDisplayName",actors.get(a.getSellerId()));row.put("requesterDisplayName",actors.get(a.getRequesterId()));String block=reviewBlockReason(a,operator);row.put("canReview",block==null);row.put("reviewBlockReason",block);return row;
     }
     private String exportGroup(Long goodsId) throws Exception {
         Mac mac=Mac.getInstance("HmacSHA256");mac.init(new SecretKeySpec(exportGroupKey.getBytes(StandardCharsets.UTF_8),"HmacSHA256"));

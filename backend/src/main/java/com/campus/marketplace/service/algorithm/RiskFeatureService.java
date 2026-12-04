@@ -20,6 +20,7 @@ public class RiskFeatureService {
     private final CreditPolicy clock;
     public record Snapshot(Long goodsId,Long sellerId,LocalDateTime observedAt,Map<String,Double> features,
                            Map<String,Object> support,Map<String,Double> creditCandidates) {
+        @com.fasterxml.jackson.annotation.JsonProperty("featureSchemaVersion") public String featureSchemaVersion(){return "RISK_FEATURES_V1";}
         public double[] vector(){return RiskRules.FEATURES.stream().mapToDouble(k->features.get(k)==null?Double.NaN:features.get(k)).toArray();}
     }
     public Goods visibleGoods(Long id,Long viewer){

@@ -33,6 +33,45 @@ async function exportReviewed(ctx){
  }));
  return{datasetType:'REAL_REVIEWED_SNAPSHOTS',featureSchema:FEATURES,exportedAt:now(),rows,sampleFiltering:prepared.sampleFiltering,containsPersonalData:false,notice:'仅含不同商品的有效独立复核；保留决策时已有预测，缺失预测保持空值。风险标签不能代替履约标签。'};
 }
+const finite=value=>typeof value==='number'&&Number.isFinite(value);
+const validId=value=>Number.isSafeInteger(value)&&value>0;
+function snapshotEvidence(body){
+ const features=body.features,object=features&&typeof features==='object'&&!Array.isArray(features);
+ const missingFeatures=FEATURES.filter(name=>!finite(features?.[name]));
+ let evidenceStatus;
+ if(!object)evidenceStatus=features==null?'MISSING':'INCOMPATIBLE';
+ else if(body.featureSchemaVersion!=='RISK_FEATURES_V1'||Object.keys(features).length!==FEATURES.length||!FEATURES.every(name=>Object.hasOwn(features,name)&&(features[name]===null||finite(features[name]))))evidenceStatus='INCOMPATIBLE';
+ else evidenceStatus=missingFeatures.length===FEATURES.length?'MISSING':missingFeatures.length?'PARTIAL':'COMPLETE';
+ return{evidenceStatus,missingFeatures,features:object?Object.fromEntries(FEATURES.map(name=>[name,finite(features[name])?features[name]:null])):null,resultAvailable:['HIGH','MEDIUM','LOW','INSUFFICIENT_DATA'].includes(body.riskLevel)};
+}
+function reviewPolicy(record,body,operatorId){
+ const requesterId=record.peer_id||body.requesterId;
+ if(operatorId===record.owner_id||operatorId===requesterId)return{canReview:false,reviewBlockReason:'发布者和核验发起人不能为本快照提供独立标签',status:403};
+ if(body.independentLabel!=null)return{canReview:false,reviewBlockReason:'该快照已登记复核标签，不能覆盖独立真值',status:409};
+ if(!validId(record.goods_id)||!validId(record.owner_id)||!validId(requesterId))return{canReview:false,reviewBlockReason:'历史快照缺少商品、发布者或核验发起人，不能登记用于独立训练的标签',status:400};
+ const observed=Date.parse(body.asOf);
+ if(!Number.isFinite(observed)||observed>Date.now())return{canReview:false,reviewBlockReason:'快照缺少有效决策时间，不能登记独立训练标签',status:400};
+ const evidence=snapshotEvidence(body);
+ if(evidence.evidenceStatus==='MISSING')return{canReview:false,reviewBlockReason:'快照缺少可核验的决策特征，不能登记独立结论',status:400};
+ if(evidence.evidenceStatus==='INCOMPATIBLE')return{canReview:false,reviewBlockReason:'历史快照特征版本缺失或不兼容，不能作为独立训练证据',status:400};
+ return{canReview:true,reviewBlockReason:null};
+}
+async function assessmentList(ctx){
+ const page=await list(ctx.db,'risk',ctx.params,'',[],record=>record),records=page.content;
+ const goodsIds=[...new Set(records.map(r=>r.goods_id).filter(validId))],userIds=[...new Set(records.flatMap(r=>[r.owner_id,r.peer_id||parse(r.body).requesterId]).filter(validId))];
+ const marks=ids=>ids.map(()=>'?').join(',');
+ const [goods,users]=await Promise.all([
+  goodsIds.length?all(ctx.db,"SELECT id,title,state,deleted_at FROM records WHERE kind='goods' AND id IN ("+marks(goodsIds)+')',goodsIds):[],
+  userIds.length?all(ctx.db,"SELECT id,COALESCE(NULLIF(trim(json_extract(profile,'$.nickname')),''),username) displayName FROM users WHERE id IN ("+marks(userIds)+')',userIds):[],
+ ]);
+ const goodsById=new Map(goods.map(r=>[r.id,r])),usersById=new Map(users.map(r=>[r.id,r.displayName]));
+ return{...page,content:records.map(record=>{
+  const b=parse(record.body),goods=goodsById.get(record.goods_id),evidence=snapshotEvidence(b),policy=reviewPolicy(record,b,ctx.user.id),rawLabel=b.independentLabel;
+  const reviewLabel=['RISK','HIGH',1].includes(rawLabel)?1:['NORMAL','LOW',0].includes(rawLabel)?0:null;
+  const goodsAvailability=!goods?'NOT_FOUND':goods.deleted_at?'DELETED':['APPROVED','LOCKED','SOLD'].includes(goods.state)?'AVAILABLE':'OFFLINE';
+  return{...row(record),observedAt:b.asOf||b.observedAt||null,resultJson:JSON.stringify(b),reviewLabel,reviewState:rawLabel==null?'PENDING':reviewLabel==null?'INVALID':'REVIEWED',reviewReason:b.reviewNote||null,...evidence,goodsTitle:goods?.title||record.title||null,goodsStatus:goods?.state||null,goodsAvailability,sellerDisplayName:usersById.get(record.owner_id)||null,requesterDisplayName:usersById.get(record.peer_id||b.requesterId)||null,canReview:policy.canReview,reviewBlockReason:policy.reviewBlockReason};
+ })};
+}
 export async function riskRoutes(ctx){
  const{path,method,db,body,params}=ctx;
  const match=path.match(/^\/algorithms\/risk\/goods\/(\d+)$/);
@@ -40,18 +79,17 @@ export async function riskRoutes(ctx){
  if(path==='/admin/algorithms/status'&&method==='GET'){
   requireAdmin(ctx);
   const prepared=prepareDataset(await loadRiskDataset(ctx)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
-  const assessmentCount=(await one(db,"SELECT COUNT(*) n FROM records WHERE kind='risk' AND deleted_at IS NULL")).n;
-  return{labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,independentLabels:trainingReadiness.samples,assessmentCount,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
+  const counts=await one(db,"SELECT COUNT(*) assessmentCount,COALESCE(SUM(json_extract(body,'$.independentLabel') IS NULL),0) pendingSnapshots,COALESCE(SUM(json_extract(body,'$.independentLabel') IS NOT NULL),0) reviewedSnapshots FROM records WHERE kind='risk' AND deleted_at IS NULL");
+  return{labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
  }
  if(path==='/admin/algorithms/assessments'&&method==='GET'){
   requireAdmin(ctx);
-  return list(db,'risk',params,'',[],r=>{const b=parse(r.body);return{...row(r),observedAt:b.asOf,resultJson:JSON.stringify(b),reviewLabel:b.independentLabel==null?null:['RISK','HIGH',1].includes(b.independentLabel)?1:0,reviewReason:b.reviewNote||null};});
+  return assessmentList(ctx);
  }
  const review=path.match(/^\/admin\/algorithms\/assessments\/(\d+)\/(review|label)$/);
  if(review&&method==='POST'){
   requireAdmin(ctx);const r=await get(db,'risk',id(review[1])),b=parse(r.body);
-  if(ctx.user.id===r.owner_id||ctx.user.id===(r.peer_id||b.requesterId))fail(403,'发布者和核验发起人不能为本快照提供独立标签');
-  if(b.independentLabel!=null)fail(409,'该快照已复核，不能覆盖独立标签');
+  const policy=reviewPolicy(r,b,ctx.user.id);if(!policy.canReview)fail(policy.status,policy.reviewBlockReason);
   const label=body.label??body.riskLabel;if(!['NORMAL','RISK','HIGH','LOW',0,1].includes(label))fail(400,'请选择有效的独立复核标签');
   return row(await update(db,r,{...b,independentLabel:label,reviewNote:text(body.note||body.reason||'',10,500),reviewedBy:ctx.user.id,reviewedAt:now()},'REVIEWED'));
  }

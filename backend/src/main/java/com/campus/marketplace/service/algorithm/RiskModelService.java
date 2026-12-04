@@ -42,10 +42,10 @@ public class RiskModelService {
         }
         return new ReviewDataset(List.copyOf(unique.values()),source.size(),Collections.unmodifiableMap(excluded));
     }
-    private boolean compatibleFeatures(RiskAssessment a){
+    public boolean compatibleFeatures(RiskAssessment a){
         try{
             var root=json.readTree(a.getFeaturesJson());var f=root.get("features");
-            if(root.has("featureSchemaVersion")&&!"RISK_FEATURES_V1".equals(root.path("featureSchemaVersion").asText()))return false;
+            if(!"RISK_FEATURES_V1".equals(root.path("featureSchemaVersion").asText()))return false;
             if(f==null||!f.isObject()||f.size()!=RiskRules.FEATURES.size())return false;
             for(String key:RiskRules.FEATURES){var value=f.get(key);if(value==null||!value.isNull()&&(!value.isNumber()||!Double.isFinite(value.asDouble())))return false;}
             return true;
@@ -71,6 +71,7 @@ public class RiskModelService {
         var dataset=reviewedDataset();Map<String,Object> status=new LinkedHashMap<>();boolean ready=active().isPresent();
         status.put("mode",ready?"VALIDATED_FUSION":"RULE_ONLY");status.put("modelReady",ready);
         status.put("labelledSnapshots",dataset.rawLabelled());status.put("trainableSamples",dataset.rows().size());
+        status.put("assessmentCount",assessments.count());status.put("pendingSnapshots",assessments.countByReviewLabelIsNull());status.put("reviewedSnapshots",assessments.countByReviewLabelIsNotNull());
         status.put("sampleFiltering",dataset.filtering());status.put("trainingReadiness",readiness(dataset));
         status.put("minimumTrainingSamples",minimumTrainingSamples());
         status.put("halfLifeDays",clock.validatedHalfLife());

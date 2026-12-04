@@ -9,11 +9,11 @@ const source=ts.transpileModule(descriptor.scriptSetup.content.replace(/^import 
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
 function panel(api){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0}),downloads=[]
- const deps={computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,exportData,exporting};')(...Object.values(deps)))
+ const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
-const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
+const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
 const tick=()=>new Promise(r=>setTimeout(r,0))
 test('算法工作台从真实接口读状态，缺模型不会生成效果',async()=>{
  const p=panel(async path=>response(path))
@@ -30,7 +30,7 @@ test('已有复核标签只能查看，不能覆盖实验标签',async()=>{
 })
 test('复核失败保留依据和弹窗，显示服务端错误',async()=>{
  const p=panel(async(path,method)=>{if(method==='POST')throw new Error('不能复核参与方自己的记录');return response(path)})
- try{await tick();p.review({id:3,reviewLabel:null});p.reason.value='真实证据已核对，但当前账号无独立资格';await p.save();assert.equal(p.reviewOpen.value,true);assert.match(p.error.value,/不能复核/);assert.equal(p.saving.value,false);assert.ok(p.reason.value.length>10)}finally{p.close()}
+ try{await tick();p.review({id:3,reviewLabel:null,reviewState:'PENDING',canReview:true});p.label.value=0;p.reason.value='真实证据已核对，但当前账号无独立资格';await p.save();assert.equal(p.reviewOpen.value,true);assert.match(p.error.value,/不能复核/);assert.equal(p.saving.value,false);assert.ok(p.reason.value.length>10)}finally{p.close()}
 })
 test('导出期间切换管理员不会下载上一会话的数据',async()=>{
  const pending=deferred();const p=panel(path=>path.endsWith('/export')?pending.promise:Promise.resolve(response(path)))
@@ -51,7 +51,7 @@ test('训练成功直接展示返回报告，刷新失败不会变成尚无训�
  try{await tick();await p.train();assert.deepEqual(p.report.value,trainedReport);assert.equal(p.reportHeading.value,'本次训练结果');assert.match(p.loadErrors.value[0],/状态刷新失败/);assert.equal(p.result.value.available,true)}finally{p.close()}
 })
 test('本次训练不可用时保留历史报告并明确标记本次未生成新模型',async()=>{
- const oldReport={trainSize:90};const p=panel(async(path,method)=>method==='POST'?{available:false,samples:2,reason:'仅2件有效独立商品'}:path.endsWith('/status')?{mode:'VALIDATED_FUSION',report:oldReport}:response(path))
+ const oldReport={trainSize:90};const p=panel(async(path,method)=>method==='POST'?{available:false,samples:2,reason:'仅2件有效独立商品'}:path.endsWith('/status')?{mode:'VALIDATED_FUSION',report:oldReport,trainingReadiness:{available:true}}:response(path))
  try{await tick();await p.train();assert.deepEqual(p.report.value,oldReport);assert.match(p.reportHeading.value,/本次未生成新模型/);assert.equal(p.status.value.mode,'VALIDATED_FUSION');assert.equal(p.result.value.samples,2)}finally{p.close()}
 })
 test('状态未满足训练条件时不会提交训练，已标注数不冒充可训练样本',async()=>{
@@ -64,5 +64,29 @@ test('未知模式不标成融合，同时支持已保存快照的两种风险�
 })
 test('刷新快照不会清除尚未处理的操作错误',async()=>{
  const p=panel(async(path,method)=>{if(method==='POST')throw new Error('复核不独立');return response(path)})
- try{await tick();p.review({id:1});p.reason.value='已经核对完整真实证据用于独立复核';await p.save();await p.load();assert.match(p.error.value,/复核不独立/)}finally{p.close()}
+ try{await tick();p.review({id:1,reviewState:'PENDING',canReview:true});p.label.value=0;p.reason.value='已经核对完整真实证据用于独立复核';await p.save();await p.load();assert.match(p.error.value,/复核不独立/)}finally{p.close()}
+})
+test('本站0/120仅代表训练未就绪，规则运行与真实待复核计数仍可读取',async()=>{
+ let writes=0;const p=panel(async(path,method)=>{if(method==='POST')writes++;return path.endsWith('/status')?{mode:'RULE_ONLY',assessmentCount:3,pendingSnapshots:3,reviewedSnapshots:0,trainableSamples:0,minimumTrainingSamples:120,trainingReadiness:{available:false,reason:'真实独立样本不足'}}:response(path)})
+ try{await tick();assert.equal(p.status.value.mode,'RULE_ONLY');assert.equal(p.status.value.pendingSnapshots,3);assert.equal(p.status.value.reviewedSnapshots,0);assert.equal(p.canTrain.value,false);await p.train();assert.equal(writes,0)}finally{p.close()}
+})
+test('可独立复核的快照默认暂不登记，必须明确选择结论且有真实依据',async()=>{
+ let writes=0;const p=panel(async(path,method)=>{if(method==='POST')writes++;return response(path)})
+ try{await tick();p.review({id:168,reviewState:'PENDING',canReview:true,evidenceStatus:'PARTIAL',missingFeatures:['priceDeviation']});p.reason.value='已独立核对真实订单履约事实与商品证据';assert.equal(p.label.value,-1);assert.equal(p.canSave.value,false);await p.save();assert.equal(writes,0);p.label.value=0;assert.equal(p.canSave.value,true);await p.save();assert.equal(writes,1)}finally{p.close()}
+})
+test('缺版本发起人的历史快照只读并显示限制，不把缺失证据当正常',async()=>{
+ let writes=0;const p=panel(async(path,method)=>{if(method==='POST')writes++;return response(path)})
+ try{await tick();p.review({id:51,reviewState:'PENDING',canReview:false,reviewBlockReason:'历史快照缺少发起人和特征版本，不能登记独立标签',evidenceStatus:'INCOMPATIBLE',resultAvailable:false,features:{}});assert.equal(p.reviewAllowed.value,false);assert.equal(p.label.value,-1);assert.match(p.reviewRestriction(p.selected.value),/发起人和特征版本/);assert.equal(p.riskName(p.selected.value),'历史核验结果缺失');assert.ok(p.selectedFeatures.value.every(item=>item.value==null));p.label.value=0;p.reason.value='即使填了文字也不能绕过历史数据资格限制';await p.save();assert.equal(writes,0)}finally{p.close()}
+})
+test('未知历史标签INVALID既不是正常也不是待复核，不能覆盖为新标签',async()=>{
+ let writes=0;const p=panel(async(path,method)=>{if(method==='POST')writes++;return response(path)})
+ try{await tick();const row={id:9,reviewState:'INVALID',reviewLabel:null,canReview:true};p.review(row);assert.equal(p.reviewName(row),'历史标签无效');assert.equal(p.reviewAllowed.value,false);p.label.value=0;p.reason.value='历史无效标签不能伪装待复核而被覆盖';await p.save();assert.equal(writes,0)}finally{p.close()}
+})
+test('已售商品仍可用绝对公共详情链接打开，不误判下架或切后台hash',async()=>{
+ const p=panel(async path=>response(path))
+ try{await tick();const row={goodsId:120,goodsStatus:'SOLD',goodsAvailability:'AVAILABLE'};assert.equal(p.goodsState(row),'已售出');assert.equal(p.goodsUrl(row),'https://campus.example/#/pages/goods/detail?id=120');assert.equal(p.goodsUrl({...row,goodsAvailability:'DELETED'}),'');assert.equal(p.goodsUrl({...row,goodsId:'bad'}),'')}finally{p.close()}
+})
+test('部分特征直接展示快照features且缺失保持未提供，外部排序入口可独立切换',async()=>{
+ const p=panel(async path=>response(path))
+ try{await tick();p.review({id:69,canReview:true,reviewState:'PENDING',evidenceStatus:'PARTIAL',features:{cancelRate30d:0,priceDeviation:null},missingFeatures:['priceDeviation']});assert.equal(p.selectedFeatures.value.find(row=>row.key==='cancelRate30d').value,0);assert.equal(p.selectedFeatures.value.find(row=>row.key==='priceDeviation').value,null);assert.equal(p.missingNames(p.selected.value),'同类同成色价格偏离');p.section.value='external';assert.equal(p.section.value,'external')}finally{p.close()}
 })
