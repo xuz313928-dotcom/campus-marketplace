@@ -8,17 +8,18 @@
     <StatePanel v-if="error" state="error" title="信用暂未更新" :description="error" :action-text="loading?'':'重试'" @action="load"/>
     <view v-else-if="loading||!snapshotLoaded" class="credit-skeleton"><view class="skeleton-label"/><view class="skeleton-score"/><view class="skeleton-stats"/></view>
     <view class="credit-content">
+      <view v-if="info?.creditAssessment?.summary" class="credit-assessment-copy">{{info.creditAssessment.summary}}</view>
       <view class="record-tabs" aria-label="信用记录分类"><button :class="['record-tab',activeTab==='history'&&'is-active']" :aria-pressed="activeTab==='history'" @click="selectTab('history')">信用记录<view v-if="activeTab==='history'" class="tab-mark"/></button><button :class="['record-tab',activeTab==='pending'&&'is-active']" :aria-pressed="activeTab==='pending'" @click="selectTab('pending')">待入账<view v-if="activeTab==='pending'" class="tab-mark"/></button><button v-if="!info" class="tab-help" @click="openRules" aria-label="查看信用说明"><uni-icons type="help" :size="18" color="var(--brand-muted)"/></button></view>
       <template v-if="activeTab==='history'">
         <StatePanel v-if="loading||!snapshotLoaded" compact state="loading" title="正在读取信用记录"/>
         <StatePanel v-else-if="historyError" compact state="error" title="记录读取失败" :description="historyError" action-text="重试" @action="load"/>
         <StatePanel v-else-if="!history.length" compact title="暂无信用记录"/>
         <template v-else>
-          <view class="history-filter"><uni-segmented-control :current="historyFilter" :values="['全部','入账','扣分 / 调整']" style-type="text" active-color="var(--brand-ink)" @clickItem="historyFilter=$event.currentIndex"/></view>
+          <view class="history-filter"><uni-segmented-control :current="historyFilter" :values="['全部','履约','违约 / 调整']" style-type="text" active-color="var(--brand-ink)" @clickItem="historyFilter=$event.currentIndex"/></view>
           <StatePanel v-if="!visibleHistory.length" compact title="暂无已加载记录" />
           <button v-for="entry in visibleHistory" :key="entry.id" v-scroll-reveal="{key:'credit-history:'+entry.id,replay:true,stagger:true}" class="ledger-row" @click="openLedger(entry)">
-            <view :class="['ledger-symbol',deltaTone(entry)]"><uni-icons :type="entry.reversed||entry.reversesEventId?'refreshempty':creditNumber(entry.changeValue)>0?'checkmarkempty':creditNumber(entry.changeValue)<0?'minus':'list'" :size="20" :color="deltaTone(entry)==='positive'?'var(--brand-accent-ink)':deltaTone(entry)==='negative'?'var(--brand-accent-ink)':'var(--brand-muted)'"/></view>
-            <view class="ledger-main"><view class="ledger-top"><text>{{creditEventTitle(entry)}}</text><text :class="['ledger-amount',deltaTone(entry),entry.reversed&&'is-reversed']">{{creditEventDelta(entry.changeValue)}}</text></view><view class="ledger-sub"><text>{{creditEventSource(entry)}} · {{creditShortTime(entry.createdAt)}}</text><view class="ledger-state"><text>{{entry.reversed?'已撤销':'详情'}}</text><uni-icons type="right" :size="10" color="var(--brand-muted)"/></view></view></view>
+            <view :class="['ledger-symbol',deltaTone(entry)]"><uni-icons :type="entry.reversed||entry.reversesEventId?'refreshempty':creditNumber(entry.evidenceDelta??entry.changeValue)>0?'checkmarkempty':creditNumber(entry.evidenceDelta??entry.changeValue)<0?'minus':'list'" :size="20" :color="deltaTone(entry)==='positive'?'var(--brand-accent-ink)':deltaTone(entry)==='negative'?'var(--brand-accent-ink)':'var(--brand-muted)'"/></view>
+            <view class="ledger-main"><view class="ledger-top"><text>{{creditEventTitle(entry)}}</text><text :class="['ledger-amount',deltaTone(entry),entry.reversed&&'is-reversed']">{{creditEventAmount(entry)}}</text></view><view class="ledger-sub"><text>{{creditEventSource(entry)}} · {{creditShortTime(entry.createdAt)}}</text><view class="ledger-state"><text>{{entry.reversed?'已撤销':'详情'}}</text><uni-icons type="right" :size="10" color="var(--brand-muted)"/></view></view></view>
           </button>
           <ListPager :count="history.length" :total="historyTotal" :has-more="historyHasMore" :loading="historyLoadingMore" :error="historyMoreError" @more="loadMoreHistory"/>
         </template>
@@ -42,7 +43,7 @@
       <view class="credit-sheet"><view class="sheet-handle"/><view class="sheet-heading"><text>{{sheetMode==='entry'?'记录详情':sheetMode==='rules'?'信用说明':sheetMode==='growth'?'信用分析':''}}</text><button @click="closeSheet" aria-label="关闭信用详情"><uni-icons type="closeempty" :size="22" color="var(--brand-muted)"/></button></view>
         <scroll-view scroll-y class="sheet-scroll">
           <view v-if="sheetMode==='entry'&&selectedEntry" class="entry-detail">
-            <view class="entry-result"><text :class="['entry-delta',deltaTone(selectedEntry)]">{{creditEventDelta(selectedEntry.changeValue)}}</text><text>{{creditEventTitle(selectedEntry)}}</text><text v-if="selectedEntry.reversed" class="entry-reversed">原记录已撤销</text></view>
+            <view class="entry-result"><text :class="['entry-delta',deltaTone(selectedEntry)]">{{creditEventAmount(selectedEntry)}}</text><text>{{creditEventTitle(selectedEntry)}}</text><text v-if="selectedEntry.reversed" class="entry-reversed">原记录已撤销</text></view>
             <view v-if="creditNumber(selectedEntry.scoreBefore)!==null&&creditNumber(selectedEntry.scoreAfter)!==null" class="snapshot-box"><text>记账时分数</text><view><text>{{selectedEntry.scoreBefore}}</text><uni-icons type="arrow-right" :size="18" color="var(--brand-muted)"/><text>{{selectedEntry.scoreAfter}}</text></view><text>当前分数会随记录权重衰减重新计算。</text></view>
             <view class="detail-field"><text>记录时间</text><text>{{time(selectedEntry.createdAt)}}</text></view><view class="detail-field"><text>交易类型</text><text>{{creditEventSource(selectedEntry)}}</text></view><view class="detail-field"><text>流水编号</text><text>#{{selectedEntry.id}}</text></view><view v-if="selectedEntry.ruleVersion" class="detail-field"><text>规则版本</text><text>{{selectedEntry.ruleVersion}}</text></view>
             <view v-if="selectedEntry.reservationId" class="detail-field"><text>关联预约</text><text>#{{selectedEntry.reservationId}}</text></view><view v-else-if="selectedEntry.orderId" class="detail-field"><text>关联订单</text><text>#{{selectedEntry.orderId}}</text></view><view v-if="selectedEntry.reversesEventId||selectedEntry.relatedEventId" class="detail-field"><text>关联流水</text><text>#{{selectedEntry.reversesEventId||selectedEntry.relatedEventId}}</text></view>
@@ -60,7 +61,7 @@
             <view class="rule-item"><view class="rule-step">1</view><view><text class="rule-title">完成交易，进入观察期</text><text>截止时间以交易详情为准。观察期结束且售后已处理完后，平台核对入账。</text></view></view><view class="rule-item"><view class="rule-step">2</view><view><text class="rule-title">信用记录有据可查</text><text>每笔入账、扣分和撤销均保留记录，可打开详情查看原因与关联交易。</text></view></view><view class="rule-item"><view class="rule-step">3</view><view><text class="rule-title">评价与信用分别记录</text><text>账号核验、登录、发帖和评价星级不直接加减分。同账号交易不计履约证据。</text></view></view>
             <button class="calculation-toggle" @click="showCalculation=!showCalculation"><text>计算参数与完整规则</text><uni-icons :type="showCalculation?'up':'down'" :size="13" color="var(--brand-muted)"/></button>
             <view v-if="showCalculation" class="calculation-data">
-              <template v-if="info&&!loading"><view class="calculation-grid"><view><text>{{decimalText(info.positiveEvidence)}}</text><text>正履约证据</text></view><view><text>{{decimalText(info.negativeEvidence)}}</text><text>负履约证据</text></view><view><text>{{decimalText(info.evidenceAmount)}}</text><text>有效证据量</text></view></view><view v-if="growthState" class="detail-field"><text>记录参考门槛</text><text>{{growthState.minimumEvidence}} 有效证据量</text></view><view class="detail-field"><text>证据半衰期</text><text>{{creditNumber(info.halfLifeDays)===null?'—':info.halfLifeDays+' 天'}}</text></view><view v-if="info.asOf" class="detail-field"><text>计算时间</text><text>{{time(info.asOf)}}</text></view><view class="detail-field"><text>算法版本</text><text>{{info.algorithmVersion||'—'}}</text></view><view class="detail-field"><text>参数验证</text><text>{{info.calibrationStatus||'—'}}</text></view><text class="full-rule">{{info.ruleText||'完整规则暂未返回，请刷新后重试。'}}</text></template><text v-else class="full-rule">{{loading?'正在更新信用资料。':'信用资料暂未读取成功，请刷新后查看。'}}</text>
+              <template v-if="info&&!loading"><view class="calculation-grid"><view><text>{{decimalText(info.positiveEvidence)}}</text><text>正履约证据</text></view><view><text>{{decimalText(info.negativeEvidence)}}</text><text>负履约证据</text></view><view><text>{{decimalText(info.evidenceAmount)}}</text><text>有效证据量</text></view></view><view v-if="growthState" class="detail-field"><text>记录参考门槛</text><text>{{growthState.minimumEvidence}} 有效证据量</text></view><view class="detail-field"><text>证据半衰期</text><text>{{creditNumber(info.halfLifeDays)===null?'—':info.halfLifeDays+' 天'}}</text></view><view v-if="info.asOf" class="detail-field"><text>计算时间</text><text>{{time(info.asOf)}}</text></view><view class="detail-field"><text>算法版本</text><text>{{info.algorithmVersion||'—'}}</text></view><text class="full-rule">{{info.ruleText||'完整规则暂未返回，请刷新后重试。'}}</text></template><text v-else class="full-rule">{{loading?'正在更新信用资料。':'信用资料暂未读取成功，请刷新后查看。'}}</text>
               <view class="coverage-data"><text>{{!snapshotLoaded||loading?'交易记录尚未读取完成':meetupError?'线下预约尚未完整同步':'线下预约已同步'}}</text><text>{{observationCoverage(observingCursors)}}</text></view>
             </view>
           </view>
@@ -76,7 +77,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import StatePanel from '../../components/StatePanel.vue';
 import { auth, request, requireAuth, time, go } from '../../lib/api';
 import { pageAccount, createPageSession } from '../../lib/page-session.mjs';
-import { loadCreditSnapshot, loadMoreObservations, observationHasMore, observationCoverage, creditNumber, creditPendingCount, creditPendingLabel, creditPendingWhen, creditShortTime, creditEventTitle, creditEventDelta, creditEventSource, creditTradePath, creditGrowthState } from '../../lib/credit.mjs';
+import { loadCreditSnapshot, loadMoreObservations, observationHasMore, observationCoverage, creditNumber, creditPendingCount, creditPendingLabel, creditPendingWhen, creditShortTime, creditEventTitle, creditEventDelta, creditEventAmount, creditEventSource, creditTradePath, creditGrowthState } from '../../lib/credit.mjs';
 
 import ListPager from '../../components/ListPager.vue';
 import ProtectedImage from '../../components/ProtectedImage.vue';
@@ -87,11 +88,11 @@ const hasMoreObservations=computed(()=>observationHasMore(observingCursors.value
 const info = ref(null), history = ref([]), observing = ref([]);
 const snapshotLoaded=ref(false);
 const error = ref(''), historyError = ref(''), observingError = ref(''), loading = ref(false), historyFilter = ref(0);
-const grade = computed(() => info.value?.insufficientEvidence===true?'履约记录较少':info.value?.insufficientEvidence===false?'已有履约记录':'记录待更新');
+const grade = computed(() => info.value?.creditAssessment?.title||(info.value?.insufficientEvidence===true?'履约记录较少':info.value?.insufficientEvidence===false?'已有履约记录':'记录待更新'));
 const visibleObservations=computed(()=>[...observing.value].sort((a,b)=>Number(b.creditStatus==='BLOCKED')-Number(a.creditStatus==='BLOCKED')));
-const visibleHistory = computed(() => history.value.filter(entry => historyFilter.value === 0 || (historyFilter.value === 1 ? entry.changeType === 'FULFILLMENT' : entry.changeType !== 'FULFILLMENT')));
+const visibleHistory = computed(() => history.value.filter(entry => historyFilter.value === 0 || (historyFilter.value === 1 ? (entry.eventType??entry.changeType??entry.type) === 'FULFILLMENT' : (entry.eventType??entry.changeType??entry.type) !== 'FULFILLMENT')));
 const decimalText = value => creditNumber(value) === null ? '—' : creditNumber(value).toFixed(2);
-const deltaTone = entry => creditNumber(entry.changeValue) > 0 ? 'positive' : creditNumber(entry.changeValue) < 0 ? 'negative' : 'neutral';
+const deltaTone = entry => creditNumber(entry.evidenceDelta??entry.changeValue) > 0 ? 'positive' : creditNumber(entry.evidenceDelta??entry.changeValue) < 0 ? 'negative' : 'neutral';
 
 const activeTab=ref('history'),sheet=ref(null),sheetMode=ref(''),selectedEntry=ref(null),showCalculation=ref(false);
 let tabChosen=false;
@@ -179,6 +180,7 @@ onHide(() => { closeSheet();visible = false; session.invalidate(); loadVersion++
 onBeforeUnmount(() => { closeSheet();visible=false; session.invalidate(); loadVersion++; loading.value=false; historyLoadingMore.value=false; observingLoadingMore.value=false; });
 </script>
 <style scoped>
+.credit-assessment-copy{font-size:14px;line-height:1.8;padding:0 0 18px;color:var(--brand-muted)}
 .trust-page{max-width:760px;margin:0 auto;padding:4px 12px 24px;background:var(--brand-canvas);color:var(--brand-ink);min-height:100%;font-size:14px}
 .credit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:43px;padding:0 3px}
 .credit-brand{display:flex;align-items:center;gap:5px;color:var(--brand-muted);font-size:14px}

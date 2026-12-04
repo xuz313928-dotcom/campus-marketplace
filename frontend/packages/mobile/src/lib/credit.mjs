@@ -110,18 +110,23 @@ export function creditPendingWhen(item,now=Date.now()) {
   return creditShortTime(item.creditEligibleAt)+' 观察期结束';
 }
 export function creditEventTitle(entry) {
+  if(creditNumber(entry?.evidenceDelta)!==null){const kind=entry.eventType||entry.type;return entry.status==='REVOKED'?'履约证据已撤销':entry.status==='MONTHLY_LIMIT'?'当月已计入同一对手履约':entry.status==='PENDING'?'履约观察记录':kind==='FULFILLMENT'?'正履约证据':'责任违约证据';}
   return ({FULFILLMENT:'履约入账',PENALTY:'违规扣分',REVOKE:'奖励撤销',REVERSAL:'信用调整',REINSTATE:'信用恢复'})[entry?.changeType]||'信用调整';
 }
 export function creditEventDelta(value) {
   const number=creditNumber(value);
   return number===null?'—':(number>0?'+':'')+number;
 }
+export function creditEventAmount(entry) {
+  return creditNumber(entry?.evidenceDelta)!==null?'证据 '+creditEventDelta(entry.evidenceDelta):creditEventDelta(entry?.changeValue);
+}
 export function creditEventSource(entry) {
-  return entry?.sourceType==='MEETUP'||entry?.reservationId?'线下交易':entry?.sourceType==='ONLINE'||entry?.orderId?'线上交易':'信用记录';
+  return entry?.sourceType==='MEETUP'||entry?.reservationId?'线下交易':['ONLINE','ORDER'].includes(entry?.sourceType)||entry?.orderId?'线上交易':'信用记录';
 }
 export function creditTradePath(entry) {
   const valid=value=>typeof value==='number'?Number.isSafeInteger(value)&&value>0:typeof value==='string'&&/^[1-9]\d*$/.test(value);
-  if(valid(entry?.reservationId))return '/pages/reservations/detail?id='+encodeURIComponent(entry.reservationId);
+  const reservation=entry?.reservationId??(entry?.sourceType==='MEETUP'?entry.sourceId:null);
+  if(valid(reservation))return '/pages/reservations/detail?id='+encodeURIComponent(reservation);
   if(typeof entry?.orderNo==='string'&&entry.orderNo.trim())return '/pages/orders/detail?orderNo='+encodeURIComponent(entry.orderNo.trim());
   if(valid(entry?.orderId))return '/pages/orders/index';
   return '';
@@ -131,9 +136,9 @@ export function creditGrowthState(info) {
   const value=info?.growth;
   if(!value||typeof value!=='object'||Array.isArray(value))return null;
   const minimum=creditNumber(value.minimumEvidence),progress=creditNumber(value.referenceProgress),days=creditNumber(value.observationDays);
-  if(minimum===null||minimum<=0||!Number.isInteger(progress)||progress<0||progress>100||!['LIMITED','REFERENCE'].includes(value.recordStatus)
+  if(minimum===null||minimum<=0||!Number.isInteger(progress)||progress<0||progress>100||!['LIMITED','REFERENCE','AVAILABLE'].includes(value.recordStatus)
       ||typeof value.emailVerified!=='boolean'||typeof value.phoneVerified!=='boolean'||!Number.isInteger(days)||days<0)return null;
   const count=value=>{const n=creditNumber(value);return Number.isSafeInteger(n)&&n>=0?n:null;};
-  return {minimumEvidence:minimum,progress,recordStatus:value.recordStatus,emailVerified:value.emailVerified,phoneVerified:value.phoneVerified,
+  return {minimumEvidence:minimum,progress,recordStatus:value.recordStatus==='AVAILABLE'?'REFERENCE':value.recordStatus,emailVerified:value.emailVerified,phoneVerified:value.phoneVerified,
     observationDays:days,fulfilled:count(info.fulfillmentPoints),violations:count(info.penaltyPoints)};
 }

@@ -11,25 +11,26 @@ const growth = computed(() => {
   if (!value || typeof value !== 'object' || Array.isArray(value)
     || typeof value.minimumEvidence !== 'number' || !Number.isFinite(value.minimumEvidence) || value.minimumEvidence <= 0
     || !Number.isInteger(value.referenceProgress) || value.referenceProgress < 0 || value.referenceProgress > 100
-    || !['LIMITED', 'REFERENCE'].includes(value.recordStatus)
+    || !['LIMITED', 'REFERENCE', 'AVAILABLE'].includes(value.recordStatus)
     || typeof value.emailVerified !== 'boolean' || typeof value.phoneVerified !== 'boolean'
     || !Number.isInteger(value.observationDays) || value.observationDays < 0) return null
   return value
 })
-const referenceLabel = computed(() => growth.value?.recordStatus === 'LIMITED' ? '记录量较少' : growth.value?.recordStatus === 'REFERENCE' ? '已达参考门槛' : '未返回')
+const referenceLabel = computed(() => growth.value?.recordStatus === 'LIMITED' ? '记录量较少' : ['REFERENCE','AVAILABLE'].includes(growth.value?.recordStatus) ? '已达参考门槛' : '未返回')
 </script>
 <template>
   <div class="evidence-summary">
     <div class="evidence-heading"><div><span>当前履约分</span><strong>{{number(account.bayesianScore)}}<small> / 100</small></strong></div><el-tag type="info">{{evidenceLabel}}</el-tag></div>
     <div class="evidence-grid"><div v-for="stat in [['正证据 r',account.positiveEvidence],['负证据 f',account.negativeEvidence],['证据量 N',account.evidenceAmount]]" :key="String(stat[0])"><span>{{stat[0]}}</span><strong>{{number(stat[1])}}</strong></div></div>
     <el-descriptions :column="2" size="small"><el-descriptions-item label="规则版本">{{account.algorithmVersion || '—'}}</el-descriptions-item><el-descriptions-item label="半衰期">{{account.halfLifeDays ?? '—'}} 日</el-descriptions-item><el-descriptions-item label="计算时间">{{date(account.asOf)}}</el-descriptions-item><el-descriptions-item label="完成交易">{{account.orderCount ?? '—'}} 笔</el-descriptions-item></el-descriptions>
+    <p v-if="account.creditAssessment?.summary" class="note">{{account.creditAssessment.summary}}</p>
     <div class="growth-summary">
       <h4>信用分析</h4>
       <el-descriptions :column="2" size="small" border><el-descriptions-item label="有效履约">{{count(account.fulfillmentPoints)}} 笔</el-descriptions-item><el-descriptions-item label="确认违约">{{count(account.penaltyPoints)}} 笔</el-descriptions-item><el-descriptions-item label="邮箱核验">{{verification(growth?.emailVerified)}}</el-descriptions-item><el-descriptions-item label="手机核验">{{verification(growth?.phoneVerified)}}</el-descriptions-item><el-descriptions-item label="记录参考度">{{referenceLabel}}</el-descriptions-item><el-descriptions-item label="观察期">{{growth ? growth.observationDays+' 天' : '—'}}</el-descriptions-item></el-descriptions>
       <template v-if="growth"><el-progress :percentage="growth.referenceProgress" color="var(--brand-accent-ink)"/><p class="note">参考门槛为 {{growth.minimumEvidence}} 有效证据量。进度表示记录积累程度，不代表信用好坏；账号核验不直接加分。</p></template><p v-else class="note">信用分析尚未返回，请刷新后查看。</p>
     </div>
     <el-alert :title="account.calibrationStatus || '参数校准状态未读取'" type="info" :closable="false" show-icon/><p class="rule">{{account.ruleText}}</p>
-    <p class="note">当前分数随证据衰减重算；下方流水展示当时记账快照，旧版本分数不覆盖。</p>
+    <p class="note">当前分数随证据衰减重算；下方区分履约证据与历史分数快照，证据数量不等于直接加减分。</p>
   </div>
 </template>
 <style scoped>

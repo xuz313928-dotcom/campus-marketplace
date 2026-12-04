@@ -3,7 +3,7 @@
     <button class="risk-entry" hover-class="entry-hover" role="button" tabindex="0" aria-haspopup="dialog" :aria-expanded="popupOpen" @click="openPopup" @keydown.enter.prevent="openPopup" @keydown.space.prevent="openPopup">
       <view class="risk-entry-icon"><uni-icons type="info" size="21" color="var(--brand-ink)" /></view>
       <view class="risk-entry-copy">
-        <view class="risk-entry-title"><text>交易核验</text><text v-if="result" class="risk-entry-result">{{levels[result.riskLevel]||result.riskLevel}}</text></view>
+        <view class="risk-entry-title"><text>交易核验</text><text v-if="result" class="risk-entry-result">{{assessmentTitle(result)}}</text></view>
         
       </view>
       <uni-icons type="right" size="16" color="var(--brand-muted)" />
@@ -24,12 +24,13 @@
             <template v-if="result">
               <view class="risk-result-heading">
                 <text class="result-label">本次核验</text>
-                <StatusPill :text="levels[result.riskLevel]||result.riskLevel" :tone="result.riskLevel==='HIGH'?'danger':result.riskLevel==='LOW'?'success':'warning'" />
+                <StatusPill :text="assessmentTitle(result)" :tone="result.riskLevel==='HIGH'?'danger':result.assessmentStatus==='REVIEW_SIGNALS'?'warning':result.riskLevel==='LOW'?'success':'warning'" />
               </view>
               <view class="risk-reasons">
                 <view v-for="hit in result.ruleHits" :key="hit.feature" class="risk-reason"><uni-icons type="info" size="17" color="var(--brand-accent-ink)" /><text>{{hit.reason}}</text></view>
-                <text v-if="!result.ruleHits.length" class="risk-copy">未发现明显异常，请按约定核验商品。</text>
+                <text v-if="!result.ruleHits.length" class="risk-copy">{{result.assessmentSummary||'请核对商品实物、卖家身份和约定交付方式。'}}</text>
               </view>
+              <view v-if="result.nextActions?.length" class="risk-reasons"><text v-for="action in result.nextActions" :key="action" class="risk-copy">{{action}}</text></view>
               <view class="risk-evidence-overview">
                 <view><text class="evidence-value">{{formatFeature('creditEvidence',result.features.creditEvidence)}}</text><text class="evidence-label">信用证据量</text></view>
                 <view><text class="evidence-value">{{result.missingFeatures.length}}</text><text class="evidence-label">缺失数据项</text></view>
@@ -82,6 +83,7 @@ const props=defineProps({goodsId:{type:[String,Number],required:true},compact:{t
 const result=ref(null),error=ref(''),busy=ref(false),riskPopup=ref(null),popupOpen=ref(false),riskSheet=ref(null);
 let sequence=0;
 const featureNames={cancelRate30d:'近30天取消率',breachRate30d:'近30天责任违约率',counterpartyConcentration30d:'近30天对手集中度',orders24h:'近24小时下单数',priceDeviation:'同类同成色价格偏离',creditProbability:'信用概率',creditEvidence:'信用证据量'};
+function assessmentTitle(value){return ({REVIEW_SIGNALS:'发现需核对的信号',VERIFY_DETAILS:'请核对交易资料',NO_RULE_ALERT:'当前未触发风险规则'})[value.assessmentStatus]||(value.riskLevel==='INSUFFICIENT_DATA'?'请核对交易资料':levels[value.riskLevel]||value.riskLevel);}
 const levels={HIGH:'需重点核验',MEDIUM:'建议补充核验',LOW:'当前信号较低',INSUFFICIENT_DATA:'数据不足，谨慎判断'};
 function featureName(key){return featureNames[key]||key;}
 function formatFeature(key,value){

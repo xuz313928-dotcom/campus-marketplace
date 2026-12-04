@@ -174,3 +174,16 @@ test('刷新替换流水后，上一轮迟到的翻页不能混入新记录',asy
   }finally{h.dispose();}
 });
 test('信用账户先就绪时先显示真实分数，不等待附属流水完成',async()=>{const history=delayed(),h=creditPage(async path=>path==='/credit/my'?{bayesianScore:60}:path.startsWith('/credit/history')?history.promise:path==='/meetups'?[]:{content:[],last:true,totalElements:0});try{const job=h.load();await Promise.resolve();await Promise.resolve();await Promise.resolve();assert.equal(h.info.value.bayesianScore,60);assert.equal(h.snapshotLoaded.value,false);history.resolve({content:[],last:true,totalElements:0});await job;assert.equal(h.snapshotLoaded.value,true);}finally{h.dispose();}});
+
+
+test('云端已充分记录的AVAILABLE口径可读取，不将真实信誉分析当成失败',()=>{
+ const value=creditHelpers.creditGrowthState({fulfillmentPoints:4,penaltyPoints:0,growth:{minimumEvidence:3,referenceProgress:100,recordStatus:'AVAILABLE',emailVerified:true,phoneVerified:false,observationDays:7}});
+ assert.equal(value.recordStatus,'REFERENCE');assert.equal(value.fulfilled,4);assert.equal(value.emailVerified,true);
+});
+test('云端履约与违约流水显示证据单位并可打开实际交易，不冒充一分变化',()=>{
+ const e={eventType:'FULFILLMENT',evidenceDelta:1,status:'SETTLED',sourceType:'MEETUP',sourceId:20};
+ assert.equal(creditHelpers.creditEventTitle(e),'正履约证据');assert.equal(creditHelpers.creditEventAmount(e),'证据 +1');assert.equal(creditHelpers.creditTradePath(e),'/pages/reservations/detail?id=20');
+ assert.equal(creditHelpers.creditEventAmount({...e,eventType:'BREACH',evidenceDelta:-1}),'证据 -1');assert.equal(creditHelpers.creditEventTitle({...e,status:'REVOKED'}),'履约证据已撤销');
+ const order={eventType:'FULFILLMENT',evidenceDelta:1,sourceType:'ORDER',orderId:22,orderNo:'REAL-ORDER-22'};assert.equal(creditHelpers.creditEventSource(order),'线上交易');assert.equal(creditHelpers.creditTradePath(order),'/pages/orders/detail?orderNo=REAL-ORDER-22');
+ assert.equal(creditHelpers.creditEventAmount({changeValue:5}),'+5');
+});

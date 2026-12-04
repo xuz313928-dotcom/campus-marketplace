@@ -28,7 +28,13 @@ export function riskDecision(features,riskScore,threshold=.65){
  const insufficientEvidence=!numeric(features.creditEvidence)||features.creditEvidence<3||FEATURES.filter(k=>!numeric(features[k])).length>2;
  let riskLevel=riskScore>=threshold?'HIGH':riskScore>=threshold*.6?'MEDIUM':'LOW';
  if(riskLevel==='LOW'&&insufficientEvidence)riskLevel='INSUFFICIENT_DATA';
- return{riskLevel,insufficientEvidence};
+ const hasSignals=riskLevel==='HIGH'||riskLevel==='MEDIUM'||ruleResult(vector(features)).hits.length>0;
+ const assessmentStatus=hasSignals?'REVIEW_SIGNALS':insufficientEvidence?'VERIFY_DETAILS':'NO_RULE_ALERT';
+ const assessmentSummary=hasSignals?'已有记录出现需核对的交易信号，请逐项核实；信誉仍按实际履约和裁决计分。':insufficientEvidence?'履约记录较少，请核对商品、卖家身份与交付约定，交易完成后会按真实记录更新信誉。':'已核对现有履约记录，当前未触发风险规则。';
+ const nextActions=['核对商品实物、成色与约定的交付方式','保留站内沟通和交付凭证'];
+ if(!numeric(features.priceDeviation))nextActions.unshift('同类成交参考不足，请结合成色对照商品价格');
+ if(hasSignals)nextActions.unshift('逐项核对下方已记录的风险信号');
+ return{riskLevel,insufficientEvidence,assessmentStatus,assessmentSummary,nextActions};
 }
 export function ruleAssessment(features){
  const rule=ruleResult(vector(features));
