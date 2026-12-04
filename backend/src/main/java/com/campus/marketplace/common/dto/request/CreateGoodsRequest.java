@@ -45,6 +45,7 @@ public record CreateGoodsRequest(
         String goodsType,
 
         @Size(max = 40, message = "虚拟交付方式不能超过40个字符")
+        @Pattern(regexp = "SERVICE|DIGITAL_FILE|ACCOUNT_ITEM", message = "请选择有效的虚拟交付方式")
         String virtualDeliveryMode
 ) {
     /** Legacy clients may omit condition; absence must never imply a claimed condition. */

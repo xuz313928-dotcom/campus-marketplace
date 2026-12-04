@@ -59,4 +59,8 @@ class RiskModelContractTest {
         when(assessments.labelled()).thenReturn(List.of(legacy));var dataset=service().reviewedDataset();assertThat(dataset.rows()).isEmpty();assertThat(dataset.excluded()).containsEntry("incompatibleFeatures",1);
     }
 
+    @Test void controlledTestOriginCannotBecomeIndependentTrainingEvidence() throws Exception {
+        var qa=row(1);var envelope=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(qa.getFeaturesJson());envelope.put("datasetOrigin","CONTROLLED_QA");qa.setFeaturesJson(json.writeValueAsString(envelope));
+        when(assessments.labelled()).thenReturn(List.of(qa));var service=service();assertThat(service.controlledTest(qa)).isTrue();var dataset=service.reviewedDataset();assertThat(dataset.rows()).isEmpty();assertThat(dataset.excluded()).containsEntry("testData",1);
+    }
 }

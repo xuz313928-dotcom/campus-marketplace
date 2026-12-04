@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "a201269b-38bd-49e7-a339-e6f9a0c66769",
-  "verifiedAt": "2026-12-04T12:37:39.295315+00:00",
+  "deploymentId": "0ee48882-903e-4427-9d9a-d46656ad661b",
+  "verifiedAt": "2026-12-04T13:38:05.109Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "673a1e5bb109cdeb6105dfa9c2c78af34f835e4396207150f65afc30032e77a4",
-  "staticAssetFiles": 625,
-  "staticAssetBytes": 22024108,
+  "workerSha256": "ad3e87a0f4723f243148e656d6098c762c6d0a68cd6995eb47a50f55417cae7e",
+  "staticAssetFiles": 622,
+  "staticAssetBytes": 21681555,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_SIGNED_REQUEST_AND_VERIFIED_UNPAID_QUERY",
   "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
-  "workerBytes": 2792804,
+  "workerBytes": 2795235,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "3386ecb0-d516-4c1a-b808-def7582eee08",
+  "versionId": "f8cde422-a8a2-4e55-b198-ccde64f8c131",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5040,5 +5040,61 @@
       "ai_setup_loaded_with_current_active_model"
     ],
     "productionBusinessMutations": false
+  },
+  "liveExtremeVerification": {
+    "verifiedAt": "2026-12-04T13:38:05.110Z",
+    "accounts": 3,
+    "accountProvisioning": "ADMIN_CREATED_ORDINARY_USERS_EMAIL_UNVERIFIED",
+    "categories": 10,
+    "virtualDeliveryModes": [
+      "DIGITAL_FILE",
+      "SERVICE",
+      "ACCOUNT_ITEM"
+    ],
+    "liveChecksPassed": 48,
+    "liveChecksFailed": 0,
+    "reproducedInterfaceBugsFixed": 8,
+    "legacyDisputeCompletionRecoveryFixed": true,
+    "isolatedWorkerTestsPassed": 157,
+    "adminTestsPassed": 238,
+    "springCoreTestsPassed": 34,
+    "entriesVerified": [
+      {
+        "entry": "/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/mobile/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/admin/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      }
+    ],
+    "browserChecks": [
+      "WEB_GOODS_DETAIL_AND_REVIEW_NAVIGATION",
+      "MOBILE_BILATERAL_REVIEWS_AVERAGE_AND_ANONYMITY",
+      "ADMIN_RISK_MODEL_NAVIGATION_AND_REFRESH"
+    ],
+    "cleanup": {
+      "goods": 27,
+      "sold": 3,
+      "offline": 24,
+      "closedTrades": 9
+    },
+    "qaDataExcludedFromRiskTraining": true,
+    "qaPricesExcludedFromMarketReferences": true,
+    "realPaymentsPerformed": false,
+    "publicRegistrationAndEmailVerificationTested": false,
+    "liveCreditMaturityFastForwarded": false,
+    "independentCampusLabelsCreated": 0,
+    "limitations": [
+      "Paid fulfillment and seven-day maturity are covered by isolated lifecycle tests, not live payments or clock changes.",
+      "Controlled QA transactions are not independent real-world risk-training labels."
+    ]
   }
 }

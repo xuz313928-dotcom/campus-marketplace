@@ -96,6 +96,7 @@ public class AlgorithmAdminController {
         result.put("evidenceStatus",state);result.put("features",features);result.put("missingFeatures",missing);result.put("resultAvailable",resultAvailable);return result;
     }
     private String reviewBlockReason(RiskAssessment a,Long operator){
+        if(models.controlledTest(a))return "受控测试记录不用于独立训练样本";
         if(Objects.equals(operator,a.getSellerId())||Objects.equals(operator,a.getRequesterId()))return "发布者和核验发起人不能为本快照提供独立标签";
         if(a.getReviewLabel()!=null)return "该快照已登记复核标签，不能覆盖独立真值";
         if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1)return "历史快照缺少商品、发布者或核验发起人，不能登记用于独立训练的标签";

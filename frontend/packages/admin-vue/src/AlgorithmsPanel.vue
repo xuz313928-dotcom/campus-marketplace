@@ -19,7 +19,7 @@ const canTrain=computed(()=>readiness.value?.available===true&&runtimeKnown.valu
 const reviewAllowed=computed(()=>!!selected.value&&selected.value.canReview===true&&reviewState(selected.value)==='PENDING')
 const canSave=computed(()=>reviewAllowed.value&&[0,1].includes(label.value)&&reason.value.trim().length>=10&&!saving.value)
 const selectedFeatures=computed(()=>selected.value?Object.keys(featureNames).map(key=>({key,value:snapshotFeatures(selected.value!)[key]})):[])
-const excludedNames:Row={invalidIdentity:'身份缺失',dependentReviewer:'复核人非独立',invalidLabel:'标签无效',invalidTime:'时间无效',incompatibleFeatures:'特征不兼容',invalidReviewReason:'复核依据不足',duplicateGoods:'商品重复'}
+const excludedNames:Row={testData:'受控测试',invalidIdentity:'身份缺失',dependentReviewer:'复核人非独立',invalidLabel:'标签无效',invalidTime:'时间无效',incompatibleFeatures:'特征不兼容',invalidReviewReason:'复核依据不足',duplicateGoods:'商品重复'}
 const exclusions=computed(()=>Object.entries(status.value.sampleFiltering?.excluded||{}).filter(([,count])=>Number(count)>0).map(([key,count])=>`${excludedNames[key]||key} ${count}`).join('；'))
 let sequence=0,alive=true
 const levelNames:Row={HIGH:'重点核验',MEDIUM:'补充核验',LOW:'信号较低',INSUFFICIENT_DATA:'数据不足'}

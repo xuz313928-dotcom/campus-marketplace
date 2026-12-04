@@ -31,7 +31,8 @@ public class RiskModelService {
         Map<Long,RiskAssessment> unique=new LinkedHashMap<>();var now=clock.now();
         for(var a:source){
             String reason=null;
-            if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||a.getReviewerId()==null||a.getReviewerId()<1)reason="invalidIdentity";
+            if(controlledTest(a))reason="testData";
+            else if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||a.getReviewerId()==null||a.getReviewerId()<1)reason="invalidIdentity";
             else if(a.getReviewerId().equals(a.getSellerId())||a.getReviewerId().equals(a.getRequesterId()))reason="dependentReviewer";
             else if(a.getReviewLabel()==null||!Set.of(0,1).contains(a.getReviewLabel()))reason="invalidLabel";
             else if(a.getObservedAt()==null||a.getReviewedAt()==null||a.getReviewedAt().isBefore(a.getObservedAt())||a.getReviewedAt().isAfter(now))reason="invalidTime";
@@ -41,6 +42,10 @@ public class RiskModelService {
             if(reason==null)unique.put(a.getGoodsId(),a);else excluded.merge(reason,1,Integer::sum);
         }
         return new ReviewDataset(List.copyOf(unique.values()),source.size(),Collections.unmodifiableMap(excluded));
+    }
+    public boolean controlledTest(RiskAssessment a){
+        try{return "CONTROLLED_QA".equals(json.readTree(a.getFeaturesJson()).path("datasetOrigin").asText());}
+        catch(Exception ex){return false;}
     }
     public boolean compatibleFeatures(RiskAssessment a){
         try{

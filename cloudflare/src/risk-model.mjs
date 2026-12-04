@@ -48,14 +48,15 @@ export function prepareDataset(source,asOf=Date.now()){
  const rows=[...source].sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt)||a.id-b.id);
  for(const r of rows){
   let reason=null;
-  if(![r.goodsId,r.sellerId,r.requesterId,r.reviewerId].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
+  if(r.datasetOrigin==='CONTROLLED_QA'||r.snapshot?.datasetOrigin==='CONTROLLED_QA')reason='testData';
+  else if(![r.goodsId,r.sellerId,r.requesterId,r.reviewerId].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
   else if(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId)reason='dependentReviewer';
   else if(![0,1].includes(r.label))reason='invalidLabel';
   else if(!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||Date.parse(r.reviewedAt)>asOf)reason='invalidTime';
   else if(r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
   else if(typeof r.reviewReason!=='string'||r.reviewReason.trim().length<10||r.reviewReason.trim().length>500)reason='invalidReviewReason';
   else if(unique.has(r.goodsId))reason='duplicateGoods';
-  if(reason)excluded[reason]++;else unique.set(r.goodsId,r);
+  if(reason)excluded[reason]=(excluded[reason]||0)+1;else unique.set(r.goodsId,r);
  }
  const data=[...unique.values()];
  return{data,sampleFiltering:{rawLabelled:source.length,eligibleUnique:data.length,excluded}};
@@ -83,7 +84,7 @@ export async function activeModel(ctx){
 }
 export async function loadRiskDataset(ctx){
  const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.independentLabel') IS NOT NULL ORDER BY created_at,id");
- return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,snapshot:b};});
+ return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:b.datasetOrigin,snapshot:b};});
 }
 export async function trainRisk(ctx){
  const data=await loadRiskDataset(ctx),result=trainDataset(data);
