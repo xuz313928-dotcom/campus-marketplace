@@ -34,7 +34,7 @@ class ExternalResearchControllerTest {
     JsonNode bundle() throws Exception {return json.readTree(getClass().getResourceAsStream("/external-research-fixture.json"));}
     @Test void studentsAndAnonymousCannotReadOrImportExternalResearch() throws Exception {
         mvc.perform(get(BASE)).andExpect(status().is4xxClientError());login("USER");
-        for(var request:List.of(get(BASE),get(BASE+"/export"),post(BASE+"/verify"),post(BASE+"/import").contentType(MediaType.APPLICATION_JSON).content("{\"bundle\":{}}")))mvc.perform(request).andExpect(status().isForbidden());
+        for(var request:List.of(get(BASE),get(BASE+"/export"),get(BASE+"/models"),get(BASE+"/cases"),post(BASE+"/rank").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":0}"),post(BASE+"/predict").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"one\"}"),post(BASE+"/activate").contentType(MediaType.APPLICATION_JSON).content("{\"recordId\":1,\"expectedRevision\":0}"),post(BASE+"/disable").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":0}"),post(BASE+"/verify"),post(BASE+"/import").contentType(MediaType.APPLICATION_JSON).content("{\"bundle\":{}}")))mvc.perform(request).andExpect(status().isForbidden());
         verifyNoInteractions(research,audit);
     }
     @Test void administratorUsesAuthenticatedOwnerAndPreservesOriginalProvenanceTimestamp() throws Exception {
@@ -50,6 +50,22 @@ class ExternalResearchControllerTest {
         login("SUPER_ADMIN");when(research.verify()).thenReturn(json.createObjectNode().put("passed",true).put("checked",1).put("activeForCampusRisk",false));
         mvc.perform(post(BASE+"/verify")).andExpect(status().isOk()).andExpect(jsonPath("$.data.passed").value(true));
         mvc.perform(post(BASE+"/import").contentType(MediaType.APPLICATION_JSON).content("{}" )).andExpect(status().isBadRequest());verify(research,never()).importBundle(any(),any());
+    }
+    @Test void adminServingEndpointsUseExpectedRevisionAndReportStaleStateAsConflict() throws Exception {
+        login("ADMIN");when(research.activate(11L,0L,7L)).thenReturn(json.createObjectNode().put("enabled",true).put("recordId",11).put("revision",1));
+        mvc.perform(post(BASE+"/activate").contentType(MediaType.APPLICATION_JSON).content("{\"recordId\":11,\"expectedRevision\":0,\"operator\":999}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.revision").value(1));verify(research).activate(11L,0L,7L);
+        when(research.disable(0L,7L)).thenThrow(new ExternalResearchService.StateConflict());
+        mvc.perform(post(BASE+"/disable").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":0}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
+        mvc.perform(post(BASE+"/activate").contentType(MediaType.APPLICATION_JSON).content("{\"recordId\":11}" )).andExpect(status().isBadRequest());
+        when(research.predictRequest(any())).thenReturn(json.createObjectNode().put("available",false).put("code","MISSING_FEATURES"));
+        mvc.perform(post(BASE+"/predict").contentType(MediaType.APPLICATION_JSON).content("{\"features\":{},\"domain\":\"OLIST_DELIVERY\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.probability").doesNotExist());
+        when(research.rank(1L)).thenReturn(json.createObjectNode().put("available",true).put("usage","PRIORITIZATION_ONLY"));
+        mvc.perform(post(BASE+"/rank").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":1}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.usage").value("PRIORITIZATION_ONLY"));verify(research).rank(1L);
+        mvc.perform(post(BASE+"/rank").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());verify(research).rank(null);
     }
     @Configuration @EnableWebMvc @EnableMethodSecurity static class Config {
         @Bean ExternalResearchService research(){return mock(ExternalResearchService.class);}

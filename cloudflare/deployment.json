@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "a52b533c-2595-43ba-bc82-e6508db69a3d",
-  "verifiedAt": "2026-12-03T19:24:24.199Z",
+  "deploymentId": "c9028afa-566a-4b69-912b-c61417937558",
+  "verifiedAt": "2026-12-04T05:57:50.682Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "837a36116b0944bcaa676abdcb2902ed6b6598d337811bed08174d8343dcdfc1",
-  "staticAssetFiles": 701,
-  "staticAssetBytes": 22302455,
+  "workerSha256": "9830ce4707768ea5ec03a57266ece8c16d3e9ec7761897b437ad588feb1fd55a",
+  "staticAssetFiles": 719,
+  "staticAssetBytes": 23957533,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_SIGNED_REQUEST_AND_VERIFIED_UNPAID_QUERY",
   "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
-  "workerBytes": 2762527,
+  "workerBytes": 2781236,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "d1c55d71-7fba-46a0-a1b4-25ae2e4c3602",
+  "versionId": "95493469-38f7-417e-a30a-0e460f8a357e",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -4699,5 +4699,190 @@
     "narrowViewport": 409,
     "noPageHorizontalOverflow": true,
     "productionTransactionsCreated": false
+  },
+  "externalDeliveryModelServingEnabled": true,
+  "deliveryModelVerification": {
+    "verifiedAt": "2026-12-04T05:57:50.683Z",
+    "fullStackDeploymentId": "ab1db277-9508-46fe-9e48-aa39862f3339",
+    "activeRecordId": 473,
+    "activeRevision": 1,
+    "artifactSha256": "78e274a2cc0901e75beb9beef0e8969cc75a1c8617469bed572ff8cccd6c72c9",
+    "source": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "license": "CC BY-NC-SA 4.0",
+    "sourceTables": 6,
+    "originalHistoryOrders": 95195,
+    "physicallyCompleteOrders": 94703,
+    "usableSamples": 88999,
+    "trainingSamples": 53074,
+    "validationSamples": 16969,
+    "testSamples": 18956,
+    "studentFeatures": 15,
+    "studentTrees": 128,
+    "studentNodes": 1776,
+    "teacherTargetWeight": 0.25,
+    "observedTrainLabelWeight": 0.75,
+    "usage": "PRIORITIZATION_ONLY",
+    "scoreKind": "UNCALIBRATED_MODEL_SCORE",
+    "testMetrics": {
+      "student": {
+        "precision": 0.19400567031186716,
+        "recall": 0.472852912142152,
+        "f1": 0.2751292360712234,
+        "falsePositiveRate": 0.11090676029649446,
+        "rocAuc": 0.7847713327588478,
+        "prAuc": 0.16488154077751394,
+        "brier": 0.04860982823581299,
+        "logLoss": 0.1950379139113601,
+        "threshold": 0.17,
+        "tp": 479,
+        "fp": 1990,
+        "tn": 15953,
+        "fn": 534
+      },
+      "previousStudent": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "rocAuc": 0.5731610943704092,
+        "prAuc": 0.06253031527572847,
+        "brier": 0.051074404143125626,
+        "logLoss": 0.20990356309110395,
+        "threshold": 1,
+        "tp": 0,
+        "fp": 0,
+        "tn": 17943,
+        "fn": 1013
+      },
+      "baseline": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "rocAuc": 0.5,
+        "prAuc": 0.053439544207638745,
+        "brier": 0.05062894111164359,
+        "logLoss": 0.20893516398295997,
+        "threshold": 1,
+        "tp": 0,
+        "fp": 0,
+        "tn": 17943,
+        "fn": 1013
+      }
+    },
+    "servingCoverage": {
+      "inRange": 16997,
+      "total": 18956,
+      "rate": 0.8966554125342899
+    },
+    "inRangeMetrics": {
+      "baseline": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "rocAuc": 0.5,
+        "prAuc": 0.035418014943813615,
+        "brier": 0.034775808536946604,
+        "logLoss": 0.15939976035222186,
+        "threshold": 1,
+        "tp": 0,
+        "fp": 0,
+        "tn": 16395,
+        "fn": 602
+      },
+      "student": {
+        "precision": 0.12753807106598986,
+        "recall": 0.3338870431893688,
+        "f1": 0.18457300275482094,
+        "falsePositiveRate": 0.08386703263189997,
+        "rocAuc": 0.724630057985023,
+        "prAuc": 0.10581843198065652,
+        "brier": 0.035869321523440724,
+        "logLoss": 0.16223280717745056,
+        "threshold": 0.17,
+        "tp": 201,
+        "fp": 1375,
+        "tn": 15020,
+        "fn": 401
+      },
+      "previousStudent": {
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "rocAuc": 0.5946058629413594,
+        "prAuc": 0.044888660707093096,
+        "brier": 0.03574814873928562,
+        "logLoss": 0.16352773671841572,
+        "threshold": 1,
+        "tp": 0,
+        "fp": 0,
+        "tn": 16395,
+        "fn": 602
+      }
+    },
+    "bootstrap": {
+      "unit": "purchase-date block",
+      "dateBlocks": 97,
+      "requestedReplicates": 500,
+      "confidence": 0.95,
+      "direction": "student minus comparator; negative Brier and positive AUC/AP favor student",
+      "comparisons": {
+        "baseline": {
+          "brier": {
+            "lower": -0.0037630255905409535,
+            "upper": -0.000397743258811623
+          },
+          "rocAuc": {
+            "lower": 0.2607223414780199,
+            "upper": 0.3063285774764808
+          },
+          "prAuc": {
+            "lower": 0.0912653622411444,
+            "upper": 0.13618332431052096
+          }
+        },
+        "previousStudent": {
+          "brier": {
+            "lower": -0.0038799927502533482,
+            "upper": -0.001149083955625783
+          },
+          "rocAuc": {
+            "lower": 0.18252417007789032,
+            "upper": 0.24475442260351032
+          },
+          "prAuc": {
+            "lower": 0.08414611687442168,
+            "upper": 0.12453994108291662
+          }
+        }
+      }
+    },
+    "probabilityCalibrationClaimed": false,
+    "newIndependentGeneralizationClaimed": false,
+    "campusRiskModelActivated": false,
+    "realReplayCases": 20,
+    "liveRankedRows": 20,
+    "rankingHidesOutcomeLabels": true,
+    "manualFeatureFormVerified": true,
+    "missingAndOutOfRangeRejectScores": true,
+    "javaNodeRealCaseParity": 20,
+    "realModelInferenceTolerance": 1e-12,
+    "cloudTestsPassed": 133,
+    "adminTestsPassed": 217,
+    "mobileSharedTestsPassed": 972,
+    "javaExternalTestsPassed": 25,
+    "pythonTestsPassed": 13,
+    "threeFrontendBuildsPassed": true,
+    "threeLiveEntriesMatchedBuild": true,
+    "desktopViewport": 1365,
+    "mobileViewport": 390,
+    "mobileDetailsWidth": 305,
+    "mobileDetailsContainerWidth": 305,
+    "utcOperationalTimesDisplayInShanghai": true,
+    "historicalNaiveTimesPreserved": true,
+    "productionOrdersCreated": 0,
+    "productionIndependentLabelsCreated": 0
   }
 }

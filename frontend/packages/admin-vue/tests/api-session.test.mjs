@@ -11,7 +11,7 @@ const ok=data=>response(200,data), unauthorized=()=>response(401,null);
 function harness(fetch, timers={setTimeout,clearTimeout}){
   const stored=new Map([['campus.admin.vue.session',JSON.stringify({accessToken:'a',refreshToken:'ra',userInfo:{id:'1'}})]]);
   const localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
-  const api=new Function('ref','fetch','localStorage','setTimeout','clearTimeout',source+';return {api,session,sessionVersion,saveSession};')(ref,fetch,localStorage,timers.setTimeout,timers.clearTimeout);
+  const api=new Function('ref','fetch','localStorage','setTimeout','clearTimeout',source+';return {api,session,sessionVersion,saveSession,date};')(ref,fetch,localStorage,timers.setTimeout,timers.clearTimeout);
   return {...api,stored,switch:(id='2')=>api.saveSession({accessToken:'b',refreshToken:'rb',userInfo:{id}})};
 }
 
@@ -158,3 +158,16 @@ test('知识库上传120秒与检索45秒时限区分，超时不自动重复上
 
 test('后台在途同URL读取合并，完成后刷新重新请求，写操作独立发送',async()=>{const pending=deferred();let reads=0,writes=0;const h=harness(async(url,options)=>{if(options.method==='GET'){reads++;return pending.promise;}writes++;return ok(null);});const first=h.api('/users'),second=h.api('/users');assert.equal(reads,1);pending.resolve(ok({content:[]}));await Promise.all([first,second]);await h.api('/users');assert.equal(reads,2);await Promise.all([h.api('/users/1','PUT',{}),h.api('/users/1','PUT',{})]);assert.equal(writes,2);});
 test('后台写入隔断正在进行的旧读取，不复用写前请求',async()=>{const older=deferred(),newer=deferred();let reads=0;const h=harness((url,options)=>options.method==='GET'?(++reads===1?older.promise:newer.promise):Promise.resolve(ok(null)));const a=h.api('/users');await h.api('/users/1','PUT',{});const b=h.api('/users');assert.equal(reads,2);older.resolve(ok({version:'before'}));assert.equal((await a).version,'before');newer.resolve(ok({version:'after'}));assert.equal((await b).version,'after');});
+
+test('原始UTC研究时间按上海时区显示，含毫秒与午夜日期转换',()=>{
+ const h=harness(async()=>ok({}));assert.equal(h.date('2026-12-04T05:36:42.123Z'),'2026-12-04 13:36:42');assert.equal(h.date('2026-12-03T16:00:00Z'),'2026-12-04 00:00:00');
+});
+test('显式正负偏移转换到上海，跨年与跨日仍保留准确年月日',()=>{
+ const h=harness(async()=>ok({}));assert.equal(h.date('2026-12-31T18:30:59-05:00'),'2027-01-01 07:30:59');assert.equal(h.date('2026-12-04T02:30:15+14:00'),'2026-12-03 20:30:15');assert.equal(h.date('2026-12-04T13:36:42+08:00'),'2026-12-04 13:36:42');
+});
+test('无时区Olist历史时间和已转换中国时间保持原值，不再额外加八小时',()=>{
+ const h=harness(async()=>ok({}));assert.equal(h.date('2018-06-01T10:00:00'),'2018-06-01 10:00:00');assert.equal(h.date('2026-12-04 13:36:42'),'2026-12-04 13:36:42');assert.equal(h.date('2018-06-01T10:00:00.123456'),'2018-06-01 10:00:00');
+});
+test('缺失或无效的显式时区时间安全返回，不能让页面格式化抛错',()=>{
+ const h=harness(async()=>ok({}));assert.equal(h.date(null),'—');assert.equal(h.date(undefined),'—');assert.equal(h.date(''),'—');assert.equal(h.date('invalidZ'),'—');assert.equal(h.date('2026-12-04T25:00:00+08:00'),'—');assert.doesNotThrow(()=>h.date('not a date'));
+});

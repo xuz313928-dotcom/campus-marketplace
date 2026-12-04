@@ -116,6 +116,105 @@ class ExternalOlistTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate original order-item"):
             module.prepare_orders(orders, items)
 
+    def test_additive_serialization_preserves_signed_residuals_and_float32_predictions(self):
+        from sklearn.ensemble import GradientBoostingRegressor
+        random = np.random.default_rng(7)
+        x = random.normal(size=(300, len(module.STUDENT_FEATURES)))
+        targets = 1 / (1 + np.exp(-x[:, 0] + .3 * x[:, 2]))
+        fitted = GradientBoostingRegressor(n_estimators=12, max_depth=2, learning_rate=.05, random_state=7).fit(x, targets)
+        model = module.serialize_ensemble(fitted, 1.2, .4)
+        self.assertEqual(model["featureNames"], module.FEATURES[2:] + module.PHYSICAL_FEATURES)
+        self.assertNotIn("orderValue", model["featureNames"])
+        self.assertNotIn("freightValue", model["featureNames"])
+        self.assertTrue(any(node.get("value", 0) < 0 for tree in model["trees"] for node in tree["nodes"]))
+        np.testing.assert_allclose(module.predict_student(model, x), np.clip(fitted.predict(x) * 1.2, 0, 1), rtol=0, atol=1e-12)
+        json.dumps(model, allow_nan=False)
+
+    def test_inner_calibration_and_time_oof_never_train_on_unavailable_own_labels(self):
+        start = pd.Timestamp("2020-01-01")
+        orders = pd.DataFrame([prepared_order(index, start + pd.Timedelta(days=index),
+            start + pd.Timedelta(days=index + (2 if index % 2 == 0 else 8)),
+            start + pd.Timedelta(days=index + 5)) for index in range(1000)])
+        partitions, _, _ = module.temporal_splits(orders)
+        fit, calibration, boundary = module.inner_partitions(orders, partitions["train"])
+        self.assertEqual(np.intersect1d(fit, calibration).size, 0)
+        self.assertTrue((orders.loc[fit, "order_purchase_timestamp"] < boundary).all())
+        self.assertTrue((orders.loc[fit, "order_delivered_customer_date"] < boundary).all())
+        self.assertTrue((orders.loc[calibration, "order_purchase_timestamp"] >= boundary).all())
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=2):
+            targets, folds = module.temporal_oof_targets(orders, module.causal_features(orders), partitions["train"], fit)
+        self.assertTrue(np.isnan(targets[calibration]).all())
+        self.assertTrue(np.isnan(targets[partitions["validation"]]).all())
+        self.assertTrue(np.isnan(targets[partitions["test"]]).all())
+        self.assertGreater(np.isfinite(targets[fit]).sum(), 0)
+        for fold in folds:
+            self.assertLess(pd.Timestamp(fold["latestFitLabelAt"]), pd.Timestamp(fold["start"]))
+
+    def test_fixed_precision_policy_abstains_when_the_constant_cannot_meet_it(self):
+        labels = np.asarray([0] * 100 + [1] * 20)
+        probabilities = np.asarray([.2] * 100 + [.8] * 20)
+        threshold = module.constrained_threshold(labels, probabilities)
+        report = module.metrics(labels, probabilities, threshold)
+        self.assertGreaterEqual(report["precision"], .2)
+        self.assertLessEqual(report["falsePositiveRate"], .05)
+        self.assertEqual(module.constrained_threshold(labels, np.full(len(labels), .2)), 1.)
+        disabled = module.metrics(labels, np.ones(len(labels)), 1.)
+        self.assertEqual(disabled["tp"], 0)
+        self.assertEqual(disabled["fp"], 0)
+        self.assertEqual(disabled["recall"], 0.)
+
+    def test_paired_bootstrap_resamples_dates_and_frozen_gates_do_not_require_test_search(self):
+        labels = np.asarray([0, 1] * 30)
+        dates = np.repeat(np.asarray(["day-" + str(index) for index in range(6)]), 10)
+        probabilities = {"student": .1 + .8 * labels, "baseline": np.full(len(labels), .5), "previousStudent": .8 - .6 * labels}
+        result = module.paired_block_bootstrap(labels, dates, probabilities, repeats=30)
+        self.assertEqual(result["dateBlocks"], 6)
+        self.assertEqual(result["requestedReplicates"], 30)
+        self.assertLess(result["comparisons"]["baseline"]["brier"]["upper"], 0)
+        self.assertGreater(result["comparisons"]["previousStudent"]["rocAuc"]["lower"], 0)
+        student = {"brier": .01, "rocAuc": .9, "prAuc": .8}
+        baseline = {"brier": .1, "rocAuc": .5, "prAuc": .2}
+        old = {"brier": .15, "rocAuc": .6, "prAuc": .3}
+        eligible = module.deployment_eligibility({"student": student, "baseline": baseline}, {"student": student, "baseline": baseline}, old, old, result, [1000, 1000])
+        self.assertTrue(eligible["strict"]["eligible"])
+        self.assertTrue(eligible["assistive"]["eligible"])
+        self.assertFalse(eligible["campusCreditEligible"])
+
+    def test_physical_joins_drop_missing_measurements_and_coordinates_without_rebuilding_history(self):
+        orders = pd.DataFrame([prepared_order(index, f"2020-01-{1+index*2:02d}", f"2020-01-{2+index*2:02d}", f"2020-01-{3+index*2:02d}") for index in range(4)])
+        orders["customer_id"] = ["c0", "c1", "c2", "c3"]
+        orders["sellerId"] = "seller-a"
+        items = pd.DataFrame({"order_id": ["0", "1", "2", "3"], "product_id": ["p", "missing", "p", "p"]})
+        products = pd.DataFrame({"product_id": ["p", "missing"], "product_weight_g": [1000, 0], "product_length_cm": [10, 10], "product_height_cm": [20, 20], "product_width_cm": [30, 30]})
+        customers = pd.DataFrame({"customer_id": ["c0", "c1", "c2", "c3"], "customer_zip_code_prefix": ["20000", "20000", "99999", "20000"], "customer_state": ["RJ", "SP", "SP", "SP"]})
+        sellers = pd.DataFrame({"seller_id": ["seller-a"], "seller_zip_code_prefix": ["10000"], "seller_state": ["SP"]})
+        geo = pd.DataFrame({"geolocation_zip_code_prefix": ["10000", "20000"], "geolocation_lat": [0., 0.], "geolocation_lng": [0., 1.]})
+        original_features = module.causal_features(orders)
+        complete, enriched, excluded = module.add_physical_features(orders, original_features, items, products, customers, sellers, geo)
+        self.assertEqual(complete["order_id"].tolist(), ["0", "3"])
+        self.assertEqual(excluded["missingOrInvalidProductMeasurements"], 1)
+        self.assertEqual(excluded["missingPostalCoordinates"], 1)
+        np.testing.assert_array_equal(enriched[:, :len(module.FEATURES)], original_features[[0, 3]])
+        self.assertEqual(enriched[-1, module.FEATURES.index("sellerCompletedCount")], 3.)
+        np.testing.assert_allclose(enriched[0, -5:-2], [1., 6., 30.])
+        self.assertEqual(enriched[0, -2], 0.)
+        self.assertEqual(enriched[-1, -2], 1.)
+        self.assertAlmostEqual(enriched[0, -1], 111.1950802335, places=6)
+
+    def test_fixed_original_time_boundaries_do_not_move_after_covariate_filtering(self):
+        start = pd.Timestamp("2020-01-01")
+        orders = pd.DataFrame([prepared_order(index, start + pd.Timedelta(days=index), start + pd.Timedelta(days=index + (2 if index % 2 == 0 else 8)), start + pd.Timedelta(days=index + 5)) for index in range(500)])
+        fixed = [start + pd.Timedelta(days=300), start + pd.Timedelta(days=400)]
+        original, _, _ = module.temporal_splits(orders, fixed)
+        filtered = orders.loc[orders.index % 3 != 0].reset_index(drop=True)
+        parts, summary, _ = module.temporal_splits(filtered, fixed)
+        self.assertEqual(summary["train"]["labelCutoff"], fixed[0].isoformat())
+        self.assertEqual(summary["validation"]["labelCutoff"], fixed[1].isoformat())
+        self.assertTrue((filtered.loc[parts["validation"], "order_purchase_timestamp"] >= fixed[0]).all())
+        self.assertTrue((filtered.loc[parts["test"], "order_purchase_timestamp"] >= fixed[1]).all())
+        self.assertLess(len(parts["train"]), len(original["train"]))
+
 
 if __name__ == "__main__":
     unittest.main()

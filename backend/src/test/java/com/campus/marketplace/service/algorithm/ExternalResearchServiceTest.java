@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class ExternalResearchServiceTest {
     final ObjectMapper json=new ObjectMapper();
     final ExternalResearchArtifactRepository artifacts=mock(ExternalResearchArtifactRepository.class);
-    final ExternalResearchService service=new ExternalResearchService(artifacts,json);
+    final ExternalResearchService service=new ExternalResearchService(artifacts,json,mock(com.campus.marketplace.repository.ExternalDeliveryModelStateRepository.class));
     ObjectNode fixture() throws Exception {try(var input=getClass().getResourceAsStream("/external-research-fixture.json")){return (ObjectNode)json.readTree(input);}}
     @Test void studentInferenceUsesFloat32BeforeDoubleThresholdComparison() throws Exception {
         var bundle=fixture();service.validate(bundle);
@@ -74,9 +74,18 @@ class ExternalResearchServiceTest {
     }
     @Test void realLocallyTrainedBundleMatchesNodeDigestAndFloat32Inference() throws Exception {
         Path path=Path.of("..","cloudflare",".runtime","external-olist","bundle.json").toAbsolutePath().normalize();assumeTrue(Files.exists(path));
+        checkRealArtifact(path);
+        String configured=System.getProperty("external.delivery.bundle");if(configured!=null)checkRealArtifact(Path.of(configured).toAbsolutePath().normalize());
+    }
+    void checkRealArtifact(Path path) throws Exception {
         var bundle=json.readTree(Files.readString(path));service.validate(bundle);
-        var process=new ProcessBuilder("node","--input-type=module","-e","import fs from 'node:fs';import crypto from 'node:crypto';const b=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(crypto.createHash('sha256').update(JSON.stringify(b)).digest('hex'));",path.toString()).redirectErrorStream(true).start();
-        String expected=new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8);assertThat(process.waitFor()).isZero();
-        assertThat(service.artifactSha256(bundle)).isEqualTo(expected);
+        Path runtime=Path.of("..","cloudflare","src","delivery-model.mjs").toAbsolutePath().normalize();
+        var process=new ProcessBuilder("node","--input-type=module","-e","import fs from 'node:fs';import crypto from 'node:crypto';const {predictDeliveryStudent}=await import(process.argv[2]);const b=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(JSON.stringify({sha:crypto.createHash('sha256').update(JSON.stringify(b)).digest('hex'),predictions:(b.serving?.cases||[]).map(c=>predictDeliveryStudent(b.models.student,c.features))}));",path.toString(),runtime.toUri().toString()).redirectErrorStream(true).start();
+        String output=new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8);assertThat(process.waitFor()).withFailMessage(output).isZero();var expected=json.readTree(output);
+        assertThat(service.artifactSha256(bundle)).isEqualTo(expected.path("sha").asText());
+        if(bundle.path("schemaVersion").asInt()==2){
+            assertThat(service.eligibility(bundle).path("eligible").asBoolean()).isTrue();var cases=bundle.path("serving").path("cases");assertThat(cases.size()).isEqualTo(20);
+            for(int i=0;i<cases.size();i++)assertThat(service.predict(bundle.path("models").path("student"),cases.get(i).path("features"))).isCloseTo(expected.path("predictions").get(i).asDouble(),within(1e-12));
+        }
     }
 }

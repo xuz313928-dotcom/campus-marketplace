@@ -11,12 +11,13 @@ import{aiRoutes,indexKnowledge,refreshKnowledge}from'./ai.mjs';
 import{supportRoutes}from'./support.mjs';
 import{riskRoutes}from'./risk.mjs';
 import{externalResearchRoutes}from'./external-research.mjs';
+import{deliveryPredictionRoutes}from'./delivery-prediction.mjs';
 import{adminRoutes}from'./admin.mjs';
 import{paymentRoutes}from'./payment.mjs';
 import{extraRoutes}from'./extras.mjs';
 import{settle,creditRoutes}from'./credit.mjs';
 const publicAuth=new Set(['/auth/login','/auth/register','/auth/refresh','/auth/capabilities','/auth/register/code','/auth/register/by-email','/auth/password/reset/code/email','/auth/password/reset/email','/captcha/image','/captcha/verify','/payment/alipay/notify']);
-const handlers=[integrationRoutes,authRoutes,creditRoutes,filesRoutes,catalogRoutes,commerceRoutes,socialRoutes,aiRoutes,supportRoutes,externalResearchRoutes,riskRoutes,paymentRoutes,extraRoutes,adminRoutes];
+const handlers=[integrationRoutes,authRoutes,creditRoutes,filesRoutes,catalogRoutes,commerceRoutes,socialRoutes,aiRoutes,supportRoutes,deliveryPredictionRoutes,externalResearchRoutes,riskRoutes,paymentRoutes,extraRoutes,adminRoutes];
 function staticAssetType(path,current){
  if(current&&current!=='application/octet-stream')return current;
  const clean=path.split('?')[0].toLowerCase();

@@ -1,0 +1,845 @@
+{
+ "schemaVersion": 2,
+ "sourceType": "EXTERNAL_OLIST_DELIVERY_V1",
+ "labelSource": "source_observed_delivery",
+ "distillationTargets": "teacher_probability_and_observed_train_label",
+ "usage": "RESEARCH_ONLY",
+ "createdAt": "2026-12-03T19:00:36.533500+00:00",
+ "provenance": {
+  "sources": [
+   {
+    "name": "olist_orders_dataset.csv",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_orders_dataset.csv?raw=true",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "rows": 5000,
+    "bytes": 1000,
+    "fetchedAt": "2026-12-03T18:59:17.871993+00:00"
+   },
+   {
+    "name": "olist_order_items_dataset.csv",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_order_items_dataset.csv?raw=true",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "rows": 6000,
+    "bytes": 2000,
+    "fetchedAt": "2026-12-03T18:59:22.510378+00:00"
+   },
+   {
+    "name": "olist_products_dataset.csv",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_products_dataset.csv?raw=true",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "rows": 100,
+    "bytes": 1000,
+    "fetchedAt": "2026-12-03T18:59:22.510378+00:00"
+   },
+   {
+    "name": "olist_customers_dataset.csv",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_customers_dataset.csv?raw=true",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "rows": 100,
+    "bytes": 1000,
+    "fetchedAt": "2026-12-03T18:59:22.510378+00:00"
+   },
+   {
+    "name": "olist_sellers_dataset.csv",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_sellers_dataset.csv?raw=true",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "rows": 100,
+    "bytes": 1000,
+    "fetchedAt": "2026-12-03T18:59:22.510378+00:00"
+   },
+   {
+    "name": "olist_geolocation_dataset.csv",
+    "url": "https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce/olist_geolocation_dataset.csv?raw=true",
+    "landingUrl": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "license": "CC BY-NC-SA 4.0",
+    "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "rows": 100,
+    "bytes": 1000,
+    "fetchedAt": "2026-12-03T18:59:22.510378+00:00"
+   }
+  ]
+ },
+ "dataset": {
+  "rawOrders": 5000,
+  "rawItems": 6000,
+  "eligibleOrders": 5000,
+  "usableSamples": 5000,
+  "positiveLabels": 2500,
+  "negativeLabels": 2500
+ },
+ "splits": {
+  "train": {
+   "samples": 3000,
+   "positives": 1500,
+   "negatives": 1500,
+   "start": "2024-01-01T00:00:00",
+   "end": "2024-01-31T00:00:00",
+   "labelCutoff": "2024-02-01T00:00:00"
+  },
+  "validation": {
+   "samples": 1000,
+   "positives": 500,
+   "negatives": 500,
+   "start": "2024-02-01T00:00:00",
+   "end": "2024-02-28T00:00:00",
+   "labelCutoff": "2024-03-01T00:00:00"
+  },
+  "test": {
+   "samples": 1000,
+   "positives": 500,
+   "negatives": 500,
+   "start": "2024-03-01T00:00:00",
+   "end": "2024-03-31T00:00:00",
+   "labelCutoff": null
+  }
+ },
+ "models": {
+  "student": {
+   "type": "additive_regression_trees",
+   "inputPrecision": "float32",
+   "threshold": 0.5,
+   "featureNames": [
+    "itemCount",
+    "estimatedDays",
+    "purchaseHour",
+    "purchaseWeekday",
+    "sellerCompletedCount",
+    "sellerLateRate",
+    "sellerMeanDeliveryDays",
+    "sellerMeanDelayDays",
+    "sellerCompleted30d",
+    "sellerLateRate30d",
+    "totalWeightKg",
+    "totalVolumeLiters",
+    "maxDimensionCm",
+    "sameState",
+    "distanceKm"
+   ],
+   "baseValue": 0.5,
+   "learningRate": 1.0,
+   "clip": [
+    0,
+    1
+   ],
+   "trees": [
+    {
+     "root": 0,
+     "nodes": [
+      {
+       "featureIndex": 1,
+       "threshold": 0.1,
+       "left": 1,
+       "right": 2
+      },
+      {
+       "value": -0.2
+      },
+      {
+       "value": 0.3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "report": {
+  "metrics": {
+   "baseline": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.5,
+    "prAuc": 0.5,
+    "brier": 0.25,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   },
+   "teacher": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.8,
+    "prAuc": 0.8,
+    "brier": 0.09,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   },
+   "student": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.7,
+    "prAuc": 0.7,
+    "brier": 0.1,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   }
+  },
+  "validationMetrics": {
+   "baseline": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.5,
+    "prAuc": 0.5,
+    "brier": 0.25,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   },
+   "teacher": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.8,
+    "prAuc": 0.8,
+    "brier": 0.09,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   },
+   "student": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.7,
+    "prAuc": 0.7,
+    "brier": 0.1,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   }
+  },
+  "previousStudent": {
+   "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "metrics": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.6,
+    "prAuc": 0.6,
+    "brier": 0.2,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   },
+   "validationMetrics": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "falsePositiveRate": 0.5,
+    "rocAuc": 0.6,
+    "prAuc": 0.6,
+    "brier": 0.2,
+    "threshold": 0.5,
+    "logLoss": 0.4
+   }
+  },
+  "deploymentEligibility": {
+   "strict": {
+    "passed": false
+   },
+   "assistive": {
+    "passed": false
+   }
+  },
+  "servingCoverage": {
+   "inRange": 1000,
+   "total": 1000,
+   "rate": 1
+  },
+  "inRangeMetrics": {
+   "baseline": {
+    "rocAuc": 0.5,
+    "prAuc": 0.5,
+    "brier": 0.05
+   },
+   "previousStudent": {
+    "rocAuc": 0.6,
+    "prAuc": 0.6,
+    "brier": 0.04
+   },
+   "student": {
+    "rocAuc": 0.7,
+    "prAuc": 0.7,
+    "brier": 0.2
+   }
+  }
+ },
+ "verification": {
+  "examples": [
+   {
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "studentProbability": 0.8,
+    "teacherProbability": 0.75,
+    "observedLabel": 1
+   }
+  ]
+ },
+ "serving": {
+  "domain": "OLIST_DELIVERY",
+  "features": [
+   {
+    "name": "itemCount",
+    "min": 0,
+    "max": 100,
+    "unit": "count"
+   },
+   {
+    "name": "estimatedDays",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "purchaseHour",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "purchaseWeekday",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "sellerCompletedCount",
+    "min": 0,
+    "max": 100,
+    "unit": "count"
+   },
+   {
+    "name": "sellerLateRate",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "sellerMeanDeliveryDays",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "sellerMeanDelayDays",
+    "min": -100,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "sellerCompleted30d",
+    "min": 0,
+    "max": 100,
+    "unit": "count"
+   },
+   {
+    "name": "sellerLateRate30d",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "totalWeightKg",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "totalVolumeLiters",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "maxDimensionCm",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   },
+   {
+    "name": "sameState",
+    "min": 0,
+    "max": 1,
+    "unit": "binary"
+   },
+   {
+    "name": "distanceKm",
+    "min": 0,
+    "max": 100,
+    "unit": "value"
+   }
+  ],
+  "cases": [
+   {
+    "id": "case_0",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-01T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_1",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-02T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_2",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-03T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_3",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-04T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_4",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-05T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_5",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-06T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_6",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-07T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_7",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-08T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_8",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-09T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_9",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-10T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_10",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-11T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_11",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-12T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_12",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-13T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_13",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-14T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_14",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-15T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_15",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-16T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_16",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-17T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_17",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-18T00:00:00",
+    "observedLabel": 1
+   },
+   {
+    "id": "case_18",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-19T00:00:00",
+    "observedLabel": 0
+   },
+   {
+    "id": "case_19",
+    "features": {
+     "itemCount": 1,
+     "estimatedDays": 0.1,
+     "purchaseHour": 2,
+     "purchaseWeekday": 2,
+     "sellerCompletedCount": 0,
+     "sellerLateRate": 0.5,
+     "sellerMeanDeliveryDays": 0,
+     "sellerMeanDelayDays": 0,
+     "sellerCompleted30d": 0,
+     "sellerLateRate30d": 0.5,
+     "totalWeightKg": 1.2,
+     "totalVolumeLiters": 2.3,
+     "maxDimensionCm": 30,
+     "sameState": 1,
+     "distanceKm": 10.5
+    },
+    "observedAt": "2024-03-20T00:00:00",
+    "observedLabel": 1
+   }
+  ]
+ }
+}

@@ -94,7 +94,7 @@ async function exportData(){
    </el-card>
   </el-tab-pane>
   <el-tab-pane label="模型与验证" name="model">
-   <el-card shadow="never" class="workflow-card"><h3>本站真实样本训练条件</h3><p>有效独立商品 {{status.trainableSamples??'—'}} / {{status.minimumTrainingSamples??'—'}}；原始已标注快照 {{status.sampleFiltering?.rawLabelled??status.labelledSnapshots??'—'}}。</p><el-alert v-if="readiness" :type="readiness.available?'success':'info'" :title="readiness.reason" :closable="false" show-icon/><p v-if="exclusions">未计入：{{exclusions}}。</p><div class="workflow-actions"><el-button @click="section='risk'">前往独立复核</el-button><el-button @click="section='external'">查看外部数据研究</el-button><el-button :loading="busy" @click="load">刷新样本状态</el-button></div></el-card>
+   <el-card shadow="never" class="workflow-card"><h3>本站真实样本训练条件</h3><p>有效独立商品 {{status.trainableSamples??'—'}} / {{status.minimumTrainingSamples??'—'}}；原始已标注快照 {{status.sampleFiltering?.rawLabelled??status.labelledSnapshots??'—'}}。</p><el-alert v-if="readiness" :type="readiness.available?'success':'info'" :title="readiness.reason" :closable="false" show-icon/><p v-if="exclusions">未计入：{{exclusions}}。</p><div class="workflow-actions"><el-button @click="section='risk'">前往独立复核</el-button><el-button @click="section='external'">使用交付模型</el-button><el-button :loading="busy" @click="load">刷新样本状态</el-button></div></el-card>
    <el-card shadow="never"><div class="section-heading"><div><h3>按时间训练与独立测试</h3><p>只使用本站真实独立标签，按60% / 20% / 20%划分；仅在验证集选参数。</p></div><el-button type="primary" :loading="training" :disabled="busy||!!loadErrors[0]||!status.mode||readiness?.available===false" @click="train">训练并评估</el-button></div>
     <el-alert v-if="result" :type="result.available?'success':'warning'" :title="result.available?'本次训练与独立测试已完成':(result.reason||'本次未生成新模型')" :description="result.available?'当前服务模式请以刷新后的风险识别状态为准。':'本次有效样本 '+(result.samples??'—')+'；当前服务模式：'+modeName(status.mode)" :closable="false" show-icon/>
     <el-empty v-if="!report" description="尚无本站独立标签训练报告"/>
@@ -103,7 +103,7 @@ async function exportData(){
     </template>
    </el-card>
   </el-tab-pane>
-  <el-tab-pane label="外部数据研究" name="external"><ExternalResearchPanel v-if="section==='external'" :revision="props.revision"/></el-tab-pane>
+  <el-tab-pane label="交付模型" name="external"><ExternalResearchPanel v-if="section==='external'" :revision="props.revision"/></el-tab-pane>
   <el-tab-pane label="AI模型接入与规则" name="assistant">
    <AiModelSettings :revision="props.revision" @changed="load"/>
    <el-card shadow="never" class="knowledge-card"><h3>平台规则知识库</h3><p>交易助手可引用的平台规则。</p><el-collapse><el-collapse-item v-for="rule in knowledge" :key="rule.id" :title="rule.title" :name="rule.id"><el-tag size="small" type="info">{{rule.id}}</el-tag><p>{{rule.text}}</p></el-collapse-item></el-collapse></el-card>
