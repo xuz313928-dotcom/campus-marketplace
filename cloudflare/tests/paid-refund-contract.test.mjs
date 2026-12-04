@@ -1,0 +1,79 @@
+// All paid and refund fixtures stay in isolated memory; no channel transactions are fabricated online.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import { SQLiteD1 } from "./sqlite-d1.mjs";
+import { create } from "../src/db.mjs";
+import { adminRoutes } from "../src/admin.mjs";
+import { commerceRoutes } from "../src/commerce.mjs";
+import { paymentRoutes } from "../src/payment.mjs";
+async function fixture(t) {
+  const db = new SQLiteD1(await fs.readFile(new URL("../schema.sql", import.meta.url), "utf8"));
+  t.after(() => db.close());
+  const stamp = (/* @__PURE__ */ new Date()).toISOString();
+  for (let n = 1; n <= 3; n++) db.db.prepare("INSERT INTO users(id,username,email,password_hash,created_at,updated_at) VALUES(?,?,?,?,?,?)").run(n, "refundFixture" + n, "refund" + n + "@example.test", "ISOLATED", stamp, stamp);
+  const goods = await create(db, "goods", { price: 1 }, { ownerId: 3, title: "隔离退款验证", state: "APPROVED" }), trade = await create(db, "order", { orderNo: "ISOLATED-REFUND", actualAmount: 1, paymentVerified: true, alipayTradeNo: "ISOLATED-CHANNEL", deliveryMethod: "SELF_PICKUP", pendingCaseCount: 0 }, { ownerId: 2, peerId: 3, goodsId: goods.id, title: goods.title, state: "PAID" });
+  const ctx = { db, env: {}, user: { id: 1, roles: ["ADMIN"] }, method: "POST", params: new URLSearchParams(), body: {} };
+  return { db, ctx, trade };
+}
+test("partial arbitration rejects fractional cents before creating refund or contacting channel", async (t) => {
+  const { db, ctx, trade } = await fixture(t), dispute = await create(db, "dispute", { tradeId: trade.id, tradeType: "ORDER" }, { ownerId: 2, peerId: 3, goodsId: trade.goods_id, title: trade.title, state: "PROCESSING" });
+  await assert.rejects(() => adminRoutes({ ...ctx, path: "/admin/disputes/" + dispute.id + "/arbitrate", body: { result: "PARTIAL_REFUND", refundAmount: 1e-3, reason: "隔离测试：退款金额不能带有不足一分钱的精度" } }), (e) => e.status === 400);
+  assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='refund'").get().n, 0);
+});
+for (const state of ["REFUNDED", "EXECUTING", "REJECTED"]) test("refund rejection cannot overwrite " + state + " record or decrement another pending case", async (t) => {
+  const { db, ctx, trade } = await fixture(t);
+  const refund = await create(db, "refund", { tradeId: trade.id, refundNo: "ISOLATED-REF", refundAmount: 1, channelVerified: state === "REFUNDED" }, { ownerId: 2, peerId: 3, state });
+  const current = JSON.parse(db.db.prepare("SELECT body FROM records WHERE id=?").get(trade.id).body);
+  db.db.prepare("UPDATE records SET body=? WHERE id=?").run(JSON.stringify({ ...current, pendingCaseCount: 1 }), trade.id);
+  await assert.rejects(() => adminRoutes({ ...ctx, path: "/admin/refunds/ISOLATED-REF/reject", method: "PUT", body: { reason: "隔离测试不能把已经执行或结束的退款改成拒绝" } }), (e) => e.status === 409);
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(refund.id).state, state);
+  assert.equal(JSON.parse(db.db.prepare("SELECT body FROM records WHERE id=?").get(trade.id).body).pendingCaseCount, 1);
+});
+test("completing an order after a channel-verified partial refund does not start unfinishable credit observation", async (t) => {
+  const { db, ctx, trade } = await fixture(t);
+  await create(db, "refund", { tradeId: trade.id, refundNo: "ISOLATED-PARTIAL", refundAmount: 0.1, channelVerified: true }, { ownerId: 2, peerId: 3, state: "REFUNDED" });
+  const result = await commerceRoutes({ ...ctx, user: { id: 2, roles: ["USER"] }, path: "/orders/ISOLATED-REFUND/confirm-receipt" });
+  assert.equal(result.status, "COMPLETED");
+  assert.equal(result.creditStatus, "REVOKED");
+  assert.equal(db.db.prepare("SELECT count(*) n FROM credit_events WHERE kind='FULFILLMENT' AND state='REVOKED'").get().n, 2);
+});
+test("refund rejection rolls back its state if clearing the order pending count fails", async (t) => {
+  const { db, ctx, trade } = await fixture(t), refund = await create(db, "refund", { tradeId: trade.id, refundNo: "ISOLATED-ATOMIC" }, { ownerId: 2, peerId: 3, state: "PENDING" });
+  db.db.prepare("CREATE TRIGGER isolated_order_failure BEFORE UPDATE ON records WHEN NEW.kind='order' BEGIN SELECT RAISE(ABORT,'ISOLATED_ORDER_FAILURE'); END").run();
+  await assert.rejects(() => adminRoutes({ ...ctx, path: "/admin/refunds/ISOLATED-ATOMIC/reject", method: "PUT", body: { reason: "隔离故障注入：更新订单失败时退款驳回必须回滚" } }));
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(refund.id).state, "PENDING");
+});
+const paymentKeys = crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+async function paymentFixture(t, total = "1.00") {
+  const f = await fixture(t), keys = await paymentKeys;
+  f.db.db.prepare("UPDATE records SET state='PENDING_PAYMENT' WHERE id=?").run(f.trade.id);
+  const body = JSON.parse(f.db.db.prepare("SELECT body FROM records WHERE id=?").get(f.trade.id).body);
+  delete body.paymentVerified;
+  delete body.alipayTradeNo;
+  f.db.db.prepare("UPDATE records SET body=? WHERE id=?").run(JSON.stringify(body), f.trade.id);
+  const values = { app_id: "ISOLATED-APP", seller_id: "ISOLATED-SELLER", out_trade_no: "ISOLATED-REFUND", trade_no: "ISOLATED-CHANNEL", trade_status: "TRADE_SUCCESS", total_amount: total };
+  const canonical = Object.keys(values).sort().map((k) => k + "=" + values[k]).join("&");
+  values.sign_type = "RSA2";
+  values.sign = Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(canonical))).toString("base64");
+  const config = { appId: values.app_id, sellerId: values.seller_id, privateKey: Buffer.from(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).toString("base64"), publicKey: Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64") };
+  return { ...f, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
+}
+test("verified payment and payment journal commit atomically when journal persistence fails", async (t) => {
+  const { db, trade, pay } = await paymentFixture(t);
+  db.db.prepare("CREATE TRIGGER isolated_journal_failure BEFORE INSERT ON records WHEN NEW.kind='paymentLog' BEGIN SELECT RAISE(ABORT,'ISOLATED_JOURNAL_FAILURE'); END").run();
+  await assert.rejects(pay);
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state, "PENDING_PAYMENT");
+});
+test("duplicate genuine-signature notifications create only one payment journal", async (t) => {
+  const { db, trade, pay } = await paymentFixture(t);
+  assert.equal((await pay()).status, 200);
+  assert.equal((await pay()).status, 200);
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state, "PAID");
+  assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n, 1);
+});
+test("validly signed notification for a different amount cannot pay the order", async (t) => {
+  const { db, trade, pay } = await paymentFixture(t, "9.99");
+  await assert.rejects(pay, (e) => e.status === 400);
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state, "PENDING_PAYMENT");
+});

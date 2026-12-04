@@ -237,4 +237,13 @@ class RefundConsistencyTest {
         assertThatThrownBy(() -> service.approveAndRefund("R1")).isInstanceOf(BusinessException.class);
         verifyNoInteractions(payments);
     }
+    @Test void partialRefundPreservesCompletedOrderStatusAndRevokesCreditOnce() {
+        jdbc.update("update refund_state set amount=10.00");
+        when(payments.refund(order,new BigDecimal("10.00"),PaymentMethod.ALIPAY,"R1")).thenReturn(true);
+        service.approveAndRefund("R1");service.approveAndRefund("R1");
+        assertThat(stored().getStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        verify(payments,times(1)).refund(order,new BigDecimal("10.00"),PaymentMethod.ALIPAY,"R1");
+        verify(credit,times(1)).revokeRewards("ONLINE",3L,"退款完成，撤销履约奖励");
+    }
 }

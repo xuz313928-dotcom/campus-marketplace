@@ -134,6 +134,7 @@ class RefundServiceTest {
                 .buyerId(1L)
                 .sellerId(2L)
                 .status(OrderStatus.PAID)
+                .actualAmount(BigDecimal.TEN)
                 .build();
         when(refundRepository.findOrderNoByRefundNo("RFD1")).thenReturn(Optional.of("ORD1"));
         when(refundRepository.lockByRefundNo("RFD1")).thenReturn(Optional.of(refund));
@@ -219,7 +220,7 @@ class RefundServiceTest {
                 .amount(BigDecimal.TEN)
                 .status(RefundStatus.PROCESSING)
                 .build();
-        Order order = Order.builder().orderNo("ORD1").buyerId(5L).paymentMethod("ALIPAY").paymentTransactionId("TN1").build();
+        Order order = Order.builder().orderNo("ORD1").buyerId(5L).paymentMethod("ALIPAY").paymentTransactionId("TN1").actualAmount(BigDecimal.TEN).build();
         when(refundRepository.lockByRefundNo("RFD1")).thenReturn(Optional.of(refund));
         when(orderRepository.lockByOrderNo("ORD1")).thenReturn(Optional.of(order));
 

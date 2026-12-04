@@ -270,7 +270,9 @@ public class RefundServiceImpl implements RefundService {
         refund.setStatus(RefundStatus.REFUNDED);
         refund.setLastError(null);
         refundRepository.save(refund);
-        order.setStatus(OrderStatus.REFUNDED);
+        if (refund.getAmount().compareTo(order.getActualAmount()) == 0) {
+            order.setStatus(OrderStatus.REFUNDED);
+        }
         orderRepository.save(order);
         creditSettlementService.revokeRewards("ONLINE", order.getId(), "退款完成，撤销履约奖励");
         try {

@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "0ee48882-903e-4427-9d9a-d46656ad661b",
-  "verifiedAt": "2026-12-04T13:38:05.109Z",
+  "deploymentId": "ca595663-1f15-4be3-bb2e-a5eff70beb13",
+  "verifiedAt": "2026-12-04T14:52:42.900Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "ad3e87a0f4723f243148e656d6098c762c6d0a68cd6995eb47a50f55417cae7e",
-  "staticAssetFiles": 622,
-  "staticAssetBytes": 21681555,
+  "workerSha256": "82b149356e0742b3e8f4fad299e6352fe5da963b101f62f06c23f022307c4d89",
+  "staticAssetFiles": 607,
+  "staticAssetBytes": 20610864,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -27,9 +27,9 @@
   "creditSchedule": "*/15 * * * *",
   "legacyFeatureParity": "CLOUD_PLUS_RESEARCH_EXTENSIONS_DEPLOYED",
   "cloudGeneratorModelConfigured": true,
-  "paymentVerification": "SANDBOX_SIGNED_REQUEST_AND_VERIFIED_UNPAID_QUERY",
+  "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "FRONTEND_27_ROUTES_DESKTOP_RESPONSIVE_H5_VERIFIED",
-  "workerBytes": 2795235,
+  "workerBytes": 2796406,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -99,8 +99,8 @@
   "studentFrontendRegressionTestsPassed": 877,
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
-  "currentBuildStaticAssetFiles": 328,
-  "currentBuildStaticAssetBytes": 13886860,
+  "currentBuildStaticAssetFiles": 340,
+  "currentBuildStaticAssetBytes": 13992441,
   "retainedVersionAssets": 388,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 388,
+  "retainedAssetFiles": 267,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -118,10 +118,10 @@
   "adminManagedLoginBrandingDeployed": true,
   "mobileAdminAuthRegressionTestsPassed": 921,
   "javaEmailContractTestsPassed": 3,
-  "currentRegistrationInboxReceiptVerified": false,
+  "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "f8cde422-a8a2-4e55-b198-ccde64f8c131",
+  "versionId": "56c83a12-954e-4301-8e2d-d8024592e08f",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5095,6 +5095,121 @@
     "limitations": [
       "Paid fulfillment and seven-day maturity are covered by isolated lifecycle tests, not live payments or clock changes.",
       "Controlled QA transactions are not independent real-world risk-training labels."
+    ]
+  },
+  "externalPaymentCreditVerification": {
+    "verifiedAt": "2026-12-04T14:52:42.900Z",
+    "status": "DEPLOYED_AND_VERIFIED",
+    "email": {
+      "smtpAccepted": true,
+      "inboxReceived": true,
+      "publicRegistration": true,
+      "incorrectCodeRejected": true,
+      "autoLogin": true,
+      "emailVerified": true,
+      "duplicateRegistrationRejected": true
+    },
+    "payments": {
+      "environment": "ALIPAY_SANDBOX",
+      "realMoneyUsed": false,
+      "paidOrders": 2,
+      "eachAmount": 0.02,
+      "physicalFullRefund": 0.02,
+      "virtualPartialRefund": 0.01,
+      "signedRefundQueryStatus": "REFUND_SUCCESS",
+      "upstreamTransient504Observed": true,
+      "existingRefundNumberRetryVerified": true
+    },
+    "credit": {
+      "controlledAccountScorePath": [
+        50,
+        33.33,
+        50
+      ],
+      "partialRefundRevokesReward": true,
+      "approvedAppealRevokesPenalty": true,
+      "refundRevocationPreservedAfterAppeal": true,
+      "historicalMatureAccountsChecked": 4,
+      "decayAndMonthlyCapVerified": true,
+      "maintenanceRuns": 2,
+      "noDuplicateSettlement": true,
+      "liveClockChanged": false
+    },
+    "stress": {
+      "additionalLiveChecksPassed": 11,
+      "concurrentDuplicateRefundApprovals": 5,
+      "concurrentScoreReads": 5,
+      "forgedCallbackRejected": true,
+      "otherUserAccessRejected": true,
+      "invalidAmountsRejected": true,
+      "completedRefundCannotBeRejected": true,
+      "isolatedAtomicFailureInjectionVerified": true
+    },
+    "fixes": [
+      "refund_cent_precision",
+      "refund_terminal_state_protection",
+      "atomic_refund_rejection",
+      "atomic_paid_state_and_journal",
+      "partial_refund_before_completion_credit",
+      "java_partial_refund_preserves_order_status",
+      "virtual_delivery_labels_and_instructions",
+      "upstream_http_status_diagnostics"
+    ],
+    "tests": {
+      "cloud": 166,
+      "webAndMobileShared": 974,
+      "admin": 238,
+      "javaPaymentRefundAndCredit": 70
+    },
+    "threeFrontendBuildsPassed": true,
+    "liveWorkerShaMatches": true,
+    "entries": [
+      {
+        "entry": "/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/mobile/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      },
+      {
+        "entry": "/admin/index.html",
+        "scripts": 1,
+        "hashMatches": true
+      }
+    ],
+    "browser": {
+      "desktop": {
+        "width": 1440,
+        "height": 900,
+        "horizontalOverflow": false,
+        "visibleTextBelow12px": 0
+      },
+      "mobile": {
+        "width": 390,
+        "horizontalOverflow": false,
+        "visibleTextBelow12px": 0
+      },
+      "restoredCreditVisible": true,
+      "virtualDeliveryVisible": true
+    },
+    "cleanup": {
+      "newGoodsInPublicSale": 0,
+      "newOrdersWithPendingCases": 0,
+      "paidOrders": 2,
+      "verifiedRefunds": 2,
+      "paymentJournals": 2,
+      "uniquePaymentJournalOrders": 2
+    },
+    "independentCampusLabelsCreated": 0,
+    "campusRiskModelTrained": false,
+    "controlledQaExcludedFromRiskTraining": true,
+    "limitations": [
+      "New positive fulfillment follows the actual seven-day observation period; historical mature records were checked without advancing the live clock.",
+      "Controlled test transactions do not replace independent real-world risk-review labels.",
+      "Sandbox upstream transient HTTP 504 can occur; the existing refund number supports idempotent retry."
     ]
   }
 }

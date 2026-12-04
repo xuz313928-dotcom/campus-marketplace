@@ -12,7 +12,7 @@ test('同一资料的不同章节保留，完全重复的引用合并',()=>{
 test('引用正文不会被截断，不把完整句子误判为章节标题',()=>{
  const body='这是完整规则。'.repeat(100),[source]=assistantSources([{title:'资料原文',text:body,path:'https://example.com/'}]);assert.equal(source.title,'资料原文');assert.equal(source.text,body);assert.equal(source.path,'');
 });
-test('商品属性使用中文，未知枚举不直接暴露给用户',()=>{assert.equal(goodsConditionText('LIGHTLY_USED'),'轻微使用痕迹');assert.equal(goodsDeliveryText('BOTH'),'当面 / 快递');assert.equal(goodsDeliveryText('MEET,FACE_TO_FACE'),'当面交付');assert.equal(goodsConditionText('UNKNOWN'),'');});
+test('商品属性使用中文，未知枚举不直接暴露给用户',()=>{assert.equal(goodsConditionText('LIGHTLY_USED'),'轻微使用痕迹');assert.equal(goodsDeliveryText('BOTH'),'当面 / 快递');assert.equal(goodsDeliveryText('VIRTUAL'),'虚拟交付');assert.equal(goodsDeliveryText('MEET,FACE_TO_FACE'),'当面交付');assert.equal(goodsConditionText('UNKNOWN'),'');});
 
 test('回答将内部页面路径换为页面名称，保留用户需要的业务内容',()=>{
  const text=assistantReadableText('预约入口在 /pages/reservations/index，买卖双方确认后完成。',{'/pages/reservations/index':'线下预约'});assert.equal(text,'预约入口在 线下预约，买卖双方确认后完成。');assert.equal(assistantReadableText('[查看预约](/pages/reservations/detail?id=5)'),'查看预约');assert.equal(assistantReadableText('详情见 `/pages/unknown/index`'),'详情见 相关页面');
