@@ -474,6 +474,10 @@
     </pluginRepositories>
 
     <build>
+        <resources>
+            <resource><directory>src/main/resources</directory></resource>
+            <resource><directory>../services/risk-model</directory><targetPath>models</targetPath><includes><include>url-risk-*.json</include></includes></resource>
+        </resources>
         <plugins>
             <!-- 依赖安全扫描：OWASP Dependency-Check（按 CVSS >= 7 失败） -->
             <plugin>

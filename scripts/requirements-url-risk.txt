@@ -1,0 +1,2 @@
+-r requirements-external-olist.txt
+pyarrow==26.0.1

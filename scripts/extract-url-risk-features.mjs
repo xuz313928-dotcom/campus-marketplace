@@ -1,0 +1,1 @@
+import fs from 'node:fs';import{urlFeatures,URL_FEATURES}from'../cloudflare/src/url-risk-features.mjs';const urls=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify({featureNames:URL_FEATURES,rows:urls.map(u=>urlFeatures(u))}));

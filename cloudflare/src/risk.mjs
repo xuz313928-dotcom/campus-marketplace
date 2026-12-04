@@ -1,3 +1,4 @@
+import{assessLinks,urlRiskStatus,urlRiskProof}from'./url-risk.mjs';
 import{FEATURES,activeModel,scoreActive,trainRisk,ruleAssessment,loadRiskDataset,prepareDataset,datasetReadiness}from'./risk-model.mjs';
 import{all,one,run,stmt,get,list,row,create,insertRecord,update,parse,text,id,fail,requireUser,requireAdmin,setting,now,later,DAY}from'./db.mjs';
 import{goodsAccess}from'./catalog.mjs';
@@ -15,6 +16,8 @@ export async function assess(ctx,goodsId,persist=true){const goods=await goodsAc
   }else scored=await scoreActive(ctx,features);
   if(scored)Object.assign(assessment,scored,{calibration:'参数仅在验证集选择，指标来自独立时间测试集；预警不改变信用。'});
  }
+ assessment.linkRisk=assessLinks(goods.title,b.description,ctx.env.PUBLIC_ORIGIN);
+ if(assessment.linkRisk.flagged){assessment.assessmentStatus='REVIEW_SIGNALS';assessment.nextActions=['商品含需核对的站外链接，请留在站内沟通与付款',...(assessment.nextActions||[])];}
  assessment.requesterId=ctx.user?.id||null;
  if(persist&&ctx.user){const record=await create(ctx.db,'risk',assessment,{ownerId:goods.owner_id,peerId:ctx.user.id,goodsId:goods.id,title:goods.title,state:'UNREVIEWED'});assessment.assessmentId=record.id;}
  return assessment;
@@ -102,8 +105,9 @@ export async function riskRoutes(ctx){
   const prepared=prepareDataset(await loadRiskDataset(ctx)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
   const last=await one(db,"SELECT * FROM records WHERE kind='risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1"),latestTraining=last?{id:last.id,status:last.state,...parse(last.body),activated:model?.id===last.id}:null;
   const counts=await one(db,"SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'),0) assessmentCount,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NULL),0) pendingSnapshots,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NOT NULL),0) reviewedSnapshots,COALESCE(SUM(json_extract(body,'$.datasetOrigin')='CONTROLLED_QA'),0) testSnapshots FROM records WHERE kind='risk' AND deleted_at IS NULL");
-  return{labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
+  return{externalLinkModel:urlRiskStatus(),labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
  }
+ if(path==='/admin/algorithms/link-risk/samples'&&method==='GET'){requireAdmin(ctx);return urlRiskProof();}
  if(path==='/admin/algorithms/assessments'&&method==='GET'){
   requireAdmin(ctx);
   return assessmentList(ctx);

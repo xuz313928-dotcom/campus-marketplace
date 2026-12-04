@@ -28,13 +28,17 @@ public class TransactionRiskService {
         result.put("goodsId",snapshot.goodsId());result.put("observedAt",snapshot.observedAt());result.put("mode",trained.isPresent()?"VALIDATED_FUSION":"RULE_ONLY");
         result.put("riskLevel",level);result.put("riskScore",risk);result.put("ruleScore",rule.score());result.put("anomalyScore",anomaly);
         result.put("lambda",lambda);result.put("threshold",threshold);result.put("ruleHits",rule.hits());result.put("missingFeatures",rule.missing());
-        boolean signals=level.equals("HIGH")||level.equals("MEDIUM")||!rule.hits().isEmpty();
+        Object linkEvidence=snapshot.support().get("linkRisk");
+        boolean linkSignal=linkEvidence instanceof Map<?,?> links&&Boolean.TRUE.equals(links.get("flagged"));
+        boolean signals=level.equals("HIGH")||level.equals("MEDIUM")||!rule.hits().isEmpty()||linkSignal;
         result.put("assessmentStatus",signals?"REVIEW_SIGNALS":insufficient?"VERIFY_DETAILS":"NO_RULE_ALERT");
         result.put("assessmentSummary",signals?"已有记录出现需核对的交易信号，请逐项核实；信誉仍按实际履约和裁决计分。":insufficient?"履约记录较少，请核对商品、卖家身份与交付约定，交易完成后会按真实记录更新信誉。":"已核对现有履约记录，当前未触发风险规则。");
         var nextActions=new ArrayList<>(List.of("核对商品实物、成色与约定的交付方式","保留站内沟通和交付凭证"));
         if(rule.missing().contains("priceDeviation"))nextActions.add(0,"同类成交参考不足，请结合成色对照商品价格");
         if(signals)nextActions.add(0,"逐项核对下方已记录的风险信号");
+        if(linkSignal)nextActions.add(0,"商品含需核对的站外链接，请留在站内沟通与付款");
         result.put("nextActions",List.copyOf(nextActions));
+        result.put("linkRisk",snapshot.support().get("linkRisk"));
         result.put("features",snapshot.features());result.put("support",snapshot.support());result.put("insufficientEvidence",insufficient);
         result.put("calibration",trained.isPresent()?"权重、融合参数与阈值来自时间划分验证":"初始规则尚未校准；样本不足时禁用孤立森林与融合");
         List<Map<String,Object>> deviations=new ArrayList<>();

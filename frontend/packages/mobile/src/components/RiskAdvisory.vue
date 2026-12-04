@@ -31,6 +31,13 @@
                 <text v-if="!result.ruleHits.length" class="risk-copy">{{result.assessmentSummary||'请核对商品实物、卖家身份和约定交付方式。'}}</text>
               </view>
               <view v-if="result.nextActions?.length" class="risk-reasons"><text v-for="action in result.nextActions" :key="action" class="risk-copy">{{action}}</text></view>
+              <view v-if="result.linkRisk&&(result.linkRisk.checked||result.linkRisk.unsupported)" class="risk-reasons">
+                <text class="risk-section-label">站外链接核验</text>
+                <text v-if="result.linkRisk.flagged" class="risk-copy">商品包含需重点核对的站外链接，请留在站内沟通与付款。</text>
+                <text v-else-if="result.linkRisk.checked" class="risk-copy">已检查 {{result.linkRisk.checked}} 个链接，未触发高置信度提示；打开前仍需核对来源。</text>
+                <text v-for="link in result.linkRisk.links.filter(item=>item.flagged)" :key="link.host" class="risk-copy">{{link.host}}</text>
+                <text v-if="result.linkRisk.unsupported" class="risk-copy">{{result.linkRisk.unsupported}} 个链接格式暂未覆盖，请自行核对来源。</text>
+              </view>
               <view class="risk-evidence-overview">
                 <view><text class="evidence-value">{{formatFeature('creditEvidence',result.features.creditEvidence)}}</text><text class="evidence-label">信用证据量</text></view>
                 <view><text class="evidence-value">{{result.missingFeatures.length}}</text><text class="evidence-label">缺失数据项</text></view>
@@ -83,7 +90,7 @@ const props=defineProps({goodsId:{type:[String,Number],required:true},compact:{t
 const result=ref(null),error=ref(''),busy=ref(false),riskPopup=ref(null),popupOpen=ref(false),riskSheet=ref(null);
 let sequence=0;
 const featureNames={cancelRate30d:'近30天取消率',breachRate30d:'近30天责任违约率',counterpartyConcentration30d:'近30天对手集中度',orders24h:'近24小时下单数',priceDeviation:'同类同成色价格偏离',creditProbability:'信用概率',creditEvidence:'信用证据量'};
-function assessmentTitle(value){return ({REVIEW_SIGNALS:'发现需核对的信号',VERIFY_DETAILS:'请核对交易资料',NO_RULE_ALERT:'当前未触发风险规则'})[value.assessmentStatus]||(value.riskLevel==='INSUFFICIENT_DATA'?'请核对交易资料':levels[value.riskLevel]||value.riskLevel);}
+function assessmentTitle(value){if(value.linkRisk?.flagged)return '请核对站外链接';return ({REVIEW_SIGNALS:'发现需核对的信号',VERIFY_DETAILS:'请核对交易资料',NO_RULE_ALERT:'当前未触发风险规则'})[value.assessmentStatus]||(value.riskLevel==='INSUFFICIENT_DATA'?'请核对交易资料':levels[value.riskLevel]||value.riskLevel);}
 const levels={HIGH:'需重点核验',MEDIUM:'建议补充核验',LOW:'当前信号较低',INSUFFICIENT_DATA:'数据不足，谨慎判断'};
 function featureName(key){return featureNames[key]||key;}
 function formatFeature(key,value){

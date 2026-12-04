@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -113,3 +113,13 @@ test('训练完成但上线检查失败时，仍显示本次失败报告',async(
  const p=panel(async(path,method)=>method==='POST'?{available:true,activated:false,reason:'独立测试不达标',report}:response(path));
  try{await tick();await p.train();assert.equal(p.result.value.activated,false);assert.deepEqual(p.report.value,report);assert.equal(p.status.value.mode,'RULE_ONLY')}finally{p.close()}
 });
+
+
+test('外部链接模型已启用不会把本站零样本改成可训练',async()=>{
+ const p=panel(async path=>path.endsWith('/status')?{mode:'RULE_ONLY',trainableSamples:0,trainingReadiness:{available:false},externalLinkModel:{enabled:true,rawRows:666315,sourceVerificationRows:120,humanCampusReviews:0}}:response(path),'model')
+ try{await tick();assert.equal(p.linkModel.value.enabled,true);assert.equal(p.status.value.trainableSamples,0);assert.equal(p.canTrain.value,false);assert.equal(p.linkModel.value.humanCampusReviews,0)}finally{p.close()}
+})
+test('切换管理员会清空来源记录并忽略旧账号迟到响应',async()=>{
+ const pending=deferred(),calls=[];const p=panel(path=>{calls.push(path);return path.endsWith('/link-risk/samples')?pending.promise:Promise.resolve(response(path))},'model')
+ try{await tick();const job=p.loadLinkProof();assert.equal(p.linkProofBusy.value,true);p.version.value++;assert.equal(p.linkProofBusy.value,false);pending.resolve({checks:120,rows:[{sourceSampleId:'old'}]});await job;assert.equal(p.linkProof.value,null);assert.ok(calls.includes('/admin/algorithms/link-risk/samples'))}finally{p.close()}
+})

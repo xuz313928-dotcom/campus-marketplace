@@ -93,6 +93,7 @@ public class RiskFeatureService {
         candidates.put("fixed",Math.max(0,Math.min(100,80+Math.min(20,score.positiveRecords())-penaltyPoints))/100.0);
         candidates.put("noDecay",(1.0+score.positiveRecords())/(2+score.positiveRecords()+score.negativeRecords()));
         // 决策时间记录于采集完成之后，任何采集时可见信息均早于本次快照。
+        support.put("linkRisk",UrlRiskSupport.assess(g.getTitle(),g.getDescription()));
         return new Snapshot(g.getId(),uid,clock.now(),f,support,candidates);
     }
 }

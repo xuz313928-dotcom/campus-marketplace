@@ -19,4 +19,11 @@ class TransactionRiskGuidanceTest {
         assertEquals("NO_RULE_ALERT",explain(f).get("assessmentStatus"));
         f.put("breachRate30d",1.0);assertEquals("REVIEW_SIGNALS",explain(f).get("assessmentStatus"));
     }
+    @Test void linkWarningRequiresReviewWithoutChangingCreditOrBehaviorScore(){
+        var f=new LinkedHashMap<String,Double>();for(String key:RiskRules.FEATURES)f.put(key,0.0);f.put("creditEvidence",10.0);f.put("creditProbability",0.95);
+        var before=explain(f);RiskModelService model=mock(RiskModelService.class);when(model.active()).thenReturn(Optional.empty());
+        var after=new TransactionRiskService(null,model,null,new ObjectMapper()).explain(new RiskFeatureService.Snapshot(1L,2L,LocalDateTime.now(),f,Map.of("linkRisk",Map.of("flagged",true,"creditImpact",false)),Map.of()));
+        assertEquals("REVIEW_SIGNALS",after.get("assessmentStatus"));assertEquals(before.get("riskScore"),after.get("riskScore"));assertEquals(before.get("features"),after.get("features"));
+        assertTrue(after.get("nextActions").toString().contains("站内沟通与付款"));
+    }
 }

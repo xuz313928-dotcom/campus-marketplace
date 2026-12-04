@@ -1,0 +1,1 @@
+import fs from 'node:fs';import{urlModelText}from'../cloudflare/src/url-risk-hashing.mjs';const input=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(input.map(u=>urlModelText(u))));
