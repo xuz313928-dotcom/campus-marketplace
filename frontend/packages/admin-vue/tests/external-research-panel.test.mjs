@@ -19,7 +19,7 @@ function panel(api){
 function event(value,{name='bundle.json',size,text}={}){const raw=JSON.stringify(value);return{target:{value:'selected',files:[{name,size:size??Buffer.byteLength(raw),text:text||(async()=>raw)}]}}}
 test('未导入时保留真实空态和本地脚本步骤，不制造研究报告',async()=>{
  const p=panel(async()=>({available:false}))
- try{await tick();assert.equal(p.loaded.value,true);assert.equal(p.bundle.value,null);assert.deepEqual(p.metricRows.value,[]);assert.match(descriptor.template.content,/python scripts\/train-external-olist.py/);assert.match(descriptor.template.content,/RESEARCH_ONLY/);assert.doesNotMatch(descriptor.template.content,/云端训练/)}finally{p.close()}
+ try{await tick();assert.equal(p.loaded.value,true);assert.equal(p.bundle.value,null);assert.deepEqual(p.metricRows.value,[]);assert.match(descriptor.template.content,/python scripts\/train-external-olist.py/);assert.match(descriptor.template.content,/不用于本站信誉计分/);assert.doesNotMatch(descriptor.template.content,/云端训练/)}finally{p.close()}
 })
 test('真实研究指标分别展示教师学生基线，学生Brier更差时明确说明',async()=>{
  const p=panel(async()=>saved())
@@ -69,7 +69,7 @@ test('读取失败保留旧报告但禁止以旧版本触发核验',async()=>{
 test('V2十特征模型沿用来源与研究工件标识，导入后刷新上方可启用版本',async()=>{
  const v2={...bundle(),schemaVersion:2,models:{student:{type:'regression_tree',featureNames:['itemCount','estimatedDays','purchaseHour','purchaseWeekday','sellerCompletedCount','sellerLateRate','sellerMeanDeliveryDays','sellerMeanDelayDays','sellerCompleted30d','sellerLateRate30d']}}};let payload
  const p=panel(async(path,method,body)=>{if(method==='POST'){payload=body;return{available:true,recordId:20,bundle:v2}}return{available:false}})
- try{await tick();await p.chooseFile(event(v2));await p.importBundle();assert.equal(payload.bundle.schemaVersion,2);assert.equal(payload.bundle.sourceType,'EXTERNAL_OLIST_DELIVERY_V1');assert.equal(p.record.value.recordId,20);assert.equal(p.modelRevision.value,1);assert.ok(descriptor.template.content.indexOf('<DeliveryPredictionPanel')<descriptor.template.content.indexOf('模型导入与训练报告'));assert.match(descriptor.template.content,/当前报告：模型/)}finally{p.close()}
+ try{await tick();await p.chooseFile(event(v2));await p.importBundle();assert.equal(payload.bundle.schemaVersion,2);assert.equal(payload.bundle.sourceType,'EXTERNAL_OLIST_DELIVERY_V1');assert.equal(p.record.value.recordId,20);assert.equal(p.modelRevision.value,1);assert.ok(descriptor.template.content.indexOf('<DeliveryPredictionPanel')<descriptor.template.content.indexOf('导入模型'));assert.match(descriptor.template.content,/当前报告：模型/)}finally{p.close()}
 })
 test('V2混合标签训练与旧版同分区对照如实展示，不继续写只学教师',async()=>{
  const v2={...bundle(),schemaVersion:2,distillationTargets:'teacher_probability_and_observed_train_label',report:{...bundle().report,previousStudent:{metrics:{f1:.09,brier:.06}},evaluationProtocol:{claimsIndependentGeneralization:false}}};const p=panel(async()=>({available:true,recordId:20,bundle:v2}))

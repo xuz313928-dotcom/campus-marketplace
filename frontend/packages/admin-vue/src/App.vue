@@ -6,6 +6,10 @@ const OperationsPanel=defineAsyncComponent(()=>import('./OperationsPanel.vue'))
 import RecordCards from './RecordCards.vue'
 const DashboardPanel=defineAsyncComponent(()=>import('./DashboardPanel.vue'))
 const AlgorithmsPanel=defineAsyncComponent(()=>import('./AlgorithmsPanel.vue'))
+const AiModelSettings=defineAsyncComponent(()=>import('./AiModelSettings.vue'))
+const IntegrationSettings=defineAsyncComponent(()=>import('./IntegrationSettings.vue'))
+const DeliveryPredictionPanel=defineAsyncComponent(()=>import('./DeliveryPredictionPanel.vue'))
+const ExternalResearchPanel=defineAsyncComponent(()=>import('./ExternalResearchPanel.vue'))
 const CustomerSupportPanel=defineAsyncComponent(()=>import('./CustomerSupportPanel.vue'))
 const KnowledgeBasePanel=defineAsyncComponent(()=>import('./KnowledgeBasePanel.vue'))
 import CreditEvidenceSummary from './CreditEvidenceSummary.vue'
@@ -17,7 +21,17 @@ import { Shop, Tickets, Warning, Refresh, User, Medal, QuestionFilled, SwitchBut
 import { api, session, sessionVersion, saveSession, date, amount, label, tone, safeUrl, type Row } from './api'
 const legacyTabs=[{key:'goods',name:'商品审核',icon:Shop,note:'检查商品信息与图片，让真实闲置放心上架。'},{key:'trades',name:'交易订单',icon:Tickets,note:'查看线上订单、线下预约和双方交付进度。'},{key:'meetups',name:'预约争议',icon:Warning,note:'核对预约证据、说明裁决依据，处理后续申诉。'},{key:'disputes',name:'线上纠纷',icon:ChatLineSquare,note:'跟进协商与仲裁；未解决的争议会暂停交易完成和信用结算。'},{key:'refunds',name:'退款处理',icon:Refresh,note:'查看退款凭证与渠道结果，失败时使用原退款单重试。'},{key:'appeals',name:'申诉复核',icon:CircleCheck,note:'重新核对证据，成立的申诉撤销相应信用处罚并保留流水。'},{key:'users',name:'用户管理',icon:User,note:'按明确违规事实处理账号，并保留处理原因。'},{key:'credit',name:'信用流水',icon:Medal,note:'按用户核对衰减信用、证据量及记账快照。评价星级独立于信用分。'}]
 const extraIcons:Row={inventory:Shop,reviews:Star,campuses:School,categories:Grid,tags:PriceTag,roles:Key,payments:Wallet,logistics:Van,reports:Warning,notifications:Bell,logs:Document}
-const tabs=[{key:'presentation',name:'品牌与宣传',icon:Picture,note:'维护网站品牌和首页、登录、消息、社区的图片／视频宣传。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'向量知识库',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'助手与客服',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},{key:'algorithms',name:'算法与助手',icon:DataAnalysis,note:'核验真实交易特征、独立复核风险标签，管理模型验证与平台规则知识库。'},{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
+const algorithmPages=[
+ {key:'risk-reviews',section:'risk',name:'风险复核',icon:Warning,note:'查看交易核验记录，核对依据后提交复核结果。'},
+ {key:'risk-training',section:'model',name:'风险模型',icon:DataAnalysis,note:'查看样本积累进度，在条件满足后训练并验证风险模型。'},
+ {key:'delivery-priority',section:'external',name:'交付排序',icon:Van,note:'使用公开订单数据计算关注顺序，分数不用于信誉扣分。'},
+ {key:'delivery-models',section:'models',name:'交付模型',icon:DataAnalysis,note:'导入和启用交付模型，按需查看验证报告。'},
+ {key:'ai-settings',section:'assistant',name:'AI 接入设置',icon:ChatLineSquare,note:'配置助手使用的模型接口，测试通过后启用。'},
+ {key:'platform-rules',section:'rules',name:'平台规则',icon:Document,note:'查看助手引用的交易与信誉规则。'},
+ {key:'service-settings',section:'services',name:'外部服务',icon:Grid,note:'检查邮件、地图、支付和物流服务。'}
+]
+const algorithmPage=(key:string)=>algorithmPages.find(page=>page.key===key)
+const tabs=[{key:'presentation',name:'品牌与宣传',icon:Picture,note:'维护网站品牌和首页、登录、消息、社区的图片／视频宣传。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'向量知识库',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'助手与客服',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
 const revision=ref(0),accessError=ref('')
 async function initAccess(){try{await refreshAccess();accessError.value=''}catch(e){accessError.value=(e as Error).message}}
 const supportAllowed=computed(()=>Array.isArray(session.value?.userInfo?.roles)&&session.value!.userInfo.roles.some((role:unknown)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(String(role))))
@@ -26,15 +40,16 @@ let menuMedia:MediaQueryList|undefined;
 function updateNavigationViewport(){compactNavigation.value=!!menuMedia?.matches;if(!compactNavigation.value)menuOpen.value=false}
 watch(menuOpen,async open=>{if(!compactNavigation.value)return;await nextTick();requestAnimationFrame(()=>requestAnimationFrame(()=>{const target=document.querySelector<HTMLElement>(open?'.sidebar nav button.active':'.nav-toggle')||document.querySelector<HTMLElement>('.sidebar nav button');target?.focus({preventScroll:true})}))})
 const algorithmSection=ref('risk')
-function configureSupportModel(){algorithmSection.value='assistant';navigate('algorithms')}
+function configureSupportModel(){navigate('ai-settings')}
 const navGroups=computed(()=>[
- {name:'工作概览',keys:['dashboard','knowledge','algorithms']},
- {name:'消息与预约',keys:['support','trades','meetups']},
- {name:'商品与交易',keys:['inventory','payments','logistics']},
- {name:'评价与售后',keys:['reviews','disputes','refunds','appeals','reports','credit']},
- {name:'用户与运营',keys:['presentation','community','users','campuses','categories','tags','notifications']},
- {name:'系统管理',keys:['roles','logs']}
-].map(g=>({...g,items:g.keys.map(key=>tabs.find(t=>t.key===key)!).filter(t=>(t.key!=='community'||can('system:post:approve'))&&(!['support','knowledge','presentation'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
+ {name:'工作概览',keys:['dashboard']},
+ {name:'消息与客服',keys:['support','knowledge','platform-rules','notifications']},
+ {name:'商品与交易',keys:['inventory','trades','payments','logistics','delivery-priority']},
+ {name:'信誉与售后',keys:['risk-reviews','credit','reviews','meetups','disputes','refunds','appeals','reports']},
+ {name:'用户与运营',keys:['presentation','community','users','campuses','categories','tags']},
+ {name:'系统设置',keys:['ai-settings','service-settings','roles','logs']},
+ {name:'模型管理',keys:['risk-training','delivery-models']}
+].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>(!algorithmPage(t.key)||can('system:config:view'))&&(t.key!=='community'||can('system:post:approve'))&&(!['support','knowledge','presentation'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('MEETUP'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
 const userStatus=ref(''),userKeyword=ref(''),refundStatus=ref(''),refundKeyword=ref('')
@@ -83,7 +98,7 @@ async function signIn(){if(loginBusy.value)return;
 }catch(e){loginError.value=(e as Error).message;if(loginStep.value==='password') await newCaptcha()}finally{loginBusy.value=false}}
 async function logout(){const version=sessionVersion.value;try{await api('/auth/logout','POST')}catch{}if(version!==sessionVersion.value)return;saveSession(null);drawer.value=false;await newCaptcha()}
 let loadSequence=0
-async function load(){ if(!session.value)return; if(tab.value==='presentation'||tab.value==='dashboard'||tab.value==='algorithms'||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
+async function load(){ if(!session.value)return; if(tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
  try {
   const p='page='+(page.value-1)+'&size=20'; let data:any
   if(tab.value==='credit'){account.value=null;if(!/^\d+$/.test(userId.value)){rows.value=[];total.value=0;account.value=null;return} data=await api('/admin/trades/credit?userId='+userId.value+'&'+p);if(sequence!==loadSequence)return;account.value=data.account;data=data.events}
@@ -104,22 +119,22 @@ async function refreshView(){
  await refreshOpenDetail(currentDetail)
 }
 function openCredit(row:Row){if(!/^[1-9]\d*$/.test(String(row.id)))return;account.value=null;rows.value=[];total.value=0;userId.value=String(row.id);navigate('credit')}
-function navigate(key:string,remember=true){if(key==='goods')key='inventory';if(!tabs.some(item=>item.key===key))return;if(key==='community'&&!can('system:post:approve'))return;if(['support','knowledge','presentation'].includes(key)&&!supportAllowed.value)return;if(key!=='algorithms')algorithmSection.value='risk';menuOpen.value=false;++loadSequence;loading.value=false;error.value='';action.value='';tab.value=key;menuSearch.value='';page.value=1;query.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';drawer.value=false;if(remember)rememberLocation();void load();return true}
+function navigate(key:string,remember=true){if(key==='goods')key='inventory';if(key==='algorithms')key=(algorithmPages.find(page=>page.section===algorithmSection.value)||algorithmPages[0]).key;if(algorithmPage(key)&&!can('system:config:view'))return;if(!tabs.some(item=>item.key===key))return;if(key==='community'&&!can('system:post:approve'))return;if(['support','knowledge','presentation'].includes(key)&&!supportAllowed.value)return;algorithmSection.value=algorithmPage(key)?.section||'risk';menuOpen.value=false;++loadSequence;loading.value=false;error.value='';action.value='';tab.value=key;menuSearch.value='';page.value=1;query.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';drawer.value=false;if(remember)rememberLocation();void load();return true}
 // Keep module navigation addressable, including browser back and page refresh.
 function locationTarget(){
  const hash=typeof window==='undefined'?'':window.location.hash;
  const [path,query='']=hash.replace(/^#\/?/,'').split('?');
- const key=path==='goods'?'inventory':tabs.some(item=>item.key===path)?path:'dashboard';
- const section=new URLSearchParams(query).get('section')||'risk';
- return {key,section:['risk','model','external','assistant','services'].includes(section)?section:'risk'};
+ const legacySection=new URLSearchParams(query).get('section')||'risk';
+ const key=path==='algorithms'?(algorithmPages.find(page=>page.section===legacySection)||algorithmPages[0]).key:path==='goods'?'inventory':tabs.some(item=>item.key===path)?path:'dashboard';
+ return {key,section:algorithmPage(key)?.section||'risk'};
 }
 function rememberLocation(replace=false){
  if(typeof window==='undefined')return;
- const target='#/'+tab.value+(tab.value==='algorithms'&&algorithmSection.value!=='risk'?'?section='+algorithmSection.value:'');
+ const target='#/'+tab.value;
  if(window.location.hash!==target)window.history[replace?'replaceState':'pushState'](null,'',target);
 }
 function syncLocation(){const target=locationTarget();algorithmSection.value=target.section;if(!navigate(target.key,false))void load();rememberLocation(true)}
-function chooseAlgorithmSection(value:string){algorithmSection.value=value;rememberLocation()}
+function chooseAlgorithmSection(value:string){const page=algorithmPages.find(page=>page.section===value);if(page)navigate(page.key)}
 function rowStatus(row:Row){
  if(tab.value==='trades'&&tradeType.value==='ONLINE'&&(row.goodsType==='VIRTUAL'||row.deliveryMethod==='VIRTUAL'))return ({PAID:'待交付',SHIPPED:'待确认交付',DELIVERED:'待确认交付'} as Row)[row.status]||label(row.status);
  return label(row.status);
@@ -217,7 +232,11 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <el-alert v-if="accessError" title="权限列表加载失败" :description="accessError" type="error" :closable="false"><el-button link @click="initAccess">重试</el-button></el-alert>
     <SitePresentationPanel v-if="tab==='presentation'" :key="'presentation-'+sessionVersion" :revision="revision" @changed="loadBranding"/>
     <DashboardPanel v-else-if="tab==='dashboard'" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="navigate"/>
-    <AlgorithmsPanel v-else-if="tab==='algorithms'" :key="'algorithms-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
+    <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
+    <AiModelSettings v-else-if="tab==='ai-settings'" :key="'ai-'+sessionVersion" :revision="revision"/>
+    <IntegrationSettings v-else-if="tab==='service-settings'" :key="'services-'+sessionVersion" :revision="revision"/>
+    <DeliveryPredictionPanel v-else-if="tab==='delivery-priority'" :key="'delivery-'+sessionVersion" :revision="revision"/>
+    <ExternalResearchPanel v-else-if="tab==='delivery-models'" :key="'delivery-models-'+sessionVersion" :revision="revision"/>
     <KnowledgeBasePanel v-else-if="tab==='knowledge'" :key="'knowledge-'+sessionVersion" :revision="revision"/>
     <CustomerSupportPanel v-else-if="tab==='support'" :key="'support-'+sessionVersion" :revision="revision" @configure="configureSupportModel"/>
     <CommunityPanel v-else-if="tab==='community'" :key="'community-'+sessionVersion" :revision="revision"/>

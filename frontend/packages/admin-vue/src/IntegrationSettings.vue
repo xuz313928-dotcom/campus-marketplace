@@ -2,7 +2,7 @@
 import { ref, reactive, watch, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, sessionVersion, date, type Row } from './api'
-const props=defineProps<{logisticsOnly?:boolean}>()
+const props=defineProps<{logisticsOnly?:boolean,revision?:number}>()
 const services=ref<Row[]>([]),config=ref<Row|null>(null),loading=ref(false),saving=ref(false),checking=ref(''),error=ref(''),expanded=ref(false)
 const form=reactive({customer:'',apiKey:'',enabled:false})
 let alive=true,sequence=0
@@ -15,6 +15,7 @@ async function load(){
  finally{if(current(s,v))loading.value=false}
 }
 watch(sessionVersion,()=>{sequence++;services.value=[];config.value=null;Object.assign(form,{customer:'',apiKey:'',enabled:false});saving.value=false;checking.value='';void load()},{immediate:true,flush:'sync'})
+watch(()=>props.revision,()=>{void load()})
 onBeforeUnmount(()=>{alive=false;sequence++;form.apiKey=''})
 async function save(){
  if(saving.value||checking.value||!config.value)return

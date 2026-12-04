@@ -15,8 +15,8 @@ const cases=(extra={})=>({activeRecordId:8,items:[{id:'public-001',observedAt:'2
 const prediction=(extra={})=>({available:true,probability:.17,score:.17,scoreKind:'UNCALIBRATED_MODEL_SCORE',usage:'PRIORITIZATION_ONLY',threshold:.12,alert:true,model:active(),scope:'EXTERNAL_DELIVERY_ASSISTANCE',case:{id:'public-001',observedAt:'2018-06-01T10:00:00',observedLabel:0},latencyMs:4,...extra})
 const featureDefinitions=()=>Object.keys(cases().items[0].features).map(name=>({name,min:name==='sellerMeanDelayDays'?-100:0,max:10000,unit:'source'}))
 const defaults=path=>path.endsWith('/models')?models():path.endsWith('/cases')?cases():prediction()
-function panel(api){
- const scope=effectScope(),version=ref(0),props=reactive({revision:0}),unmount=[],messages=[]
+function panel(api,mode){
+ const scope=effectScope(),version=ref(0),props=reactive({revision:0,mode}),unmount=[],messages=[]
  const deps={computed,reactive,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,api,sessionVersion:version,date:String,ElMessage:{success:message=>messages.push(message)}}
  const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {models,active,cases,casesRecordId,featureDefinitions,featureInputs,inputSection,inputMode,definitionsReady,alertLabel,ranking,rankError,canRank,rank,scorePoints,rangeText,featureRows,selectedModelId,selectedCaseId,modelReady,casesReady,modelsLoading,casesLoading,busy,modelError,casesError,error,prediction,selectedModel,activeModel,selectedCase,canActivate,canPredict,featureRows,unavailableDetails,load,loadModels,loadCases,activate,disable,predict};')(...Object.values(deps)))
  return{...value,version,props,messages,close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
@@ -43,7 +43,7 @@ test('停用使用真实revision并清空旧预测与订单，停用后无法继
 })
 test('真实订单预测仅提交caseId，结果显示服务端模型版本和事后回看标签',async()=>{
  let payload;const p=panel(async(path,method,body)=>{if(path.endsWith('/predict')){payload=body;return prediction()}return defaults(path)})
- try{await tick();assert.equal(p.prediction.value,null);assert.equal(p.selectedCaseId.value,'public-001');assert.equal(p.featureRows.value.length,10);await p.predict();assert.deepEqual(payload,{caseId:'public-001'});assert.equal(p.prediction.value.probability,.17);assert.equal(p.prediction.value.case.observedLabel,0);assert.equal(p.prediction.value.model.revision,3);assert.match(descriptor.template.content,/实际交付回看/);assert.match(descriptor.template.content,/不改变本站信用或交易裁决/)}finally{p.close()}
+ try{await tick();assert.equal(p.prediction.value,null);assert.equal(p.selectedCaseId.value,'public-001');assert.equal(p.featureRows.value.length,10);await p.predict();assert.deepEqual(payload,{caseId:'public-001'});assert.equal(p.prediction.value.probability,.17);assert.equal(p.prediction.value.case.observedLabel,0);assert.equal(p.prediction.value.model.revision,3);assert.match(descriptor.template.content,/实际交付回看/);assert.match(descriptor.template.content,/不改变信誉分或交易裁决/)}finally{p.close()}
 })
 test('真实输入缺失或越界时展示不可用原因，不虚构概率',async()=>{
  const p=panel(async path=>path.endsWith('/predict')?{available:false,reason:'特征不足或超出适用范围',missingFeatures:['estimatedDays'],outOfRange:[{feature:'itemCount'}]}:defaults(path))
@@ -137,7 +137,7 @@ test('阈值为一表示不触发分类预警，概率为一也不写未达到�
 const ranked=(extra={})=>({available:true,items:[{rank:1,caseId:'public-002',score:.26,observedAt:'2018-06-02T10:00:00'},{rank:2,caseId:'public-001',score:.17,observedAt:'2018-06-01T10:00:00'}],model:active(),scope:'EXTERNAL_DELIVERY_ASSISTANCE',usage:'PRIORITIZATION_ONLY',...extra})
 test('单例结果按未校准参考分显示，不把分值包装为延误概率',async()=>{
  const p=panel(async path=>defaults(path))
- try{await tick();await p.predict();assert.equal(p.scorePoints(p.prediction.value.score),'17.00 分');assert.match(descriptor.template.content,/延误关注参考分/);assert.doesNotMatch(descriptor.template.content,/percent\(prediction\.probability\)/);assert.match(descriptor.template.content,/不是校准后的延误概率/)}finally{p.close()}
+ try{await tick();await p.predict();assert.equal(p.scorePoints(p.prediction.value.score),'17.00 分');assert.match(descriptor.template.content,/延误关注参考分/);assert.doesNotMatch(descriptor.template.content,/percent\(prediction\.probability\)/);assert.match(descriptor.template.content,/未经概率校准/)}finally{p.close()}
 })
 test('缺少优先级用途或未校准分数标记的响应不能显示成功',async()=>{
  let reads=0;const p=panel(async path=>path.endsWith('/predict')?prediction(reads++?{usage:'CALIBRATED_PROBABILITY'}:{scoreKind:undefined}):defaults(path))
@@ -161,3 +161,7 @@ test('排序等待中切换会话或重读特征范围，旧排序不能恢复',
  const q=panel(path=>path.endsWith('/rank')?pending.promise:Promise.resolve(defaults(path)))
  try{await tick();const job=q.rank();await q.loadCases();await job;assert.equal(q.ranking.value,null)}finally{q.close()}
 })
+
+test('模型管理页只读取版本，不把订单计算与排序请求堆入配置页',async()=>{
+ const calls=[],p=panel(async path=>{calls.push(path);return defaults(path)},'versions');try{await tick();assert.deepEqual(calls,['/admin/algorithms/external-research/models']);assert.equal(p.cases.value.length,0);await p.load();assert.equal(calls.every(path=>path.endsWith('/models')),true)}finally{p.close()}
+});

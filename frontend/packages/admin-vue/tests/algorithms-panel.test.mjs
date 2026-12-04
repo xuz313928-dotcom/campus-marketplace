@@ -7,8 +7,8 @@ import ts from 'typescript'
 const descriptor=parse(fs.readFileSync(new URL('../src/AlgorithmsPanel.vue',import.meta.url),'utf8')).descriptor
 const source=ts.transpileModule(descriptor.scriptSetup.content.replace(/^import .*$/gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
-function panel(api){
- const scope=effectScope(),version=ref(0),props=reactive({revision:0}),downloads=[]
+function panel(api,initialSection='risk'){
+ const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
  const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
@@ -41,10 +41,11 @@ test('样本不足的训练请求展示真实原因，不生成测试指标',asy
  try{await tick();await p.train();assert.equal(p.result.value.available,false);assert.match(p.result.value.reason,/标签不足/);assert.equal(p.status.value.report,undefined);assert.equal(p.training.value,false)}finally{p.close()}
 })
 
-test('平台规则读取失败不吞掉已成功的状态和快照',async()=>{
- const p=panel(async path=>{if(path.endsWith('/knowledge'))throw new Error('知识库暂不可用');if(path.includes('/assessments?'))return{content:[{id:12}],totalElements:1};return{mode:'RULE_ONLY',trainableSamples:0}})
- try{await tick();assert.equal(p.status.value.mode,'RULE_ONLY');assert.equal(p.rows.value[0].id,12);assert.equal(p.busy.value,false);assert.match(p.loadErrors.value[2],/知识库暂不可用/)}finally{p.close()}
+test('风险复核不请求平台规则，规则故障不会混入复核页面',async()=>{
+ const calls=[],p=panel(async path=>{calls.push(path);if(path.endsWith('/knowledge'))throw new Error('知识库暂不可用');if(path.includes('/assessments?'))return{content:[{id:12}],totalElements:1};return{mode:'RULE_ONLY',trainableSamples:0}})
+ try{await tick();assert.equal(p.status.value.mode,'RULE_ONLY');assert.equal(p.rows.value[0].id,12);assert.equal(p.busy.value,false);assert.equal(p.loadErrors.value[2],undefined);assert.equal(calls.length,2)}finally{p.close()}
 })
+
 test('训练成功直接展示返回报告，刷新失败不会变成尚无训练结果',async()=>{
  let afterTraining=false;const trainedReport={trainSize:72,validationSize:24,testSize:24}
  const p=panel(async(path,method)=>{if(method==='POST'){afterTraining=true;return{available:true,report:trainedReport}}if(afterTraining&&path.endsWith('/status'))throw new Error('状态刷新失败');return response(path)})
@@ -90,3 +91,10 @@ test('部分特征直接展示快照features且缺失保持未提供，外部排
  const p=panel(async path=>response(path))
  try{await tick();p.review({id:69,canReview:true,reviewState:'PENDING',evidenceStatus:'PARTIAL',features:{cancelRate30d:0,priceDeviation:null},missingFeatures:['priceDeviation']});assert.equal(p.selectedFeatures.value.find(row=>row.key==='cancelRate30d').value,0);assert.equal(p.selectedFeatures.value.find(row=>row.key==='priceDeviation').value,null);assert.equal(p.missingNames(p.selected.value),'同类同成色价格偏离');p.section.value='external';assert.equal(p.section.value,'external')}finally{p.close()}
 })
+
+test('训练和规则独立页面只读取各自的数据，刷新不加载其他功能',async()=>{
+ for(const [section,expected] of [['model',['/admin/algorithms/status']],['rules',['/admin/algorithms/knowledge']]]){
+  const calls=[],p=panel(async path=>{calls.push(path);return response(path)},section);
+  try{await tick();assert.deepEqual(calls,expected);p.props.revision++;await tick();assert.deepEqual(calls,[...expected,...expected]);assert.equal(p.rows.value.length,0)}finally{p.close()}
+ }
+});

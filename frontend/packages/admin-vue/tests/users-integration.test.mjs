@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -77,7 +77,7 @@ test('后台模块地址支持刷新恢复、浏览器返回和未知模块回�
 });
 test('模型子页地址可恢复，虚拟订单与实物订单的状态不会混用',()=>{
  const browser={location:{hash:'#/algorithms?section=assistant'},history:{pushState(_s,_t,hash){browser.location.hash=hash;},replaceState(_s,_t,hash){browser.location.hash=hash;}}};const p=workbench(async()=>({content:[],totalElements:0}),async()=>{},browser);
- try{p.syncLocation();assert.equal(p.tab.value,'algorithms');assert.equal(p.locationTarget().section,'assistant');p.chooseAlgorithmSection('model');assert.equal(browser.location.hash,'#/algorithms?section=model');p.tab.value='trades';p.tradeType.value='ONLINE';assert.equal(p.rowStatus({goodsType:'VIRTUAL',status:'PAID'}),'待交付');assert.equal(p.rowStatus({deliveryMethod:'VIRTUAL',status:'SHIPPED'}),'待确认交付');assert.equal(p.rowStatus({goodsType:'PHYSICAL',status:'PAID'}),'PAID');}finally{p.close();}
+ try{p.syncLocation();assert.equal(p.tab.value,'ai-settings');assert.equal(browser.location.hash,'#/ai-settings');assert.equal(p.locationTarget().section,'assistant');p.chooseAlgorithmSection('model');assert.equal(browser.location.hash,'#/risk-training');p.tab.value='trades';p.tradeType.value='ONLINE';assert.equal(p.rowStatus({goodsType:'VIRTUAL',status:'PAID'}),'待交付');assert.equal(p.rowStatus({deliveryMethod:'VIRTUAL',status:'SHIPPED'}),'待确认交付');assert.equal(p.rowStatus({goodsType:'PHYSICAL',status:'PAID'}),'PAID');}finally{p.close();}
 });
 
 
@@ -107,4 +107,14 @@ test('预约详情只显示一次商品名称，交易结束后不再提示待�
 test('交易详情的商品类型通过已有标签显示中文',()=>{
  const labels={PHYSICAL:'实物商品',VIRTUAL:'虚拟商品'},p=workbench(async()=>({}),undefined,undefined,undefined,value=>labels[value]||String(value));
  try{assert.equal(p.fieldText('goodsType','PHYSICAL'),'实物商品');assert.equal(p.fieldText('goodsType','VIRTUAL'),'虚拟商品');assert.equal(p.fieldText('title','PHYSICAL'),'PHYSICAL');}finally{p.close();}
+});
+
+
+test('算法旧地址兼容七个独立页面，刷新和后退保留各自位置',()=>{
+ const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash;},replaceState(_s,_t,hash){browser.location.hash=hash;}}};const p=workbench(async()=>({}),async()=>{},browser);
+ const pages={risk:'risk-reviews',model:'risk-training',external:'delivery-priority',models:'delivery-models',assistant:'ai-settings',rules:'platform-rules',services:'service-settings'};
+ try{for(const [section,key] of Object.entries(pages)){browser.location.hash='#/algorithms?section='+section;p.syncLocation();assert.equal(p.tab.value,key);assert.equal(browser.location.hash,'#/'+key);p.syncLocation();assert.equal(p.tab.value,key)}browser.location.hash='#/risk-reviews';p.syncLocation();assert.equal(p.tab.value,'risk-reviews');browser.location.hash='#/algorithms?section=unknown';p.syncLocation();assert.equal(p.tab.value,'risk-reviews')}finally{p.close()}
+});
+test('独立功能在侧栏仅有一个入口，不再提供算法大杂烩页面',()=>{
+ const p=workbench(async()=>({}));try{const keys=p.navGroups.value.flatMap(g=>g.items.map(i=>i.key));assert.equal(keys.length,new Set(keys).size);assert.equal(keys.includes('algorithms'),false);for(const key of ['risk-reviews','risk-training','delivery-priority','delivery-models','ai-settings','platform-rules','service-settings'])assert.equal(keys.filter(k=>k===key).length,1)}finally{p.close()}
 });

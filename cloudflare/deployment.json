@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "7fa52d42-7b9a-4ef1-8e14-e8428513d3a1",
-  "verifiedAt": "2026-12-04T07:11:42.521Z",
+  "deploymentId": "4cbaa03a-9a77-4672-a575-d64e0ce61ea8",
+  "verifiedAt": "2026-12-04T10:14:31.025184+00:00",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "673a1e5bb109cdeb6105dfa9c2c78af34f835e4396207150f65afc30032e77a4",
-  "staticAssetFiles": 722,
-  "staticAssetBytes": 24118148,
+  "staticAssetFiles": 734,
+  "staticAssetBytes": 24468197,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": false,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "43312a49-e95f-48fb-895e-2b234f6e311d",
+  "versionId": "325ca180-98e0-4a96-9b73-98c438db01fc",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -4937,5 +4937,48 @@
     "monthlyReplacementAndRestoredEarlierCandidateTested": true,
     "settlementWriteTransactionRechecksEligibility": true,
     "reputationAndRiskTrainingReadinessSeparated": true
+  },
+  "adminPageSeparationVerification": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "routes": [
+      "risk-reviews",
+      "risk-training",
+      "delivery-priority",
+      "delivery-models",
+      "ai-settings",
+      "platform-rules",
+      "service-settings"
+    ],
+    "legacyAlgorithmLinks": "NORMALIZED_TO_INDEPENDENT_ROUTES",
+    "reviewFlow": "LIST_TO_EVIDENCE_AND_EXPLICIT_RESULT_DIALOG",
+    "apiLoading": "PAGE_SCOPED",
+    "trainingReports": "COLLAPSED_BY_DEFAULT",
+    "adminTestsPassed": 228,
+    "webMobileAdminBuildsPassed": true,
+    "liveEntryAndMainJsShaMatches": 6,
+    "currentFrontendFiles": 340,
+    "desktopViewport": {
+      "width": 1365,
+      "height": 900,
+      "overflow": false
+    },
+    "mobileViewport": {
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    "browserChecks": [
+      "legacy_redirect",
+      "review_list",
+      "review_dialog_default_no_submission",
+      "risk_training_page",
+      "delivery_model_status_and_folded_report",
+      "rules_page",
+      "mobile_list_and_dialog",
+      "mobile_navigation",
+      "browser_back",
+      "page_refresh"
+    ],
+    "creditAndModelDataChanged": false
   }
 }
