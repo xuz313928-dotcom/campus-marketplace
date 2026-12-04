@@ -48,6 +48,11 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    /** Internal acceptance-data provenance; never writable through profile JSON. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name="qa_cohort",length=80)
+    private String qaCohort;
+
     /**
      * 密码（加密存储）
      */

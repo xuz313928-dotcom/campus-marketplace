@@ -21,6 +21,7 @@ public class RiskFeatureService {
     public record Snapshot(Long goodsId,Long sellerId,LocalDateTime observedAt,Map<String,Double> features,
                            Map<String,Object> support,Map<String,Double> creditCandidates) {
         @com.fasterxml.jackson.annotation.JsonProperty("featureSchemaVersion") public String featureSchemaVersion(){return "RISK_FEATURES_V1";}
+        @com.fasterxml.jackson.annotation.JsonProperty("datasetOrigin") public String datasetOrigin(){return Objects.toString(support.get("datasetOrigin"),"CAMPUS_REVIEW");}
         public double[] vector(){return RiskRules.FEATURES.stream().mapToDouble(k->features.get(k)==null?Double.NaN:features.get(k)).toArray();}
     }
     public Goods visibleGoods(Long id,Long viewer){
@@ -30,15 +31,15 @@ public class RiskFeatureService {
             throw new BusinessException(ErrorCode.FORBIDDEN,"无权查询该商品");
         return g;
     }
-    public Snapshot capture(Long goodsId,Long viewer){return captureVisible(visibleGoods(goodsId,viewer));}
+    public Snapshot capture(Long goodsId,Long viewer){var snapshot=captureVisible(visibleGoods(goodsId,viewer));if(users.controlledAccountIds().contains(viewer))snapshot.support().put("datasetOrigin","CONTROLLED_QA");return snapshot;}
     public Snapshot captureVisible(Goods g){
-        Long uid=g.getSellerId();LocalDateTime now=clock.now(),start=now.minusDays(30);
+        Long uid=g.getSellerId();Set<Long> controlled=users.controlledAccountIds();boolean qaSubject=controlled.contains(uid);String origin=qaSubject?"":" and not exists(select q.id from User q where q.qaCohort is not null and (q.id=o.buyerId or q.id=o.sellerId))";LocalDateTime now=clock.now(),start=now.minusDays(30);
         List<Object[]> rows=new ArrayList<>();
         List<Object[]> online=em.createQuery("select o.id,o.buyerId,o.sellerId,o.createdAt,o.completedAt,o.status from Order o "
-            +"where (o.buyerId=:uid or o.sellerId=:uid) and o.createdAt<=:now and (o.createdAt>=:start or o.completedAt>=:start)",Object[].class)
+            +"where (o.buyerId=:uid or o.sellerId=:uid) and o.createdAt<=:now and (o.createdAt>=:start or o.completedAt>=:start)"+origin,Object[].class)
             .setParameter("uid",uid).setParameter("now",now).setParameter("start",start).getResultList();
         List<Object[]> offline=em.createQuery("select m.id,m.buyerId,m.sellerId,m.createdAt,m.completedAt,m.status from MeetupReservation m "
-            +"where (m.buyerId=:uid or m.sellerId=:uid) and m.createdAt<=:now and (m.createdAt>=:start or m.completedAt>=:start)",Object[].class)
+            +"where (m.buyerId=:uid or m.sellerId=:uid) and m.createdAt<=:now and (m.createdAt>=:start or m.completedAt>=:start)"+origin.replace("o.buyerId","m.buyerId").replace("o.sellerId","m.sellerId"),Object[].class)
             .setParameter("uid",uid).setParameter("now",now).setParameter("start",start).getResultList();
         long created=0,cancelled=0,orders24=0,completed=0;Map<Long,Integer> counterparties=new HashMap<>();Set<String> closed=new HashSet<>();
         for(String source:List.of("ONLINE","MEETUP")){
@@ -53,7 +54,7 @@ public class RiskFeatureService {
         }
         Set<String> breaches=new HashSet<>();
         for(CreditEvent e:events.findByUserIdOrderByIdAsc(uid)){
-            if(!e.isReversed()&&"PENALTY".equals(e.getEventType())&&e.getCreatedAt()!=null&&!e.getCreatedAt().isBefore(start)
+            if((qaSubject||e.getCounterpartyId()==null||!controlled.contains(e.getCounterpartyId()))&&!e.isReversed()&&"PENALTY".equals(e.getEventType())&&e.getCreatedAt()!=null&&!e.getCreatedAt().isBefore(start)
                 &&!e.getCreatedAt().isAfter(now)&&e.getCaseId()!=null){
                 String key=(e.getSourceType()==null?"MEETUP":e.getSourceType())+":"+(e.getOrderId()==null?"case-"+e.getCaseId():e.getOrderId());
                 breaches.add(key);closed.add(key);
@@ -62,11 +63,11 @@ public class RiskFeatureService {
         List<Double> prices=new ArrayList<>();
         if(g.getCategoryId()!=null&&g.getCondition()!=null&&!g.getCondition().isBlank()){
             for(Number n:em.createQuery("select o.actualAmount from Order o join o.goods g where g.categoryId=:cat and g.condition=:condition "
-                +"and o.completedAt>=:start and o.completedAt<:now and o.status in ('COMPLETED','REVIEWED') and o.goodsId<>:goods",Number.class)
+                +"and o.completedAt>=:start and o.completedAt<:now and o.status in ('COMPLETED','REVIEWED') and o.goodsId<>:goods and not exists(select q.id from User q where q.qaCohort is not null and (q.id=o.buyerId or q.id=o.sellerId))",Number.class)
                 .setParameter("cat",g.getCategoryId()).setParameter("condition",g.getCondition()).setParameter("start",now.minusDays(90))
                 .setParameter("now",now).setParameter("goods",g.getId()).getResultList())if(n!=null&&n.doubleValue()>0)prices.add(n.doubleValue());
             for(Number n:em.createQuery("select m.price from MeetupReservation m, Goods g where m.goodsId=g.id and g.categoryId=:cat "
-                +"and g.condition=:condition and m.completedAt>=:start and m.completedAt<:now and m.status='COMPLETED' and m.goodsId<>:goods",Number.class)
+                +"and g.condition=:condition and m.completedAt>=:start and m.completedAt<:now and m.status='COMPLETED' and m.goodsId<>:goods and not exists(select q.id from User q where q.qaCohort is not null and (q.id=m.buyerId or q.id=m.sellerId))",Number.class)
                 .setParameter("cat",g.getCategoryId()).setParameter("condition",g.getCondition()).setParameter("start",now.minusDays(90))
                 .setParameter("now",now).setParameter("goods",g.getId()).getResultList())if(n!=null&&n.doubleValue()>0)prices.add(n.doubleValue());
         }
@@ -80,6 +81,7 @@ public class RiskFeatureService {
         f.put("priceDeviation",median==null||g.getPrice()==null?null:Math.abs(g.getPrice().doubleValue()-median)/median);
         f.put("creditProbability",score.probability());f.put("creditEvidence",score.evidenceAmount());
         Map<String,Object> support=new LinkedHashMap<>();
+        support.put("datasetOrigin",qaSubject?"CONTROLLED_QA":"CAMPUS_REVIEW");
         support.put("featureWindowEndedAt",now);
         support.put("created30d",created);support.put("cancelled30d",cancelled);support.put("closed30d",closed.size());
         support.put("responsibleBreaches30d",breaches.size());support.put("completed30d",completed);
@@ -88,7 +90,7 @@ public class RiskFeatureService {
         support.put("cancelDefinition","取消率仅为异常核验信号，不能推定取消方责任");
         Map<String,Double> candidates=new LinkedHashMap<>();
         for(int half:List.of(30,60,90))candidates.put(String.valueOf(half),credit.score(uid,half).probability());
-        double penaltyPoints=events.findByUserIdOrderByIdAsc(uid).stream().filter(e->!e.isReversed()&&"PENALTY".equals(e.getEventType()))
+        double penaltyPoints=events.findByUserIdOrderByIdAsc(uid).stream().filter(e->(qaSubject||e.getCounterpartyId()==null||!controlled.contains(e.getCounterpartyId()))&&!e.isReversed()&&"PENALTY".equals(e.getEventType()))
             .mapToInt(CreditEvent::getRuleDelta).sum();
         candidates.put("fixed",Math.max(0,Math.min(100,80+Math.min(20,score.positiveRecords())-penaltyPoints))/100.0);
         candidates.put("noDecay",(1.0+score.positiveRecords())/(2+score.positiveRecords()+score.negativeRecords()));

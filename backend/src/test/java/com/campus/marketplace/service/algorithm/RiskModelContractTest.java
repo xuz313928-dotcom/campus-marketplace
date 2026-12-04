@@ -13,8 +13,9 @@ class RiskModelContractTest {
     final RiskAssessmentRepository assessments=mock(RiskAssessmentRepository.class);
     final RiskModelRepository models=mock(RiskModelRepository.class);
     final CreditPolicy clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));
+    final UserRepository users=mock(UserRepository.class);
     final AlgorithmProperties config=new AlgorithmProperties();
-    RiskModelService service(){config.setForestTrees(16);return new RiskModelService(models,assessments,config,clock,json);}
+    RiskModelService service(){config.setForestTrees(16);return new RiskModelService(models,assessments,config,clock,json,users);}
     RiskAssessment row(int i) throws Exception {
         var a=new RiskAssessment();a.setId((long)i);a.setGoodsId((long)i);a.setSellerId(2L);a.setRequesterId(3L);a.setReviewerId(1L);
         a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusMinutes(i));a.setReviewedAt(a.getObservedAt().plusSeconds(10));
@@ -80,5 +81,10 @@ class RiskModelContractTest {
     @Test void controlledTestOriginCannotBecomeIndependentTrainingEvidence() throws Exception {
         var qa=row(1);var envelope=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(qa.getFeaturesJson());envelope.put("datasetOrigin","CONTROLLED_QA");qa.setFeaturesJson(json.writeValueAsString(envelope));
         when(assessments.labelled()).thenReturn(List.of(qa));var service=service();assertThat(service.controlledTest(qa)).isTrue();var dataset=service.reviewedDataset();assertThat(dataset.rows()).isEmpty();assertThat(dataset.excluded()).containsEntry("testData",1);
+    }
+    @SuppressWarnings("unchecked") @Test void identifiedAcceptanceActorsCannotSupplyRealIndependentLabels() throws Exception {
+        when(users.controlledAccountIds()).thenReturn(Set.of(2L));when(assessments.labelled()).thenReturn(List.of(row(1)));
+        var status=service().status();assertThat(status).containsEntry("trainableSamples",0);
+        var filtering=(Map<String,Object>)status.get("sampleFiltering");assertThat((Map<String,Integer>)filtering.get("excluded")).containsEntry("testData",1);
     }
 }

@@ -53,7 +53,7 @@ export function prepareDataset(source,asOf=Date.now()){
   else if(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId)reason='dependentReviewer';
   else if(![0,1].includes(r.label))reason='invalidLabel';
   else if(!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||Date.parse(r.reviewedAt)>asOf)reason='invalidTime';
-  else if(r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
+  else if(r.snapshot?.dataQualityStatus==='CONTAMINATED_QA'||r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
   else if(typeof r.reviewReason!=='string'||r.reviewReason.trim().length<10||r.reviewReason.trim().length>500)reason='invalidReviewReason';
   else if(unique.has(r.goodsId))reason='duplicateGoods';
   if(reason)excluded[reason]=(excluded[reason]||0)+1;else unique.set(r.goodsId,r);
@@ -94,8 +94,8 @@ export async function activeModel(ctx){
  }catch{return null;}
 }
 export async function loadRiskDataset(ctx){
- const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.independentLabel') IS NOT NULL ORDER BY created_at,id");
- return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:b.datasetOrigin,snapshot:b};});
+ const records=await all(ctx.db,"SELECT r.*,EXISTS(SELECT 1 FROM users qa WHERE qa.id IN(r.owner_id,r.peer_id,CAST(json_extract(r.body,'$.reviewedBy') AS INTEGER)) AND json_extract(qa.profile,'$.qaCohort') IS NOT NULL) controlledActor FROM records r WHERE r.kind='risk' AND r.deleted_at IS NULL AND json_extract(r.body,'$.independentLabel') IS NOT NULL ORDER BY r.created_at,r.id");
+ return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:r.controlledActor?'CONTROLLED_QA':b.datasetOrigin,snapshot:b};});
 }
 export async function trainRisk(ctx){
  const data=await loadRiskDataset(ctx),result=trainDataset(data);

@@ -13,7 +13,8 @@ class BayesianCreditProjectionTest {
     final TradeCompletionGuard guard=mock(TradeCompletionGuard.class);
     final OrderRepository orders=mock(OrderRepository.class);
     final CreditPolicy clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-10-22T04:00:00Z"),ZoneId.of("Asia/Shanghai")));
-    final BayesianCreditService service=new BayesianCreditService(events,settlements,guard,orders,clock,new AlgorithmProperties());
+    final UserRepository users=mock(UserRepository.class);
+    final BayesianCreditService service=new BayesianCreditService(events,settlements,guard,orders,clock,new AlgorithmProperties(),users);
     CreditEvent reward(long id,long trade,boolean reversed){var e=new CreditEvent();e.setId(id);e.setUserId(1L);e.setOrderId(trade);e.setEventType("FULFILLMENT");e.setSourceType("MEETUP");e.setReversed(reversed);e.setCreatedAt(clock.now());return e;}
     CreditSettlement settlement(long trade,String status,int days){var s=new CreditSettlement();s.setSourceType("MEETUP");s.setSourceId(trade);s.setBuyerId(1L);s.setSellerId(2L);s.setCompletedAt(clock.now().minusDays(days));s.setEligibleAt(s.getCompletedAt().plusDays(7));s.setStatus(status);return s;}
     @Test void observationPeriodCannotBeBypassedByAnEvent(){
@@ -64,4 +65,17 @@ class BayesianCreditProjectionTest {
         assertThatThrownBy(properties::validatedMinimumEvidence).isInstanceOf(IllegalStateException.class);
     }
 
+    @Test void controlledCounterpartyCannotRaiseOrLowerARealUsersReputation(){
+        when(users.controlledAccountIds()).thenReturn(Set.of(2L));
+        var negative=new CreditEvent();negative.setUserId(1L);negative.setCounterpartyId(2L);negative.setOrderId(11L);negative.setCaseId(20L);negative.setEventType("PENALTY");negative.setCreatedAt(clock.now());
+        when(events.findByUserIdOrderByIdAsc(1L)).thenReturn(List.of(reward(1,11,false),negative));
+        when(settlements.findForUser(1L)).thenReturn(List.of(settlement(11,"REWARDED",8)));
+        assertThat(service.score(1L).positiveRecords()).isZero();assertThat(service.score(1L).negativeRecords()).isZero();assertThat(service.score(1L).score()).isEqualTo(50);
+    }
+    @Test void controlledActorsStillHaveAnIsolatedAcceptanceProjection(){
+        when(users.controlledAccountIds()).thenReturn(Set.of(1L,2L));
+        when(events.findByUserIdOrderByIdAsc(1L)).thenReturn(List.of(reward(1,11,false)));
+        when(settlements.findForUser(1L)).thenReturn(List.of(settlement(11,"REWARDED",8)));
+        assertThat(service.score(1L).positiveRecords()).isEqualTo(1);
+    }
 }

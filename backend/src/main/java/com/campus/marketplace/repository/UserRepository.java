@@ -20,6 +20,8 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+    @Query("select u.id from User u where u.qaCohort is not null")
+    java.util.Set<Long> controlledAccountIds();
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select u from User u where u.id=:id")
     java.util.Optional<com.campus.marketplace.common.entity.User> lockById(@org.springframework.data.repository.query.Param("id") Long id);

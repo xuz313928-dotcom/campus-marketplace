@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "ce6d3b73-9e29-4655-b0a9-f5ea3a1b2924",
-  "verifiedAt": "2026-12-04T16:18:44.859505+00:00",
+  "deploymentId": "15017355-de1e-44e9-9610-9b9a5fdfdc44",
+  "verifiedAt": "2026-12-04T16:41:18.436929+00:00",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,7 +14,7 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "43ddfbef20736a68f53ef41119774c611e9c66ff60fe61eadc641193827af85d",
+  "workerSha256": "9b5443af72944d59819a363f6ce012d898dba81203d03079d365f78a562f1cb9",
   "staticAssetFiles": 726,
   "staticAssetBytes": 23084146,
   "cloudApiChecksPassed": 33,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "CURRENT_RELEASE_NOT_VISUALLY_VERIFIED_BROWSER_TOOL_BLOCKED",
-  "workerBytes": 3026385,
+  "workerBytes": 3028233,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "1d121d5a-dff4-43b8-8984-2f6be4f1825d",
+  "versionId": "3a7ba968-b576-44d6-9618-d067739ffd5f",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5347,5 +5347,23 @@
       "sourceWarningsTriggered": 33,
       "adminAuthenticatedStatusVerified": false
     }
+  },
+  "campusEvidenceVerification": {
+    "cloudTests": 187,
+    "javaRiskAndContextTests": 142,
+    "frontendBuildVerification": true,
+    "legacyCloudAcceptanceAccountsMarked": 4,
+    "legacyLocalAcceptanceAccountsMarked": 6,
+    "contaminatedSnapshotRetainedAndExcluded": 1,
+    "liveRealSellerPreviewStatus": 200,
+    "liveRealSellerTrades30d": 0,
+    "liveRealSellerCancelRate": null,
+    "liveRealSellerCancellationAlert": false,
+    "entryHtmlMatches": 3,
+    "eligibleIndependentFulfillmentLabels": 0,
+    "campusRiskModelTrained": false,
+    "campusRiskModelDeployed": false,
+    "localMysqlProvenanceMigrationApplied": true,
+    "localSpringBootRestarted": false
   }
 }

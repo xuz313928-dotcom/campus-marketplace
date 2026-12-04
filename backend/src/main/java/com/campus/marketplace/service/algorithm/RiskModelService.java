@@ -14,6 +14,7 @@ public class RiskModelService {
     private final AlgorithmProperties properties;
     private final CreditPolicy clock;
     private final ObjectMapper json;
+    private final UserRepository users;
     public record Trained(IsolationForest.Model forest,double lambda,double threshold,int ruleProfile,List<String> featureSchema) {}
     public Optional<Trained> active(){
         return models.findAllByOrderByIdDesc().stream().filter(m->{try{return json.readTree(m.getReportJson()).path("deploymentGate").path("passed").asBoolean(false);}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
@@ -28,10 +29,10 @@ public class RiskModelService {
             .thenComparing(RiskAssessment::getId,Comparator.nullsLast(Comparator.naturalOrder())));
         Map<String,Integer> excluded=new LinkedHashMap<>();
         for(String key:List.of("invalidIdentity","dependentReviewer","invalidLabel","invalidTime","incompatibleFeatures","invalidReviewReason","duplicateGoods"))excluded.put(key,0);
-        Map<Long,RiskAssessment> unique=new LinkedHashMap<>();var now=clock.now();
+        Map<Long,RiskAssessment> unique=new LinkedHashMap<>();var now=clock.now();Set<Long> controlled=users.controlledAccountIds();
         for(var a:source){
             String reason=null;
-            if(controlledTest(a))reason="testData";
+            if(controlledTest(a)||a.getSellerId()!=null&&controlled.contains(a.getSellerId())||a.getRequesterId()!=null&&controlled.contains(a.getRequesterId())||a.getReviewerId()!=null&&controlled.contains(a.getReviewerId()))reason="testData";
             else if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||a.getReviewerId()==null||a.getReviewerId()<1)reason="invalidIdentity";
             else if(a.getReviewerId().equals(a.getSellerId())||a.getReviewerId().equals(a.getRequesterId()))reason="dependentReviewer";
             else if(a.getReviewLabel()==null||!Set.of(0,1).contains(a.getReviewLabel()))reason="invalidLabel";
@@ -50,7 +51,7 @@ public class RiskModelService {
     public boolean compatibleFeatures(RiskAssessment a){
         try{
             var root=json.readTree(a.getFeaturesJson());var f=root.get("features");
-            if(!"RISK_FEATURES_V1".equals(root.path("featureSchemaVersion").asText()))return false;
+            if("CONTAMINATED_QA".equals(root.path("dataQualityStatus").asText())||!"RISK_FEATURES_V1".equals(root.path("featureSchemaVersion").asText()))return false;
             if(f==null||!f.isObject()||f.size()!=RiskRules.FEATURES.size())return false;
             for(String key:RiskRules.FEATURES){var value=f.get(key);if(value==null||!value.isNull()&&(!value.isNumber()||!Double.isFinite(value.asDouble())))return false;}
             return true;

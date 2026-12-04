@@ -1,4 +1,5 @@
 import{all,one,stmt,parse,paged,pageParams,requireUser,fail,id,now,later,chinaDate,DAY}from'./db.mjs';
+import{realTrade,realCreditEvent}from'./evidence-origin.mjs';
 export const ruleText='信用以真实履约与裁决证据计算，星级评价不直接改分；交易完成后观察七天，同一对手同一自然月仅首笔有效正履约计入，证据按六十天半衰期衰减。';
 // APPROVED is a completed appeal, but an approved refund still awaits execution.
 export const pendingCreditCase="c.deleted_at IS NULL AND ((c.kind IN ('case','dispute') AND c.state IN ('PENDING','ESCALATED','PROCESSING')) OR (c.kind='refund' AND c.state IN ('PENDING','APPROVED','EXECUTING')) OR (c.kind='appeal' AND c.state='PENDING'))";
@@ -23,13 +24,14 @@ export async function settle(db,limit=8){
 }
 export async function creditAccount(db,userId){
  const user=await one(db,'SELECT id,username,profile FROM users WHERE id=?',[userId]);if(!user)fail(404,'用户不存在');
- const events=await all(db,"SELECT * FROM credit_events WHERE user_id=? AND state='SETTLED'",[userId]);let positive=0,negative=0;
+ const profile=parse(user.profile),eventOrigin=profile.qaCohort?'':' AND '+realCreditEvent('credit_events'),pendingOrigin=profile.qaCohort?'':' AND '+realCreditEvent('e'),tradeOrigin=profile.qaCohort?'':' AND '+realTrade('records'),reviewOrigin=profile.qaCohort?'':' AND '+realTrade('t');
+ const events=await all(db,"SELECT * FROM credit_events WHERE user_id=? AND state='SETTLED'"+eventOrigin,[userId]);let positive=0,negative=0;
  for(const e of events){const weight=e.weight*Math.pow(0.5,Math.max(0,Date.now()-Date.parse(e.completed_at))/(60*DAY));if(e.kind==='FULFILLMENT')positive+=weight;else negative+=weight;}
  const score=100*(1+positive)/(2+positive+negative),evidence=positive+negative;
- const pending=await one(db,"SELECT COUNT(*) n,COALESCE(SUM(EXISTS(SELECT 1 FROM records c WHERE "+pendingCreditCase+" AND CAST(json_extract(c.body,'$.tradeId') AS INTEGER)=e.trade_id)),0) blocked FROM credit_events e WHERE e.user_id=? AND e.state='PENDING'",[userId]);
- const orderCount=(await one(db,"SELECT COUNT(*) n FROM records WHERE kind IN ('order','meetup') AND state='COMPLETED' AND deleted_at IS NULL AND (owner_id=? OR peer_id=?)",[userId,userId])).n;
- const reviews=await one(db,"SELECT COUNT(*) n,COALESCE(SUM(CAST(json_extract(r.body,'$.rating') AS REAL)>=4),0) positive FROM records r JOIN records t ON t.id=CAST(json_extract(r.body,'$.tradeId') AS INTEGER) WHERE r.kind='review' AND r.peer_id=? AND r.state IN ('PUBLISHED','HIDDEN') AND r.deleted_at IS NULL AND (json_extract(t.body,'$.buyerReviewed')=1 AND json_extract(t.body,'$.sellerReviewed')=1 OR json_extract(t.body,'$.completedAt')<?)",[userId,later(-7*DAY)]);
- const fulfilled=events.filter(e=>e.kind==='FULFILLMENT').length,breached=events.filter(e=>e.kind==='BREACH').length,profile=parse(user.profile);
+ const pending=await one(db,"SELECT COUNT(*) n,COALESCE(SUM(EXISTS(SELECT 1 FROM records c WHERE "+pendingCreditCase+" AND CAST(json_extract(c.body,'$.tradeId') AS INTEGER)=e.trade_id)),0) blocked FROM credit_events e WHERE e.user_id=? AND e.state='PENDING'"+pendingOrigin,[userId]);
+ const orderCount=(await one(db,"SELECT COUNT(*) n FROM records WHERE kind IN ('order','meetup') AND state='COMPLETED' AND deleted_at IS NULL AND (owner_id=? OR peer_id=?)"+tradeOrigin,[userId,userId])).n;
+ const reviews=await one(db,"SELECT COUNT(*) n,COALESCE(SUM(CAST(json_extract(r.body,'$.rating') AS REAL)>=4),0) positive FROM records r JOIN records t ON t.id=CAST(json_extract(r.body,'$.tradeId') AS INTEGER) WHERE r.kind='review' AND r.peer_id=? AND r.state IN ('PUBLISHED','HIDDEN') AND r.deleted_at IS NULL AND (json_extract(t.body,'$.buyerReviewed')=1 AND json_extract(t.body,'$.sellerReviewed')=1 OR json_extract(t.body,'$.completedAt')<?)"+reviewOrigin,[userId,later(-7*DAY)]);
+ const fulfilled=events.filter(e=>e.kind==='FULFILLMENT').length,breached=events.filter(e=>e.kind==='BREACH').length;
  const status=!events.length?(pending.n?'OBSERVING':'INITIAL'):evidence<3?'BUILDING':'ESTABLISHED';
  const title={INITIAL:'初始信誉',OBSERVING:'履约观察中',BUILDING:'信誉记录积累中',ESTABLISHED:'履约信誉已更新'}[status];
  const summary=!events.length?(pending.n?'已有 '+pending.n+' 笔履约记录待结算'+(pending.blocked?'，其中 '+pending.blocked+' 笔等待售后处理':'，观察期结束后更新信誉'):'当前为初始信誉，完成交易并经过观察期后按实际履约更新'):'已计入 '+fulfilled+' 笔有效履约、'+breached+' 笔责任违约，当前分数按证据权重计算';

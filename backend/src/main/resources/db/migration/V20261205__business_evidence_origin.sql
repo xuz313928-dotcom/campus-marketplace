@@ -1,0 +1,1 @@
+ALTER TABLE t_user ADD COLUMN qa_cohort VARCHAR(80) NULL;
