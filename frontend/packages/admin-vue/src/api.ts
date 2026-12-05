@@ -9,7 +9,17 @@ export function saveSession(value: Row | null) { pendingReads.clear(); sessionVe
 let refreshing: { version: number; promise: Promise<void> } | null=null
 
 const pendingReads=new Map<string,Promise<unknown>>()
+// Reuse the storefront's cross-tab refresh pattern, with a separate admin lock.
+function synchronizeStoredSession(){
+  const stored=restore(),current=session.value
+  if(stored?.accessToken===current?.accessToken&&stored?.refreshToken===current?.refreshToken)return
+  if(!stored||!current||String(stored.userInfo?.id)!==String(current.userInfo?.id))saveSession(stored)
+  else{pendingReads.clear();session.value=stored}
+}
+if(typeof window!=='undefined')window.addEventListener('storage',event=>{if(event.storageArea===localStorage&&(event.key===KEY||event.key===null))synchronizeStoredSession()})
+
 export function api<T=any>(path: string, method='GET', body?: unknown, retry=true): Promise<T> {
+  synchronizeStoredSession()
   const read=method.toUpperCase()==='GET'&&body===undefined&&retry
   const key=sessionVersion.value+':'+path
   if(read&&pendingReads.has(key))return pendingReads.get(key) as Promise<T>
@@ -33,7 +43,7 @@ function requestDeadline(path: string, method: string) {
 }
 async function performRequest<T=any>(path: string, method='GET', body?: unknown, retry=true): Promise<T> {
   const version=sessionVersion.value, initialToken=session.value?.accessToken
-  const assertCurrent=()=>{if(version!==sessionVersion.value)throw new Error('登录账号已切换，请重新操作')}
+  const assertCurrent=()=>{synchronizeStoredSession();if(version!==sessionVersion.value)throw new Error('登录账号已切换，请重新操作')}
   const unauthorized=(value: {response:Response;result:Row})=>value.response.status===401 || [401,40101].includes(value.result.code)
   async function send(target: string, verb: string, payload: unknown, token?: string) {
     assertCurrent()
@@ -70,13 +80,16 @@ async function performRequest<T=any>(path: string, method='GET', body?: unknown,
     if(unauthorized(value) && session.value?.refreshToken){
       if(!refreshing || refreshing.version!==version){
         const refresh={version,promise:Promise.resolve() as Promise<void>}
-        refresh.promise=(async()=>{
+        const renew=async()=>{
+          assertCurrent()
+          if(session.value?.accessToken!==initialToken)return
           const result=await send('/auth/refresh','POST',{refreshToken:session.value?.refreshToken})
           assertCurrent()
           if(unauthorized(result) || [40301,40401].includes(result.result.code))throw new SessionExpiredError('登录已过期或账号不可用，请重新登录')
           if(!result.response.ok || result.result.code!==200 || typeof result.result.data?.accessToken!=='string' || !result.result.data.accessToken.trim())throw new Error('登录状态暂时无法更新，请稍后重试')
           persistSession({...session.value,...result.result.data})
-        })().finally(()=>{if(refreshing===refresh)refreshing=null})
+        }
+        refresh.promise=(typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request('campus-admin-refresh',renew):renew()).then(()=>{}).finally(()=>{if(refreshing===refresh)refreshing=null})
         refreshing=refresh
       }
       try { await refreshing.promise } catch(error) {

@@ -29,6 +29,8 @@ const algorithmPages=[
  {key:'delivery-import',section:'deliveryImport',name:'导入交付模型',icon:DataAnalysis,note:'上传训练结果文件，导入后返回版本列表启用。'},
  {key:'delivery-report',section:'deliveryReport',name:'交付模型报告',icon:DataAnalysis,note:'查看最新导入模型的评估、推理核验和数据来源。'},
  {key:'delivery-check',section:'deliveryCheck',name:'单笔交付测试',icon:Van,note:'选择公开订单或填写真实特征，单独检查模型输出。'},
+ {key:'link-safety-model',section:'links',name:'链接识别模型',icon:Warning,note:'独立管理站外链接识别，查看来源与验证记录。'},
+ {key:'ai-configuration',section:'aiConfigure',name:'AI 配置与测试',icon:ChatLineSquare,note:'保存配置、测试连接，通过后启用模型。'},
  {key:'ai-settings',section:'assistant',name:'AI 接入设置',icon:ChatLineSquare,note:'配置助手使用的模型接口，测试通过后启用。'},
  {key:'platform-rules',section:'rules',name:'平台规则',icon:Document,note:'查看助手引用的交易与信誉规则。'},
  {key:'service-settings',section:'services',name:'外部服务',icon:Grid,note:'检查邮件、地图、支付和物流服务。'}
@@ -52,14 +54,15 @@ const navGroups=computed(()=>[
  {name:'信誉与售后',keys:['risk-reviews','credit','reviews','meetups','disputes','refunds','appeals','reports']},
  {name:'用户与运营',keys:['presentation','promotions','community','users','campuses','categories','tags']},
  {name:'系统设置',keys:['support-settings','ai-settings','service-settings','roles','logs']},
- {name:'模型管理',keys:['risk-training','delivery-models']}
+ {name:'模型管理',keys:['risk-training','delivery-models','link-safety-model']}
 ].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>(!algorithmPage(t.key)||can('system:config:view'))&&(t.key!=='community'||can('system:post:approve'))&&(!['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('MEETUP'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
-const navigationKey=computed(()=>['delivery-import','delivery-report'].includes(tab.value)?'delivery-models':tab.value==='delivery-check'?'delivery-priority':tab.value)
+const navigationKey=computed(()=>tab.value==='ai-configuration'?'ai-settings':['delivery-import','delivery-report'].includes(tab.value)?'delivery-models':tab.value==='delivery-check'?'delivery-priority':tab.value)
 const userStatus=ref(''),userKeyword=ref(''),refundStatus=ref(''),refundKeyword=ref('')
 const filtered=computed(()=>['users','refunds'].includes(tab.value)?rows.value:rows.value.filter(r=>!query.value || [r.id,r.title,r.orderNo,r.refundNo,r.description,r.reason,r.username,r.nickname,r.reservationId].some(v=>String(v||'').toLowerCase().includes(query.value.toLowerCase()))))
 const login=reactive({username:'',password:'',captchaCode:''}), captcha=ref<Row>({}), loginBusy=ref(false), loginError=ref(''), loginStep=ref('password'), otp=ref('')
+const detailSection=ref('overview')
 const detail=ref<Row|null>(null), drawer=ref(false), detailBusy=ref(false), detailError=ref(''), selected=ref<Row|null>(null)
 let detailSequence=0
 const action=ref(''), actionBusy=ref(false), form=reactive<Row>({reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:0,days:7})
@@ -146,6 +149,7 @@ function rowStatus(row:Row){
 }
 
 async function inspect(row:Row){
+ if(selected.value?.id!==row.id||!drawer.value)detailSection.value='overview'
  const sequence=++detailSequence
  selected.value=row;detail.value=null;detailError.value='';drawer.value=true;detailBusy.value=true
  try{
@@ -233,12 +237,12 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  <div v-else class="workspace" :class="{'is-nav-open':menuOpen}" @keydown.esc="menuOpen=false"><button v-if="menuOpen" class="nav-backdrop" aria-label="关闭管理导航" @click="menuOpen=false"/>
   <aside class="sidebar"><div class="brand"><img :src="safeUrl(siteBrand.logoUrl)" alt="网站 Logo" style="width:42px;height:42px;object-fit:contain;margin-right:12px"/><div>{{siteBrand.siteName}}<small>运营工作台</small></div></div><el-input v-model="menuSearch" class="nav-search" type="search" name="admin-module-search" autocomplete="off" :prefix-icon="Search" placeholder="查找功能" clearable aria-label="查找管理功能"/><nav id="admin-navigation" aria-label="管理导航"><details v-for="group in navGroups" :key="group.name" v-show="group.items.length" class="nav-group" :open="!!menuSearch.trim()||group.items.some(item=>item.key===navigationKey)"><summary class="nav-group-name">{{group.name}}</summary><button v-for="item in group.items" :key="item.key" :class="{active:navigationKey===item.key}" :aria-current="navigationKey===item.key?'page':undefined" @click="navigate(item.key)"><el-icon><component :is="item.icon" /></el-icon>{{item.name}}</button></details></nav><div v-if="!navGroups.some(group=>group.items.length)" class="nav-no-results">没有匹配的功能</div></aside>
   <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>{{siteBrand.siteName}}</b><span class="topbar-context">管理后台</span></div><div><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
-   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="tab!=='delivery-import'" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
+   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
     <el-alert v-if="accessError" title="权限列表加载失败" :description="accessError" type="error" :closable="false"><el-button link @click="initAccess">重试</el-button></el-alert>
     <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding"/>
     <DashboardPanel v-else-if="tab==='dashboard'" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="navigate"/>
-    <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
-    <AiModelSettings v-else-if="tab==='ai-settings'" :key="'ai-'+sessionVersion" :revision="revision"/>
+    <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','link-safety-model','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
+    <AiModelSettings v-else-if="['ai-settings','ai-configuration'].includes(tab)" :key="tab+'-'+sessionVersion" :view="tab==='ai-configuration'?'configure':'overview'" :revision="revision"/>
     <IntegrationSettings v-else-if="tab==='service-settings'" :key="'services-'+sessionVersion" :revision="revision"/>
     <DeliveryPredictionPanel v-else-if="['delivery-priority','delivery-check','delivery-models'].includes(tab)" :key="tab+'-'+sessionVersion" :mode="tab==='delivery-models'?'versions':tab==='delivery-check'?'single':'operations'" :revision="revision"/>
     <ExternalResearchPanel v-else-if="['delivery-import','delivery-report'].includes(tab)" :key="tab+'-'+sessionVersion" :mode="tab==='delivery-import'?'import':'report'" :revision="revision" @imported="navigate('delivery-models')"/>
@@ -275,18 +279,26 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
   <el-skeleton v-if="detailBusy" :rows="8" animated aria-label="正在加载详情" />
   <el-alert v-else-if="detailError" title="详情加载失败" type="error" :closable="false" show-icon><p>{{detailError}}</p><el-button @click="selected&&inspect(selected)">重新加载</el-button></el-alert>
   <div v-else-if="detail" class="detail-body"><div class="detail-heading"><h2>{{(tab==='users'&&(detail.nickname || detail.username)) || detail.title || detail.goodsTitle || detail.orderNo || detail.refundNo || ('记录 #'+detail.id)}}</h2><el-tag :type="tone(detail.status)">{{detail.statusLabel || label(detail.status || detail.changeType)}}</el-tag></div>
-   <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button><el-button :icon="Refresh" @click="inspect(detail)">刷新资料</el-button></section>
+
+   <el-tabs v-model="detailSection" class="detail-navigation" aria-label="详情分类"><el-tab-pane label="基本信息" name="overview">
+   <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button></section>
    <div v-if="showMeetupConfirmation" class="confirmation-grid"><div :class="{done:detail.buyerConfirmed}"><el-icon><CircleCheck/></el-icon> 买家{{detail.buyerConfirmed?'已确认收货':'待确认收货'}}</div><div :class="{done:detail.sellerConfirmed}"><el-icon><CircleCheck/></el-icon> 卖家{{detail.sellerConfirmed?'已确认交付并收款':'待确认交付并收款'}}</div></div>
    <div v-if="imageUrls.length" class="detail-images"><ProtectedImage v-for="url in imageUrls" :key="url" :src="url" /></div>
    <dl class="detail-list"><template v-for="[key,name] in details" :key="key"><dt>{{name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>
+   <template v-if="detail.reviews?.length"><h3>双方评价</h3><article class="evidence-card" v-for="(review,index) in detail.reviews" :key="index"><el-rate :model-value="Number(review.stars ?? review.rating ?? 0)" disabled/><p>{{review.content || '未填写文字评价'}}</p></article></template>
+   </el-tab-pane><el-tab-pane v-if="attachmentUrls.length||refundEvidenceFields.length||evidenceList.length" label="证据材料" name="evidence">
    <section v-if="attachmentUrls.length"><h3>附件材料</h3><p v-for="(url,index) in attachmentUrls" :key="url"><span>附件 {{index+1}}</span><ProtectedImage :src="url" /></p></section>
    <section v-if="refundEvidenceFields.length"><h3>退款补充说明</h3><dl class="detail-list"><template v-for="[key,value] in refundEvidenceFields" :key="key"><dt>{{({description:'说明',note:'备注',notes:'备注',text:'说明'} as Row)[key] || key}}</dt><dd>{{fieldText(key,value)}}</dd></template></dl></section>
+   <section v-if="evidenceList.length"><h3>证据材料</h3><article v-for="e in evidenceList" :key="e.id" class="evidence-card"><div class="evidence-head"><b>证据 #{{e.id}}</b><el-tag size="small">{{label(e.validity || 'PENDING')}}</el-tag></div><ProtectedImage v-if="safeUrl(e.url || e.fileUrl)" :src="e.url || e.fileUrl" /><p>{{e.description}}</p><small class="muted">{{e.reviewReason || e.validityReason || '尚未受理'}}</small><div v-if="['meetups','disputes'].includes(tab)" class="evidence-review"><el-select v-model="evidenceValidity[e.id]" placeholder="受理结果"><el-option label="有效" value="VALID"/><el-option label="无效" value="INVALID"/><el-option label="待核实" value="DOUBTFUL"/></el-select><el-input v-model="evidenceNotes[e.id]" placeholder="受理依据，至少 5 字"/><el-button @click="reviewEvidence(e)">保存</el-button></div></article></section>
+   </el-tab-pane><el-tab-pane v-if="detail.negotiations?.length||detail.arbitration||detail.timeline?.length||detail.events?.length" label="处理记录" name="history">
    <section v-if="detail.negotiations?.length"><h3>双方协商记录</h3><article class="evidence-card" v-for="item in detail.negotiations" :key="item.id"><b>{{item.senderNickname || ('用户 #'+item.senderId)}}</b><small class="muted"> · {{date(item.createdAt)}}</small><p>{{item.content}}</p><p v-if="item.proposedRefundAmount!=null">退款提议：{{amount(item.proposedRefundAmount)}} · {{label(item.proposalStatus)}}</p><p v-if="item.responseNote">{{item.responseNote}}</p></article></section>
    <section v-if="detail.arbitration"><h3>仲裁记录</h3><article class="evidence-card"><b>{{label(detail.arbitration.result)}}</b><p>{{detail.arbitration.reason}}</p><p v-if="detail.arbitration.refundAmount!=null">裁定退款：{{amount(detail.arbitration.refundAmount)}}</p><p>{{detail.arbitration.executionNote}}</p></article></section>
-   <template v-if="detail.reviews?.length"><h3>双方评价</h3><article class="evidence-card" v-for="(review,index) in detail.reviews" :key="index"><el-rate :model-value="Number(review.stars ?? review.rating ?? 0)" disabled/><p>{{review.content || '未填写文字评价'}}</p></article></template>
-   <section v-if="evidenceList.length"><h3>证据材料</h3><article v-for="e in evidenceList" :key="e.id" class="evidence-card"><div class="evidence-head"><b>证据 #{{e.id}}</b><el-tag size="small">{{label(e.validity || 'PENDING')}}</el-tag></div><ProtectedImage v-if="safeUrl(e.url || e.fileUrl)" :src="e.url || e.fileUrl" /><p>{{e.description}}</p><small class="muted">{{e.reviewReason || e.validityReason || '尚未受理'}}</small><div v-if="['meetups','disputes'].includes(tab)" class="evidence-review"><el-select v-model="evidenceValidity[e.id]" placeholder="受理结果"><el-option label="有效" value="VALID"/><el-option label="无效" value="INVALID"/><el-option label="待核实" value="DOUBTFUL"/></el-select><el-input v-model="evidenceNotes[e.id]" placeholder="受理依据，至少 5 字"/><el-button @click="reviewEvidence(e)">保存</el-button></div></article></section>
    <section v-if="detail.timeline?.length || detail.events?.length"><h3>处理记录</h3><el-timeline><el-timeline-item v-for="(item,index) in (detail.timeline || detail.events)" :key="index" :timestamp="date(item.createdAt)">{{item.note || item.description || item.content || item.action}}</el-timeline-item></el-timeline></section>
-   <div v-if="!detailBusy" class="drawer-actions">
+   </el-tab-pane></el-tabs>
+
+  </div>
+  <template v-if="detail&&!detailBusy&&!detailError&&['goods','meetups','disputes','refunds','appeals','users'].includes(tab)" #footer>
+   <div class="drawer-actions">
     <template v-if="tab==='goods'&&detail.status==='PENDING'"><el-button @click="begin('rejectGoods',detail)">驳回并说明</el-button><el-button type="primary" @click="begin('approveGoods',detail)">审核通过</el-button></template>
     <template v-if="tab==='meetups'"><el-button v-if="detail.status==='PENDING'" type="primary" @click="begin('decide',detail)">提交裁决</el-button><el-button v-if="detail.appealStatus==='PENDING'" type="primary" @click="begin('meetupAppeal',detail)">复核申诉</el-button></template>
     <template v-if="tab==='disputes'"><el-button v-if="detail.status==='PENDING_ARBITRATION'" @click="claim(detail)">认领纠纷</el-button><el-button v-if="detail.status==='ARBITRATING'" type="primary" @click="begin('arbitrate',detail)">提交仲裁</el-button></template>
@@ -294,7 +306,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <el-button v-if="tab==='appeals'&&['PENDING','REVIEWING','UNDER_REVIEW'].includes(detail.status)" type="primary" @click="begin('appeal',detail)">审核申诉</el-button>
     <template v-if="tab==='users'"><el-button v-if="detail.status==='BANNED'" @click="begin('unban',detail)">解除封禁</el-button><el-button v-else type="danger" plain @click="begin('ban',detail)">违规封禁</el-button></template>
    </div>
-  </div>
+  </template>
  </el-drawer>
  <el-dialog :model-value="!!action" :title="actionTitle" width="min(560px, 94vw)" :close-on-click-modal="!actionBusy" :close-on-press-escape="!actionBusy" :show-close="!actionBusy" @update:model-value="!actionBusy&&(action='')">
   <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" title="确认后会向已配置的支付渠道发起退款。结果以渠道回执为准，失败后可使用同一退款单重试。"/>

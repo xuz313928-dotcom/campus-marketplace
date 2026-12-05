@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 import { api, sessionVersion, date, type Row } from './api'
 const props=defineProps<{revision:number,initialSection?:string}>()
 const emit=defineEmits<{sectionChange:[value:string]}>()
-const sections=['risk','model','rules']
+const sections=['risk','model','rules','links']
 const status=ref<Row>({}), rows=ref<Row[]>([]), knowledge=ref<Row[]>([]), error=ref(''), loadErrors=ref<Row>({}), busy=ref(false), training=ref(false), result=ref<Row|null>(null), page=ref(1), total=ref(0), section=ref(sections.includes(props.initialSection||'')?props.initialSection!:'risk')
 watch(section,value=>emit('sectionChange',value))
 watch(()=>props.initialSection,value=>{if(value&&sections.includes(value))section.value=value})
@@ -45,7 +45,7 @@ function goodsUrl(row:Row){return /^\d+$/.test(String(row.goodsId))&&Number(row.
 function current(s:number,v:number){return alive&&s===sequence&&v===sessionVersion.value}
 async function load(){
  const s=++sequence,v=sessionVersion.value;busy.value=true;loadErrors.value={}
- const requests: Array<[number,string]>=section.value==='rules'?[[2,'/admin/algorithms/knowledge']]:section.value==='model'?[[0,'/admin/algorithms/status']]:[[0,'/admin/algorithms/status'],[1,'/admin/algorithms/assessments?page='+(page.value-1)+'&size=20']]
+ const requests: Array<[number,string]>=section.value==='rules'?[[2,'/admin/algorithms/knowledge']]:['model','links'].includes(section.value)?[[0,'/admin/algorithms/status']]:[[0,'/admin/algorithms/status'],[1,'/admin/algorithms/assessments?page='+(page.value-1)+'&size=20']]
  const names=['算法状态','决策快照','平台规则']
  try{
   const data=await Promise.allSettled(requests.map(([,path])=>api(path)))
@@ -111,7 +111,7 @@ async function exportData(){
   </div>
   <el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev,pager,next" @current-change="load"/>
  </el-card>
- <template v-else-if="section==='model'">
+ <template v-else-if="section==='links'">
   <el-card v-if="linkModel" shadow="never" class="link-model-page">
    <div class="section-heading"><div><h3>站外链接识别</h3><p>商品核验时自动检查描述中的站外链接。</p></div><el-tag :type="linkModel.enabled?'success':'warning'">{{linkModel.enabled?'已上线':'未启用'}}</el-tag></div>
    <dl class="sample-progress"><div><dt>真实来源记录</dt><dd>{{Number(linkModel.rawRows).toLocaleString()}}</dd></div><div><dt>独立域名测试</dt><dd>{{Number(linkModel.testRows).toLocaleString()}}</dd></div><div><dt>风险提示精确率</dt><dd>{{percent(linkModel.metrics?.precision)}}</dd></div><div><dt>正常链接误报率</dt><dd>{{percent(linkModel.metrics?.falsePositiveRate)}}</dd></div></dl>
@@ -122,6 +122,10 @@ async function exportData(){
     <el-table v-if="linkProof" :data="linkProof.rows" max-height="360"><el-table-column prop="sourceSampleId" label="原始样本 SHA256" min-width="260"/><el-table-column label="原始标注" width="110"><template #default="{row}">{{row.label===1?'钓鱼链接':'正常链接'}}</template></el-table-column><el-table-column prop="sourceShard" label="来源分片" min-width="190"/><el-table-column prop="sourceRow" label="原始行号" width="110"/></el-table>
    </el-collapse-item></el-collapse>
   </el-card>
+  <el-empty v-if="!busy&&!linkModel&&!Object.keys(loadErrors).length" description="尚未配置链接识别模型" :image-size="72"/>
+ </template>
+ <template v-else-if="section==='model'">
+
 
   <el-card shadow="never" class="training-page"><h3>本站履约行为模型</h3><div class="training-progress"><strong>{{status.trainableSamples??'—'}}</strong><span>/ {{status.minimumTrainingSamples??'—'}} 件商品</span></div><p>新下单和预约自动采集当时记录，独立复核后才计入训练。</p><dl v-if="status.sampleCollection" class="sample-progress"><div><dt>可复核商品</dt><dd>{{status.sampleCollection.reviewableGoods}}</dd></div><div><dt>已核实正常</dt><dd>{{status.sampleCollection.normalLabels}}</dd></div><div><dt>已核实风险</dt><dd>{{status.sampleCollection.riskLabels}}</dd></div><div><dt>仍需有效样本</dt><dd>{{status.sampleCollection.remainingGoods}}</dd></div></dl><p v-if="status.sampleCollection">已采集 {{status.sampleCollection.snapshots}} 份记录，涉及 {{status.sampleCollection.uniqueGoods}} 件商品；{{status.sampleCollection.readOnlySnapshots}} 份历史记录仅供查看。</p><el-alert v-if="readiness" :type="readiness.available?'success':'info'" :title="readiness.available?'可以开始训练':'尚未满足训练条件'" :closable="false"/><div class="workflow-actions"><el-button v-if="canTrain" type="primary" :loading="training" @click="train">训练并评估</el-button><el-button v-else type="primary" @click="section='risk'">去处理复核记录</el-button></div><el-collapse class="training-details"><el-collapse-item title="查看训练条件与当前状态" name="conditions"><p>{{readiness?.reason||'正在读取训练条件'}}</p><p v-if="exclusions">未计入：{{exclusions}}</p><p>{{runtimeSummary}}</p><p>按时间划分训练、验证与测试数据，参数仅在验证集选择。</p></el-collapse-item></el-collapse><el-alert v-if="result" class="training-result" :type="result.activated?'success':'warning'" :title="result.available?(result.activated?'验证通过，模型已上线':result.reason||'训练完成，未达到上线条件'):result.reason||'本次未生成新模型'" :closable="false" show-icon/></el-card>
   <el-card v-if="report" shadow="never"><h3>{{reportHeading}}</h3><el-descriptions :column="1" border><el-descriptions-item label="训练 / 验证 / 测试">{{report.trainSize}} / {{report.validationSize}} / {{report.testSize}}</el-descriptions-item><el-descriptions-item label="训练时间">{{result?.available&&loadErrors[0]?'待刷新确认':date(status.trainedAt)}}</el-descriptions-item></el-descriptions><el-collapse class="training-details"><el-collapse-item title="查看评估详情" name="report"><p>融合系数 {{report.lambda}} · 判定阈值 {{report.threshold}}</p><el-table :data="[{name:'仅规则',...report.testRuleOnly},{name:'仅孤立森林',...report.testForestOnly},{name:'融合',...report.testFusion}]"><el-table-column prop="name" label="方案" min-width="130"/><el-table-column v-for="item in [{key:'precision',name:'精确率'},{key:'recall',name:'召回率'},{key:'f1',name:'F1'},{key:'falsePositiveRate',name:'误报率'}]" :key="item.key" :label="item.name" min-width="90"><template #default="{row}">{{number(row[item.key])}}</template></el-table-column></el-table><p v-if="report.deploymentGate">{{report.deploymentGate.passed?'评估达到上线条件':'未达到上线条件：'+report.deploymentGate.failures.join('；')}}</p><p>{{report.creditBrier}}</p></el-collapse-item></el-collapse></el-card>

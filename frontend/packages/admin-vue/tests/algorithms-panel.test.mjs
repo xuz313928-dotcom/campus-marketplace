@@ -123,3 +123,5 @@ test('切换管理员会清空来源记录并忽略旧账号迟到响应',async(
  const pending=deferred(),calls=[];const p=panel(path=>{calls.push(path);return path.endsWith('/link-risk/samples')?pending.promise:Promise.resolve(response(path))},'model')
  try{await tick();const job=p.loadLinkProof();assert.equal(p.linkProofBusy.value,true);p.version.value++;assert.equal(p.linkProofBusy.value,false);pending.resolve({checks:120,rows:[{sourceSampleId:'old'}]});await job;assert.equal(p.linkProof.value,null);assert.ok(calls.includes('/admin/algorithms/link-risk/samples'))}finally{p.close()}
 })
+
+test('链接识别独立页只加载模型状态，不加载履约复核列表',async()=>{const paths=[];const p=panel(async path=>{paths.push(path);return response(path)},'links');try{await tick();assert.equal(p.section.value,'links');assert.deepEqual(paths,['/admin/algorithms/status'])}finally{p.close()}})

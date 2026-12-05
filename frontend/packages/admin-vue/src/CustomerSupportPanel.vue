@@ -181,6 +181,8 @@ onBeforeUnmount(()=>{alive=false;visibilityTarget?.removeEventListener('visibili
 </template>
 
 <style scoped>
+.support-config-status,.support-preview,.support-row-meta{font-size:14px!important}.support-row-top strong{font-size:15px!important}.support-settings-link{min-height:44px;display:inline-flex;align-items:center}.support-config-status>.el-button{min-height:44px}.support-detail-heading h2{overflow-wrap:anywhere}.support-inbox :deep(.el-pagination){flex-wrap:wrap;row-gap:8px}
+
 .support-message>p{font-size:15px!important;line-height:1.8!important}.support-message.role-system>p{font-size:14px!important}.support-message-meta,.support-message-meta b,.support-status-note{font-size:13px!important}
 
 .support-settings-link{font-size:14px;color:var(--brand-ink);text-underline-offset:3px;white-space:nowrap}.support-back{display:none}

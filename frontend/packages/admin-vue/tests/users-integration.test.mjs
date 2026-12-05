@@ -130,3 +130,10 @@ test('交付子页面独立保留地址并高亮主入口，权限不被子地�
  const denied=workbench(async()=>({}),async()=>{},browser,()=>false)
  try{for(const key of ['delivery-import','delivery-report','delivery-check'])assert.equal(denied.navigate(key),undefined)}finally{denied.close()}
 })
+
+
+test('AI配置子页支持直接刷新与返回，导航仍高亮AI接入，链接识别单独受配置权限保护',()=>{
+ const browser={location:{hash:'#/ai-configuration'},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser)
+ try{p.syncLocation();assert.equal(p.tab.value,'ai-configuration');assert.equal(p.navigationKey.value,'ai-settings');assert.equal(p.navGroups.value.flatMap(g=>g.items).some(item=>item.key==='ai-configuration'),false);p.chooseAlgorithmSection('links');assert.equal(p.tab.value,'link-safety-model');browser.location.hash='#/risk-training';p.syncLocation();assert.equal(p.tab.value,'risk-training')}finally{p.close()}
+ const denied=workbench(async()=>({}),async()=>{},browser,()=>false);try{assert.equal(denied.navigate('ai-configuration'),undefined);assert.equal(denied.navigate('link-safety-model'),undefined)}finally{denied.close()}
+})

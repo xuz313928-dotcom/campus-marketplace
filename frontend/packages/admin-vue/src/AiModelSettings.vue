@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, sessionVersion, date, type Row } from './api'
-const props=defineProps<{revision:number}>()
+const props=defineProps<{revision:number,view?:'overview'|'configure'}>()
 const emit=defineEmits<{changed:[]}>()
 const form=reactive({providerName:'',endpoint:'',model:'',apiKey:'',jsonMode:true})
 const draft=ref<Row|null>(null),active=ref<Row|null>(null),loading=ref(false),busy=ref(false),error=ref(''),lastTest=ref<Row|null>(null)
@@ -75,9 +75,10 @@ async function disable(){
 </script>
 <template>
  <el-card class="ai-settings" shadow="never" v-loading="loading">
-  <div class="settings-heading"><div><h3>接入AI模型</h3><p>填写配置后，按提示完成测试与启用。</p></div><el-button :disabled="busy||loading" @click="reload">重新读取</el-button></div>
+  <nav v-if="props.view==='configure'" class="settings-navigation"><a href="#/ai-settings">← 返回 AI 接入</a><el-button v-if="dirty||error" :disabled="busy||loading" @click="reload">重新读取配置</el-button></nav>
   <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon class="settings-alert"/>
-  <div v-if="active" class="active-model"><div><el-tag :type="active.enabled?'success':'info'">{{active.enabled?'学生端模型已启用':'学生端使用固定指引'}}</el-tag><strong>{{active.model||'尚未接入模型'}}</strong><span>{{active.providerName||'自定义服务商'}}</span></div><el-button v-if="active.enabled" :loading="busy" :disabled="loading" @click="disable">停用模型</el-button><small v-if="active.enabled">当前地址：{{active.endpoint}} · {{active.source==='ADMIN'?'后台配置':'服务器配置'}}<template v-if="active.testedAt"> · 最近测试 {{date(active.testedAt)}}</template></small></div>
+  <template v-if="props.view!=='configure'"><div class="settings-heading"><div><h3>{{active?.model||'尚未接入模型'}}</h3><p>{{active?.providerName||'模型服务'}}</p></div><el-tag :type="active?.enabled?'success':'info'">{{!active?'状态待确认':active.enabled?'已启用':'未启用'}}</el-tag></div><div class="config-actions"><a href="#/ai-configuration" class="configure-link">配置与测试</a><el-button v-if="active?.enabled" :loading="busy" :disabled="loading" @click="disable">停用模型</el-button></div><p class="settings-note">{{active?.enabled?'当前模型用于交易助手与 AI 客服。':'接入并启用模型后，可用于交易助手与 AI 客服。'}}</p><details v-if="active?.enabled" class="advanced-model-options"><summary>连接详情</summary><p>{{active.endpoint}}</p><p v-if="active.testedAt">最近测试 {{date(active.testedAt)}}</p></details></template>
+  <template v-else>
   <el-form label-position="top" :disabled="busy||loading||!draft" autocomplete="off">
    <div class="model-fields"><el-form-item label="服务商备注"><el-input v-model="form.providerName" placeholder="填写你使用的模型服务商名称" maxlength="80"/></el-form-item><el-form-item label="模型ID"><el-input v-model="form.model" placeholder="填写服务商实际开放的准确模型ID" maxlength="160"/></el-form-item></div>
    <el-form-item label="完整API地址"><el-input v-model="form.endpoint" placeholder="https://服务商域名/v1/chat/completions" maxlength="500" autocomplete="off"/><span class="field-note">使用公网HTTPS完整Chat Completions地址，不能只填写域名。</span></el-form-item>
@@ -90,9 +91,12 @@ async function disable(){
   <el-alert v-if="testExpired" title="测试有效期已过，重新启用前请再次测试。当前启用模型不受影响。" type="warning" :closable="false" show-icon class="settings-alert"/>
   <el-alert v-if="lastTest" :title="lastTest.message" :type="lastTest.success&&!testExpired?'success':'warning'" :description="'本次请求耗时 '+lastTest.durationMs+' ms；'+(lastTest.success?(testExpired?'需重新测试':active?.enabled&&active?.revision===draft?.revision?'当前草稿已启用':'可启用当前草稿'):'未启用该草稿，当前模型不变')" :closable="false" show-icon class="settings-alert"/>
   <el-descriptions v-else-if="draft?.testStatus" :column="2" size="small"><el-descriptions-item label="最近测试">{{testStatusLabel}}</el-descriptions-item><el-descriptions-item label="测试时间">{{date(draft.testedAt)}}</el-descriptions-item><el-descriptions-item label="说明">{{draft.testMessage}}</el-descriptions-item></el-descriptions>
+  </template>
  </el-card>
 </template>
 <style scoped>
+.settings-navigation{margin-bottom:20px}.settings-navigation a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration:none}.configure-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;background:var(--brand-ink);color:var(--brand-paper);border-radius:8px;text-decoration:none;font-size:14px}.advanced-model-options p{overflow-wrap:anywhere}.config-actions{margin-top:24px}.ai-settings :deep(.el-descriptions__table){table-layout:fixed;width:100%}.ai-settings :deep(.el-descriptions__cell){overflow-wrap:anywhere}.settings-navigation~.el-form{max-width:760px}
+
 .advanced-model-options{font-size:14px;color:var(--brand-muted);margin:12px 0 22px}.advanced-model-options summary{cursor:pointer;padding:10px 0}.advanced-model-options .el-form-item{margin-top:12px}.field-note,.settings-note,.settings-heading p{font-size:14px!important}
 
 .ai-settings{border:1px solid var(--brand-line);border-radius:16px}.settings-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.settings-heading h3{font-size:18px;color:var(--brand-accent-ink);margin:0 0 10px}.settings-heading p,.settings-note{font-size:12px;line-height:1.8;color:var(--brand-muted)}.active-model{border:1px solid var(--brand-line);border-radius:12px;padding:15px 16px;margin:18px 0 23px;background:var(--brand-canvas);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.active-model>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.active-model strong{font-size:14px;color:var(--brand-accent-ink);overflow-wrap:anywhere}.active-model span{font-size:12px;color:var(--brand-muted)}.active-model small{width:100%;color:var(--brand-muted);font-size:11px;line-height:1.7;overflow-wrap:anywhere}.model-fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}.field-note{display:block;color:var(--brand-muted);font-size:11px;line-height:1.8;margin-top:7px}.config-actions{display:flex;flex-wrap:wrap;gap:10px}.config-actions .el-button{margin:0}.settings-alert{margin-top:16px}.settings-note{margin:14px 0}.ai-settings :deep(.el-form-item__label){color:var(--brand-muted);font-size:13px}.ai-settings :deep(.el-form-item__content){display:block}@media(max-width:650px){.model-fields{grid-template-columns:1fr;gap:0}.settings-heading{flex-wrap:wrap}.config-actions .el-button{flex:1;min-width:110px}}

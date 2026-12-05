@@ -184,13 +184,16 @@ onMounted(load)
    <div v-if="resourceKey==='logistics'" class="tracking-controls"><el-button type="primary" :loading="syncingTracking" :disabled="!detail.trackingAvailable||!detail.canSync" @click="syncTracking">同步承运商轨迹</el-button><p v-if="!detail.trackingAvailable">物流查询尚未启用，请先配置查询服务。</p><p v-else-if="!detail.canSync">已读取最近记录，30 分钟后可再次向承运商查询。</p></div>
     <section v-if="detail.trackRecords?.length" class="track-section"><h3>物流轨迹</h3><el-timeline><el-timeline-item v-for="(track,i) in detail.trackRecords" :key="i" :timestamp="date(track.time||track.acceptTime||track.createdAt)">{{track.statusDesc||track.description||track.context||track.status}} {{track.location}}</el-timeline-item></el-timeline></section>
    <el-alert v-if="resourceKey==='inventory'&&['LOCKED','SOLD'].includes(detail.status)" title="交易锁定或已售出的商品，请从交易纠纷处理。" type="info" :closable="false" show-icon/>
+
+  </div>
+  <template v-if="detail&&!detailBusy&&!detailError&&(config.fields||config.deletePermission||['inventory','reviews','reports'].includes(resourceKey))" #footer>
    <div class="drawer-actions">
     <el-button v-if="config.fields&&can(config.editPermission)" :disabled="preparing" @click="edit(detail)">编辑</el-button><el-button v-if="config.deletePermission&&can(config.deletePermission)&&!detail.builtIn" type="danger" plain @click="remove(detail)">删除</el-button>
     <template v-if="resourceKey==='inventory'&&can('system:goods:approve')"><el-button v-if="['APPROVED','PENDING','REJECTED'].includes(detail.status)" type="warning" :disabled="saving" @click="decide(detail,'OFFLINE','下架商品')">下架商品</el-button><el-button v-if="['OFFLINE','REJECTED','PENDING'].includes(detail.status)" type="primary" :disabled="saving" @click="decide(detail,'APPROVED','重新上架')">重新上架</el-button><el-button v-if="manageableGoodsStatuses.includes(detail.status)" type="danger" :disabled="saving" @click="openViolation(detail)">违规处理</el-button></template>
     <template v-if="resourceKey==='reviews'&&detail.status!=='VOIDED'"><el-button v-if="detail.status!=='HIDDEN'" type="warning" @click="decide(detail,'HIDDEN','隐藏评价')">隐藏评价</el-button><el-button v-if="detail.status!=='NORMAL'" type="primary" @click="decide(detail,'NORMAL','保留评价')">保留评价</el-button></template>
     <template v-if="resourceKey==='reports'&&detail.status==='PENDING'"><el-button @click="decide(detail,'REJECTED','举报不成立')">举报不成立</el-button><el-button type="primary" @click="decide(detail,'APPROVED','举报成立')">举报成立</el-button></template>
    </div>
-  </div>
+  </template>
  </el-drawer>
  <el-dialog v-model="editing" :title="(editId?'编辑':'新增')+config.name.replace('管理','')" width="min(640px, 94vw)" :close-on-click-modal="false" :before-close="(done:()=>void)=>!saving&&!uploadingIcon&&done()">
   <el-alert v-if="formError" :title="formError" type="error" :closable="false"/>

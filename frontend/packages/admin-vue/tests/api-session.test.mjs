@@ -8,10 +8,10 @@ const source=ts.transpileModule(readFileSync(new URL('../src/api.ts',import.meta
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
 const response=(status,data,code=status)=>({status,ok:status>=200&&status<300,text:async()=>JSON.stringify({code,data})});
 const ok=data=>response(200,data), unauthorized=()=>response(401,null);
-function harness(fetch, timers={setTimeout,clearTimeout}){
-  const stored=new Map([['campus.admin.vue.session',JSON.stringify({accessToken:'a',refreshToken:'ra',userInfo:{id:'1'}})]]);
+function harness(fetch, timers={setTimeout,clearTimeout},shared={}){
+  const stored=shared.stored??new Map([['campus.admin.vue.session',JSON.stringify({accessToken:'a',refreshToken:'ra',userInfo:{id:'1'}})]]);
   const localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
-  const api=new Function('ref','fetch','localStorage','setTimeout','clearTimeout',source+';return {api,session,sessionVersion,saveSession,date};')(ref,fetch,localStorage,timers.setTimeout,timers.clearTimeout);
+  const api=new Function('ref','fetch','localStorage','setTimeout','clearTimeout','navigator',source+';return {api,session,sessionVersion,saveSession,date};')(ref,fetch,localStorage,timers.setTimeout,timers.clearTimeout,{locks:shared.locks});
   return {...api,stored,switch:(id='2')=>api.saveSession({accessToken:'b',refreshToken:'rb',userInfo:{id}})};
 }
 
@@ -170,4 +170,22 @@ test('无时区Olist历史时间和已转换中国时间保持原值，不再额
 });
 test('缺失或无效的显式时区时间安全返回，不能让页面格式化抛错',()=>{
  const h=harness(async()=>ok({}));assert.equal(h.date(null),'—');assert.equal(h.date(undefined),'—');assert.equal(h.date(''),'—');assert.equal(h.date('invalidZ'),'—');assert.equal(h.date('2026-12-04T25:00:00+08:00'),'—');assert.doesNotThrow(()=>h.date('not a date'));
+});
+test('两个后台标签共享刷新锁，过期令牌只轮换一次且正常续期不清空页面',async()=>{
+ const stored=new Map([['campus.admin.vue.session',JSON.stringify({accessToken:'a',refreshToken:'ra',userInfo:{id:'1'}})]]),pending=deferred(),started=deferred();let queue=Promise.resolve(),refreshes=0;
+ const locks={request(name,work){assert.equal(name,'campus-admin-refresh');const next=queue.then(work);queue=next.catch(()=>{});return next}};
+ const fetch=async(url,options)=>{if(url==='/api/auth/refresh'){refreshes++;started.resolve();return pending.promise}return options.headers.Authorization==='Bearer a2'?ok(url):unauthorized()};
+ const one=harness(fetch,undefined,{stored,locks}),two=harness(fetch,undefined,{stored,locks});const requests=Promise.all([one.api('/users'),two.api('/admin/trades')]);await started.promise;pending.resolve(ok({accessToken:'a2',refreshToken:'ra2'}));assert.deepEqual(await requests,['/api/users','/api/admin/trades']);assert.equal(refreshes,1);assert.equal(one.session.value.accessToken,'a2');assert.equal(two.session.value.accessToken,'a2');assert.equal(one.sessionVersion.value,0);assert.equal(two.sessionVersion.value,0);
+});
+
+test('新请求复用另一标签已更新的令牌，不再提交旧刷新令牌',async()=>{
+ const calls=[],h=harness(async(url,options)=>{calls.push(options.headers.Authorization);return ok('current')});h.stored.set('campus.admin.vue.session',JSON.stringify({accessToken:'newer',refreshToken:'newer-refresh',userInfo:{id:'1'}}));assert.equal(await h.api('/users'),'current');assert.deepEqual(calls,['Bearer newer']);assert.equal(h.sessionVersion.value,0);
+});
+
+test('其他标签换账号后，旧响应不能回填也不能覆盖新登录',async()=>{
+ const pending=deferred(),h=harness(()=>pending.promise),job=h.api('/users');h.stored.set('campus.admin.vue.session',JSON.stringify({accessToken:'other',refreshToken:'other-refresh',userInfo:{id:'2'}}));pending.resolve(ok({from:'old-account'}));await assert.rejects(job,/账号已切换/);assert.equal(h.session.value.userInfo.id,'2');assert.equal(h.session.value.accessToken,'other');assert.equal(h.sessionVersion.value,1);
+});
+
+test('其他标签退出后，旧成功响应不会恢复已退出的会话',async()=>{
+ const pending=deferred(),h=harness(()=>pending.promise),job=h.api('/users');h.stored.delete('campus.admin.vue.session');pending.resolve(ok({from:'old-account'}));await assert.rejects(job,/账号已切换/);assert.equal(h.session.value,null);assert.equal(h.stored.size,0);
 });
