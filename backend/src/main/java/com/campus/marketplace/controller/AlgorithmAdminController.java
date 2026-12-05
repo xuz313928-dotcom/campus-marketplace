@@ -37,6 +37,7 @@ public class AlgorithmAdminController {
         var reviewable=pending.stream().filter(a->reviewBlockReason(a,operator)==null).toList();var data=models.reviewedDataset().rows();
         result.put("sampleCollection",Map.of("snapshots",snapshots.size(),"uniqueGoods",snapshots.stream().map(RiskAssessment::getGoodsId).filter(Objects::nonNull).distinct().count(),"reviewableGoods",reviewable.stream().map(RiskAssessment::getGoodsId).distinct().count(),"readOnlySnapshots",pending.size()-reviewable.size(),"normalLabels",data.stream().filter(a->a.getReviewLabel()==0).count(),"riskLabels",data.stream().filter(a->a.getReviewLabel()==1).count(),"remainingGoods",Math.max(0,120-data.size()),"automaticCapture",true,"automaticOutcomeLabels",data.stream().filter(models::automaticOutcome).count()));
         result.put("automaticOutcomeCollection",true);
+        result.put("controlledTraining",models.controlledStatus());
         result.put("externalLinkModel",UrlRiskSupport.status());
         result.put("feedbackPretraining",FeedbackResearchSupport.status());
         result.put("scenarioVerification",FeedbackResearchSupport.scenarios());
@@ -72,6 +73,7 @@ public class AlgorithmAdminController {
         var result=new LinkedHashMap<String,Object>();result.put("assessmentId",id);result.put("observedAt",a.getObservedAt());result.put("automaticLabel",false);
         result.put("trades",assessments.tradeEvidence(a.getGoodsId()));result.put("decisions",assessments.decisionEvidence(a.getGoodsId()));return ApiResponse.success(result);
     }
+    @PostMapping("/controlled/train") public ApiResponse<?> trainControlled(){return ApiResponse.success(models.trainControlled());}
     @PostMapping("/train") public ApiResponse<?> train(){return ApiResponse.success(models.train());}
     @GetMapping("/export") public ApiResponse<?> export(){
         if(exportGroupKey==null||exportGroupKey.isBlank())throw new BusinessException(ErrorCode.INVALID_OPERATION,"缺少服务端导出脱敏密钥，暂时不能导出");

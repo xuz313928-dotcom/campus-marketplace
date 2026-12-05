@@ -14,7 +14,8 @@ public class TransactionRiskService {
     private final ObjectMapper json;
     public Map<String,Object> preview(Long goodsId,Long viewer){return explain(features.capture(goodsId,viewer));}
     public Map<String,Object> explain(RiskFeatureService.Snapshot snapshot){
-        double[] x=snapshot.vector();var trained=models.active().filter(m->RiskRules.FEATURES.equals(m.featureSchema()));
+        boolean controlled="CONTROLLED_QA".equals(snapshot.datasetOrigin());
+        double[] x=snapshot.vector();var trained=(controlled?models.activeControlled():models.active()).filter(m->RiskRules.FEATURES.equals(m.featureSchema()));
         int profile=trained.map(RiskModelService.Trained::ruleProfile).orElse(0);
         var rule=RiskRules.score(x,profile);Double anomaly=trained.map(m->IsolationForest.score(m.forest(),x)).orElse(null);
         double lambda=trained.map(RiskModelService.Trained::lambda).orElse(1.0);
@@ -25,7 +26,8 @@ public class TransactionRiskService {
         boolean insufficient=creditEvidence==null||!Double.isFinite(creditEvidence)||creditEvidence<3||rule.missing().size()>2;
         if(level.equals("LOW")&&insufficient)level="INSUFFICIENT_DATA";
         Map<String,Object> result=new LinkedHashMap<>();
-        result.put("goodsId",snapshot.goodsId());result.put("observedAt",snapshot.observedAt());result.put("mode",trained.isPresent()?"VALIDATED_FUSION":"RULE_ONLY");
+        result.put("goodsId",snapshot.goodsId());result.put("observedAt",snapshot.observedAt());result.put("mode",trained.isPresent()?controlled?"CONTROLLED_FUSION":"VALIDATED_FUSION":"RULE_ONLY");
+        if(controlled)result.put("scope","CONTROLLED_QA");
         result.put("riskLevel",level);result.put("riskScore",risk);result.put("ruleScore",rule.score());result.put("anomalyScore",anomaly);
         result.put("lambda",lambda);result.put("threshold",threshold);result.put("ruleHits",rule.hits());result.put("missingFeatures",rule.missing());
         Object linkEvidence=snapshot.support().get("linkRisk");
@@ -40,7 +42,7 @@ public class TransactionRiskService {
         result.put("nextActions",List.copyOf(nextActions));
         result.put("linkRisk",snapshot.support().get("linkRisk"));
         result.put("features",snapshot.features());result.put("support",snapshot.support());result.put("insufficientEvidence",insufficient);
-        result.put("calibration",trained.isPresent()?"权重、融合参数与阈值来自时间划分验证":"初始规则尚未校准；样本不足时禁用孤立森林与融合");
+        result.put("calibration",trained.isPresent()?controlled?"受控账号组验证，未作为真实用户独立效果":"权重、融合参数与阈值来自时间划分验证":"初始规则尚未校准；样本不足时禁用孤立森林与融合");
         List<Map<String,Object>> deviations=new ArrayList<>();
         if(trained.isPresent()){
             double[] baseline=trained.get().forest().medians();

@@ -59,6 +59,26 @@ class RiskModelContractTest {
         var rows=new ArrayList<RiskAssessment>();for(int i=1;i<=120;i++)rows.add(row(i));rows.get(10).setReviewedAt(rows.get(80).getObservedAt());when(assessments.labelled()).thenReturn(rows);
         assertThat((Map<String,Object>)service().status().get("trainingReadiness")).containsEntry("code","LATE_TRAINING_LABELS");verify(models,never()).save(any());
     }
+    @SuppressWarnings("unchecked") @Test void continuousMatureLabelsUseOnlyTruthAvailableAtEachBoundary() throws Exception {
+        var rows=new ArrayList<RiskAssessment>();for(int i=0;i<240;i++){var a=row(i+1);a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusDays(i));a.setReviewedAt(a.getObservedAt().plusDays(8));rows.add(a);}
+        when(assessments.labelled()).thenReturn(rows);var service=service();
+        var ready=(Map<String,Object>)service.status().get("trainingReadiness");assertThat(ready).containsEntry("available",true);
+        var split=(Map<String,Object>)ready.get("temporalSplit");assertThat(split).containsEntry("retainedSamples",224).containsEntry("purgedTraining",8).containsEntry("purgedValidation",8);
+        var trained=service.train();assertThat(trained).containsEntry("available",true);
+        var report=(Map<String,Object>)trained.get("report");assertThat(report).containsEntry("trainSize",136).containsEntry("validationSize",40).containsEntry("testSize",48);
+        assertThat(report.get("temporalSplit")).isEqualTo(split);
+        // Changing outcomes cannot move chronological cutoffs or purged record counts.
+        for(var a:rows)a.setReviewLabel(1-a.getReviewLabel());
+        assertThat(((Map<String,Object>)service.status().get("trainingReadiness")).get("temporalSplit")).isEqualTo(split);
+    }
+    @SuppressWarnings("unchecked") @Test void boundaryPurgingPreservesMinimumIndependentEvaluationPopulations() throws Exception {
+        var rows=new ArrayList<RiskAssessment>();for(int i=0;i<120;i++){var a=row(i+1);a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusDays(i));a.setReviewedAt(a.getObservedAt().plusDays(8));rows.add(a);}
+        when(assessments.labelled()).thenReturn(rows);var service=service();var result=service.train();
+        assertThat(result).containsEntry("available",false).containsEntry("code","LATE_TRAINING_LABELS");
+        var split=(Map<String,Object>)result.get("temporalSplit");assertThat(split).containsEntry("retainedSamples",104);
+        assertThat((Map<String,Integer>)split.get("minimumSizes")).containsEntry("train",72).containsEntry("validation",24).containsEntry("test",24);
+        verify(models,never()).save(any());
+    }
     @Test void releaseGateRejectsPoorHeldOutMetricsAndRegressionAgainstRuleBaseline(){
         var good=new AlgorithmMetrics.Classification(10,1,11,2,.909,.833,.87,.083);
         var poor=new AlgorithmMetrics.Classification(1,10,2,11,.091,.083,.087,.833);

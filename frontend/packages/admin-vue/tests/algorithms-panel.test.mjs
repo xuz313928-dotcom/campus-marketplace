@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -125,3 +125,13 @@ test('切换管理员会清空来源记录并忽略旧账号迟到响应',async(
 })
 
 test('链接识别独立页只加载模型状态，不加载履约复核列表',async()=>{const paths=[];const p=panel(async path=>{paths.push(path);return response(path)},'links');try{await tick();assert.equal(p.section.value,'links');assert.deepEqual(paths,['/admin/algorithms/status'])}finally{p.close()}})
+
+test('受控场景通过独立入口训练，不更改真实校准状态',async()=>{
+ const calls=[],report={scope:'CONTROLLED_QA',trainSize:10,validationSize:10,testSize:10};
+ const p=panel(async(path,method)=>{calls.push([path,method]);return method==='POST'?{activated:true,available:true,scope:'CONTROLLED_QA',report}:path.endsWith('/status')?{mode:'RULE_ONLY',trainableSamples:0,trainingReadiness:{available:false},controlledTraining:{available:true,samples:30,scope:'CONTROLLED_QA'}}:response(path)},'model');
+ try{await tick();assert.equal(p.canTrain.value,false);assert.equal(p.canTrainControlled.value,true);await p.trainControlled();assert.ok(calls.some(([path,method])=>path==='/admin/algorithms/controlled/train'&&method==='POST'));assert.equal(p.status.value.trainableSamples,0);assert.deepEqual(p.controlledReport.value,report);assert.equal(p.result.value,null);}finally{p.close()}
+});
+test('切换账号清空受控模型报告，旧训练响应不回填',async()=>{
+ const pending=deferred();const p=panel(async(path,method)=>method==='POST'?pending.promise:path.endsWith('/status')?{mode:'RULE_ONLY',controlledTraining:{available:true}}:response(path),'model');
+ try{await tick();const job=p.trainControlled();p.version.value++;pending.resolve({activated:true,available:true,report:{scope:'CONTROLLED_QA'}});await job;assert.equal(p.controlledResult.value,null);}finally{p.close()}
+});

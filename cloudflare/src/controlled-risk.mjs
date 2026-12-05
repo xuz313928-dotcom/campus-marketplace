@@ -1,0 +1,50 @@
+import {one,parse,create,setting,saveSetting,now} from './db.mjs';
+import {outcomeDataset} from './risk-outcomes.mjs';
+import {FEATURES,prepareDataset,trainPartition,deploymentGate,score,ruleResult,riskDecision} from './risk-model.mjs';
+const PARTITIONS=['train','validation','test'];
+const signature=r=>[r.id,r.label,r.reviewedAt,r.controlledPartition,r.controlledCohort];
+async function dataset(ctx){
+ const outcomes=await outcomeDataset(ctx,true),assigned=outcomes.rows.filter(r=>PARTITIONS.includes(r.controlledPartition));
+ const prepared=prepareDataset(assigned,Date.now(),true),data=prepared.data;
+ const parts=Object.fromEntries(PARTITIONS.map(part=>[part,data.filter(r=>r.controlledPartition===part)]));
+ const actorParts=new Map();let dependent=false;
+ for(const part of PARTITIONS)for(const r of parts[part])for(const actor of[r.sellerId,r.requesterId]){if(actorParts.has(actor)&&actorParts.get(actor)!==part)dependent=true;actorParts.set(actor,part);}
+ let code='READY',reason='受控账号组已分别准备训练、验证和测试记录';
+ if(PARTITIONS.some(p=>parts[p].length<10)){code='INSUFFICIENT_CONTROLLED_CASES';reason='受控训练、验证和测试组各需10件不同商品的已结案场景';}
+ else if(dependent){code='DEPENDENT_CONTROLLED_GROUPS';reason='训练、验证和测试不能共用交易账号';}
+ else if(PARTITIONS.some(p=>new Set(parts[p].map(r=>r.label)).size<2)){code='MISSING_CLASSES';reason='每个受控账号组都需正常履约和责任成立场景';}
+ const readiness={available:code==='READY',code,reason,samples:data.length,minimumTrainingSamples:30,scope:'CONTROLLED_QA',validationScope:'DISJOINT_CONTROLLED_ACTORS',sampleFiltering:prepared.sampleFiltering};
+ return{prepared,readiness,split:{train:parts.train,valid:parts.validation,test:parts.test,metadata:{policy:'DISJOINT_CONTROLLED_ACTORS_V1',train:parts.train.length,validation:parts.validation.length,test:parts.test.length}},unassignedSamples:outcomes.rows.length-assigned.length,collection:outcomes.collection};
+}
+async function currentModel(ctx,data){
+ const selected=await setting(ctx.db,'riskControlledActive');if(!selected?.modelId)return null;
+ const record=await one(ctx.db,"SELECT * FROM records WHERE kind='controlled_risk_model' AND id=? AND state='VALIDATED' AND deleted_at IS NULL",[selected.modelId]);if(!record)return null;
+ const b=parse(record.body),current=new Map(data.map(r=>[r.id,JSON.stringify(signature(r))]));
+ if(b.scope!=='CONTROLLED_QA'||b.report?.deploymentGate?.passed!==true||!Array.isArray(b.sources)||!b.sources.length||!b.sources.every(s=>current.get(s[0])===JSON.stringify(s)))return null;
+ if(!b.model?.forest?.trees?.length||JSON.stringify(b.model.featureSchema)!==JSON.stringify(FEATURES))return null;
+ return record;
+}
+export async function controlledStatus(ctx){
+ const d=await dataset(ctx),active=await currentModel(ctx,d.prepared.data),latest=await one(ctx.db,"SELECT * FROM records WHERE kind='controlled_risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1");
+ return{...d.readiness,mode:active?'CONTROLLED_FUSION':'RULE_ONLY',enabled:!!active,modelId:active?.id||null,trainedAt:active?parse(active.body).trainedAt:null,normalSamples:d.prepared.data.filter(r=>r.label===0).length,riskSamples:d.prepared.data.filter(r=>r.label===1).length,unassignedSamples:d.unassignedSamples,partitions:d.split.metadata,report:latest?parse(latest.body).report:null,scopeNotice:'受控账号场景验证；模型仅用于测试账号，不代表真实交易的独立效果。七天信誉结算规则保持不变。'};
+}
+export async function trainControlled(ctx){
+ const d=await dataset(ctx),result=trainPartition(d.prepared,d.readiness,d.split);
+ if(!result.available)return result;
+ const report={...result.report,dataset:'本站受控交易与责任裁决',validationScope:'DISJOINT_CONTROLLED_ACTORS',scope:'CONTROLLED_QA',labelSources:{controlled:d.prepared.data.length}};
+ const gate=deploymentGate(report);report.deploymentGate=gate;
+ const row=await create(ctx.db,'controlled_risk_model',{scope:'CONTROLLED_QA',trainedAt:now(),model:result.model,report,sources:d.prepared.data.map(signature)},{ownerId:ctx.user?.id??null,title:'受控履约场景模型',state:gate.passed?'VALIDATED':'REJECTED'});
+ if(gate.passed)await saveSetting(ctx.db,'riskControlledActive',{modelId:row.id});
+ const fingerprint=JSON.stringify(d.prepared.data.map(signature));await saveSetting(ctx.db,'riskControlledTraining',{fingerprint,modelId:row.id,checkedAt:now(),activated:gate.passed});
+ return{available:true,activated:gate.passed,modelId:row.id,scope:'CONTROLLED_QA',mode:gate.passed?'CONTROLLED_FUSION':'RULE_ONLY',samples:d.prepared.data.length,report,deploymentGate:gate,reason:gate.passed?'受控验证通过，已为测试账号启用模型':gate.failures.join('；')};
+}
+export async function maintainControlled(ctx){
+ const d=await dataset(ctx);if(!d.readiness.available)return d.readiness;
+ const last=await setting(ctx.db,'riskControlledTraining');if(last?.fingerprint===JSON.stringify(d.prepared.data.map(signature)))return{skipped:true,scope:'CONTROLLED_QA'};
+ return trainControlled(ctx);
+}
+export async function scoreControlled(ctx,features){
+ const d=await dataset(ctx),active=await currentModel(ctx,d.prepared.data);if(!active)return null;
+ const b=parse(active.body),m=b.model,v=FEATURES.map(k=>typeof features[k]==='number'&&Number.isFinite(features[k])?features[k]:NaN),anomaly=score(m.forest,v),rule=ruleResult(v,m.ruleProfile),riskScore=m.lambda*rule.score+(1-m.lambda)*anomaly;
+ return{modelId:active.id,scope:'CONTROLLED_QA',mode:'CONTROLLED_FUSION',modelReady:true,riskScore,ruleScore:rule.score,anomalyScore:anomaly,isolationScore:anomaly,lambda:m.lambda,threshold:m.threshold,ruleHits:rule.hits,missingFeatures:rule.missing,...riskDecision(features,riskScore,m.threshold),calibration:'受控账号组验证，未作为真实用户独立效果；风险提示不直接改变信誉。'};
+}

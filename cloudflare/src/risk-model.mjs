@@ -1,4 +1,4 @@
-import{outcomeDataset,OUTCOME_SOURCE}from'./risk-outcomes.mjs';
+import{outcomeDataset,OUTCOME_SOURCE,CONTROLLED_OUTCOME_SOURCE}from'./risk-outcomes.mjs';
 // Port of the project's Java IsolationForest, RiskRules and temporal validation workflow.
 import{all,one,stmt,create,get,parse,setting,saveSetting,now,fail}from'./db.mjs';
 export const FEATURES=['cancelRate30d','breachRate30d','counterpartyConcentration30d','orders24h','priceDeviation','creditProbability','creditEvidence'];
@@ -43,15 +43,15 @@ export function ruleAssessment(features){
 }
 export function classification(labels,scores,threshold){let tp=0,fp=0,tn=0,fn=0;if(!labels.length||labels.length!==scores.length)throw Error('Invalid evaluation set');labels.forEach((label,i)=>{if(![0,1].includes(label)||!numeric(scores[i])||scores[i]<0||scores[i]>1)throw Error('Invalid classification');if(scores[i]>=threshold){if(label)tp++;else fp++;}else{if(label)fn++;else tn++;}});const precision=tp+fp?tp/(tp+fp):0,recall=tp+fn?tp/(tp+fn):0;return{tp,fp,tn,fn,precision,recall,f1:precision+recall?2*precision*recall/(precision+recall):0,falsePositiveRate:fp+tn?fp/(fp+tn):0};}
 // One eligibility path is shared by status, export and training. Labels never come from model predictions.
-export function prepareDataset(source,asOf=Date.now()){
+export function prepareDataset(source,asOf=Date.now(),controlled=false){
  const excluded={invalidIdentity:0,dependentReviewer:0,invalidLabel:0,invalidTime:0,incompatibleFeatures:0,invalidReviewReason:0,duplicateGoods:0};
  const unique=new Map();
  const rows=[...source].sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt)||a.id-b.id);
  for(const r of rows){
   let reason=null;
-  if(r.datasetOrigin==='CONTROLLED_QA'||r.snapshot?.datasetOrigin==='CONTROLLED_QA')reason='testData';
-  else if(![r.goodsId,r.sellerId,r.requesterId,...(r.labelSource===OUTCOME_SOURCE&&r.outcomeVerified===true?[]:[r.reviewerId])].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
-  else if(r.labelSource!==OUTCOME_SOURCE&&(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId))reason='dependentReviewer';
+  if(controlled?(r.datasetOrigin!=='CONTROLLED_QA'||r.labelSource!==CONTROLLED_OUTCOME_SOURCE):(r.datasetOrigin==='CONTROLLED_QA'||r.snapshot?.datasetOrigin==='CONTROLLED_QA'))reason='testData';
+  else if(![r.goodsId,r.sellerId,r.requesterId,...([OUTCOME_SOURCE,CONTROLLED_OUTCOME_SOURCE].includes(r.labelSource)&&r.outcomeVerified===true?[]:[r.reviewerId])].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
+  else if(![OUTCOME_SOURCE,CONTROLLED_OUTCOME_SOURCE].includes(r.labelSource)&&(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId))reason='dependentReviewer';
   else if(![0,1].includes(r.label))reason='invalidLabel';
   else if(!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||Date.parse(r.reviewedAt)>asOf)reason='invalidTime';
   else if(r.snapshot?.dataQualityStatus==='CONTAMINATED_QA'||r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
@@ -62,16 +62,31 @@ export function prepareDataset(source,asOf=Date.now()){
  const data=[...unique.values()];
  return{data,sampleFiltering:{rawLabelled:source.length,eligibleUnique:data.length,excluded}};
 }
+// Fixed chronological boundaries; omit labels unavailable at the next decision boundary.
+// The held-out outcomes never select boundaries or the number of omitted records.
+export function temporalSplit(data,minimum=120){
+ minimum=Math.max(120,minimum);
+ const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),rawTrain=data.slice(0,end),rawValid=data.slice(end,ve),test=data.slice(ve);
+ const validationCutoff=rawValid[0]?.observedAt,testCutoff=test[0]?.observedAt;
+ const before=(r,cutoff)=>Date.parse(r.observedAt)<Date.parse(cutoff)&&Date.parse(r.reviewedAt)<Date.parse(cutoff);
+ const train=rawTrain.filter(r=>before(r,validationCutoff)),valid=rawValid.filter(r=>before(r,testCutoff));
+ const minimumSizes={train:Math.floor(minimum*.6),validation:Math.floor(minimum*.8)-Math.floor(minimum*.6),test:minimum-Math.floor(minimum*.8)};
+ const metadata={policy:'LABEL_AVAILABILITY_PURGE_V1',nominalRatios:[.6,.2,.2],rawSamples:data.length,retainedSamples:train.length+valid.length+test.length,purgedTraining:rawTrain.length-train.length,purgedValidation:rawValid.length-valid.length,minimumSizes,validationCutoff:validationCutoff||null,testCutoff:testCutoff||null};
+ const overlappingBoundaries=rawTrain.length&&rawValid.length&&test.length&&!(Date.parse(rawTrain.at(-1).observedAt)<Date.parse(validationCutoff)&&Date.parse(rawValid.at(-1).observedAt)<Date.parse(testCutoff));
+ return{train,valid,test,metadata,overlappingBoundaries};
+}
 export function datasetReadiness(prepared,minimum=120){
  const {data,sampleFiltering}=prepared;minimum=Math.max(120,minimum);
- const result=(available,code,reason)=>({available,samples:data.length,minimumTrainingSamples:minimum,code,reason,sampleFiltering});
+ const split=temporalSplit(data,minimum),{train,valid,test,metadata}=split;
+ const result=(available,code,reason)=>({available,samples:data.length,minimumTrainingSamples:minimum,code,reason,sampleFiltering,temporalSplit:metadata});
  if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`本站成熟履约结果与独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
- const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
- if(!(Date.parse(train.at(-1).observedAt)<Date.parse(valid[0].observedAt)&&Date.parse(valid.at(-1).observedAt)<Date.parse(test[0].observedAt)))return result(false,'TEMPORAL_OVERLAP','相同时间的决策快照不能跨训练、验证和测试分区。');
- if(train.some(r=>Date.parse(r.reviewedAt)>=Date.parse(valid[0].observedAt)))return result(false,'LATE_TRAINING_LABELS','训练标签在验证决策之后才可用，不能用于回放训练。');
- if(valid.some(r=>Date.parse(r.reviewedAt)>=Date.parse(test[0].observedAt)))return result(false,'LATE_VALIDATION_LABELS','验证标签在测试决策之后才可用，不能用于回放调参。');
+ if(train.length<metadata.minimumSizes.train||valid.length<metadata.minimumSizes.validation||test.length<metadata.minimumSizes.test){
+  if(split.overlappingBoundaries)return result(false,'TEMPORAL_OVERLAP','移除跨时间边界的同刻快照后，独立时间分区样本不足。');
+  if(train.length<metadata.minimumSizes.train&&metadata.purgedTraining)return result(false,'LATE_TRAINING_LABELS','已移除验证时尚不可用的训练标签，训练区间样本仍不足。');
+  return result(false,'LATE_VALIDATION_LABELS','已移除测试时尚不可用的验证标签，独立评估区间样本仍不足。');
+ }
  if(new Set(valid.map(r=>r.label)).size<2||new Set(test.map(r=>r.label)).size<2)return result(false,'MISSING_CLASSES','验证集和测试集必须同时包含正常与风险标签。');
- return result(true,'READY','有效独立样本与时间分区已满足训练条件，尚需执行训练与独立测试。');
+ return result(true,'READY','有效独立样本与时间隔离已满足训练条件，尚需执行训练与独立测试。');
 }
 // Parameter selection sees validation data only. Feasible operating points take
 // precedence over a higher-F1 point that exceeds the production false-alarm cap.
@@ -96,13 +111,15 @@ export function selectValidationCandidate(labels,profiles,forest){
  return{best,bestMetrics,baseline,baselineMetrics,selection:{policy:'VALIDATION_CONSTRAINTS_V2',thresholdSource:'VALIDATION_OBSERVED_SCORES',candidates,eligible,feasible:meetsReleaseMetrics(bestMetrics)}};
 }
 export function trainDataset(source){
- const prepared=prepareDataset(source),{data}=prepared,readiness=datasetReadiness(prepared);
+ const prepared=prepareDataset(source);return trainPartition(prepared,datasetReadiness(prepared),temporalSplit(prepared.data));
+}
+export function trainPartition(prepared,readiness,split){
  if(!readiness.available)return{...readiness,mode:'RULE_ONLY'};
- const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
+ const {train,valid,test}=split,used=[...train,...valid,...test];
  const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));
  const choice=selectValidationCandidate(valid.map(r=>r.label),[0,1].map(profile=>valid.map(r=>ruleScore(vector(r.features),profile))),validForest);
  const{best,bestMetrics,baseline,baselineMetrics,selection}=choice;
- const report={dataset:'本站交易结果与独立复核标签',labelSources:{outcome:data.filter(r=>r.labelSource===OUTCOME_SOURCE).length,manual:data.filter(r=>r.labelSource!==OUTCOME_SOURCE).length},trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,selection,testEvaluated:selection.feasible,testFusion:null,ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:null,testForestOnly:null,creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};
+ const report={dataset:'本站交易结果与独立复核标签',labelSources:{outcome:used.filter(r=>r.labelSource===OUTCOME_SOURCE).length,manual:used.filter(r=>r.labelSource!==OUTCOME_SOURCE).length},temporalSplit:split.metadata,trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,selection,testEvaluated:selection.feasible,testFusion:null,ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:null,testForestOnly:null,creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};
  // Keep the held-out outcomes sealed when validation cannot support deployment.
  if(selection.feasible){
   const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);
@@ -145,7 +162,8 @@ export async function trainRisk(ctx){
  if(!result.available){const active=await activeModel(ctx);return{...result,mode:active?'VALIDATED_FUSION':'RULE_ONLY',activeModelRetained:!!active};}
  const{forest,...parameters}=result.model;
  const gate=deploymentGate(result.report);result.report.deploymentGate=gate;
- const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples,outcomeSources:prepareDataset(data).data.filter(r=>r.labelSource===OUTCOME_SOURCE).map(outcomeSignature)},{ownerId:ctx.user?.id??null,title:'本站履约结果风险模型',state:gate.passed?'VALIDATED':'REJECTED'});
+ const split=temporalSplit(prepareDataset(data).data),used=[...split.train,...split.valid,...split.test];
+ const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples,outcomeSources:used.filter(r=>r.labelSource===OUTCOME_SOURCE).map(outcomeSignature)},{ownerId:ctx.user?.id??null,title:'本站履约结果风险模型',state:gate.passed?'VALIDATED':'REJECTED'});
  if(gate.passed)for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user?.id??null,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
  if(gate.passed)await saveSetting(ctx.db,'riskActive',{modelId:model.id});
  return{available:true,activated:gate.passed,deploymentGate:gate,reason:gate.passed?'验证通过，模型已启用':gate.failures.join('；'),modelId:model.id,mode:await activeModel(ctx)?'VALIDATED_FUSION':'RULE_ONLY',samples:result.samples,sampleFiltering:result.sampleFiltering,report:result.report};

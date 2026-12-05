@@ -45,6 +45,18 @@ class RiskOutcomeServiceTest {
         db.update("update t_user set qa_cohort='controlled' where id=2");assertThat(service.resolve(snapshot)).isEmpty();
     }
     @Test void immatureFulfillmentCannotBeLabelledNormal(){db.update("update t_credit_settlement set status='PENDING'");assertThat(service.resolve(snapshot)).isEmpty();}
+    @Test void controlledCompletedTradeIsUsableImmediatelyOnlyInItsAssignedTestGroup() throws Exception {
+        db.update("update t_user set qa_cohort='isolated_train'");db.update("update t_credit_settlement set status='PENDING'");
+        assertThat(service.resolve(snapshot)).isEmpty();var result=service.resolveControlled(snapshot).orElseThrow();assertThat(result.getReviewLabel()).isZero();assertThat(result.getReviewReason()).contains("受控").doesNotContain("观察期结束");
+        var root=new ObjectMapper().readTree(result.getFeaturesJson());assertThat(root.path("datasetOrigin").asText()).isEqualTo("CONTROLLED_QA");assertThat(root.path("controlledPartition").asText()).isEqualTo("train");
+        assertThat(root.path("outcomeLabel").path("source").asText()).isEqualTo(RiskOutcomeService.CONTROLLED_SOURCE);assertThat(result.getReviewedAt()).isEqualTo(LocalDateTime.of(2026,10,2,0,0));
+        db.update("update t_user set qa_cohort='isolated_test' where id=2");assertThat(service.resolveControlled(snapshot)).isEmpty();
+    }
+    @Test void pendingControlledAppealWithdrawsTheTestLabelToo(){
+        db.update("update t_user set qa_cohort='isolated_test'");db.update("insert into t_credit_event values(10,3,false,'PENALTY','MEETUP',7)");db.update("insert into t_meetup_case values(8,7,'RESOLVED','UPHELD','PENDING','MISMATCH',10,'2026-12-03 00:00:00')");
+        assertThat(service.resolveControlled(snapshot)).isEmpty();db.update("update t_meetup_case set appeal_status='REJECTED'");assertThat(service.resolveControlled(snapshot).orElseThrow().getReviewLabel()).isEqualTo(1);
+        assertThat(service.resolve(snapshot)).isEmpty();
+    }
     @Test void paidOnlineOutcomeUsesTheExistingOnlineLedgerAndRefundRemovesIt(){
         db.execute("create table t_order(id bigint,goods_id bigint,buyer_id bigint,seller_id bigint,status varchar(30),created_at timestamp,completed_at timestamp,order_no varchar(50),payment_time timestamp,payment_transaction_id varchar(100))");
         db.execute("create table t_dispute(id bigint,order_id bigint,status varchar(30),penalty_event_id bigint,penalty_overturned boolean,updated_at timestamp)");

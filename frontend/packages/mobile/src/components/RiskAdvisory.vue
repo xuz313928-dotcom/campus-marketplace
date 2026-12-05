@@ -47,7 +47,7 @@
               <uni-collapse class="risk-details">
                 <uni-collapse-item title="查看数据与计算依据" :show-animation="false">
                   <view class="risk-facts"><text class="risk-copy">核验不改变信用分，收货前请确认交付内容。</text>
-                    <text class="risk-mode">{{result.mode==='RULE_ONLY'?'规则核验 · 样本不足时降级':result.mode==='VALIDATED_FUSION'?'规则 + 孤立森林':result.mode}}</text>
+                    <text class="risk-mode">{{result.mode==='RULE_ONLY'?'规则核验 · 样本不足时降级':result.mode==='VALIDATED_FUSION'?'规则 + 孤立森林':result.mode==='CONTROLLED_FUSION'?'受控场景模型 · 测试账号':result.mode}}</text>
                     <view v-for="(value,key) in result.features" :key="key" class="risk-fact"><text>{{featureName(key)}}</text><text>{{formatFeature(key,value)}}</text></view>
                     <text class="risk-copy">近30天创建 {{result.support.created30d}} 笔 / 取消 {{result.support.cancelled30d}} 笔；已结交易 {{result.support.closed30d}} 笔 / 责任违约 {{result.support.responsibleBreaches30d}} 笔。</text>
                     <text class="risk-copy">历史价格样本 {{result.support.historicalPriceSamples}} 笔；中位价 {{result.support.historicalMedianPrice==null?'样本不足':'¥'+Number(result.support.historicalMedianPrice).toFixed(2)}}。</text>

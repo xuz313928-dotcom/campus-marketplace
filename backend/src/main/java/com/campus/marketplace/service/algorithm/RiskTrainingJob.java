@@ -9,7 +9,7 @@ public class RiskTrainingJob {
     private final RiskModelService models;
     @Scheduled(fixedDelayString="${marketplace.algorithms.training-interval-ms:900000}")
     public void trainMatureOutcomes(){
-        try{models.automaticMaintenance();}
+        try{models.automaticMaintenance();models.automaticControlledMaintenance();}
         catch(RuntimeException e){log.warn("履约风险训练待重试: {}",e.getClass().getSimpleName());}
     }
 }

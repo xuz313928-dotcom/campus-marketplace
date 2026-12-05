@@ -17,26 +17,29 @@ public class RiskModelService {
     private final UserRepository users;
     private final RiskOutcomeService outcomes;
     public record Trained(IsolationForest.Model forest,double lambda,double threshold,int ruleProfile,List<String> featureSchema) {}
-    public Optional<Trained> active(){
-        return models.findAllByOrderByIdDesc().stream().filter(m->{try{var report=json.readTree(m.getReportJson());if(!report.path("deploymentGate").path("passed").asBoolean(false))return false;for(var source:report.path("outcomeSources")){var original=assessments.findById(source.get(0).asLong());if(original.isEmpty())return false;var current=outcomes.resolve(original.get());if(current.isEmpty()||current.get().getReviewLabel()!=source.get(1).asInt()||!current.get().getReviewedAt().toString().equals(source.get(2).asText()))return false;}return true;}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
+    public Optional<Trained> active(){return active(false);}
+    public Optional<Trained> activeControlled(){return active(true);}
+    private Optional<Trained> active(boolean controlled){
+        return models.findAllByOrderByIdDesc().stream().filter(m->{try{var report=json.readTree(m.getReportJson());if(controlled!="CONTROLLED_QA".equals(report.path("scope").asText()))return false;if(!report.path("deploymentGate").path("passed").asBoolean(false))return false;for(var source:report.path("outcomeSources")){var original=assessments.findById(source.get(0).asLong());if(original.isEmpty())return false;var current=controlled?outcomes.resolveControlled(original.get()):outcomes.resolve(original.get());if(current.isEmpty()||current.get().getReviewLabel()!=source.get(1).asInt()||!current.get().getReviewedAt().toString().equals(source.get(2).asText())||controlled&&!controlledPartition(current.get()).equals(source.path(3).asText()))return false;}return true;}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
             catch(Exception ex){return Optional.<Trained>empty();}}).flatMap(Optional::stream).findFirst();
     }
     public record ReviewDataset(List<RiskAssessment> rows,int rawLabelled,Map<String,Integer> excluded) {
         public Map<String,Object> filtering(){return Map.of("rawLabelled",rawLabelled,"eligibleUnique",rows.size(),"excluded",excluded);}
     }
-    @Transactional(readOnly=true) public ReviewDataset reviewedDataset(){
+    @Transactional(readOnly=true) public ReviewDataset reviewedDataset(){return reviewedDataset(false);}
+    private ReviewDataset reviewedDataset(boolean controlled){
         var linked=assessments.findAll().stream().filter(outcomes::linked).toList();
         var linkedGoods=linked.stream().map(RiskAssessment::getGoodsId).collect(java.util.stream.Collectors.toSet());
-        List<RiskAssessment> source=new ArrayList<>(assessments.labelled().stream().filter(a->!outcomes.linked(a)&&!linkedGoods.contains(a.getGoodsId())).toList());
-        for(var a:linked)outcomes.resolve(a).ifPresent(source::add);
+        List<RiskAssessment> source=new ArrayList<>(controlled?List.of():assessments.labelled().stream().filter(a->!outcomes.linked(a)&&!linkedGoods.contains(a.getGoodsId())).toList());
+        for(var a:linked)(controlled?outcomes.resolveControlled(a):outcomes.resolve(a)).ifPresent(source::add);
         source.sort(Comparator.comparing(RiskAssessment::getObservedAt,Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(RiskAssessment::getId,Comparator.nullsLast(Comparator.naturalOrder())));
         Map<String,Integer> excluded=new LinkedHashMap<>();
         for(String key:List.of("invalidIdentity","dependentReviewer","invalidLabel","invalidTime","incompatibleFeatures","invalidReviewReason","duplicateGoods"))excluded.put(key,0);
-        Map<Long,RiskAssessment> unique=new LinkedHashMap<>();var now=clock.now();Set<Long> controlled=users.controlledAccountIds();
+        Map<Long,RiskAssessment> unique=new LinkedHashMap<>();var now=clock.now();Set<Long> controlledIds=users.controlledAccountIds();
         for(var a:source){
             String reason=null;
-            if(controlledTest(a)||a.getSellerId()!=null&&controlled.contains(a.getSellerId())||a.getRequesterId()!=null&&controlled.contains(a.getRequesterId())||a.getReviewerId()!=null&&controlled.contains(a.getReviewerId()))reason="testData";
+            if(controlled?!controlledTest(a):controlledTest(a)||a.getSellerId()!=null&&controlledIds.contains(a.getSellerId())||a.getRequesterId()!=null&&controlledIds.contains(a.getRequesterId())||a.getReviewerId()!=null&&controlledIds.contains(a.getReviewerId()))reason="testData";
             else if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||!outcomes.automatic(a)&&(a.getReviewerId()==null||a.getReviewerId()<1))reason="invalidIdentity";
             else if(!outcomes.automatic(a)&&(a.getReviewerId().equals(a.getSellerId())||a.getReviewerId().equals(a.getRequesterId())))reason="dependentReviewer";
             else if(a.getReviewLabel()==null||!Set.of(0,1).contains(a.getReviewLabel()))reason="invalidLabel";
@@ -63,22 +66,37 @@ public class RiskModelService {
         }catch(Exception ex){return false;}
     }
     private int minimumTrainingSamples(){return Math.max(120,properties.getMinimumTrainingSamples());}
-    private Map<String,Object> readiness(ReviewDataset dataset){
-        var rows=dataset.rows();String code="READY",reason="独立样本与时间划分已满足训练条件";
+    private record TemporalSplit(List<RiskAssessment> train,List<RiskAssessment> valid,List<RiskAssessment> test,
+            Map<String,Object> metadata,boolean overlappingBoundaries,int minTrain,int minValid,int minTest) {}
+    private TemporalSplit temporalSplit(List<RiskAssessment> rows){
+        int a=(int)(rows.size()*.6),b=(int)(rows.size()*.8),minimum=minimumTrainingSamples();
+        var rawTrain=rows.subList(0,a);var rawValid=rows.subList(a,b);var test=rows.subList(b,rows.size());
+        var validationCutoff=rawValid.isEmpty()?null:rawValid.getFirst().getObservedAt();
+        var testCutoff=test.isEmpty()?null:test.getFirst().getObservedAt();
+        // Boundaries depend only on observation time, never held-out labels.
+        var train=rawTrain.stream().filter(r->validationCutoff!=null&&r.getObservedAt().isBefore(validationCutoff)&&r.getReviewedAt().isBefore(validationCutoff)).toList();
+        var valid=rawValid.stream().filter(r->testCutoff!=null&&r.getObservedAt().isBefore(testCutoff)&&r.getReviewedAt().isBefore(testCutoff)).toList();
+        int minTrain=(int)(minimum*.6),minValid=(int)(minimum*.8)-minTrain,minTest=minimum-(int)(minimum*.8);
+        Map<String,Object> metadata=new LinkedHashMap<>();metadata.put("policy","LABEL_AVAILABILITY_PURGE_V1");metadata.put("nominalRatios",List.of(.6,.2,.2));
+        metadata.put("rawSamples",rows.size());metadata.put("retainedSamples",train.size()+valid.size()+test.size());
+        metadata.put("purgedTraining",rawTrain.size()-train.size());metadata.put("purgedValidation",rawValid.size()-valid.size());
+        metadata.put("minimumSizes",Map.of("train",minTrain,"validation",minValid,"test",minTest));
+        metadata.put("validationCutoff",validationCutoff);metadata.put("testCutoff",testCutoff);
+        boolean overlap=!rawTrain.isEmpty()&&!rawValid.isEmpty()&&!test.isEmpty()&&(!rawTrain.getLast().getObservedAt().isBefore(validationCutoff)||!rawValid.getLast().getObservedAt().isBefore(testCutoff));
+        return new TemporalSplit(train,valid,test,Collections.unmodifiableMap(metadata),overlap,minTrain,minValid,minTest);
+    }
+    private Map<String,Object> readiness(ReviewDataset dataset){return readiness(dataset,temporalSplit(dataset.rows()));}
+    private Map<String,Object> readiness(ReviewDataset dataset,TemporalSplit split){
+        var rows=dataset.rows();String code="READY",reason="独立样本与时间隔离已满足训练条件";
         if(rows.size()<minimumTrainingSamples()){code="INSUFFICIENT_LABELS";reason="本站成熟履约结果与独立复核样本不足，至少需要"+minimumTrainingSamples()+"件不同商品的有效独立标签";}
-        else{
-            int a=(int)(rows.size()*.6),b=(int)(rows.size()*.8);var train=rows.subList(0,a);var valid=rows.subList(a,b);var test=rows.subList(b,rows.size());
-            if(!train.getLast().getObservedAt().isBefore(valid.getFirst().getObservedAt())||!valid.getLast().getObservedAt().isBefore(test.getFirst().getObservedAt())){
-                code="TEMPORAL_OVERLAP";reason="相同时间的决策快照不能跨时间分区，请补充独立时段样本";
-            }else if(train.stream().anyMatch(r->!r.getReviewedAt().isBefore(valid.getFirst().getObservedAt()))){
-                code="LATE_TRAINING_LABELS";reason="训练标签在验证决策之后才可用，不能用于回放训练";
-            }else if(valid.stream().anyMatch(r->!r.getReviewedAt().isBefore(test.getFirst().getObservedAt()))){
-                code="LATE_VALIDATION_LABELS";reason="验证标签在测试决策之后才可用，不能用于回放调参";
-            }else if(valid.stream().map(RiskAssessment::getReviewLabel).distinct().count()<2||test.stream().map(RiskAssessment::getReviewLabel).distinct().count()<2){
-                code="MISSING_CLASSES";reason="验证集和测试集必须同时包含正常与已复核风险标签";
-            }
+        else if(split.train().size()<split.minTrain()||split.valid().size()<split.minValid()||split.test().size()<split.minTest()){
+            if(split.overlappingBoundaries()){code="TEMPORAL_OVERLAP";reason="移除跨时间边界的同刻快照后，独立时间分区样本不足";}
+            else if(split.train().size()<split.minTrain()){code="LATE_TRAINING_LABELS";reason="已移除验证时尚不可用的训练标签，训练区间样本仍不足";}
+            else{code="LATE_VALIDATION_LABELS";reason="已移除测试时尚不可用的验证标签，独立评估区间样本仍不足";}
+        }else if(split.valid().stream().map(RiskAssessment::getReviewLabel).distinct().count()<2||split.test().stream().map(RiskAssessment::getReviewLabel).distinct().count()<2){
+            code="MISSING_CLASSES";reason="验证集和测试集必须同时包含正常与已复核风险标签";
         }
-        return Map.of("available","READY".equals(code),"samples",rows.size(),"minimumTrainingSamples",minimumTrainingSamples(),"code",code,"reason",reason);
+        return Map.of("available","READY".equals(code),"samples",rows.size(),"minimumTrainingSamples",minimumTrainingSamples(),"code",code,"reason",reason,"temporalSplit",split.metadata());
     }
     public Map<String,Object> status(){
         var dataset=reviewedDataset();Map<String,Object> status=new LinkedHashMap<>();boolean ready=active().isPresent();
@@ -89,15 +107,17 @@ public class RiskModelService {
         status.put("minimumTrainingSamples",minimumTrainingSamples());
         status.put("halfLifeDays",clock.validatedHalfLife());
         status.put("halfLifeCalibration","信用半衰期仍为候选，须由独立履约标签验证，风险标签不能替代履约结果");
-        models.findFirstByOrderByIdDesc().ifPresent(m->{status.put("modelId",m.getId());status.put("trainedAt",m.getTrainedAt());
+        latest(false).ifPresent(m->{status.put("modelId",m.getId());status.put("trainedAt",m.getTrainedAt());
             try{var report=json.readValue(m.getReportJson(),Map.class);status.put("report",report);status.put("latestTraining",Map.of("id",m.getId(),"report",report,"trainedAt",m.getTrainedAt(),"activated",json.readTree(m.getReportJson()).path("deploymentGate").path("passed").asBoolean(false)));}catch(Exception ignored){}});
         return status;
     }
-    @Transactional public Map<String,Object> train(){
-        var dataset=reviewedDataset();var readiness=readiness(dataset);
-        if(!Boolean.TRUE.equals(readiness.get("available"))){var result=new LinkedHashMap<>(readiness);result.put("mode",active().isPresent()?"VALIDATED_FUSION":"RULE_ONLY");result.put("sampleFiltering",dataset.filtering());return result;}
-        var rows=dataset.rows();int trainEnd=(int)(rows.size()*.6),validationEnd=(int)(rows.size()*.8);
-        List<RiskAssessment> train=rows.subList(0,trainEnd),valid=rows.subList(trainEnd,validationEnd),test=rows.subList(validationEnd,rows.size());
+    @Transactional public Map<String,Object> train(){return train(false);}
+    @Transactional public Map<String,Object> trainControlled(){return train(true);}
+    private Map<String,Object> train(boolean controlled){
+        var dataset=reviewedDataset(controlled);var split=controlled?controlledSplit(dataset.rows()):temporalSplit(dataset.rows());var readiness=controlled?controlledReadiness(dataset,split):readiness(dataset,split);
+        if(!Boolean.TRUE.equals(readiness.get("available"))){var result=new LinkedHashMap<>(readiness);result.put("mode",active(controlled).isPresent()?controlled?"CONTROLLED_FUSION":"VALIDATED_FUSION":"RULE_ONLY");result.put("sampleFiltering",dataset.filtering());return result;}
+        var rows=dataset.rows();List<RiskAssessment> train=split.train(),valid=split.valid(),test=split.test();
+        var used=java.util.stream.Stream.of(train,valid,test).flatMap(Collection::stream).toList();
         var forest=IsolationForest.fit(train.stream().map(this::vector).toList(),Math.max(16,Math.min(256,properties.getForestTrees())),
             Math.max(16,Math.min(256,properties.getForestSampleSize())),20261022L);
         Trained best=null,baseline=null;AlgorithmMetrics.Classification bestMetrics=null,baselineMetrics=null;
@@ -114,13 +134,15 @@ public class RiskModelService {
             }
         }
         Map<String,Object> report=new LinkedHashMap<>();
-        report.put("dataset","本站交易前快照与成熟履约结果、独立复核标签");
+        report.put("dataset",controlled?"本站受控交易与责任裁决":"本站交易前快照与成熟履约结果、独立复核标签");
+        if(controlled){report.put("scope","CONTROLLED_QA");report.put("validationScope","DISJOINT_CONTROLLED_ACTORS");}
+        report.put("temporalSplit",split.metadata());
         report.put("trainSize",train.size());report.put("validationSize",valid.size());report.put("testSize",test.size());
         report.put("validationStart",valid.getFirst().getObservedAt());report.put("testStart",test.getFirst().getObservedAt());
         report.put("featureSchema",RiskRules.FEATURES);report.put("lambda",best.lambda());report.put("threshold",best.threshold());report.put("ruleProfile",best.ruleProfile());
         report.put("validation",bestMetrics);
         report.put("datasetFingerprint",fingerprint(dataset.rows()));
-        report.put("outcomeSources",rows.stream().filter(outcomes::automatic).map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString())).toList());
+        report.put("outcomeSources",used.stream().filter(outcomes::automatic).map(a->controlled?List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString(),controlledPartition(a)):List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString())).toList());
         boolean feasible=meetsReleaseMetrics(bestMetrics);
         report.put("selection",Map.of("policy","VALIDATION_CONSTRAINTS_V2","thresholdSource","VALIDATION_OBSERVED_SCORES","candidates",candidates,"eligible",eligible,"feasible",feasible));
         report.put("testEvaluated",feasible);report.put("testFusion",feasible?evaluate(test,best,"FUSION"):null);
@@ -132,17 +154,41 @@ public class RiskModelService {
             RiskModel row=new RiskModel();row.setTrainedAt(clock.now());row.setModelJson(json.writeValueAsString(best));
             row.setReportJson(json.writeValueAsString(report));models.save(row);
         }catch(Exception e){throw new IllegalStateException("算法模型保存失败",e);}
-        return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering());
+        return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?controlled?"受控验证通过，已为测试账号启用模型":"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering(),"scope",controlled?"CONTROLLED_QA":"CAMPUS_PRODUCTION","mode",active(controlled).isPresent()?controlled?"CONTROLLED_FUSION":"VALIDATED_FUSION":"RULE_ONLY");
     }
     private String fingerprint(List<RiskAssessment> rows){
-        try{var value=rows.stream().map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString())).toList();return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(value)));}
+        try{var value=rows.stream().map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString(),controlledPartition(a))).toList();return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(value)));}
         catch(Exception e){throw new IllegalStateException("训练样本指纹生成失败",e);}
     }
     @Transactional public Map<String,Object> automaticMaintenance(){
         var dataset=reviewedDataset();var ready=readiness(dataset);if(!Boolean.TRUE.equals(ready.get("available")))return ready;
-        String signature=fingerprint(dataset.rows());var last=models.findFirstByOrderByIdDesc();
+        String signature=fingerprint(dataset.rows());var last=latest(false);
         if(last.isPresent())try{if(signature.equals(json.readTree(last.get().getReportJson()).path("datasetFingerprint").asText()))return Map.of("skipped",true,"reason","样本及结论未变化，本轮不重复训练");}catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("历史训练报告读取失败",e);}
         return train();
+    }
+    private Optional<RiskModel> latest(boolean controlled){return models.findAllByOrderByIdDesc().stream().filter(m->{try{return controlled=="CONTROLLED_QA".equals(json.readTree(m.getReportJson()).path("scope").asText());}catch(Exception e){return false;}}).findFirst();}
+    private String controlledPartition(RiskAssessment a){try{return json.readTree(a.getFeaturesJson()).path("controlledPartition").asText();}catch(Exception e){return "";}}
+    private TemporalSplit controlledSplit(List<RiskAssessment> rows){
+        var train=rows.stream().filter(a->controlledPartition(a).equals("train")).toList();var valid=rows.stream().filter(a->controlledPartition(a).equals("validation")).toList();var test=rows.stream().filter(a->controlledPartition(a).equals("test")).toList();
+        return new TemporalSplit(train,valid,test,Map.of("policy","DISJOINT_CONTROLLED_ACTORS_V1","train",train.size(),"validation",valid.size(),"test",test.size()),false,10,10,10);
+    }
+    private Map<String,Object> controlledReadiness(ReviewDataset dataset,TemporalSplit split){
+        String code="READY",reason="受控账号组已分别准备训练、验证和测试记录";boolean dependent=false;Map<Long,Integer> actorParts=new HashMap<>();var parts=List.of(split.train(),split.valid(),split.test());
+        for(int i=0;i<parts.size();i++)for(var a:parts.get(i))for(Long actor:List.of(a.getSellerId(),a.getRequesterId())){Integer previous=actorParts.put(actor,i);if(previous!=null&&previous!=i)dependent=true;}
+        if(parts.stream().anyMatch(p->p.size()<10)){code="INSUFFICIENT_CONTROLLED_CASES";reason="受控训练、验证和测试组各需10件不同商品的已结案场景";}
+        else if(dependent){code="DEPENDENT_CONTROLLED_GROUPS";reason="训练、验证和测试不能共用交易账号";}
+        else if(parts.stream().anyMatch(p->p.stream().map(RiskAssessment::getReviewLabel).distinct().count()<2)){code="MISSING_CLASSES";reason="每个受控账号组都需正常履约和责任成立场景";}
+        return Map.of("available",code.equals("READY"),"code",code,"reason",reason,"samples",dataset.rows().size(),"minimumTrainingSamples",30,"scope","CONTROLLED_QA","validationScope","DISJOINT_CONTROLLED_ACTORS");
+    }
+    public Map<String,Object> controlledStatus(){
+        var d=reviewedDataset(true);var split=controlledSplit(d.rows());Map<String,Object> result=new LinkedHashMap<>(controlledReadiness(d,split));boolean active=activeControlled().isPresent();
+        result.put("enabled",active);result.put("mode",active?"CONTROLLED_FUSION":"RULE_ONLY");result.put("normalSamples",d.rows().stream().filter(a->a.getReviewLabel()==0).count());result.put("riskSamples",d.rows().stream().filter(a->a.getReviewLabel()==1).count());result.put("partitions",split.metadata());
+        latest(true).ifPresent(m->{result.put("modelId",m.getId());result.put("trainedAt",m.getTrainedAt());try{result.put("report",json.readValue(m.getReportJson(),Map.class));}catch(Exception e){throw new IllegalStateException(e);}});
+        result.put("scopeNotice","受控账号场景验证；模型仅用于测试账号，不代表真实交易的独立效果。七天信誉结算规则保持不变。");return result;
+    }
+    @Transactional public Map<String,Object> automaticControlledMaintenance(){
+        var dataset=reviewedDataset(true);var ready=controlledReadiness(dataset,controlledSplit(dataset.rows()));if(!Boolean.TRUE.equals(ready.get("available")))return ready;
+        var last=latest(true);if(last.isPresent())try{if(fingerprint(dataset.rows()).equals(json.readTree(last.get().getReportJson()).path("datasetFingerprint").asText()))return Map.of("skipped",true);}catch(Exception e){throw new IllegalStateException(e);}return train(true);
     }
     public static boolean meetsReleaseMetrics(AlgorithmMetrics.Classification m){
         return m!=null&&Double.isFinite(m.precision())&&Double.isFinite(m.recall())&&Double.isFinite(m.f1())&&Double.isFinite(m.falsePositiveRate())

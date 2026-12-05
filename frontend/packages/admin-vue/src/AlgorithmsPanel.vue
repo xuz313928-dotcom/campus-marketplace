@@ -16,6 +16,10 @@ const readiness=computed<Row|null>(()=>status.value.trainingReadiness||null)
 const runtimeKnown=computed(()=>!loadErrors.value[0]&&['RULE_ONLY','VALIDATED_FUSION'].includes(status.value.mode))
 const runtimeLabel=computed(()=>!runtimeKnown.value?'核验状态待确认':status.value.mode==='RULE_ONLY'?'规则核验运行中':'融合核验运行中')
 const runtimeSummary=computed(()=>!runtimeKnown.value?'请读取最新状态，确认本站核验模式与复核进度。':status.value.mode==='VALIDATED_FUSION'?'当前使用经过独立验证的规则与孤立森林融合核验。':readiness.value?.available?'真实交易规则已用于风险提示；独立样本已满足训练条件，可进入本站模型训练。':'真实交易规则运行中；成熟履约与责任裁决自动积累样本，满足条件后自动训练验证。')
+const controlledResult=ref<Row|null>(null)
+const controlled=computed<Row|null>(()=>status.value.controlledTraining||null)
+const controlledReport=computed<Row|null>(()=>controlledResult.value?.report||controlled.value?.report||null)
+const canTrainControlled=computed(()=>controlled.value?.available===true&&!loadErrors.value[0]&&!busy.value&&!training.value)
 const scenarioVerification=computed<Row|null>(()=>status.value.scenarioVerification||null)
 const scenarioPassed=computed(()=>scenarioVerification.value?.completed===true&&scenarioVerification.value.live?.failed===0&&scenarioVerification.value.creditReplay?.failed===0)
 const feedbackTraining=computed<Row|null>(()=>status.value.feedbackPretraining||null)
@@ -64,13 +68,20 @@ async function load(){
 }
 watch(()=>[props.revision,sessionVersion.value],(value,old)=>{
  if(old&&value[1]!==old[1]){status.value={};rows.value=[];knowledge.value=[];total.value=0;page.value=1;training.value=false;saving.value=false;exporting.value=false;error.value='';loadErrors.value={}}
- linkProof.value=null;linkProofBusy.value=false;linkProofError.value='';result.value=null;selected.value=null;reviewOpen.value=false;evidenceRows.value=null;evidenceLoading.value=false;evidenceError.value='';void load()
+ controlledResult.value=null;linkProof.value=null;linkProofBusy.value=false;linkProofError.value='';result.value=null;selected.value=null;reviewOpen.value=false;evidenceRows.value=null;evidenceLoading.value=false;evidenceError.value='';void load()
 },{immediate:true,flush:'sync'})
 onBeforeUnmount(()=>{alive=false;sequence++})
 async function train(){
  if(!canTrain.value)return
  training.value=true;error.value='';result.value=null;const v=sessionVersion.value
  try{const data=await api('/admin/algorithms/train','POST');if(alive&&v===sessionVersion.value){result.value=data;await load()}}
+ catch(e){if(alive&&v===sessionVersion.value)error.value=(e as Error).message}
+ finally{if(alive&&v===sessionVersion.value)training.value=false}
+}
+async function trainControlled(){
+ if(!canTrainControlled.value)return
+ training.value=true;error.value='';controlledResult.value=null;const v=sessionVersion.value
+ try{const data=await api('/admin/algorithms/controlled/train','POST');if(alive&&v===sessionVersion.value){controlledResult.value=data;await load()}}
  catch(e){if(alive&&v===sessionVersion.value)error.value=(e as Error).message}
  finally{if(alive&&v===sessionVersion.value)training.value=false}
 }
@@ -130,6 +141,14 @@ async function exportData(){
  <template v-else-if="section==='model'">
 
 
+  <el-card v-if="controlled" shadow="never" class="controlled-model-page">
+   <div class="section-heading"><div><h3>受控场景模型</h3><p>用于测试账号的交易核验，信誉仍按履约和裁决结算。</p></div><el-tag :type="controlled.enabled?'success':'info'">{{controlled.enabled?'已启用':controlled.available?'可训练':'准备场景'}}</el-tag></div>
+   <dl class="sample-progress"><div><dt>训练样本</dt><dd>{{controlled.samples}} <small>/ {{controlled.minimumTrainingSamples}}</small></dd></div><div><dt>正常履约</dt><dd>{{controlled.normalSamples}}</dd></div><div><dt>责任成立</dt><dd>{{controlled.riskSamples}}</dd></div><div><dt>运行范围</dt><dd>测试账号</dd></div></dl>
+   <div class="workflow-actions"><el-button type="primary" :loading="training" :disabled="!canTrainControlled" @click="trainControlled">{{controlled.enabled?'重新训练':'训练并启用'}}</el-button></div>
+   <p v-if="!controlled.available">{{controlled.reason}}</p>
+   <el-alert v-if="controlledResult" class="training-result" :type="controlledResult.activated?'success':'warning'" :title="controlledResult.reason" :closable="false"/>
+   <el-collapse class="training-details"><el-collapse-item title="查看场景验证结果与运行范围" name="controlled-report"><p>{{controlled.scopeNotice}}</p><p>训练、验证和测试按不同交易账号组划分，各至少10件不同商品，且每组同时包含正常与责任成立场景。</p><template v-if="controlledReport"><p>训练 {{controlledReport.trainSize}} · 验证 {{controlledReport.validationSize}} · 测试 {{controlledReport.testSize}}</p><p v-if="controlledReport.testEvaluated">受控测试精确率 {{percent(controlledReport.testFusion?.precision)}} · 召回率 {{percent(controlledReport.testFusion?.recall)}} · 误报率 {{percent(controlledReport.testFusion?.falsePositiveRate)}}</p><p v-else>验证未通过，本次未评估测试集。</p><p v-if="controlledReport.deploymentGate&&!controlledReport.deploymentGate.passed">{{controlledReport.deploymentGate.failures.join('；')}}</p></template></el-collapse-item></el-collapse>
+  </el-card>
   <el-card v-if="scenarioVerification" shadow="never" class="scenario-verification">
    <div class="section-heading"><div><h3>系统场景核验</h3><p>已用 {{scenarioVerification.accounts}} 个测试账号，在当前系统跑通交易与争议流程。</p></div><el-tag :type="scenarioPassed?'success':'warning'">{{scenarioPassed?'本轮验收通过':'仍有待处理项目'}}</el-tag></div>
    <dl class="sample-progress"><div><dt>线上检查通过</dt><dd>{{scenarioVerification.live.passed}}</dd></div><div><dt>线上检查失败</dt><dd>{{scenarioVerification.live.failed}}</dd></div><div><dt>信誉回放通过</dt><dd>{{scenarioVerification.creditReplay.passed}}</dd></div><div><dt>训练链路回归</dt><dd>{{scenarioVerification.trainingRegression.passed}}</dd></div></dl>

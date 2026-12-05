@@ -1,3 +1,4 @@
+import{trainControlled,maintainControlled}from'./controlled-risk.mjs';
 import{passwordHash,authenticate}from'./auth.mjs';
 import{one,get,parse,update,requireUser,requireAdmin,json,id}from'./db.mjs';
 import{trainRisk,scoreActive,maintainRiskModel}from'./risk-model.mjs';
@@ -11,8 +12,9 @@ export class PasswordHasher{
  try{if(path==='/hash'){const b=await request.json();if(typeof b.value!=='string'||b.value.length<1||b.value.length>32||typeof b.salt!=='string'||!/^[a-f0-9]{32}$/.test(b.salt))return new Response(null,{status:400});return Response.json({hash:await passwordHash(b.value,b.salt)},{headers:{'Cache-Control':'no-store'}});}
  if(path==='/knowledge/job'){const {documentId}=await request.json();const r=await get(this.env.DB,'knowledge',id(documentId));if(r.state==='INDEXING'){await this.state.storage.put('knowledgeJob',{documentId:r.id,failures:0});await this.state.storage.setAlarm(Date.now()+1000);}return Response.json({accepted:true});}
  // This endpoint is reachable only through the private Durable Object binding.
- if(path==='/risk/maintain')return json(await maintainRiskModel(this.context(request,'/internal/risk/maintain')));
- const ctx=this.context(request,path==='/risk/train'?'/admin/algorithms/train':path==='/knowledge/upload'?'/admin/knowledge/documents':'/algorithms/risk');await authenticate(ctx);
+ if(path==='/risk/maintain'){const ctx=this.context(request,'/internal/risk/maintain');return json({...await maintainRiskModel(ctx),controlled:await maintainControlled(ctx)});}
+ const ctx=this.context(request,path.startsWith('/risk/')?'/admin/algorithms/train':path==='/knowledge/upload'?'/admin/knowledge/documents':'/algorithms/risk');await authenticate(ctx);
+ if(path==='/risk/controlled/train'){requireAdmin(ctx);return json(await trainControlled(ctx));}
  if(path==='/risk/train'){requireAdmin(ctx);return json(await trainRisk(ctx));}
  if(path==='/risk/score'){requireUser(ctx);const b=await request.json();return json(await scoreActive(ctx,b.features||{}));}
  if(path==='/knowledge/upload'){requireAdmin(ctx);const record=await storeDocument(ctx);await indexKnowledge(ctx,record);return json(docView(record));}
