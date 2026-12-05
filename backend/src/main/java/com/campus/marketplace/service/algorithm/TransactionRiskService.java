@@ -62,6 +62,11 @@ public class TransactionRiskService {
     @Transactional public Map<String,Object> assessForTrade(Long goodsId,Long viewer){
         return record(features.capture(goodsId,viewer),viewer,"TRADE_CREATED");
     }
+    @Transactional public void linkTrade(Long assessmentId,String kind,Long tradeId){
+        var row=assessments.findById(assessmentId).orElseThrow();
+        try{var root=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(row.getFeaturesJson());root.put("tradeType",kind);root.put("tradeId",tradeId);row.setFeaturesJson(json.writeValueAsString(root));assessments.save(row);}
+        catch(Exception e){throw new IllegalStateException("交易与风险快照关联失败",e);}
+    }
     private Map<String,Object> record(RiskFeatureService.Snapshot snapshot,Long viewer,String source){
         var result=explain(snapshot);
         try{

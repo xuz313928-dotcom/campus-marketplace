@@ -138,7 +138,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException(ErrorCode.GOODS_NOT_APPROVED, "卖家账号不可用，暂不能购买");
         }
 
-        transactionRisk.assessForTrade(goods.getId(),buyer.getId());
+        var riskSnapshot=transactionRisk.assessForTrade(goods.getId(),buyer.getId());
         String orderNo = generateOrderNo();
         BigDecimal amount = goods.getPrice();
         BigDecimal discountAmount = BigDecimal.ZERO;
@@ -158,6 +158,7 @@ public class OrderServiceImpl implements OrderService {
                 .build();
 
         orderRepository.save(order);
+        transactionRisk.linkTrade(((Number)riskSnapshot.get("assessmentId")).longValue(),"ORDER",order.getId());
         log.info("订单创建成功: orderNo={}, buyerId={}, sellerId={}, amount={}",
                 orderNo, buyer.getId(), goods.getSellerId(), actualAmount);
 

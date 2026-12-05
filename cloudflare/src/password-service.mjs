@@ -1,6 +1,6 @@
 import{passwordHash,authenticate}from'./auth.mjs';
 import{one,get,parse,update,requireUser,requireAdmin,json,id}from'./db.mjs';
-import{trainRisk,scoreActive}from'./risk-model.mjs';
+import{trainRisk,scoreActive,maintainRiskModel}from'./risk-model.mjs';
 import{storeDocument}from'./knowledge-store.mjs';
 import{docView,indexKnowledge,indexKnowledgeStep,refreshKnowledge}from'./ai.mjs';
 // Account-owned binding only. Expensive work runs outside the Free HTTP Worker CPU budget.
@@ -10,6 +10,8 @@ export class PasswordHasher{
  async fetch(request){if(request.method!=='POST')return new Response(null,{status:405});const path=new URL(request.url).pathname;
  try{if(path==='/hash'){const b=await request.json();if(typeof b.value!=='string'||b.value.length<1||b.value.length>32||typeof b.salt!=='string'||!/^[a-f0-9]{32}$/.test(b.salt))return new Response(null,{status:400});return Response.json({hash:await passwordHash(b.value,b.salt)},{headers:{'Cache-Control':'no-store'}});}
  if(path==='/knowledge/job'){const {documentId}=await request.json();const r=await get(this.env.DB,'knowledge',id(documentId));if(r.state==='INDEXING'){await this.state.storage.put('knowledgeJob',{documentId:r.id,failures:0});await this.state.storage.setAlarm(Date.now()+1000);}return Response.json({accepted:true});}
+ // This endpoint is reachable only through the private Durable Object binding.
+ if(path==='/risk/maintain')return json(await maintainRiskModel(this.context(request,'/internal/risk/maintain')));
  const ctx=this.context(request,path==='/risk/train'?'/admin/algorithms/train':path==='/knowledge/upload'?'/admin/knowledge/documents':'/algorithms/risk');await authenticate(ctx);
  if(path==='/risk/train'){requireAdmin(ctx);return json(await trainRisk(ctx));}
  if(path==='/risk/score'){requireUser(ctx);const b=await request.json();return json(await scoreActive(ctx,b.features||{}));}

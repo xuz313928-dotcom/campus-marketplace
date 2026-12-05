@@ -85,7 +85,7 @@ public class MeetupService {
         if (!seller.isActive() || seller.getDeletedAt() != null) {
             throw new BusinessException(ErrorCode.MEETUP_CONFLICT, "卖家账号不可用，暂不能预约");
         }
-        transactionRisk.assessForTrade(goods.getId(),buyer.getId());
+        var riskSnapshot=transactionRisk.assessForTrade(goods.getId(),buyer.getId());
         LocalDateTime now = policy.now();
         MeetupReservation reservation = new MeetupReservation();
         reservation.setGoodsId(goods.getId());
@@ -105,6 +105,7 @@ public class MeetupService {
         reservation.setCreatedAt(now);
         reservation.setUpdatedAt(now);
         reservationRepository.save(reservation);
+        transactionRisk.linkTrade(((Number)riskSnapshot.get("assessmentId")).longValue(),"MEETUP",reservation.getId());
         note(reservation.getId(), buyer.getId(), "买家发起线下预约");
         notifyLater(goods.getSellerId(), "有新的线下预约", reservation.getTitle(), reservation.getId());
         return view(reservation, buyer.getId());

@@ -92,7 +92,7 @@ class AssistantBoundaryTest {
     }
     @Test void noTrainingSamplesCannotProduceModelOrMetric(){
         var models=mock(RiskModelRepository.class);var samples=mock(RiskAssessmentRepository.class);
-        var service=new RiskModelService(models,samples,new AlgorithmProperties(),clock,new ObjectMapper(),mock(UserRepository.class));
+        var service=new RiskModelService(models,samples,new AlgorithmProperties(),clock,new ObjectMapper(),mock(UserRepository.class),new RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),new ObjectMapper(),clock));
         var result=service.train();assertThat(result).containsEntry("available",false).containsEntry("mode","RULE_ONLY");
         verify(models,never()).save(any());
     }

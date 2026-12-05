@@ -114,6 +114,7 @@ class OrderServiceTest {
     @Test
     @DisplayName("创建订单成功")
     void createOrder_Success() {
+        when(transactionRisk.assessForTrade(1L,1L)).thenReturn(java.util.Map.of("assessmentId",42L));
         when(userRepository.findByUsername("buyer")).thenReturn(Optional.of(testBuyer));
         when(goodsRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(testGoods));
         when(orderRepository.existsByGoodsIdAndStatusNot(1L, OrderStatus.CANCELLED)).thenReturn(false);
@@ -128,6 +129,7 @@ class OrderServiceTest {
         String orderNo = orderService.createOrder(new CreateOrderRequest(1L, null));
 
         assertThat(orderNo).isNotNull().startsWith("ORD");
+        verify(transactionRisk).linkTrade(42L,"ORDER",1L);
         verify(goodsRepository).save(argThat(goods -> goods.getStatus() == GoodsStatus.LOCKED));
     }
 

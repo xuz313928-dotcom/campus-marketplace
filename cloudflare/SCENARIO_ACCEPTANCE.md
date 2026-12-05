@@ -32,3 +32,9 @@ node cloudflare/scripts/live-extreme.mjs export
 `export` 仅导出聚合检查结果到 `backend/src/main/resources/models/scenario-verification.json`，供Spring与Cloudflare共同读取；不会导出账号、凭据、用户编号、订单或案例原文。场景验收和真实模型校准分别记录，不生成独立人工真值，不启用生产模型。
 
 选参已改为：先满足精确率、召回率、F1与误报约束，再比较F1；阈值仅来自验证分数。验证无合格候选时保留测试指标未评估状态。原有上线标准保持精确率≥60%、召回率≥50%、F1≥0.60、误报率≤20%，且独立测试不得低于规则基线。
+
+业务结果训练闭环：新订单和预约在创建事务内关联交易前快照；正常完成且七天观察期结束的结算记录自动生成正常标签，卖家责任处罚须有有效裁决和未撤销账本证据。责任裁决观察七天，待处理争议、申诉或退款期间不使用标签。普通退款不等于卖家违约。申诉改判后按当前账本重新计算同一快照的标签和可用时间，不改写原始交易或特征。缺少原始快照关联的历史交易不补造过去特征。
+
+每15分钟检查成熟样本；样本与结论未变化时不重复训练。保留时间分区、标签可用时间与上线指标门槛。验证失败不启用；任何训练来源的结论变化后，旧模型立即退出使用，直至新版本重新验证通过。Cloudflare复用现有私有计算任务，Spring使用相同周期任务；无需新增数据库表。
+
+时间隔离和训练集独立性参考：[scikit-learn 交叉验证](https://scikit-learn.org/stable/modules/cross_validation.html#time-series-split)、[数据泄漏说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。本轮隔离集成样本仅验证软件行为，不计作本站生产样本或生产效果指标。

@@ -15,16 +15,20 @@ public class RiskModelService {
     private final CreditPolicy clock;
     private final ObjectMapper json;
     private final UserRepository users;
+    private final RiskOutcomeService outcomes;
     public record Trained(IsolationForest.Model forest,double lambda,double threshold,int ruleProfile,List<String> featureSchema) {}
     public Optional<Trained> active(){
-        return models.findAllByOrderByIdDesc().stream().filter(m->{try{return json.readTree(m.getReportJson()).path("deploymentGate").path("passed").asBoolean(false);}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
+        return models.findAllByOrderByIdDesc().stream().filter(m->{try{var report=json.readTree(m.getReportJson());if(!report.path("deploymentGate").path("passed").asBoolean(false))return false;for(var source:report.path("outcomeSources")){var original=assessments.findById(source.get(0).asLong());if(original.isEmpty())return false;var current=outcomes.resolve(original.get());if(current.isEmpty()||current.get().getReviewLabel()!=source.get(1).asInt()||!current.get().getReviewedAt().toString().equals(source.get(2).asText()))return false;}return true;}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
             catch(Exception ex){return Optional.<Trained>empty();}}).flatMap(Optional::stream).findFirst();
     }
     public record ReviewDataset(List<RiskAssessment> rows,int rawLabelled,Map<String,Integer> excluded) {
         public Map<String,Object> filtering(){return Map.of("rawLabelled",rawLabelled,"eligibleUnique",rows.size(),"excluded",excluded);}
     }
     @Transactional(readOnly=true) public ReviewDataset reviewedDataset(){
-        List<RiskAssessment> source=new ArrayList<>(assessments.labelled());
+        var linked=assessments.findAll().stream().filter(outcomes::linked).toList();
+        var linkedGoods=linked.stream().map(RiskAssessment::getGoodsId).collect(java.util.stream.Collectors.toSet());
+        List<RiskAssessment> source=new ArrayList<>(assessments.labelled().stream().filter(a->!outcomes.linked(a)&&!linkedGoods.contains(a.getGoodsId())).toList());
+        for(var a:linked)outcomes.resolve(a).ifPresent(source::add);
         source.sort(Comparator.comparing(RiskAssessment::getObservedAt,Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(RiskAssessment::getId,Comparator.nullsLast(Comparator.naturalOrder())));
         Map<String,Integer> excluded=new LinkedHashMap<>();
@@ -33,8 +37,8 @@ public class RiskModelService {
         for(var a:source){
             String reason=null;
             if(controlledTest(a)||a.getSellerId()!=null&&controlled.contains(a.getSellerId())||a.getRequesterId()!=null&&controlled.contains(a.getRequesterId())||a.getReviewerId()!=null&&controlled.contains(a.getReviewerId()))reason="testData";
-            else if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||a.getReviewerId()==null||a.getReviewerId()<1)reason="invalidIdentity";
-            else if(a.getReviewerId().equals(a.getSellerId())||a.getReviewerId().equals(a.getRequesterId()))reason="dependentReviewer";
+            else if(a.getGoodsId()==null||a.getGoodsId()<1||a.getSellerId()==null||a.getSellerId()<1||a.getRequesterId()==null||a.getRequesterId()<1||!outcomes.automatic(a)&&(a.getReviewerId()==null||a.getReviewerId()<1))reason="invalidIdentity";
+            else if(!outcomes.automatic(a)&&(a.getReviewerId().equals(a.getSellerId())||a.getReviewerId().equals(a.getRequesterId())))reason="dependentReviewer";
             else if(a.getReviewLabel()==null||!Set.of(0,1).contains(a.getReviewLabel()))reason="invalidLabel";
             else if(a.getObservedAt()==null||a.getReviewedAt()==null||a.getReviewedAt().isBefore(a.getObservedAt())||a.getReviewedAt().isAfter(now))reason="invalidTime";
             else if(!compatibleFeatures(a))reason="incompatibleFeatures";
@@ -44,6 +48,7 @@ public class RiskModelService {
         }
         return new ReviewDataset(List.copyOf(unique.values()),source.size(),Collections.unmodifiableMap(excluded));
     }
+    public boolean automaticOutcome(RiskAssessment a){return outcomes.automatic(a);}
     public boolean controlledTest(RiskAssessment a){
         try{return "CONTROLLED_QA".equals(json.readTree(a.getFeaturesJson()).path("datasetOrigin").asText());}
         catch(Exception ex){return false;}
@@ -60,7 +65,7 @@ public class RiskModelService {
     private int minimumTrainingSamples(){return Math.max(120,properties.getMinimumTrainingSamples());}
     private Map<String,Object> readiness(ReviewDataset dataset){
         var rows=dataset.rows();String code="READY",reason="独立样本与时间划分已满足训练条件";
-        if(rows.size()<minimumTrainingSamples()){code="INSUFFICIENT_LABELS";reason="真实独立复核样本不足，至少需要"+minimumTrainingSamples()+"件不同商品的有效独立标签";}
+        if(rows.size()<minimumTrainingSamples()){code="INSUFFICIENT_LABELS";reason="本站成熟履约结果与独立复核样本不足，至少需要"+minimumTrainingSamples()+"件不同商品的有效独立标签";}
         else{
             int a=(int)(rows.size()*.6),b=(int)(rows.size()*.8);var train=rows.subList(0,a);var valid=rows.subList(a,b);var test=rows.subList(b,rows.size());
             if(!train.getLast().getObservedAt().isBefore(valid.getFirst().getObservedAt())||!valid.getLast().getObservedAt().isBefore(test.getFirst().getObservedAt())){
@@ -109,11 +114,13 @@ public class RiskModelService {
             }
         }
         Map<String,Object> report=new LinkedHashMap<>();
-        report.put("dataset","真实业务快照及独立人工复核标签；不包含场景合成样本");
+        report.put("dataset","本站交易前快照与成熟履约结果、独立复核标签");
         report.put("trainSize",train.size());report.put("validationSize",valid.size());report.put("testSize",test.size());
         report.put("validationStart",valid.getFirst().getObservedAt());report.put("testStart",test.getFirst().getObservedAt());
         report.put("featureSchema",RiskRules.FEATURES);report.put("lambda",best.lambda());report.put("threshold",best.threshold());report.put("ruleProfile",best.ruleProfile());
         report.put("validation",bestMetrics);
+        report.put("datasetFingerprint",fingerprint(dataset.rows()));
+        report.put("outcomeSources",rows.stream().filter(outcomes::automatic).map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString())).toList());
         boolean feasible=meetsReleaseMetrics(bestMetrics);
         report.put("selection",Map.of("policy","VALIDATION_CONSTRAINTS_V2","thresholdSource","VALIDATION_OBSERVED_SCORES","candidates",candidates,"eligible",eligible,"feasible",feasible));
         report.put("testEvaluated",feasible);report.put("testFusion",feasible?evaluate(test,best,"FUSION"):null);
@@ -126,6 +133,16 @@ public class RiskModelService {
             row.setReportJson(json.writeValueAsString(report));models.save(row);
         }catch(Exception e){throw new IllegalStateException("算法模型保存失败",e);}
         return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering());
+    }
+    private String fingerprint(List<RiskAssessment> rows){
+        try{var value=rows.stream().map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString())).toList();return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(value)));}
+        catch(Exception e){throw new IllegalStateException("训练样本指纹生成失败",e);}
+    }
+    @Transactional public Map<String,Object> automaticMaintenance(){
+        var dataset=reviewedDataset();var ready=readiness(dataset);if(!Boolean.TRUE.equals(ready.get("available")))return ready;
+        String signature=fingerprint(dataset.rows());var last=models.findFirstByOrderByIdDesc();
+        if(last.isPresent())try{if(signature.equals(json.readTree(last.get().getReportJson()).path("datasetFingerprint").asText()))return Map.of("skipped",true,"reason","样本及结论未变化，本轮不重复训练");}catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException("历史训练报告读取失败",e);}
+        return train();
     }
     public static boolean meetsReleaseMetrics(AlgorithmMetrics.Classification m){
         return m!=null&&Double.isFinite(m.precision())&&Double.isFinite(m.recall())&&Double.isFinite(m.f1())&&Double.isFinite(m.falsePositiveRate())

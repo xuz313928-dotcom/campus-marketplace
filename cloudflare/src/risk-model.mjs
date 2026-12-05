@@ -1,3 +1,4 @@
+import{outcomeDataset,OUTCOME_SOURCE}from'./risk-outcomes.mjs';
 // Port of the project's Java IsolationForest, RiskRules and temporal validation workflow.
 import{all,one,stmt,create,get,parse,setting,saveSetting,now,fail}from'./db.mjs';
 export const FEATURES=['cancelRate30d','breachRate30d','counterpartyConcentration30d','orders24h','priceDeviation','creditProbability','creditEvidence'];
@@ -49,8 +50,8 @@ export function prepareDataset(source,asOf=Date.now()){
  for(const r of rows){
   let reason=null;
   if(r.datasetOrigin==='CONTROLLED_QA'||r.snapshot?.datasetOrigin==='CONTROLLED_QA')reason='testData';
-  else if(![r.goodsId,r.sellerId,r.requesterId,r.reviewerId].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
-  else if(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId)reason='dependentReviewer';
+  else if(![r.goodsId,r.sellerId,r.requesterId,...(r.labelSource===OUTCOME_SOURCE&&r.outcomeVerified===true?[]:[r.reviewerId])].every(n=>Number.isSafeInteger(n)&&n>0))reason='invalidIdentity';
+  else if(r.labelSource!==OUTCOME_SOURCE&&(r.reviewerId===r.sellerId||r.reviewerId===r.requesterId))reason='dependentReviewer';
   else if(![0,1].includes(r.label))reason='invalidLabel';
   else if(!numeric(Date.parse(r.observedAt))||!numeric(Date.parse(r.reviewedAt))||Date.parse(r.reviewedAt)<Date.parse(r.observedAt)||Date.parse(r.reviewedAt)>asOf)reason='invalidTime';
   else if(r.snapshot?.dataQualityStatus==='CONTAMINATED_QA'||r.featureSchemaVersion!=='RISK_FEATURES_V1'||!r.features||typeof r.features!=='object'||Object.keys(r.features).length!==FEATURES.length||!FEATURES.every(k=>Object.hasOwn(r.features,k)&&(r.features[k]===null||numeric(r.features[k]))))reason='incompatibleFeatures';
@@ -64,7 +65,7 @@ export function prepareDataset(source,asOf=Date.now()){
 export function datasetReadiness(prepared,minimum=120){
  const {data,sampleFiltering}=prepared;minimum=Math.max(120,minimum);
  const result=(available,code,reason)=>({available,samples:data.length,minimumTrainingSamples:minimum,code,reason,sampleFiltering});
- if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`真实独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
+ if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`本站成熟履约结果与独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
  const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
  if(!(Date.parse(train.at(-1).observedAt)<Date.parse(valid[0].observedAt)&&Date.parse(valid.at(-1).observedAt)<Date.parse(test[0].observedAt)))return result(false,'TEMPORAL_OVERLAP','相同时间的决策快照不能跨训练、验证和测试分区。');
  if(train.some(r=>Date.parse(r.reviewedAt)>=Date.parse(valid[0].observedAt)))return result(false,'LATE_TRAINING_LABELS','训练标签在验证决策之后才可用，不能用于回放训练。');
@@ -101,7 +102,7 @@ export function trainDataset(source){
  const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));
  const choice=selectValidationCandidate(valid.map(r=>r.label),[0,1].map(profile=>valid.map(r=>ruleScore(vector(r.features),profile))),validForest);
  const{best,bestMetrics,baseline,baselineMetrics,selection}=choice;
- const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,selection,testEvaluated:selection.feasible,testFusion:null,ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:null,testForestOnly:null,creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};
+ const report={dataset:'本站交易结果与独立复核标签',labelSources:{outcome:data.filter(r=>r.labelSource===OUTCOME_SOURCE).length,manual:data.filter(r=>r.labelSource!==OUTCOME_SOURCE).length},trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,selection,testEvaluated:selection.feasible,testFusion:null,ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:null,testForestOnly:null,creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};
  // Keep the held-out outcomes sealed when validation cannot support deployment.
  if(selection.feasible){
   const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);
@@ -127,23 +128,43 @@ export async function activeModel(ctx){
  try{
   const record=await get(ctx.db,'risk_model',selected.modelId),b=parse(record.body),p=b.parameters;
   if(record.state!=='VALIDATED'||b.report?.deploymentGate?.passed!==true||!p||JSON.stringify(p.featureSchema)!==JSON.stringify(FEATURES)||!numeric(p.lambda)||p.lambda<0||p.lambda>1||!numeric(p.threshold)||p.threshold<=0||p.threshold>1||![0,1].includes(p.ruleProfile)||!Array.isArray(b.medians)||b.medians.length!==FEATURES.length||b.medians.some(x=>!numeric(x))||!Number.isInteger(b.treeCount)||b.treeCount<1||!numeric(b.sampleSize)||b.sampleSize<2)return null;
+  if(b.outcomeSources?.length&&!await outcomeSourcesCurrent(ctx,b.outcomeSources))return null;
   const count=await one(ctx.db,"SELECT COUNT(*) n FROM records WHERE kind='risk_tree' AND json_extract(body,'$.modelId')=? AND deleted_at IS NULL",[record.id]);
   return count.n===b.treeCount?record:null;
  }catch{return null;}
 }
 export async function loadRiskDataset(ctx){
  const records=await all(ctx.db,"SELECT r.*,EXISTS(SELECT 1 FROM users qa WHERE qa.id IN(r.owner_id,r.peer_id,CAST(json_extract(r.body,'$.reviewedBy') AS INTEGER)) AND json_extract(qa.profile,'$.qaCohort') IS NOT NULL) controlledActor FROM records r WHERE r.kind='risk' AND r.deleted_at IS NULL AND json_extract(r.body,'$.independentLabel') IS NOT NULL ORDER BY r.created_at,r.id");
- return records.map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:r.controlledActor?'CONTROLLED_QA':b.datasetOrigin,snapshot:b};});
+ const linked=await all(ctx.db,"SELECT DISTINCT goods_id FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.collectionSource')='TRADE_CREATED'");
+ const linkedGoods=new Set(linked.map(r=>r.goods_id));
+ const manual=records.filter(r=>parse(r.body).collectionSource!=='TRADE_CREATED'&&!linkedGoods.has(r.goods_id)).map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:r.controlledActor?'CONTROLLED_QA':b.datasetOrigin,snapshot:b};});
+ const outcomes=await outcomeDataset(ctx);return[...manual,...outcomes.rows];
 }
 export async function trainRisk(ctx){
- const data=await loadRiskDataset(ctx),result=trainDataset(data);
+ const data=ctx.riskDataset||await loadRiskDataset(ctx),result=trainDataset(data);
  if(!result.available){const active=await activeModel(ctx);return{...result,mode:active?'VALIDATED_FUSION':'RULE_ONLY',activeModelRetained:!!active};}
  const{forest,...parameters}=result.model;
  const gate=deploymentGate(result.report);result.report.deploymentGate=gate;
- const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples},{ownerId:ctx.user.id,title:'独立标签孤立森林',state:gate.passed?'VALIDATED':'REJECTED'});
- if(gate.passed)for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user.id,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
+ const model=await create(ctx.db,'risk_model',{parameters,sampleSize:forest.sampleSize,medians:forest.medians,treeCount:forest.trees.length,report:result.report,trainedAt:now(),sourceSnapshots:result.samples,outcomeSources:prepareDataset(data).data.filter(r=>r.labelSource===OUTCOME_SOURCE).map(outcomeSignature)},{ownerId:ctx.user?.id??null,title:'本站履约结果风险模型',state:gate.passed?'VALIDATED':'REJECTED'});
+ if(gate.passed)for(let start=0;start<forest.trees.length;start+=16)await ctx.db.batch(forest.trees.slice(start,start+16).map((tree,i)=>stmt(ctx.db,"INSERT INTO records(kind,owner_id,state,title,body,created_at,updated_at) VALUES('risk_tree',?,'ACTIVE',?,?,?,?)",[ctx.user?.id??null,String(start+i),JSON.stringify({modelId:model.id,tree}),now(),now()])));
  if(gate.passed)await saveSetting(ctx.db,'riskActive',{modelId:model.id});
  return{available:true,activated:gate.passed,deploymentGate:gate,reason:gate.passed?'验证通过，模型已启用':gate.failures.join('；'),modelId:model.id,mode:await activeModel(ctx)?'VALIDATED_FUSION':'RULE_ONLY',samples:result.samples,sampleFiltering:result.sampleFiltering,report:result.report};
+}
+const outcomeSignature=r=>[r.id,r.label,r.reviewedAt];
+async function outcomeSourcesCurrent(ctx,sources){
+ const current=new Map((await outcomeDataset(ctx)).rows.map(r=>[r.id,JSON.stringify(outcomeSignature(r))]));
+ return sources.every(s=>current.get(s[0])===JSON.stringify(s));
+}
+export async function maintainRiskModel(ctx){
+ const data=await loadRiskDataset(ctx),prepared=prepareDataset(data),readiness=datasetReadiness(prepared);
+ const bytes=new TextEncoder().encode(JSON.stringify(prepared.data.map(r=>[r.id,r.label,r.reviewedAt,r.labelSource||'independent_review'])));
+ const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+ const last=await setting(ctx.db,'riskOutcomeTraining');
+ if(!readiness.available)return{...readiness,automatic:true};
+ if(last?.fingerprint===fingerprint)return{available:true,skipped:true,reason:'样本及结论未变化，本轮不重复训练'};
+ const result=await trainRisk({...ctx,riskDataset:data});
+ await saveSetting(ctx.db,'riskOutcomeTraining',{fingerprint,checkedAt:now(),samples:prepared.data.length,activated:result.activated===true,modelId:result.modelId,reason:result.reason});
+ return result;
 }
 export async function scoreActive(ctx,features){
  const model=await activeModel(ctx);if(!model)return null;

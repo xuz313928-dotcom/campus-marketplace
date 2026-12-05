@@ -18,7 +18,7 @@ class AlgorithmAssessmentContextTest {
     final ObjectMapper json=new ObjectMapper().findAndRegisterModules();
     final RiskAssessmentRepository assessments=mock(RiskAssessmentRepository.class);
     final CreditPolicy clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));
-    final RiskModelService models=new RiskModelService(mock(RiskModelRepository.class),assessments,new AlgorithmProperties(),clock,json,mock(UserRepository.class));
+    final RiskModelService models=new RiskModelService(mock(RiskModelRepository.class),assessments,new AlgorithmProperties(),clock,json,mock(UserRepository.class),new RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),json,clock));
     AlgorithmAdminController controller(){return new AlgorithmAdminController(assessments,models,mock(PlatformKnowledge.class),clock,json,mock(GroundedModelClient.class));}
     @BeforeEach void login(){login(1L);}
     void login(long id){SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(id,null,List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));}

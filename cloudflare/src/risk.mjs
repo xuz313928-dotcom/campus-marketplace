@@ -1,3 +1,4 @@
+import{outcomeDataset}from'./risk-outcomes.mjs';
 import{feedbackResearchStatus,scenarioVerificationStatus}from'./feedback-research.mjs';
 import{realTrade,realCreditEvent}from'./evidence-origin.mjs';
 import{assessLinks,urlRiskStatus,urlRiskProof}from'./url-risk.mjs';
@@ -36,7 +37,7 @@ export async function createAssessedTrade(ctx,kind,body,goods,state){
 async function collectionStatus(ctx,prepared){
  const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'");
  const pending=records.filter(r=>parse(r.body).independentLabel==null),reviewable=pending.filter(r=>reviewPolicy(r,parse(r.body),ctx.user.id).canReview);
- return{snapshots:records.length,uniqueGoods:new Set(records.map(r=>r.goods_id).filter(validId)).size,reviewableGoods:new Set(reviewable.map(r=>r.goods_id)).size,readOnlySnapshots:pending.length-reviewable.length,normalLabels:prepared.data.filter(r=>r.label===0).length,riskLabels:prepared.data.filter(r=>r.label===1).length,remainingGoods:Math.max(0,120-prepared.data.length),automaticCapture:true};
+ const outcome=await outcomeDataset(ctx);return{outcomeCollection:outcome.collection,automaticOutcomeLabels:prepared.data.filter(r=>r.labelSource==='TRADE_OUTCOME_V1').length,snapshots:records.length,uniqueGoods:new Set(records.map(r=>r.goods_id).filter(validId)).size,reviewableGoods:new Set(reviewable.map(r=>r.goods_id)).size,readOnlySnapshots:pending.length-reviewable.length,normalLabels:prepared.data.filter(r=>r.label===0).length,riskLabels:prepared.data.filter(r=>r.label===1).length,remainingGoods:Math.max(0,120-prepared.data.length),automaticCapture:true};
 }
 async function reviewEvidence(ctx,record){
  const trades=await all(ctx.db,"SELECT * FROM records WHERE kind IN ('order','meetup') AND goods_id=? AND deleted_at IS NULL ORDER BY id",[record.goods_id]);
@@ -53,9 +54,9 @@ async function exportReviewed(ctx){
  const rows=await Promise.all(prepared.data.map(async r=>{
   const signature=await crypto.subtle.sign('HMAC',key,encoder.encode('risk-export-v1:'+r.goodsId));
   const groupId=[...new Uint8Array(signature)].map(x=>x.toString(16).padStart(2,'0')).join(''),b=r.snapshot;
-  return{groupId,observedAt:r.observedAt,labelAvailableAt:r.reviewedAt,riskLabel:r.label,labelSource:'independent_review',features:Object.fromEntries(FEATURES.map(k=>[k,r.features[k]])),creditCandidates:b.creditCandidates||null,predictions:{rule:probability(b.ruleScore),forest:probability(b.anomalyScore??b.isolationScore),fusion:b.mode==='VALIDATED_FUSION'?probability(b.riskScore??b.fusedScore):null}};
+  return{groupId,observedAt:r.observedAt,labelAvailableAt:r.reviewedAt,riskLabel:r.label,labelSource:r.labelSource||'independent_review',features:Object.fromEntries(FEATURES.map(k=>[k,r.features[k]])),creditCandidates:b.creditCandidates||null,predictions:{rule:probability(b.ruleScore),forest:probability(b.anomalyScore??b.isolationScore),fusion:b.mode==='VALIDATED_FUSION'?probability(b.riskScore??b.fusedScore):null}};
  }));
- return{datasetType:'REAL_REVIEWED_SNAPSHOTS',featureSchema:FEATURES,exportedAt:now(),rows,sampleFiltering:prepared.sampleFiltering,containsPersonalData:false,notice:'仅含不同商品的有效独立复核；保留决策时已有预测，缺失预测保持空值。风险标签不能代替履约标签。'};
+ return{datasetType:'REAL_REVIEWED_SNAPSHOTS',featureSchema:FEATURES,exportedAt:now(),rows,sampleFiltering:prepared.sampleFiltering,containsPersonalData:false,notice:'仅含本站已成熟交易结果与有效独立复核；保留交易前特征，标签随争议和申诉结果更新。'};
 }
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
 const validId=value=>Number.isSafeInteger(value)&&value>0;
@@ -69,6 +70,7 @@ function snapshotEvidence(body){
  return{evidenceStatus,missingFeatures,features:object?Object.fromEntries(FEATURES.map(name=>[name,finite(features[name])?features[name]:null])):null,resultAvailable:['HIGH','MEDIUM','LOW','INSUFFICIENT_DATA'].includes(body.riskLevel)};
 }
 function reviewPolicy(record,body,operatorId){
+ if(body.collectionSource==='TRADE_CREATED'&&body.datasetOrigin!=='CONTROLLED_QA')return{canReview:false,reviewBlockReason:'此记录按交易结算与最终裁决自动更新训练标签',status:400};
  if(body.datasetOrigin==='CONTROLLED_QA')return{canReview:false,reviewBlockReason:'受控测试记录不用于独立训练样本',status:400};
  const requesterId=record.peer_id||body.requesterId;
  if(operatorId===record.owner_id||operatorId===requesterId)return{canReview:false,reviewBlockReason:'发布者和核验发起人不能为本快照提供独立标签',status:403};
@@ -107,7 +109,7 @@ export async function riskRoutes(ctx){
   const prepared=prepareDataset(await loadRiskDataset(ctx)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
   const last=await one(db,"SELECT * FROM records WHERE kind='risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1"),latestTraining=last?{id:last.id,status:last.state,...parse(last.body),activated:model?.id===last.id}:null;
   const counts=await one(db,"SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'),0) assessmentCount,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NULL),0) pendingSnapshots,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NOT NULL),0) reviewedSnapshots,COALESCE(SUM(json_extract(body,'$.datasetOrigin')='CONTROLLED_QA'),0) testSnapshots FROM records WHERE kind='risk' AND deleted_at IS NULL");
-  return{scenarioVerification:scenarioVerificationStatus(),feedbackPretraining:feedbackResearchStatus(),externalLinkModel:urlRiskStatus(),labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
+  return{scenarioVerification:scenarioVerificationStatus(),feedbackPretraining:feedbackResearchStatus(),externalLinkModel:urlRiskStatus(),labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),automaticOutcomeCollection:true,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
  }
  if(path==='/admin/algorithms/link-risk/samples'&&method==='GET'){requireAdmin(ctx);return urlRiskProof();}
  if(path==='/admin/algorithms/assessments'&&method==='GET'){

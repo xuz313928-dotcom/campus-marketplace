@@ -406,6 +406,7 @@ class MeetupServiceTest {
         prepareCreation(1L, 1L, false);
         var created = service.create(50L, "Library", policy.now().plusHours(1));
         assertThat(created.get("status")).isEqualTo("PENDING_SELLER");
+        verify(transactionRisk).linkTrade(42L,"MEETUP",100L);
         verify(reservations).save(org.mockito.ArgumentMatchers.any(MeetupReservation.class));
     }
 
@@ -544,6 +545,7 @@ class MeetupServiceTest {
         assertThat(created.get("meetupCoordinateSystem")).isEqualTo("GCJ02");
     }
     private void prepareCreation(Long buyerCampus, Long goodsCampus, boolean crossCampusPermission) {
+        lenient().when(transactionRisk.assessForTrade(50L,10L)).thenReturn(Map.of("assessmentId",42L));
         User buyer = new User();
         buyer.setId(10L);
         buyer.setCampusId(buyerCampus);

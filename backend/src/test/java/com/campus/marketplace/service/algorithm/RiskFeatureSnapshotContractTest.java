@@ -22,7 +22,7 @@ class RiskFeatureSnapshotContractTest {
         var clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));var prior=BayesianCredit.calculate(List.of(),clock.now(),60,3);
         when(events.findByUserIdOrderByIdAsc(3L)).thenReturn(List.of());when(credit.score(3L)).thenReturn(prior);for(int half:List.of(30,60,90))when(credit.score(3L,half)).thenReturn(prior);
         var features=new RiskFeatureService(em,goods,users,events,credit,clock);var assessments=mock(RiskAssessmentRepository.class);var json=new ObjectMapper().findAndRegisterModules();
-        var models=new RiskModelService(mock(RiskModelRepository.class),assessments,new AlgorithmProperties(),clock,json,mock(UserRepository.class));
+        var models=new RiskModelService(mock(RiskModelRepository.class),assessments,new AlgorithmProperties(),clock,json,mock(UserRepository.class),new RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),json,clock));
         when(assessments.save(any())).thenAnswer(call->{var a=(RiskAssessment)call.getArgument(0);a.setId(321L);return a;});
         var decision=new TransactionRiskService(features,models,assessments,json).assess(120L,2L);
         var captured=org.mockito.ArgumentCaptor.forClass(RiskAssessment.class);verify(assessments).save(captured.capture());var row=captured.getValue();var stored=json.readTree(row.getFeaturesJson());
