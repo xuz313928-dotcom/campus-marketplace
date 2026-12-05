@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "scope": "CONTROLLED_SYSTEM_ACCEPTANCE",
+  "checkedAt": "2026-12-05T17:03:40.210Z",
+  "completed": true,
+  "accounts": 3,
+  "source": "LIVE_API_AND_ISOLATED_RECORD_COPY",
+  "live": {
+    "passed": 45,
+    "failed": 0,
+    "checks": [
+      {
+        "name": "普通测试账号 seller",
+        "passed": true
+      },
+      {
+        "name": "普通测试账号 buyerA",
+        "passed": true
+      },
+      {
+        "name": "普通测试账号 buyerB",
+        "passed": true
+      },
+      {
+        "name": "普通账号无后台权限",
+        "passed": true
+      },
+      {
+        "name": "游客不能发布或下单",
+        "passed": true
+      },
+      {
+        "name": "资料更新不能扩权或伪造邮箱验证",
+        "passed": true
+      },
+      {
+        "name": "分类发布 数码电子",
+        "passed": true
+      },
+      {
+        "name": "分类发布 图书教材",
+        "passed": true
+      },
+      {
+        "name": "分类发布 运动户外",
+        "passed": true
+      },
+      {
+        "name": "分类发布 服饰鞋包",
+        "passed": true
+      },
+      {
+        "name": "分类发布 美妆个护",
+        "passed": true
+      },
+      {
+        "name": "分类发布 生活用品",
+        "passed": true
+      },
+      {
+        "name": "分类发布 文具办公",
+        "passed": true
+      },
+      {
+        "name": "分类发布 影音娱乐",
+        "passed": true
+      },
+      {
+        "name": "分类发布 骑行出行",
+        "passed": true
+      },
+      {
+        "name": "分类发布 其他闲置",
+        "passed": true
+      },
+      {
+        "name": "虚拟类型 DIGITAL_FILE",
+        "passed": true
+      },
+      {
+        "name": "虚拟类型 SERVICE",
+        "passed": true
+      },
+      {
+        "name": "虚拟类型 ACCOUNT_ITEM",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法价格 零价",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法价格 负价",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法价格 超上限",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 未知商品类型",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 未知虚拟交付",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 未知实物交付",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 空标题",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 超长标题",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 空图片",
+        "passed": true
+      },
+      {
+        "name": "拒绝非法商品 超过九张图片",
+        "passed": true
+      },
+      {
+        "name": "分页与负价格筛选边界",
+        "passed": true
+      },
+      {
+        "name": "拒绝自购与过近预约时间",
+        "passed": true
+      },
+      {
+        "name": "单库存并发下单仅一人成功",
+        "passed": true
+      },
+      {
+        "name": "锁定商品不能下架破坏交易",
+        "passed": true
+      },
+      {
+        "name": "未付款订单不能发货收货退款",
+        "passed": true
+      },
+      {
+        "name": "虚拟订单不能改为快递配送",
+        "passed": true
+      },
+      {
+        "name": "未付款虚拟订单禁止交付",
+        "passed": true
+      },
+      {
+        "name": "线下双确认完成与重复确认幂等",
+        "passed": true
+      },
+      {
+        "name": "双向评价发布与重复提交拦截",
+        "passed": true
+      },
+      {
+        "name": "协商取消双方同意后释放库存",
+        "passed": true
+      },
+      {
+        "name": "同一用户不能重复提交待处理争议",
+        "passed": true
+      },
+      {
+        "name": "待处理争议期间不能确认交付",
+        "passed": true
+      },
+      {
+        "name": "当前后台处理后争议暂停解除",
+        "passed": true
+      },
+      {
+        "name": "当前后台处理后双方确认交付成功",
+        "passed": true
+      },
+      {
+        "name": "当前演练账号保持七天观察期",
+        "passed": true
+      },
+      {
+        "name": "受控验收收尾后没有在售商品或未结交易",
+        "passed": true
+      }
+    ]
+  },
+  "creditReplay": {
+    "passed": 6,
+    "failed": 0,
+    "clockAdvancedOnlyInCopy": true,
+    "checks": [
+      {
+        "name": "实时副本在观察期内不结算",
+        "passed": true
+      },
+      {
+        "name": "仅隔离时钟推进八天后结算真实流程产生的记录",
+        "passed": true
+      },
+      {
+        "name": "同一对手同月第二笔履约不重复加分",
+        "passed": true
+      },
+      {
+        "name": "隔离争议成立撤销该笔正履约并记录责任",
+        "passed": true
+      },
+      {
+        "name": "隔离申诉成立撤销处罚并恢复可结算履约",
+        "passed": true
+      },
+      {
+        "name": "实时测试来源继续保持来源标记",
+        "passed": true
+      }
+    ]
+  },
+  "trainingRegression": {
+    "passed": 12,
+    "scope": "ISOLATED_SOFTWARE_REGRESSION"
+  },
+  "liveTimestampsChanged": false,
+  "productionActivationAttempted": false,
+  "campusIndependentLabelsAdded": 0
+}

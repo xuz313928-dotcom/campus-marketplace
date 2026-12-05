@@ -96,12 +96,16 @@ public class RiskModelService {
         var forest=IsolationForest.fit(train.stream().map(this::vector).toList(),Math.max(16,Math.min(256,properties.getForestTrees())),
             Math.max(16,Math.min(256,properties.getForestSampleSize())),20261022L);
         Trained best=null,baseline=null;AlgorithmMetrics.Classification bestMetrics=null,baselineMetrics=null;
-        for(int profile=0;profile<2;profile++)for(double lambda:new double[]{0,.25,.5,.75,1})for(double threshold:new double[]{.35,.45,.55,.65,.75}){
-            Trained candidate=new Trained(forest,lambda,threshold,profile,RiskRules.FEATURES);
-            var metrics=evaluate(valid,candidate,"FUSION");
-            if(lambda==1&&(baselineMetrics==null||metrics.f1()>baselineMetrics.f1()||metrics.f1()==baselineMetrics.f1()&&metrics.falsePositiveRate()<baselineMetrics.falsePositiveRate())){baseline=candidate;baselineMetrics=metrics;}
-            if(bestMetrics==null||metrics.f1()>bestMetrics.f1()||metrics.f1()==bestMetrics.f1()&&metrics.falsePositiveRate()<bestMetrics.falsePositiveRate()){
-                best=candidate;bestMetrics=metrics;
+        int candidates=0,eligible=0;int[] validationLabels=valid.stream().mapToInt(RiskAssessment::getReviewLabel).toArray();
+        for(int profile=0;profile<2;profile++)for(double lambda:new double[]{0,.25,.5,.75,1}){
+            double[] values=scores(valid,new Trained(forest,lambda,.5,profile,RiskRules.FEATURES),"FUSION");
+            var thresholds=new TreeSet<Double>(Comparator.reverseOrder());thresholds.add(1.0);
+            for(double value:values)if(Double.isFinite(value)&&value>0&&value<=1)thresholds.add(value);
+            for(double threshold:thresholds){
+                Trained candidate=new Trained(forest,lambda,threshold,profile,RiskRules.FEATURES);
+                var metrics=AlgorithmMetrics.classification(validationLabels,values,threshold);candidates++;if(meetsReleaseMetrics(metrics))eligible++;
+                if(lambda==1&&betterValidation(metrics,baselineMetrics)){baseline=candidate;baselineMetrics=metrics;}
+                if(betterValidation(metrics,bestMetrics)){best=candidate;bestMetrics=metrics;}
             }
         }
         Map<String,Object> report=new LinkedHashMap<>();
@@ -109,8 +113,11 @@ public class RiskModelService {
         report.put("trainSize",train.size());report.put("validationSize",valid.size());report.put("testSize",test.size());
         report.put("validationStart",valid.getFirst().getObservedAt());report.put("testStart",test.getFirst().getObservedAt());
         report.put("featureSchema",RiskRules.FEATURES);report.put("lambda",best.lambda());report.put("threshold",best.threshold());report.put("ruleProfile",best.ruleProfile());
-        report.put("validation",bestMetrics);report.put("testFusion",evaluate(test,best,"FUSION"));
-        report.put("ruleBaseline",Map.of("threshold",baseline.threshold(),"ruleProfile",baseline.ruleProfile(),"validation",baselineMetrics));report.put("testRuleOnly",evaluate(test,baseline,"RULE"));report.put("testForestOnly",evaluate(test,best,"FOREST"));
+        report.put("validation",bestMetrics);
+        boolean feasible=meetsReleaseMetrics(bestMetrics);
+        report.put("selection",Map.of("policy","VALIDATION_CONSTRAINTS_V2","thresholdSource","VALIDATION_OBSERVED_SCORES","candidates",candidates,"eligible",eligible,"feasible",feasible));
+        report.put("testEvaluated",feasible);report.put("testFusion",feasible?evaluate(test,best,"FUSION"):null);
+        report.put("ruleBaseline",Map.of("threshold",baseline.threshold(),"ruleProfile",baseline.ruleProfile(),"validation",baselineMetrics));report.put("testRuleOnly",feasible?evaluate(test,baseline,"RULE"):null);report.put("testForestOnly",feasible?evaluate(test,best,"FOREST"):null);
         var gate=deploymentGate((AlgorithmMetrics.Classification)report.get("validation"),(AlgorithmMetrics.Classification)report.get("testFusion"),(AlgorithmMetrics.Classification)report.get("testRuleOnly"));
         report.put("deploymentGate",gate);
         report.put("creditBrier","未计算：需独立履约结果标签与预测快照，不能用风险标签冒充");
@@ -120,13 +127,24 @@ public class RiskModelService {
         }catch(Exception e){throw new IllegalStateException("算法模型保存失败",e);}
         return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering());
     }
+    public static boolean meetsReleaseMetrics(AlgorithmMetrics.Classification m){
+        return m!=null&&Double.isFinite(m.precision())&&Double.isFinite(m.recall())&&Double.isFinite(m.f1())&&Double.isFinite(m.falsePositiveRate())
+            &&m.precision()>=.6&&m.precision()<=1&&m.recall()>=.5&&m.recall()<=1&&m.f1()>=.6&&m.f1()<=1&&m.falsePositiveRate()>=0&&m.falsePositiveRate()<=.2;
+    }
+    public static boolean betterValidation(AlgorithmMetrics.Classification candidate,AlgorithmMetrics.Classification current){
+        if(current==null)return true;
+        boolean safe=meetsReleaseMetrics(candidate),incumbent=meetsReleaseMetrics(current);
+        if(safe!=incumbent)return safe;
+        return candidate.f1()>current.f1()||candidate.f1()==current.f1()&&candidate.falsePositiveRate()<current.falsePositiveRate();
+    }
     public static Map<String,Object> deploymentGate(AlgorithmMetrics.Classification validation,AlgorithmMetrics.Classification test,AlgorithmMetrics.Classification baseline){
         var failures=new ArrayList<String>();
-        for(var entry:Map.of("验证集",validation,"测试集",test).entrySet()){
-            var m=entry.getValue();
-            if(m.precision()<.6||m.recall()<.5||m.f1()<.6||m.falsePositiveRate()>.2)failures.add(entry.getKey()+"未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件");
+        for(String name:List.of("验证集","测试集")){
+            var m=name.equals("验证集")?validation:test;
+            if(!meetsReleaseMetrics(m))failures.add(name+"未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件");
         }
-        if(test.f1()+1e-12<baseline.f1())failures.add("独立测试效果低于规则基线");
+        if(test==null)failures.add("验证集没有合格候选，未评估独立测试集");
+        if(test!=null&&baseline!=null&&test.f1()+1e-12<baseline.f1())failures.add("独立测试效果低于规则基线");
         return Map.of("passed",failures.isEmpty(),"failures",failures,"policyVersion","RISK_RELEASE_V1","thresholds",Map.of("precision",.6,"recall",.5,"f1",.6,"falsePositiveRate",.2));
     }
     private double[] vector(RiskAssessment row){
@@ -137,9 +155,12 @@ public class RiskModelService {
         }catch(Exception e){throw new IllegalStateException("历史特征版本不兼容，不能训练",e);}
     }
     private AlgorithmMetrics.Classification evaluate(List<RiskAssessment> rows,Trained model,String mode){
-        int[] labels=rows.stream().mapToInt(RiskAssessment::getReviewLabel).toArray();double[] scores=new double[rows.size()];
+        return AlgorithmMetrics.classification(rows.stream().mapToInt(RiskAssessment::getReviewLabel).toArray(),scores(rows,model,mode),model.threshold());
+    }
+    private double[] scores(List<RiskAssessment> rows,Trained model,String mode){
+        double[] scores=new double[rows.size()];
         for(int i=0;i<scores.length;i++){double[] x=vector(rows.get(i));double r=RiskRules.score(x,model.ruleProfile()).score(),a=IsolationForest.score(model.forest(),x);
             scores[i]=mode.equals("RULE")?r:mode.equals("FOREST")?a:model.lambda()*r+(1-model.lambda())*a;}
-        return AlgorithmMetrics.classification(labels,scores,model.threshold());
+        return scores;
     }
 }

@@ -4,7 +4,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {passwordHash,random,hash} from '../src/auth.mjs';
-const runtime=path.resolve('cloudflare/.runtime'),origin='https://campus-marketplace.campus-xuz313928.workers.dev',cohort='live-extreme-20261204';
+const runName=process.env.CAMPUS_QA_RUN||'';
+assert.ok(!runName||/^[a-z][a-z0-9_]{2,7}$/.test(runName),'QA run name must be 3–8 lowercase letters/digits/underscores');
+const runtime=path.resolve('cloudflare/.runtime',runName),origin='https://campus-marketplace.campus-xuz313928.workers.dev',cohort=runName||'live-extreme-20261204';
+await fs.mkdir(runtime,{recursive:true});
 const privateFile=path.join(runtime,'live-extreme-private.json'),reportFile=path.join(runtime,'live-extreme-results.json');
 async function atomic(file,value){const text=JSON.stringify(value,null,2);JSON.parse(text);await fs.writeFile(file+'.tmp',text);await fs.rename(file+'.tmp',file);}
 let state;try{state=JSON.parse(await fs.readFile(privateFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;state={origin,cohort,accounts:{},goods:{},trades:{},results:[],createdAt:new Date().toISOString()};}
@@ -60,14 +63,22 @@ async function adminCall(p,method='GET',body){
  const execute=()=>request(origin+'/api'+p,{method,headers:{Authorization:'Bearer '+secret.bootstrapAccessToken,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  let r=await execute();if(r.status===401)throw Error('当前后台会话过期，请从已登录后台重新复用凭证；不轮换或更改管理员凭据');assert.equal(r.status,200,p+' '+r.message);return r.data;
 }
-async function cases(){
+async function cases(manualReview=false){
  const key='case_regression_'+(state.caseRuns||0);state.caseRuns=(state.caseRuns||0)+1;await save();const t=await meetup(key);let trade=await ok('/meetups/'+t.id);if(trade.status==='PENDING_SELLER')await ok('/meetups/'+t.id+'/accept','POST',{},'seller');
  {const c=await ok('/meetups/'+t.id+'/cases','POST',{description:'[受控测试] 验证争议暂停与处理流程，无真实违约事实',attachments:[]});state.cases??=[];state.cases.push(c.id);await save();}
  await check('同一用户不能重复提交待处理争议',async()=>{const r=await call('/meetups/'+t.id+'/cases','POST',{description:'[受控测试] 同一争议的重复提交验证',attachments:[]});if(r.status===200){state.cases.push(r.data.id);await save();}rejected(r,[409]);});
  await check('待处理争议期间不能确认交付',async()=>{rejected(await call('/meetups/'+t.id+'/confirm','POST',{}),[409]);});
+ if(manualReview){state.rehearsalCase={tradeId:t.id,caseId:state.cases.at(-1)};await save();console.log(JSON.stringify({awaitingAdminReview:true,...state.rehearsalCase}));return;}
  await check('管理员处理测试争议后解除暂停',async()=>{for(const id of state.cases){const record=await adminCall('/admin/meetups/cases/'+id);if(['PENDING','ESCALATED','PROCESSING'].includes(record.status))await adminCall('/admin/meetups/cases/'+id+'/decide','POST',{decision:'INSUFFICIENT',reason:'[受控测试] 流程验证结束，无真实违约事实，不处罚账号'});}const r=await ok('/meetups/'+t.id);assert.equal(r.completionBlocked,false);assert.equal(r.pendingCaseCount,0);});
  await check('争议结束后双确认可正常完成',async()=>{await ok('/meetups/'+t.id+'/confirm','POST',{});const r=await ok('/meetups/'+t.id+'/confirm','POST',{},'seller');assert.equal(r.status,'COMPLETED');assert.equal(r.creditStatus,'OBSERVING');});
  await check('测试评价与交付不跳过七天信用观察期',async()=>{const a=await ok('/credit/my');const b=await ok('/credit/my','GET',undefined,'seller');assert.equal(a.bayesianScore,50);assert.equal(b.bayesianScore,50);});
+}
+async function verifyReviewedCase(){
+ assert.ok(state.rehearsalCase?.tradeId,'Prepare the current QA dispute first');
+ const id=state.rehearsalCase.tradeId;
+ await check('当前后台处理后争议暂停解除',async()=>{const r=await ok('/meetups/'+id);assert.equal(r.completionBlocked,false);assert.equal(r.pendingCaseCount,0);});
+ await check('当前后台处理后双方确认交付成功',async()=>{let r=await ok('/meetups/'+id);if(r.status!=='COMPLETED'){await ok('/meetups/'+id+'/confirm','POST',{});r=await ok('/meetups/'+id+'/confirm','POST',{},'seller');}assert.equal(r.status,'COMPLETED');assert.equal(r.creditStatus,'OBSERVING');});
+ await check('当前演练账号保持七天观察期',async()=>{for(const who of ['buyerA','seller']){const c=await ok('/credit/my','GET',undefined,who);assert.equal(c.bayesianScore,50);assert.ok(c.pendingEventCount>=2);}});
 }
 async function riskIsolation(){
  await check('受控账号核验记录不混入独立训练与日常复核',async()=>{const before=await adminCall('/admin/algorithms/status');const goodsId=await listing('risk_marker');const result=await ok('/algorithms/risk/goods/'+goodsId,'POST',{});assert.equal(result.datasetOrigin,'CONTROLLED_QA');state.riskAssessment=result.assessmentId;await save();const r=await request(origin+'/api/admin/algorithms/assessments/'+result.assessmentId+'/review',{method:'POST',headers:{Authorization:'Bearer '+JSON.parse(await fs.readFile(path.join(runtime,'live-extreme-admin-session-private.json'),'utf8')).bootstrapAccessToken,'Content-Type':'application/json'},body:JSON.stringify({label:0,reason:'[受控测试] 验证隔离，不能登记真实独立标签'})});rejected(r,[400]);const after=await adminCall('/admin/algorithms/status');assert.equal(after.trainableSamples,before.trainableSamples);assert.equal(after.assessmentCount,before.assessmentCount);assert.ok(after.testSnapshots>=1);return{trainableSamples:after.trainableSamples,testSnapshots:after.testSnapshots};});
@@ -77,8 +88,25 @@ async function cleanup(){
  for(const id of Object.values(state.goods)){const r=await call('/goods/'+id,'GET',undefined,'seller');if(r.status===200&&r.data.status==='APPROVED')await ok('/goods/'+id+'/offline','POST',{},'seller');}
  await check('受控验收收尾后没有在售商品或未结交易',async()=>{const counts={goods:0,sold:0,offline:0,closedTrades:0};for(const id of Object.values(state.goods)){const r=await ok('/goods/'+id,'GET',undefined,'seller');assert.ok(['OFFLINE','SOLD'].includes(r.status),'QA listing still active: '+id+' '+r.status);counts.goods++;counts[r.status==='SOLD'?'sold':'offline']++;}for(const t of Object.values(state.trades)){if(t.kind==='order'){const r=await ok('/orders/'+t.number,'GET',undefined,t.actor);assert.ok(['CANCELLED','EXPIRED'].includes(r.status));counts.closedTrades++;}else if(t.kind==='meetup'){const r=await ok('/meetups/'+t.id);assert.ok(['COMPLETED','CANCELLED','REJECTED','EXPIRED'].includes(r.status));assert.equal(r.pendingCaseCount||0,0);counts.closedTrades++;}}return counts;});await save();await report();console.log('Cleanup: pending unpaid orders cancelled; available QA goods offline. Completed records retained.');
 }
+async function exportVerification(){
+ const live=JSON.parse(await fs.readFile(reportFile,'utf8'));
+ const local=JSON.parse(await fs.readFile(path.join(runtime,'credit-training-rehearsal.json'),'utf8'));
+ assert.equal(live.cohort,cohort);assert.equal(local.cohort,cohort);assert.equal(local.completed,true);
+ assert.equal(live.origin,origin);assert.ok(live.results.length>=40&&local.results.length>=7);
+ assert.ok(live.results.some(r=>r.name==='受控验收收尾后没有在售商品或未结交易'&&r.passed));
+ const training=local.results.find(r=>r.details?.scope==='ISOLATED_SOFTWARE_REGRESSION');assert.ok(training?.passed&&training.details.passed>0);
+ const creditChecks=local.results.filter(r=>r!==training);
+ const publicChecks=rows=>rows.map(r=>({name:r.name,passed:r.passed}));
+ const value={schemaVersion:1,scope:'CONTROLLED_SYSTEM_ACCEPTANCE',checkedAt:new Date().toISOString(),completed:live.failed===0&&local.failed===0,accounts:live.accounts.length,source:'LIVE_API_AND_ISOLATED_RECORD_COPY',
+  live:{passed:live.passed,failed:live.failed,checks:publicChecks(live.results)},
+  creditReplay:{passed:creditChecks.filter(r=>r.passed).length,failed:creditChecks.filter(r=>!r.passed).length,clockAdvancedOnlyInCopy:true,checks:publicChecks(creditChecks)},
+  trainingRegression:{passed:training.details.passed,scope:'ISOLATED_SOFTWARE_REGRESSION'},
+  liveTimestampsChanged:false,productionActivationAttempted:false,campusIndependentLabelsAdded:0};
+ await atomic(path.resolve('backend/src/main/resources/models/scenario-verification.json'),value);
+ console.log(JSON.stringify({exported:true,livePassed:value.live.passed,creditPassed:value.creditReplay.passed,trainingRegressions:value.trainingRegression.passed}));
+}
 if(process.argv[2]==='prepare'){
- const definitions={seller:['qa_ext_seller','极端验收·卖家'],buyerA:['qa_ext_buyer_a','极端验收·买家甲'],buyerB:['qa_ext_buyer_b','极端验收·买家乙']};const batch=[];const stamp=new Date().toISOString();
+ const definitions={seller:[runName?runName+'_seller':'qa_ext_seller','极端验收·卖家'],buyerA:[runName?runName+'_buyer_a':'qa_ext_buyer_a','极端验收·买家甲'],buyerB:[runName?runName+'_buyer_b':'qa_ext_buyer_b','极端验收·买家乙']};const batch=[];const stamp=new Date().toISOString();
  for(const[key,[username,nickname]]of Object.entries(definitions)){if(!state.accounts[key])state.accounts[key]={username,password:random().slice(0,22)+'Aa9',accessToken:random(),refreshToken:random()};const a=state.accounts[key];a.passwordHash=await passwordHash(a.password);const profile={nickname,bio:'受控测试账号，不对外交易，不用于独立训练样本',emailVerified:false,qaCohort:cohort};batch.push({sql:'INSERT INTO users(username,email,password_hash,roles,profile,created_at,updated_at) SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM users WHERE username=?)',params:[username,username+'@qa.invalid',a.passwordHash,'["USER"]',JSON.stringify(profile),stamp,stamp,username]});batch.push({sql:"INSERT OR IGNORE INTO sessions(access_hash,refresh_hash,user_id,expires_at,refresh_expires_at,created_at) SELECT ?,?,id,?,?,? FROM users WHERE username=? AND json_extract(profile,'$.qaCohort')=?",params:[await hash(a.accessToken),await hash(a.refreshToken),new Date(Date.now()+1800000).toISOString(),new Date(Date.now()+14*86400000).toISOString(),stamp,username,cohort]});}
  await save();await atomic(path.join(runtime,'live-extreme-provision-private.json'),{batch});console.log('Prepared 3 ordinary QA accounts; private provisioning payload saved.');
-}else{const stage=process.argv[2]||'all';assert.ok(['all','identity','catalog','messages','trades','cases','risk','cleanup'].includes(stage),'Unknown stage');try{if(stage==='identity'||stage==='all')await identities();if(stage==='catalog'||stage==='all')await catalog();if(stage==='messages'||stage==='all')await messages();if(stage==='trades'||stage==='all')await trades();if(stage==='cases'||stage==='all')await cases();if(stage==='risk'||stage==='all')await riskIsolation();if(stage==='cleanup')await cleanup();}finally{await save();await report();}const failed=state.results.filter(x=>!x.passed).length;console.log(JSON.stringify({passed:state.results.filter(x=>x.passed).length,failed}));if(failed)process.exitCode=1;}
+}else if(process.argv[2]==='export'){await exportVerification();}else{const stage=process.argv[2]||'all';assert.ok(['all','identity','catalog','messages','trades','cases','cases-prepare','cases-verify','risk','cleanup'].includes(stage),'Unknown stage');try{if(stage==='identity'||stage==='all')await identities();if(stage==='catalog'||stage==='all')await catalog();if(stage==='messages'||stage==='all')await messages();if(stage==='trades'||stage==='all')await trades();if(stage==='cases'||stage==='all')await cases();if(stage==='cases-prepare')await cases(true);if(stage==='cases-verify')await verifyReviewedCase();if(stage==='risk'||stage==='all')await riskIsolation();if(stage==='cleanup')await cleanup();}finally{await save();await report();}const failed=state.results.filter(x=>!x.passed).length;console.log(JSON.stringify({passed:state.results.filter(x=>x.passed).length,failed}));if(failed)process.exitCode=1;}

@@ -38,6 +38,7 @@ public class AlgorithmAdminController {
         result.put("sampleCollection",Map.of("snapshots",snapshots.size(),"uniqueGoods",snapshots.stream().map(RiskAssessment::getGoodsId).filter(Objects::nonNull).distinct().count(),"reviewableGoods",reviewable.stream().map(RiskAssessment::getGoodsId).distinct().count(),"readOnlySnapshots",pending.size()-reviewable.size(),"normalLabels",data.stream().filter(a->a.getReviewLabel()==0).count(),"riskLabels",data.stream().filter(a->a.getReviewLabel()==1).count(),"remainingGoods",Math.max(0,120-data.size()),"automaticCapture",true));
         result.put("externalLinkModel",UrlRiskSupport.status());
         result.put("feedbackPretraining",FeedbackResearchSupport.status());
+        result.put("scenarioVerification",FeedbackResearchSupport.scenarios());
         result.put("assistant",model.availability());result.put("knowledgeVersion",knowledge.version());
         return ApiResponse.success(result);
     }

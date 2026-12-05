@@ -7,14 +7,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public final class FeedbackResearchSupport {
     private FeedbackResearchSupport() {}
     private static final JsonNode SUMMARY=load();
+    private static final JsonNode SCENARIOS=readResource("scenario-verification.json");
+    private static JsonNode readResource(String name){
+        try(var in=FeedbackResearchSupport.class.getResourceAsStream("/models/"+name)){
+            if(in==null)throw new IllegalStateException("Missing verification artifact");
+            return new ObjectMapper().readTree(in);
+        }catch(Exception ex){throw new IllegalStateException("Cannot read verification artifact",ex);}
+    }
+    public static JsonNode scenarios(){return SCENARIOS.deepCopy();}
     private static JsonNode load(){
-        try(var in=FeedbackResearchSupport.class.getResourceAsStream("/models/reputation-feedback-v1.json")){
-            if(in==null)throw new IllegalStateException("Missing feedback research artifact");
-            var bundle=new ObjectMapper().readTree(in);
-            if(bundle.path("enabled").asBoolean(true)||bundle.path("report").path("deploymentGate").path("passed").asBoolean(true))
-                throw new IllegalStateException("Rejected research must not activate a campus model");
-            return bundle.path("summary");
-        }catch(Exception ex){throw new IllegalStateException("Cannot read feedback research evidence",ex);}
+        var bundle=readResource("reputation-feedback-v1.json");
+        if(bundle.path("enabled").asBoolean(true)||bundle.path("report").path("deploymentGate").path("passed").asBoolean(true))
+            throw new IllegalStateException("Rejected research must not activate a campus model");
+        return bundle.path("summary");
     }
     public static JsonNode status(){return SUMMARY.deepCopy();}
 }

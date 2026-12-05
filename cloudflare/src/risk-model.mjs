@@ -72,16 +72,54 @@ export function datasetReadiness(prepared,minimum=120){
  if(new Set(valid.map(r=>r.label)).size<2||new Set(test.map(r=>r.label)).size<2)return result(false,'MISSING_CLASSES','验证集和测试集必须同时包含正常与风险标签。');
  return result(true,'READY','有效独立样本与时间分区已满足训练条件，尚需执行训练与独立测试。');
 }
-export function trainDataset(source){const prepared=prepareDataset(source),{data}=prepared,readiness=datasetReadiness(prepared);if(!readiness.available)return{...readiness,mode:'RULE_ONLY'};
-const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));let best,bestMetrics,baseline,baselineMetrics;for(let profile=0;profile<2;profile++){const rules=valid.map(r=>ruleScore(vector(r.features),profile));for(const lambda of[0,.25,.5,.75,1])for(const threshold of[.35,.45,.55,.65,.75]){const scores=rules.map((r,i)=>lambda*r+(1-lambda)*validForest[i]),m=classification(valid.map(r=>r.label),scores,threshold);if(lambda===1&&(!baselineMetrics||m.f1>baselineMetrics.f1||m.f1===baselineMetrics.f1&&m.falsePositiveRate<baselineMetrics.falsePositiveRate)){baseline={threshold,ruleProfile:profile};baselineMetrics=m;}if(!bestMetrics||m.f1>bestMetrics.f1||m.f1===bestMetrics.f1&&m.falsePositiveRate<bestMetrics.falsePositiveRate){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}}}const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,testFusion:classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold),ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:classification(labels,test.map(r=>ruleScore(vector(r.features),baseline.ruleProfile)),baseline.threshold),testForestOnly:classification(labels,tf,best.threshold),creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};return{...readiness,available:true,model:{...best,forest},report};}
+// Parameter selection sees validation data only. Feasible operating points take
+// precedence over a higher-F1 point that exceeds the production false-alarm cap.
+export function meetsReleaseMetrics(m){return !!m&&['precision','recall','f1','falsePositiveRate'].every(k=>numeric(m[k])&&m[k]>=0&&m[k]<=1)&&m.precision>=.6&&m.recall>=.5&&m.f1>=.6&&m.falsePositiveRate<=.2;}
+export function betterValidation(candidate,current){
+ if(!current)return true;
+ const safe=meetsReleaseMetrics(candidate),incumbent=meetsReleaseMetrics(current);
+ if(safe!==incumbent)return safe;
+ return candidate.f1>current.f1||candidate.f1===current.f1&&candidate.falsePositiveRate<current.falsePositiveRate;
+}
+export function selectValidationCandidate(labels,profiles,forest){
+ let best,bestMetrics,baseline,baselineMetrics,eligible=0,candidates=0;
+ for(let profile=0;profile<profiles.length;profile++)for(const lambda of[0,.25,.5,.75,1]){
+  const scores=profiles[profile].map((r,i)=>lambda*r+(1-lambda)*forest[i]);
+  const thresholds=[...new Set([1,...scores.filter(s=>numeric(s)&&s>0&&s<=1)])].sort((a,b)=>b-a);
+  for(const threshold of thresholds){
+   const m=classification(labels,scores,threshold);candidates++;if(meetsReleaseMetrics(m))eligible++;
+   if(lambda===1&&betterValidation(m,baselineMetrics)){baseline={threshold,ruleProfile:profile};baselineMetrics=m;}
+   if(betterValidation(m,bestMetrics)){best={lambda,threshold,ruleProfile:profile,featureSchema:FEATURES};bestMetrics=m;}
+  }
+ }
+ return{best,bestMetrics,baseline,baselineMetrics,selection:{policy:'VALIDATION_CONSTRAINTS_V2',thresholdSource:'VALIDATION_OBSERVED_SCORES',candidates,eligible,feasible:meetsReleaseMetrics(bestMetrics)}};
+}
+export function trainDataset(source){
+ const prepared=prepareDataset(source),{data}=prepared,readiness=datasetReadiness(prepared);
+ if(!readiness.available)return{...readiness,mode:'RULE_ONLY'};
+ const end=Math.floor(data.length*.6),ve=Math.floor(data.length*.8),train=data.slice(0,end),valid=data.slice(end,ve),test=data.slice(ve);
+ const forest=fit(train.map(r=>vector(r.features))),validForest=valid.map(r=>score(forest,vector(r.features)));
+ const choice=selectValidationCandidate(valid.map(r=>r.label),[0,1].map(profile=>valid.map(r=>ruleScore(vector(r.features),profile))),validForest);
+ const{best,bestMetrics,baseline,baselineMetrics,selection}=choice;
+ const report={dataset:'真实业务决策快照及独立人工复核标签',trainSize:train.length,validationSize:valid.length,testSize:test.length,validationStart:valid[0].observedAt,testStart:test[0].observedAt,featureSchema:FEATURES,...best,validation:bestMetrics,selection,testEvaluated:selection.feasible,testFusion:null,ruleBaseline:{...baseline,validation:baselineMetrics},testRuleOnly:null,testForestOnly:null,creditBrier:'未计算：需要独立履约结果标签，不能用风险标签冒充。'};
+ // Keep the held-out outcomes sealed when validation cannot support deployment.
+ if(selection.feasible){
+  const tf=test.map(r=>score(forest,vector(r.features))),tr=test.map(r=>ruleScore(vector(r.features),best.ruleProfile)),labels=test.map(r=>r.label);
+  report.testFusion=classification(labels,tr.map((r,i)=>best.lambda*r+(1-best.lambda)*tf[i]),best.threshold);
+  report.testRuleOnly=classification(labels,test.map(r=>ruleScore(vector(r.features),baseline.ruleProfile)),baseline.threshold);
+  report.testForestOnly=classification(labels,tf,best.threshold);
+ }
+ return{...readiness,available:true,model:{...best,forest},report};
+}
 // Fixed release checks; test-set outcomes never choose model parameters.
 // Reference: https://scikit-learn.org/stable/common_pitfalls.html
 export function deploymentGate(report){
  const failures=[];
  for(const [name,m] of [['验证集',report.validation],['测试集',report.testFusion]]){
-  if(!m||!['precision','recall','f1','falsePositiveRate'].every(k=>numeric(m[k])&&m[k]>=0&&m[k]<=1)||m.precision<.6||m.recall<.5||m.f1<.6||m.falsePositiveRate>.2)failures.push(name+'未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件');
+  if(!meetsReleaseMetrics(m))failures.push(name+'未达到精确率60%、召回率50%、F1 60%、误报率不超过20%的上线条件');
  }
- if(report.testFusion.f1+1e-12<report.testRuleOnly.f1)failures.push('独立测试效果低于规则基线');
+ if(report.testEvaluated===false)failures.push('验证集没有合格候选，未评估独立测试集');
+ if(report.testFusion&&report.testRuleOnly&&report.testFusion.f1+1e-12<report.testRuleOnly.f1)failures.push('独立测试效果低于规则基线');
  return{passed:failures.length===0,failures,policyVersion:'RISK_RELEASE_V1',thresholds:{precision:.6,recall:.5,f1:.6,falsePositiveRate:.2}};
 }
 export async function activeModel(ctx){
