@@ -18,7 +18,7 @@ const defaults=path=>path.endsWith('/models')?models():path.endsWith('/cases')?c
 function panel(api,mode){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,mode}),unmount=[],messages=[]
  const deps={computed,reactive,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,api,sessionVersion:version,date:String,ElMessage:{success:message=>messages.push(message)}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {models,active,cases,casesRecordId,featureDefinitions,featureInputs,inputSection,inputMode,definitionsReady,alertLabel,ranking,rankError,canRank,rank,scorePoints,rangeText,featureRows,selectedModelId,selectedCaseId,modelReady,casesReady,modelsLoading,casesLoading,busy,modelError,casesError,error,prediction,selectedModel,activeModel,selectedCase,canActivate,canPredict,featureRows,unavailableDetails,load,loadModels,loadCases,activate,disable,predict};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {versionRows,detailsOpen,inspectedModel,inspectModel,activateModel,models,active,cases,casesRecordId,featureDefinitions,featureInputs,inputSection,inputMode,definitionsReady,alertLabel,ranking,rankError,canRank,rank,scorePoints,rangeText,featureRows,selectedModelId,selectedCaseId,modelReady,casesReady,modelsLoading,casesLoading,busy,modelError,casesError,error,prediction,selectedModel,activeModel,selectedCase,canActivate,canPredict,featureRows,unavailableDetails,load,loadModels,loadCases,activate,disable,predict};')(...Object.values(deps)))
  return{...value,version,props,messages,close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 test('无启用模型时保留真实空态，不产生概率或默认成功',async()=>{
@@ -165,3 +165,13 @@ test('排序等待中切换会话或重读特征范围，旧排序不能恢复',
 test('模型管理页只读取版本，不把订单计算与排序请求堆入配置页',async()=>{
  const calls=[],p=panel(async path=>{calls.push(path);return defaults(path)},'versions');try{await tick();assert.deepEqual(calls,['/admin/algorithms/external-research/models']);assert.equal(p.cases.value.length,0);await p.load();assert.equal(calls.every(path=>path.endsWith('/models')),true)}finally{p.close()}
 });
+
+
+test('版本行启用沿用当前revision，未通过验证的行不发请求',async()=>{
+ let payload;const p=panel(async(path,method,body)=>{if(path.endsWith('/activate')){payload=body;return active({recordId:9,revision:4})}return models()},'versions')
+ try{await tick();await p.activateModel(p.models.value.find(row=>row.recordId===9));assert.deepEqual(payload,{recordId:9,expectedRevision:3});assert.equal(p.active.value.recordId,9);p.models.value.push(item({recordId:10,eligibility:{eligible:false}}));payload=null;await p.activateModel(p.models.value.at(-1));assert.equal(payload,null)}finally{p.close()}
+})
+test('当前启用版本超出最近列表时仍可见且可停用',async()=>{
+ const p=panel(async path=>models({items:[item({recordId:9})]}),'versions')
+ try{await tick();assert.equal(p.versionRows.value[0].recordId,8);assert.equal(p.versionRows.value[0].activeFallback,true);p.inspectModel(p.versionRows.value[0]);assert.equal(p.inspectedModel.value.recordId,8);assert.equal(p.detailsOpen.value,true);p.version.value++;assert.equal(p.detailsOpen.value,false);assert.equal(p.inspectedModel.value,null)}finally{p.close()}
+})

@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -121,4 +121,12 @@ test('独立功能在侧栏仅有一个入口，不再提供算法大杂烩页�
 
 test('客服设置检索测试与宣传独立地址支持刷新，侧栏入口不重复且仍受管理员限制',()=>{
  const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser);try{p.session.value={userInfo:{id:1,roles:['ADMIN']}};for(const key of ['support','support-settings','knowledge','knowledge-search','presentation','promotions']){browser.location.hash='#/'+key;p.syncLocation();assert.equal(p.tab.value,key);p.syncLocation();assert.equal(p.tab.value,key);assert.equal(p.navGroups.value.flatMap(x=>x.items).filter(x=>x.key===key).length,1)}p.session.value={userInfo:{id:2,roles:['STUDENT']}};for(const key of ['support-settings','knowledge-search','promotions']){assert.equal(p.navigate(key),undefined);assert.ok(!p.navGroups.value.flatMap(x=>x.items).some(x=>x.key===key))}}finally{p.close()}
+})
+
+
+test('交付子页面独立保留地址并高亮主入口，权限不被子地址绕过',()=>{
+ const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser)
+ try{for(const key of ['delivery-import','delivery-report','delivery-check']){browser.location.hash='#/'+key;p.syncLocation();assert.equal(p.tab.value,key);assert.equal(browser.location.hash,'#/'+key);assert.equal(p.navigationKey.value,key==='delivery-check'?'delivery-priority':'delivery-models');assert.ok(!p.navGroups.value.flatMap(g=>g.items).some(item=>item.key===key))}}finally{p.close()}
+ const denied=workbench(async()=>({}),async()=>{},browser,()=>false)
+ try{for(const key of ['delivery-import','delivery-report','delivery-check'])assert.equal(denied.navigate(key),undefined)}finally{denied.close()}
 })

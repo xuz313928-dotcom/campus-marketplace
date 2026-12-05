@@ -10,11 +10,11 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
 const bundle=()=>({sourceType:'EXTERNAL_OLIST_DELIVERY_V1',usage:'RESEARCH_ONLY',provenance:{sources:[]},dataset:{usableSamples:5},models:{student:{type:'regression_tree'}},report:{metrics:{teacher:{f1:.15},student:{f1:.11,brier:.051173},baseline:{f1:.10,brier:.050748}}}})
 const saved=()=>({available:true,recordId:4,bundle:bundle()})
-function panel(api){
- const scope=effectScope(),version=ref(0),props=reactive({revision:0}),unmount=[],downloads=[],messages=[]
- const deps={computed,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,api,sessionVersion:version,date:String,ElMessage:{success:message=>messages.push(message)},TextEncoder,Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return'blob:test'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const state=scope.run(()=>new Function(...Object.keys(deps),source+';return {record,candidate,filename,error,loading,busy,verification,loaded,bundle,modelRevision,metricRows,brierObservation,studentTargetDescription,servingObservation,load,chooseFile,importBundle,verify,exportBundle};')(...Object.values(deps)))
- return{...state,version,props,downloads,messages,close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
+function panel(api,mode){
+ const scope=effectScope(),version=ref(0),props=reactive({revision:0,mode}),unmount=[],downloads=[],messages=[],emitted=[]
+ const deps={computed,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,defineEmits:()=>event=>emitted.push(event),api,sessionVersion:version,date:String,ElMessage:{success:message=>messages.push(message)},TextEncoder,Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return'blob:test'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
+ const state=scope.run(()=>new Function(...Object.keys(deps),source+';return {record,candidate,filename,error,loading,busy,verification,loaded,bundle,reportTab,metricRows,brierObservation,studentTargetDescription,servingObservation,load,chooseFile,importBundle,verify,exportBundle};')(...Object.values(deps)))
+ return{...state,version,props,downloads,messages,emitted,close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 function event(value,{name='bundle.json',size,text}={}){const raw=JSON.stringify(value);return{target:{value:'selected',files:[{name,size:size??Buffer.byteLength(raw),text:text||(async()=>raw)}]}}}
 test('未导入时保留真实空态和本地脚本步骤，不制造研究报告',async()=>{
@@ -69,7 +69,7 @@ test('读取失败保留旧报告但禁止以旧版本触发核验',async()=>{
 test('V2十特征模型沿用来源与研究工件标识，导入后刷新上方可启用版本',async()=>{
  const v2={...bundle(),schemaVersion:2,models:{student:{type:'regression_tree',featureNames:['itemCount','estimatedDays','purchaseHour','purchaseWeekday','sellerCompletedCount','sellerLateRate','sellerMeanDeliveryDays','sellerMeanDelayDays','sellerCompleted30d','sellerLateRate30d']}}};let payload
  const p=panel(async(path,method,body)=>{if(method==='POST'){payload=body;return{available:true,recordId:20,bundle:v2}}return{available:false}})
- try{await tick();await p.chooseFile(event(v2));await p.importBundle();assert.equal(payload.bundle.schemaVersion,2);assert.equal(payload.bundle.sourceType,'EXTERNAL_OLIST_DELIVERY_V1');assert.equal(p.record.value.recordId,20);assert.equal(p.modelRevision.value,1);assert.ok(descriptor.template.content.indexOf('<DeliveryPredictionPanel')<descriptor.template.content.indexOf('导入模型'));assert.match(descriptor.template.content,/当前报告：模型/)}finally{p.close()}
+ try{await tick();await p.chooseFile(event(v2));await p.importBundle();assert.equal(payload.bundle.schemaVersion,2);assert.equal(payload.bundle.sourceType,'EXTERNAL_OLIST_DELIVERY_V1');assert.equal(p.record.value.recordId,20);assert.deepEqual(p.emitted,['imported']);assert.doesNotMatch(descriptor.template.content,/<DeliveryPredictionPanel/);assert.doesNotMatch(descriptor.template.content,/当前报告：模型/)}finally{p.close()}
 })
 test('V2混合标签训练与旧版同分区对照如实展示，不继续写只学教师',async()=>{
  const v2={...bundle(),schemaVersion:2,distillationTargets:'teacher_probability_and_observed_train_label',report:{...bundle().report,previousStudent:{metrics:{f1:.09,brier:.06}},evaluationProtocol:{claimsIndependentGeneralization:false}}};const p=panel(async()=>({available:true,recordId:20,bundle:v2}))
@@ -83,4 +83,12 @@ test('六张真实来源表的十五特征V2结果可选择导入，不硬卡来
 test('当前适用范围覆盖与Brier局限单独展示，不用整体改进代替范围内概率校准',async()=>{
  const value={...bundle(),splits:{test:{samples:18956}},serving:{inRangeTestSamples:16997},report:{...bundle().report,inRangeMetrics:{student:{brier:.035869321523440724},baseline:{brier:.034775808536946604}}}};const p=panel(async()=>({available:true,recordId:22,bundle:value}))
  try{await tick();assert.match(p.servingObservation.value,/16,997 \/ 18,956/);assert.match(p.servingObservation.value,/0.035869.*0.034776/);assert.match(p.servingObservation.value,/不作校准概率/)}finally{p.close()}
+})
+test('导入页面不请求和堆入已有报告，刷新保留已选文件',async()=>{
+ const calls=[],p=panel(async path=>{calls.push(path);return saved()},'import')
+ try{await tick();assert.deepEqual(calls,[]);assert.equal(p.record.value,null);await p.chooseFile(event(bundle()));p.props.revision++;await tick();assert.ok(p.candidate.value);assert.deepEqual(calls,[])}finally{p.close()}
+})
+test('旧会话的导入响应不能触发页面跳转',async()=>{
+ const pending=deferred();const p=panel((path,method)=>method==='POST'?pending.promise:Promise.resolve(saved()),'import')
+ try{await p.chooseFile(event(bundle()));const job=p.importBundle();p.version.value++;pending.resolve(saved());await job;assert.deepEqual(p.emitted,[]);assert.equal(p.record.value,null);assert.equal(p.candidate.value,null)}finally{p.close()}
 })
