@@ -38,3 +38,9 @@ node cloudflare/scripts/live-extreme.mjs export
 每15分钟检查成熟样本；样本与结论未变化时不重复训练。保留时间分区、标签可用时间与上线指标门槛。验证失败不启用；任何训练来源的结论变化后，旧模型立即退出使用，直至新版本重新验证通过。Cloudflare复用现有私有计算任务，Spring使用相同周期任务；无需新增数据库表。
 
 时间隔离和训练集独立性参考：[scikit-learn 交叉验证](https://scikit-learn.org/stable/modules/cross_validation.html#time-series-split)、[数据泄漏说明](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage)。本轮隔离集成样本仅验证软件行为，不计作本站生产样本或生产效果指标。
+
+线上申诉回归可在 `cases-prepare` 后，先对明确标注的QA案例登记测试裁决，再执行 `appeal-prepare`，在后台处理申诉后执行 `appeal-verify`。`repeat-case-prepare` 复用该笔已完成交易，再次开案并重复申诉，核对已撤销责任的重新生效与冲正。仅用于受控QA账号；不可对真实用户虚构责任。`CAMPUS_QA_CHECKS` 支持用 `|` 分隔具体检查名，只重试连接中断的项目，原失败原因保留在忽略的运行记录中。
+
+本轮三个新普通测试账号完成50项线上检查，两次裁决与申诉的信誉路径为50 → 33.33 → 50 → 33.33 → 50。浏览器完成首轮裁决；申诉和重复裁决因浏览器连接超时，使用已授权部署连接重放现有业务函数生成的、带原记录版本校验的语句，并由普通用户接口复核。没有直接改分或伪造时间；旧快照与当前最终结论均保留。
+
+本轮发现并修复：同一交易的责任事件已因申诉变为REVOKED后，后续另一件成立争议被INSERT OR IGNORE忽略。现对该唯一交易责任记录仅在REVOKED时重新生效；已经生效的不重复记账。对应隔离与线上回归均通过。账号来源保留为CONTROLLED_QA，未加入生产独立样本，生产机器学习模型未启用。

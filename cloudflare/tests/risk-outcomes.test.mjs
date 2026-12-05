@@ -5,7 +5,7 @@ import {SQLiteD1} from './sqlite-d1.mjs';
 import {commerceRoutes} from '../src/commerce.mjs';
 import {adminRoutes} from '../src/admin.mjs';
 import {create,parse,DAY} from '../src/db.mjs';
-import {settle} from '../src/credit.mjs';
+import {settle,creditAccount} from '../src/credit.mjs';
 import {loadRiskDataset,prepareDataset,trainRisk,activeModel,maintainRiskModel} from '../src/risk-model.mjs';
 
 async function scenario(t){
@@ -71,6 +71,18 @@ test('refund without seller responsibility is excluded rather than labelled as a
  const s=await scenario(t);await s.finish();s.advance(8);await settle(s.db,20);
  await create(s.db,'refund',{tradeId:s.trade.id,tradeType:'MEETUP'},{ownerId:2,peerId:3,goodsId:s.trade.goodsId,state:'REFUNDED'});
  assert.equal((await loadRiskDataset(s.ctx)).length,0);
+});
+
+test('a new upheld case reactivates a reversed trade responsibility without double counting',async t=>{
+ const s=await scenario(t);await s.finish();
+ const decide=async()=>{const c=await s.call('/meetups/'+s.trade.id+'/cases',{description:'Isolated test: a distinct responsibility finding after appeal',attachments:[]});await s.call('/admin/meetups/cases/'+c.id+'/decide',{decision:'UPHELD',penaltyType:'MISMATCH',responsibleUserId:3,reason:'Isolated test of the current case responsibility'},1,adminRoutes);return c;};
+ const first=await decide();assert.equal((await creditAccount(s.db,3)).settledBreachCount,1);
+ await s.call('/meetups/cases/'+first.id+'/appeal',{reason:'Isolated overturn of the first responsibility finding'},3);
+ await s.call('/admin/meetups/cases/'+first.id+'/appeal-review',{result:'OVERTURNED',note:'Isolated first case overturned'},1,adminRoutes);
+ assert.equal((await creditAccount(s.db,3)).settledBreachCount,0);
+ const second=await decide();assert.notEqual(first.id,second.id);assert.equal((await creditAccount(s.db,3)).settledBreachCount,1);
+ assert.equal(s.db.db.prepare("SELECT count(*) n FROM credit_events WHERE user_id=3 AND kind='BREACH'").get().n,1);
+ s.advance(8);const rows=await loadRiskDataset(s.ctx);assert.equal(rows.length,1);assert.equal(rows[0].label,1);
 });
 
 test('actual-outcome loader feeds training; a changed decision invalidates the trained model immediately',async t=>{

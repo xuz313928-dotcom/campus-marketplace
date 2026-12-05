@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "6977ab1a-b79a-4df8-9a72-5937f18cff93",
-  "verifiedAt": "2026-12-05T17:53:41.741863+00:00",
+  "deploymentId": "8b0d7619-858b-4798-af0a-2a1c1e22fab9",
+  "verifiedAt": "2026-12-05T18:35:33.121131+00:00",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,7 +14,7 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "04bd477e6fdb47a642aea05e3b5fd7036ddc9f69f0089c1bb1720afb5c6ae88c",
+  "workerSha256": "e390847a43420977972aa5d9e2ab6893e3f024e1f84702e5e4070ce959899c52",
   "staticAssetFiles": 733,
   "staticAssetBytes": 23905034,
   "cloudApiChecksPassed": 33,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "OUTCOME_TRAINING_DESKTOP_1280_AND_MOBILE_390_VERIFIED",
-  "workerBytes": 3085857,
+  "workerBytes": 3086869,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "a91d3380-5ccd-4a84-9c49-7c8a15ae6342",
+  "versionId": "47ec232d-6d93-4eaa-93d7-7dcb04274ff9",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5486,5 +5486,36 @@
     "productionCampusModelActivated": false,
     "localSpringBootRestarted": false,
     "databaseSchemaChanged": false
+  },
+  "repeatAppealLiveVerification": {
+    "checkedAt": "2026-12-05T18:35:33.121131+00:00",
+    "ordinaryTestAccountsCreated": 3,
+    "liveChecksPassed": 50,
+    "liveChecksFailed": 0,
+    "responsibilityAndAppealCycles": 2,
+    "actualCreditPath": [
+      50,
+      33.33,
+      50,
+      33.33,
+      50
+    ],
+    "repeatResponsibilityReactivationVerified": true,
+    "finalActiveBreaches": 0,
+    "finalOpenTrades": 0,
+    "qaGoodsInPublicSale": 0,
+    "cloudTestsPassed": 201,
+    "isolatedCreditReplayChecksPassed": 6,
+    "trainingSoftwareRegressionChecksPassed": 19,
+    "firstDecisionSubmittedThroughBrowser": true,
+    "appealsSubmittedThroughUserApi": true,
+    "browserAppealFinalSubmitCompleted": false,
+    "deploymentOperatorReplayedExistingBusinessHandler": true,
+    "recordRevisionGuardsPreserved": true,
+    "qaSourceMarkersPreserved": true,
+    "liveClockChanged": false,
+    "productionIndependentLabelsAdded": 0,
+    "productionCampusModelActivated": false,
+    "frontendAssetsChanged": false
   }
 }
