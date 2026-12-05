@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "0ead1d5b-9a50-4108-8793-8a806db65e19",
-  "verifiedAt": "2026-12-05T15:39:40.907601+00:00",
+  "deploymentId": "77bca62c-fbf8-430c-bdee-b550852d3a42",
+  "verifiedAt": "2026-12-05T16:22:53.285910+00:00",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "9b5443af72944d59819a363f6ce012d898dba81203d03079d365f78a562f1cb9",
-  "staticAssetFiles": 627,
-  "staticAssetBytes": 22015319,
+  "workerSha256": "fce451e8f6e098b4da6f6acf4fb7a61f76ce91f53da607fdddb7b17b334d2de3",
+  "staticAssetFiles": 624,
+  "staticAssetBytes": 21768826,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -28,8 +28,8 @@
   "legacyFeatureParity": "CLOUD_PLUS_RESEARCH_EXTENSIONS_DEPLOYED",
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
-  "browserUiVerification": "ADMIN_38_PAGES_DESKTOP_1280_AND_MOBILE_390_VERIFIED",
-  "workerBytes": 3028233,
+  "browserUiVerification": "RISK_TRAINING_DESKTOP_1280_AND_MOBILE_390_VERIFIED",
+  "workerBytes": 3067083,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -5412,5 +5412,18 @@
     "threeEntryHtmlAndScriptsMatch": true,
     "workerSourceUnchanged": true,
     "businessSettingsChanged": false
+  },
+  "feedbackPretraining": {
+    "status": "TRAINED_REJECTED",
+    "enabled": false,
+    "source": "EXTERNAL_OLIST",
+    "trainIntervalOrders": 42306,
+    "teacherFitOrders": 25370,
+    "studentFitOrders": 12692,
+    "validationOrders": 14278,
+    "testOrders": 16074,
+    "testFalsePositiveRate": 0.7897622147605016,
+    "campusIndependentLabelsAdded": 0,
+    "workerAndFrontendStatusVerified": true
   }
 }
