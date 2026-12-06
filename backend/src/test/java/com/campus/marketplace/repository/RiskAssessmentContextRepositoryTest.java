@@ -37,7 +37,7 @@ class RiskAssessmentContextRepositoryTest {
             var a=new RiskAssessment();a.setGoodsId(1L);a.setSellerId(3L);a.setRequesterId(2L);a.setObservedAt(LocalDateTime.of(2026,1,1,0,0));a.setFeaturesJson("{}");a.setResultJson("{}");a.setReviewLabel(label);repository.saveAndFlush(a);
         }
         assertThat(repository.count()).isEqualTo(4);assertThat(repository.countByReviewLabelIsNull()).isEqualTo(2);assertThat(repository.countByReviewLabelIsNotNull()).isEqualTo(2);
-        var clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));var service=new RiskModelService(mock(RiskModelRepository.class),repository,new AlgorithmProperties(),clock,new ObjectMapper().findAndRegisterModules(),mock(UserRepository.class),new com.campus.marketplace.service.algorithm.RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),new ObjectMapper(),clock));
+        var clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));var service=new RiskModelService(mock(RiskModelRepository.class),repository,new AlgorithmProperties(),clock,new ObjectMapper().findAndRegisterModules(),mock(UserRepository.class),new com.campus.marketplace.service.algorithm.RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),new ObjectMapper(),clock),mock(com.campus.marketplace.service.algorithm.RiskAdvisoryExposure.class));
         assertThat(service.status()).containsEntry("assessmentCount",4L).containsEntry("pendingSnapshots",2L).containsEntry("reviewedSnapshots",2L).containsEntry("trainableSamples",0);
     }
     @Test void tradeAndDecisionEvidenceProjectsOnlyWhitelistedFacts(){

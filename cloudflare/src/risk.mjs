@@ -1,4 +1,4 @@
-import{controlledStatus,trainControlled,scoreControlled}from'./controlled-risk.mjs';
+import{controlledStatus,trainControlled,scoreForAudience,setControlledExposure}from'./controlled-risk.mjs';
 import{outcomeDataset}from'./risk-outcomes.mjs';
 import{feedbackResearchStatus,scenarioVerificationStatus}from'./feedback-research.mjs';
 import{realTrade,realCreditEvent}from'./evidence-origin.mjs';
@@ -10,18 +10,16 @@ import{creditAccount}from'./credit.mjs';
 export async function assess(ctx,goodsId,persist=true){const goods=await goodsAccess(ctx,goodsId),b=parse(goods.body),ended=now(),start=later(-30*DAY),uid=goods.owner_id;const qaSeller=await one(ctx.db,"SELECT 1 FROM users WHERE id=? AND json_extract(profile,'$.qaCohort') IS NOT NULL",[uid]);const tradeOrigin=qaSeller?'':' AND '+realTrade('records'),eventOrigin=qaSeller?'':' AND '+realCreditEvent('credit_events');const credit=await creditAccount(ctx.db,uid);const counts=await one(ctx.db,"SELECT COUNT(*) total,SUM(CASE WHEN state='CANCELLED' THEN 1 ELSE 0 END) cancelled,SUM(CASE WHEN owner_id=? AND created_at>=? THEN 1 ELSE 0 END) recent FROM records WHERE kind IN ('order','meetup') AND (owner_id=? OR peer_id=?) AND created_at>=? AND created_at<=? AND deleted_at IS NULL"+tradeOrigin,[uid,later(-DAY),uid,uid,start,ended]);const completed=await all(ctx.db,"SELECT id,owner_id,peer_id FROM records WHERE kind IN ('order','meetup') AND state='COMPLETED' AND (owner_id=? OR peer_id=?) AND json_extract(body,'$.completedAt')>=? AND json_extract(body,'$.completedAt')<=? AND deleted_at IS NULL"+tradeOrigin,[uid,uid,start,ended]);const breachRows=await all(ctx.db,"SELECT DISTINCT trade_id FROM credit_events WHERE user_id=? AND kind='BREACH' AND state='SETTLED' AND completed_at>=? AND completed_at<=?"+eventOrigin,[uid,start,ended]);const closed=new Set([...completed.map(r=>r.id),...breachRows.map(r=>r.trade_id)]),breaches={n:breachRows.length},peers=new Map();for(const r of completed){const peer=r.owner_id===uid?r.peer_id:r.owner_id;peers.set(peer,(peers.get(peer)||0)+1);}const prices=b.categoryId&&b.condition?(await all(ctx.db,"SELECT CAST(json_extract(t.body,'$.actualAmount') AS REAL) price FROM records t JOIN records g ON t.goods_id=g.id WHERE t.kind IN ('order','meetup') AND t.state='COMPLETED' AND t.goods_id<>? AND json_extract(t.body,'$.completedAt')>=? AND json_extract(t.body,'$.completedAt')<? AND json_extract(g.body,'$.categoryId')=? AND json_extract(g.body,'$.condition')=? AND "+realTrade('t')+" ORDER BY price",[goods.id,later(-90*DAY),ended,b.categoryId,b.condition])).map(r=>r.price).filter(n=>Number.isFinite(n)&&n>0):[];const median=prices.length<3?null:prices.length%2?prices[(prices.length-1)/2]:(prices[prices.length/2-1]+prices[prices.length/2])/2;const features={cancelRate30d:counts.total?Number(counts.cancelled||0)/counts.total:null,breachRate30d:closed.size?breaches.n/closed.size:null,counterpartyConcentration30d:completed.length?Math.max(0,...peers.values())/completed.length:null,orders24h:Number(counts.recent||0),priceDeviation:median?Math.abs(b.price-median)/median:null,creditProbability:credit.bayesianScore/100,creditEvidence:credit.evidenceAmount};const observedAt=now();
  const controlled=await one(ctx.db,"SELECT 1 FROM users WHERE id IN (?,?) AND json_extract(profile,'$.qaCohort') IS NOT NULL LIMIT 1",[goods.owner_id,ctx.user?.id||0]);
  const assessment={datasetOrigin:controlled?'CONTROLLED_QA':'CAMPUS_REVIEW',featureSchemaVersion:'RISK_FEATURES_V1',goodsId:goods.id,sellerId:goods.owner_id,features,...ruleAssessment(features),asOf:observedAt,observedAt,assessedAt:observedAt,priceReference:{sampleCount:prices.length,median,windowDays:90},sampleCounts:{trades30d:counts.total,cancelled:Number(counts.cancelled||0),breaches:breaches.n},support:{created30d:counts.total,cancelled30d:Number(counts.cancelled||0),closed30d:closed.size,completed30d:completed.length,featureWindowEndedAt:ended,responsibleBreaches30d:breaches.n,historicalPriceSamples:prices.length,historicalMedianPrice:median},calibration:'初始规则尚未校准；样本不足时禁用孤立森林与融合。',notice:'风险提示用于核验，不直接扣减信用。'};
- const controlledScore=controlled?await scoreControlled(ctx,features):null;
- if(controlledScore)Object.assign(assessment,controlledScore);
- const active=controlledScore?null:await activeModel(ctx);
- if(active){
-  let scored;
-  if(ctx.env.PASSWORD_HASHER){
-   const stub=ctx.env.PASSWORD_HASHER.get(ctx.env.PASSWORD_HASHER.idFromName('risk-score'));
-   const response=await stub.fetch('https://tasks.internal/risk/score',{method:'POST',headers:{'Content-Type':'application/json',Authorization:ctx.request.headers.get('Authorization')},body:JSON.stringify({features})});
-   if(response.ok)scored=(await response.json()).data;
-  }else scored=await scoreActive(ctx,features);
-  if(scored)Object.assign(assessment,scored,{calibration:'参数仅在验证集选择，指标来自独立时间测试集；预警不改变信用。'});
- }
+ try{
+  let scored;const active=await activeModel(ctx);
+  if(active){
+   if(ctx.env.PASSWORD_HASHER){const stub=ctx.env.PASSWORD_HASHER.get(ctx.env.PASSWORD_HASHER.idFromName('risk-score'));const response=await stub.fetch('https://tasks.internal/risk/score',{method:'POST',headers:{'Content-Type':'application/json',Authorization:ctx.request.headers.get('Authorization')},body:JSON.stringify({features})});if(response.ok)scored=(await response.json()).data;}
+   else scored=await scoreActive(ctx,features);
+   if(scored)Object.assign(scored,{trainingSource:'CAMPUS_PRODUCTION',servingScope:'SITE_WIDE',calibration:'参数仅在验证集选择，指标来自独立时间测试集；预警不改变信用。'});
+  }
+  if(!scored)scored=await scoreForAudience(ctx,features,!!controlled);
+  if(scored)Object.assign(assessment,scored);
+ }catch(error){console.warn('RISK_ADVISORY_UNAVAILABLE',error.name);assessment.modelFallback=true;assessment.calibration='模型暂不可用，已按交易规则完成核验。';}
  assessment.linkRisk=assessLinks(goods.title,b.description,ctx.env.PUBLIC_ORIGIN);
  if(assessment.linkRisk.flagged){assessment.assessmentStatus='REVIEW_SIGNALS';assessment.nextActions=['商品含需核对的站外链接，请留在站内沟通与付款',...(assessment.nextActions||[])];}
  assessment.requesterId=ctx.user?.id||null;
@@ -128,6 +126,7 @@ export async function riskRoutes(ctx){
   const label=body.label??body.riskLabel;if(!['NORMAL','RISK','HIGH','LOW',0,1].includes(label))fail(400,'请选择有效的独立复核标签');
   return row(await update(db,r,{...b,independentLabel:label,reviewNote:text(body.note||body.reason||'',10,500),reviewedBy:ctx.user.id,reviewedAt:now()},'REVIEWED'));
  }
+ if(path==='/admin/algorithms/controlled/exposure'&&method==='POST'){requireAdmin(ctx);return setControlledExposure(ctx);}
  if(path==='/admin/algorithms/controlled/train'&&method==='POST'){
   requireAdmin(ctx);
   if(ctx.env.PASSWORD_HASHER){const stub=ctx.env.PASSWORD_HASHER.get(ctx.env.PASSWORD_HASHER.idFromName('risk-controlled-training'));return stub.fetch('https://tasks.internal/risk/controlled/train',{method:'POST',headers:{Authorization:ctx.request.headers.get('Authorization'),'Content-Type':'application/json'},body:'{}'});}

@@ -73,6 +73,8 @@ public class AlgorithmAdminController {
         var result=new LinkedHashMap<String,Object>();result.put("assessmentId",id);result.put("observedAt",a.getObservedAt());result.put("automaticLabel",false);
         result.put("trades",assessments.tradeEvidence(a.getGoodsId()));result.put("decisions",assessments.decisionEvidence(a.getGoodsId()));return ApiResponse.success(result);
     }
+    public record Exposure(@NotNull Boolean enabled,@NotNull @Min(0) Long expectedRevision) {}
+    @PostMapping("/controlled/exposure") public ApiResponse<?> exposure(@Valid @RequestBody Exposure request){return ApiResponse.success(models.setSiteWideExposure(request.enabled(),request.expectedRevision(),SecurityUtil.getCurrentUserId()));}
     @PostMapping("/controlled/train") public ApiResponse<?> trainControlled(){return ApiResponse.success(models.trainControlled());}
     @PostMapping("/train") public ApiResponse<?> train(){return ApiResponse.success(models.train());}
     @GetMapping("/export") public ApiResponse<?> export(){

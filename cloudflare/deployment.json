@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "55f6903d-9ccd-47f0-a4a3-865e9f1642a1",
-  "verifiedAt": "2026-12-05T19:24:44.173Z",
+  "deploymentId": "741cb0d5-fcc8-4210-893e-0e5822ba2864",
+  "verifiedAt": "2026-12-06T05:45:25.923113Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "a09062c5c79d4f51ac55d77205a6cd537fbb42b13a84482356da038822e21f20",
-  "staticAssetFiles": 735,
-  "staticAssetBytes": 23970282,
+  "workerSha256": "ed8ab0ce9beb22eef965477049e45f60ef1cf4d17ebbb2bba36a5b7188a4bfed",
+  "staticAssetFiles": 737,
+  "staticAssetBytes": 24034929,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -28,8 +28,8 @@
   "legacyFeatureParity": "CLOUD_PLUS_RESEARCH_EXTENSIONS_DEPLOYED",
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
-  "browserUiVerification": "CURRENT_BROWSER_TIMEOUT_API_AND_ASSET_VERIFIED",
-  "workerBytes": 3097936,
+  "browserUiVerification": "RISK_TRAINING_MOBILE_AND_DESKTOP_VERIFIED",
+  "workerBytes": 3100675,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -5578,5 +5578,68 @@
     "operatorExecutedExistingBusinessHandlers": true,
     "revisionGuardsPreserved": true,
     "rawBusinessDataCommitted": false
+  },
+  "siteWideAdvisoryVerification": {
+    "modelId": 1156,
+    "trainingSource": "CONTROLLED_QA",
+    "servingScope": "SITE_WIDE",
+    "siteWideEnabled": true,
+    "exposureRevision": 3,
+    "sourceSamples": 30,
+    "normalSamples": 16,
+    "riskSamples": 14,
+    "partitionPolicy": "DISJOINT_CONTROLLED_ACTORS_V1",
+    "validationSamples": 10,
+    "testSamples": 10,
+    "controlledTestFalsePositives": 0,
+    "realPopulationAccuracyVerified": false,
+    "ordinaryAccountRouting": "READ_ONLY_SYNTHETIC_IDENTITY_WITHOUT_QA_ROUTING_MARKER",
+    "ordinarySnapshotOrigin": "CAMPUS_REVIEW",
+    "lowEvidenceNoRuleHit": "VERIFY_DETAILS_WITHOUT_MEDIUM_OR_HIGH_WARNING",
+    "liveAppealPendingInvalidatedModel": true,
+    "liveAppealOverturned": true,
+    "appealedBreachRevoked": true,
+    "restoredFulfillmentStillObserving": true,
+    "retrainedAfterAppeal": true,
+    "scoringWritesCredit": false,
+    "modelOutageDoesNotBlockCheckout": true,
+    "ordinaryAndQaTrainingLabelsRemainSeparate": true,
+    "readonlyIdentityMarkedQaAndDisabled": true,
+    "readonlySessionsRevoked": true,
+    "cloudTestsPassed": 206,
+    "javaTestsPassed": 163,
+    "adminTestsPassed": 261,
+    "mobileTestsPassed": true,
+    "frontendBuilds": [
+      "web",
+      "mobile",
+      "admin"
+    ],
+    "onlineAssets": [
+      {
+        "entry": "/index.html",
+        "htmlMatch": true,
+        "mainJsMatch": true,
+        "mainJs": "/assets/index-EE7K-0IT.js",
+        "sha256": "bad962885d7d731292cf5eda8bc2392bce511945431bb8ab41651b8cdd8b8ef1"
+      },
+      {
+        "entry": "/mobile/index.html",
+        "htmlMatch": true,
+        "mainJsMatch": true,
+        "mainJs": "/mobile/assets/index-CnmKQdrm.js",
+        "sha256": "cc3b825b5ec23bd9c380ff40bf12026abb2318f27ab6aa80a2a3235cb78ccd12"
+      },
+      {
+        "entry": "/admin/index.html",
+        "htmlMatch": true,
+        "mainJsMatch": true,
+        "mainJs": "/admin/assets/index-DMmWdahC.js",
+        "sha256": "637d71d99cd34629537982ac64ad8ffae4af1d16485a3070c9f95e67cbaaa0d5"
+      }
+    ],
+    "operatorActions": "BUSINESS_HANDLERS_WITH_RECORD_VERSION_GUARDS",
+    "browserStatus": "MOBILE_SCREENSHOT_AND_1280_DESKTOP_SCREENSHOT_CONFIRMED_GLOBAL_STATUS",
+    "localSpringBackendRestarted": false
   }
 }

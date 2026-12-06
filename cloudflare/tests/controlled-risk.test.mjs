@@ -19,14 +19,14 @@ async function setup(t){
  return{ctx,db,call,trade};
 }
 
-test('controlled actual outcomes train across disjoint actors and only serve controlled assessments',async t=>{
+test('controlled outcomes train across disjoint actors and serve global advisory only when enabled',async t=>{
  const s=await setup(t);let source;
  for(let group=0;group<3;group++){
   const good=2+group*3,buyer=good+1,bad=good+2;
   for(let i=0;i<5;i++){const m=await s.trade(bad,buyer);await s.call(buyer,'/meetups/'+m.id+'/cancel');}
   for(const seller of[good,bad])for(let i=0;i<5;i++){
    const m=await s.trade(seller,buyer);await s.call(seller,'/meetups/'+m.id+'/accept');await s.call(buyer,'/meetups/'+m.id+'/confirm');await s.call(seller,'/meetups/'+m.id+'/confirm');
-   if(seller===bad){const c=await s.call(buyer,'/meetups/'+m.id+'/cases',{description:'Controlled mismatch scenario, no actual user accusation',attachments:[]});await s.call(1,'/admin/meetups/cases/'+c.id+'/decide',{decision:'UPHELD',penaltyType:'MISMATCH',responsibleUserId:seller,reason:'Controlled fixture establishes a test ledger outcome'},adminRoutes);source={m,c,seller,buyer};}
+   if(seller===bad){const c=await s.call(buyer,'/meetups/'+m.id+'/cases',{description:'Controlled mismatch scenario, no actual user accusation',attachments:[]});await s.call(1,'/admin/meetups/cases/'+c.id+'/decide',{decision:'UPHELD',penaltyType:'MISMATCH',responsibleUserId:seller,reason:'Controlled fixture establishes a test ledger outcome'},adminRoutes);source??={m,c,seller,buyer};}
   }
  }
  assert.equal((await loadRiskDataset(s.ctx)).length,0);
@@ -37,10 +37,34 @@ test('controlled actual outcomes train across disjoint actors and only serve con
  assert.equal((await controlledStatus(s.ctx)).enabled,true);assert.equal(s.db.db.prepare("SELECT count(*) n FROM settings WHERE key='riskActive'").get().n,0);
  const r=await assess({...s.ctx,user:{id:source.seller,roles:['USER']}},source.m.goodsId,false);assert.equal(r.mode,'CONTROLLED_FUSION');assert.equal(r.scope,'CONTROLLED_QA');
  const real=await create(s.db,'goods',{price:2},{ownerId:11,state:'APPROVED'});const normal=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(normal.mode,'RULE_ONLY');
+ const exposure=await riskRoutes({...s.ctx,path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:true,expectedRevision:0}});assert.equal(exposure.siteWideEnabled,true);
+ const global=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(global.mode,'CONTROLLED_FUSION');assert.equal(global.servingScope,'SITE_WIDE');assert.equal(global.trainingSource,'CONTROLLED_QA');assert.equal(global.datasetOrigin,'CAMPUS_REVIEW');assert.equal(global.assessmentStatus,'VERIFY_DETAILS');assert.equal(global.riskLevel,'INSUFFICIENT_DATA');assert.equal(global.evidenceLimited,true);
+ assert.equal(s.db.db.prepare('SELECT count(*) n FROM credit_events WHERE user_id=11').get().n,0);
+ await assert.rejects(()=>riskRoutes({...s.ctx,path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:false,expectedRevision:0}}),e=>e.status===409);
+ await assert.rejects(()=>riskRoutes({...s.ctx,user:{id:12,roles:['USER']},path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:false,expectedRevision:1}}),e=>e.status===403);
+ const realTrade=await s.trade(11,12);const preTrade=s.db.db.prepare("SELECT body FROM records WHERE kind='risk' AND goods_id=?").get(realTrade.goodsId);assert.equal(parse(preTrade.body).datasetOrigin,'CAMPUS_REVIEW');assert.equal(parse(preTrade.body).servingScope,'SITE_WIDE');
+ await s.call(11,'/meetups/'+realTrade.id+'/accept');await s.call(12,'/meetups/'+realTrade.id+'/confirm');await s.call(11,'/meetups/'+realTrade.id+'/confirm');
+ const realCase=await s.call(12,'/meetups/'+realTrade.id+'/cases',{description:'Isolated real-audience-path responsibility scenario',attachments:[]});await s.call(1,'/admin/meetups/cases/'+realCase.id+'/decide',{decision:'UPHELD',penaltyType:'MISMATCH',responsibleUserId:11,reason:'Isolated ordinary-account ledger decision'},adminRoutes);
+ const penalized=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(penalized.features.breachRate30d,1);assert.ok(penalized.features.creditProbability<.5);assert.equal(penalized.assessmentStatus,'REVIEW_SIGNALS');assert.notEqual(penalized.evidenceLimited,true);
+ await s.call(11,'/meetups/cases/'+realCase.id+'/appeal',{reason:'Isolated ordinary-account appeal'});await s.call(1,'/admin/meetups/cases/'+realCase.id+'/appeal-review',{result:'OVERTURNED',note:'Isolated appeal restores actual ledger'},adminRoutes);
+ const restored=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(restored.features.breachRate30d,0);assert.equal(restored.features.creditProbability,.5);assert.equal(restored.modelId,result.modelId);
+
  await assert.rejects(()=>riskRoutes({...s.ctx,user:{id:2,roles:['USER']},path:'/admin/algorithms/controlled/train',method:'POST',body:{}}),e=>e.status===403);
  // A pending appeal withdraws the current QA label and invalidates the active QA model immediately.
  await s.call(source.seller,'/meetups/cases/'+source.c.id+'/appeal',{reason:'Controlled appeal changes the source outcome'});
  assert.equal((await controlledStatus(s.ctx)).enabled,false);assert.equal(await scoreControlled(s.ctx,r.features),null);
+ const fallback=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(fallback.mode,'RULE_ONLY');assert.equal((await controlledStatus(s.ctx)).siteWideServing,false);
+ await s.call(1,'/admin/meetups/cases/'+source.c.id+'/appeal-review',{result:'OVERTURNED',note:'Isolated QA training source corrected after appeal'},adminRoutes);
+ const retrained=await trainControlled(s.ctx);assert.equal(retrained.activated,true);assert.notEqual(retrained.modelId,result.modelId);
+ const resumed=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(resumed.modelId,retrained.modelId);assert.equal(resumed.servingScope,'SITE_WIDE');
+ await riskRoutes({...s.ctx,path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:false,expectedRevision:1}});
+ assert.equal((await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false)).mode,'RULE_ONLY');
+ await riskRoutes({...s.ctx,path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:true,expectedRevision:2}});
+ const prepare=s.db.prepare.bind(s.db);s.db.prepare=sql=>{if(sql.includes("kind='controlled_risk_model'"))throw new Error('Isolated model registry failure');return prepare(sql);};
+ const degraded=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(degraded.mode,'RULE_ONLY');assert.equal(degraded.modelFallback,true);
+ const order=await s.call(12,'/orders',{goodsId:real.id});assert.equal(typeof order,'string');
+ s.db.prepare=prepare;
+
  assert.equal((await loadRiskDataset(s.ctx)).length,0);
 });
 

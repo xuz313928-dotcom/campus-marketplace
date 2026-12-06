@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -134,4 +134,17 @@ test('受控场景通过独立入口训练，不更改真实校准状态',async(
 test('切换账号清空受控模型报告，旧训练响应不回填',async()=>{
  const pending=deferred();const p=panel(async(path,method)=>method==='POST'?pending.promise:path.endsWith('/status')?{mode:'RULE_ONLY',controlledTraining:{available:true}}:response(path),'model');
  try{await tick();const job=p.trainControlled();p.version.value++;pending.resolve({activated:true,available:true,report:{scope:'CONTROLLED_QA'}});await job;assert.equal(p.controlledResult.value,null);}finally{p.close()}
+});
+
+test('全站开关单独保存版本且不改动训练来源和真实样本数',async()=>{
+ const calls=[];const p=panel(async(path,method,body)=>{calls.push([path,method,body]);return method==='POST'?{enabled:true,siteWideEnabled:true,siteWideServing:true,exposureRevision:2,trainingSource:'CONTROLLED_QA'}:path.endsWith('/status')?{mode:'RULE_ONLY',trainableSamples:0,controlledTraining:{enabled:true,siteWideEnabled:false,exposureRevision:1}}:response(path)},'model');
+ try{await tick();assert.equal(p.canChangeExposure.value,true);await p.changeExposure();assert.deepEqual(calls.at(-1),['/admin/algorithms/controlled/exposure','POST',{enabled:true,expectedRevision:1}]);assert.equal(p.exposureLabel.value,'全站运行');assert.equal(p.status.value.trainableSamples,0);assert.equal(p.controlled.value.trainingSource,'CONTROLLED_QA');}finally{p.close()}
+});
+test('模型失效仍可停用全站开关，状态读取失败时不能盲目写入',async()=>{
+ const p=panel(async path=>path.endsWith('/status')?{mode:'RULE_ONLY',controlledTraining:{enabled:false,siteWideEnabled:true,siteWideServing:false,exposureRevision:3}}:response(path),'model');
+ try{await tick();assert.equal(p.exposureLabel.value,'规则回退中');assert.equal(p.canChangeExposure.value,true);p.loadErrors.value={0:'读取失败'};assert.equal(p.canChangeExposure.value,false);assert.equal(p.exposureLabel.value,'状态待确认');}finally{p.close()}
+});
+test('切换账号后全站开关的迟到响应不能覆盖新会话',async()=>{
+ const pending=deferred();const p=panel(async(path,method)=>method==='POST'?pending.promise:path.endsWith('/status')?{mode:'RULE_ONLY',controlledTraining:{enabled:true,siteWideEnabled:false,exposureRevision:0}}:response(path),'model');
+ try{await tick();const job=p.changeExposure();p.version.value++;pending.resolve({enabled:true,siteWideEnabled:true,siteWideServing:true});await job;assert.equal(p.controlled.value.siteWideEnabled,false);assert.equal(p.changingExposure.value,false);}finally{p.close()}
 });

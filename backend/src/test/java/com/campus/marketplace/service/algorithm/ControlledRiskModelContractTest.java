@@ -21,11 +21,20 @@ class ControlledRiskModelContractTest {
   }
   when(assessments.findAll()).thenReturn(rows);var saved=new ArrayList<RiskModel>();when(models.findAllByOrderByIdDesc()).thenAnswer(x->List.copyOf(saved));
   when(models.save(any())).thenAnswer(x->{RiskModel m=x.getArgument(0);m.setId(1L);saved.addFirst(m);return m;});for(var a:rows)when(assessments.findById(a.getId())).thenReturn(Optional.of(a));
-  var service=new RiskModelService(models,assessments,config,clock,json,users,outcomes);
+  var exposure=mock(RiskAdvisoryExposure.class);boolean[] enabled={false};
+  when(exposure.enabled()).thenAnswer(x->enabled[0]);when(exposure.read()).thenAnswer(x->Map.of("siteWideEnabled",enabled[0],"exposureRevision",0L));doAnswer(x->{enabled[0]=x.getArgument(0);return null;}).when(exposure).update(anyBoolean(),anyLong(),anyLong());
+  var service=new RiskModelService(models,assessments,config,clock,json,users,outcomes,exposure);
+  assertThatThrownBy(()->service.setSiteWideExposure(true,0,1L)).isInstanceOf(com.campus.marketplace.common.exception.BusinessException.class);
   assertThat(service.controlledStatus()).containsEntry("samples",30).containsEntry("available",true);assertThat(service.reviewedDataset().rows()).isEmpty();
   var result=service.trainControlled();assertThat(result).containsEntry("available",true).containsEntry("activated",true).containsEntry("scope","CONTROLLED_QA").containsEntry("mode","CONTROLLED_FUSION");
   var report=(Map<String,Object>)result.get("report");assertThat(report).containsEntry("scope","CONTROLLED_QA").containsEntry("trainSize",10).containsEntry("validationSize",10).containsEntry("testSize",10);
   assertThat(service.activeControlled()).isPresent();assertThat(service.active()).isEmpty();assertThat(service.automaticControlledMaintenance()).containsEntry("skipped",true);
-  rows.getLast().setReviewLabel(0);assertThat(service.activeControlled()).isEmpty();
+  var f=new LinkedHashMap<String,Double>();for(String key:RiskRules.FEATURES)f.put(key,.1);f.put("creditEvidence",4.0);
+  var snapshot=new RiskFeatureService.Snapshot(99L,100L,clock.now(),f,Map.of(),Map.of());var inference=new TransactionRiskService(null,service,null,json);
+  assertThat(inference.explain(snapshot)).containsEntry("mode","RULE_ONLY");
+  service.setSiteWideExposure(true,0,1L);assertThat(inference.explain(snapshot)).containsEntry("mode","CONTROLLED_FUSION").containsEntry("servingScope","SITE_WIDE").containsEntry("trainingSource","CONTROLLED_QA");
+  assertThat(service.controlledStatus()).containsEntry("siteWideServing",true);
+  rows.getLast().setReviewLabel(0);assertThat(service.activeControlled()).isEmpty();assertThat(inference.explain(snapshot)).containsEntry("mode","RULE_ONLY");assertThat(service.controlledStatus()).containsEntry("siteWideServing",false);
+  service.setSiteWideExposure(false,0,1L);verify(exposure).update(false,0,1L);
  }
 }

@@ -16,9 +16,15 @@ public class RiskModelService {
     private final ObjectMapper json;
     private final UserRepository users;
     private final RiskOutcomeService outcomes;
+    private final RiskAdvisoryExposure exposure;
     public record Trained(IsolationForest.Model forest,double lambda,double threshold,int ruleProfile,List<String> featureSchema) {}
     public Optional<Trained> active(){return active(false);}
     public Optional<Trained> activeControlled(){return active(true);}
+    public boolean siteWideEnabled(){return exposure.enabled();}
+    @Transactional public Map<String,Object> setSiteWideExposure(boolean enabled,long revision,Long operator){
+        if(enabled&&activeControlled().isEmpty())throw new com.campus.marketplace.common.exception.BusinessException(com.campus.marketplace.common.exception.ErrorCode.INVALID_OPERATION,"模型尚不可用，请先完成训练验证");
+        exposure.update(enabled,revision,operator);return controlledStatus();
+    }
     private Optional<Trained> active(boolean controlled){
         return models.findAllByOrderByIdDesc().stream().filter(m->{try{var report=json.readTree(m.getReportJson());if(controlled!="CONTROLLED_QA".equals(report.path("scope").asText()))return false;if(!report.path("deploymentGate").path("passed").asBoolean(false))return false;for(var source:report.path("outcomeSources")){var original=assessments.findById(source.get(0).asLong());if(original.isEmpty())return false;var current=controlled?outcomes.resolveControlled(original.get()):outcomes.resolve(original.get());if(current.isEmpty()||current.get().getReviewLabel()!=source.get(1).asInt()||!current.get().getReviewedAt().toString().equals(source.get(2).asText())||controlled&&!controlledPartition(current.get()).equals(source.path(3).asText()))return false;}return true;}catch(Exception ex){return false;}}).map(m->{try{return Optional.of(json.readValue(m.getModelJson(),Trained.class)).filter(t->RiskRules.FEATURES.equals(t.featureSchema())&&t.forest()!=null&&t.forest().sampleSize()>1&&t.forest().medians()!=null&&t.forest().medians().length==RiskRules.FEATURES.size()&&t.forest().trees()!=null&&!t.forest().trees().isEmpty());}
             catch(Exception ex){return Optional.<Trained>empty();}}).flatMap(Optional::stream).findFirst();
@@ -154,7 +160,7 @@ public class RiskModelService {
             RiskModel row=new RiskModel();row.setTrainedAt(clock.now());row.setModelJson(json.writeValueAsString(best));
             row.setReportJson(json.writeValueAsString(report));models.save(row);
         }catch(Exception e){throw new IllegalStateException("算法模型保存失败",e);}
-        return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?controlled?"受控验证通过，已为测试账号启用模型":"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering(),"scope",controlled?"CONTROLLED_QA":"CAMPUS_PRODUCTION","mode",active(controlled).isPresent()?controlled?"CONTROLLED_FUSION":"VALIDATED_FUSION":"RULE_ONLY");
+        return Map.of("available",true,"activated",gate.get("passed"),"deploymentGate",gate,"reason",Boolean.TRUE.equals(gate.get("passed"))?controlled?"受控验证通过，模型已启用；运行范围以全站核验开关为准":"验证通过，模型已启用":String.join("；",(List<String>)gate.get("failures")),"report",report,"sampleFiltering",dataset.filtering(),"scope",controlled?"CONTROLLED_QA":"CAMPUS_PRODUCTION","mode",active(controlled).isPresent()?controlled?"CONTROLLED_FUSION":"VALIDATED_FUSION":"RULE_ONLY");
     }
     private String fingerprint(List<RiskAssessment> rows){
         try{var value=rows.stream().map(a->List.of(a.getId(),a.getReviewLabel(),a.getReviewedAt().toString(),controlledPartition(a))).toList();return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(value)));}
@@ -182,9 +188,10 @@ public class RiskModelService {
     }
     public Map<String,Object> controlledStatus(){
         var d=reviewedDataset(true);var split=controlledSplit(d.rows());Map<String,Object> result=new LinkedHashMap<>(controlledReadiness(d,split));boolean active=activeControlled().isPresent();
+        var serving=exposure.read();result.putAll(serving);boolean siteWide=Boolean.TRUE.equals(serving.get("siteWideEnabled"));result.put("siteWideServing",siteWide&&active);result.put("servingScope",siteWide?"SITE_WIDE":"CONTROLLED_ACCOUNTS");result.put("trainingSource","CONTROLLED_QA");
         result.put("enabled",active);result.put("mode",active?"CONTROLLED_FUSION":"RULE_ONLY");result.put("normalSamples",d.rows().stream().filter(a->a.getReviewLabel()==0).count());result.put("riskSamples",d.rows().stream().filter(a->a.getReviewLabel()==1).count());result.put("partitions",split.metadata());
         latest(true).ifPresent(m->{result.put("modelId",m.getId());result.put("trainedAt",m.getTrainedAt());try{result.put("report",json.readValue(m.getReportJson(),Map.class));}catch(Exception e){throw new IllegalStateException(e);}});
-        result.put("scopeNotice","受控账号场景验证；模型仅用于测试账号，不代表真实交易的独立效果。七天信誉结算规则保持不变。");return result;
+        result.put("scopeNotice",siteWide?"受控样本训练，已接入全站辅助核验；真实交易效果继续校准，信誉按实际履约与裁决结算。":"受控样本训练，当前服务测试账号；可在验证通过后启用全站辅助核验。");return result;
     }
     @Transactional public Map<String,Object> automaticControlledMaintenance(){
         var dataset=reviewedDataset(true);var ready=controlledReadiness(dataset,controlledSplit(dataset.rows()));if(!Boolean.TRUE.equals(ready.get("available")))return ready;

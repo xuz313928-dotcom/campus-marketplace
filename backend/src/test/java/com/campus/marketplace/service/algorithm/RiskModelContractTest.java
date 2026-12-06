@@ -15,7 +15,7 @@ class RiskModelContractTest {
     final CreditPolicy clock=new CreditPolicy(Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"),ZoneOffset.UTC));
     final UserRepository users=mock(UserRepository.class);
     final AlgorithmProperties config=new AlgorithmProperties();
-    RiskModelService service(){config.setForestTrees(16);return new RiskModelService(models,assessments,config,clock,json,users,new RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),json,clock));}
+    RiskModelService service(){config.setForestTrees(16);return new RiskModelService(models,assessments,config,clock,json,users,new RiskOutcomeService(mock(org.springframework.jdbc.core.JdbcTemplate.class),json,clock),mock(com.campus.marketplace.service.algorithm.RiskAdvisoryExposure.class));}
     RiskAssessment row(int i) throws Exception {
         var a=new RiskAssessment();a.setId((long)i);a.setGoodsId((long)i);a.setSellerId(2L);a.setRequesterId(3L);a.setReviewerId(1L);
         a.setObservedAt(LocalDateTime.of(2026,1,1,0,0).plusMinutes(i));a.setReviewedAt(a.getObservedAt().plusSeconds(10));

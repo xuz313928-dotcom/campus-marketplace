@@ -26,4 +26,19 @@ class TransactionRiskGuidanceTest {
         assertEquals("REVIEW_SIGNALS",after.get("assessmentStatus"));assertEquals(before.get("riskScore"),after.get("riskScore"));assertEquals(before.get("features"),after.get("features"));
         assertTrue(after.get("nextActions").toString().contains("站内沟通与付款"));
     }
+    @Test void controlledPredictionDoesNotFlagAnEmptyHistoryWithoutRecordedSignals(){
+        var model=mock(RiskModelService.class);when(model.active()).thenReturn(Optional.empty());when(model.siteWideEnabled()).thenReturn(true);
+        var forest=IsolationForest.fit(List.of(new double[]{0,0,0,0,0,.5,0},new double[]{1,1,1,1,1,.5,0}),16,2,42L);
+        when(model.activeControlled()).thenReturn(Optional.of(new RiskModelService.Trained(forest,0,.1,0,RiskRules.FEATURES)));
+        var f=new LinkedHashMap<String,Double>();for(String key:RiskRules.FEATURES)f.put(key,null);f.put("creditEvidence",0.0);f.put("creditProbability",.5);f.put("orders24h",0.0);
+        var result=new TransactionRiskService(null,model,null,new ObjectMapper()).explain(new RiskFeatureService.Snapshot(1L,2L,LocalDateTime.now(),f,Map.of(),Map.of()));
+        assertEquals("CONTROLLED_FUSION",result.get("mode"));assertEquals("VERIFY_DETAILS",result.get("assessmentStatus"));assertEquals("INSUFFICIENT_DATA",result.get("riskLevel"));assertEquals(true,result.get("evidenceLimited"));
+        f.put("breachRate30d",1.0);var flagged=new TransactionRiskService(null,model,null,new ObjectMapper()).explain(new RiskFeatureService.Snapshot(1L,2L,LocalDateTime.now(),f,Map.of(),Map.of()));assertEquals("REVIEW_SIGNALS",flagged.get("assessmentStatus"));assertNull(flagged.get("evidenceLimited"));
+    }
+    @Test void unavailableModelRegistryFallsBackToRulesWithoutBlockingVerification(){
+        var model=mock(RiskModelService.class);when(model.active()).thenThrow(new IllegalStateException("isolated registry failure"));
+        var f=new LinkedHashMap<String,Double>();for(String key:RiskRules.FEATURES)f.put(key,.1);f.put("creditEvidence",4.0);
+        var result=new TransactionRiskService(null,model,null,new ObjectMapper()).explain(new RiskFeatureService.Snapshot(1L,2L,LocalDateTime.now(),f,Map.of(),Map.of()));
+        assertEquals("RULE_ONLY",result.get("mode"));assertEquals(true,result.get("modelFallback"));assertNotNull(result.get("riskScore"));
+    }
 }
