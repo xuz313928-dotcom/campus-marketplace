@@ -41,6 +41,21 @@ public class GoodsController {
     private final GoodsService goodsService;
     private final ReviewService reviewService;
 
+    @PutMapping("/{id}/online")
+    @Operation(summary = "重新上架本人商品")
+    public ApiResponse<Void> onlineGoods(@PathVariable Long id) {
+        goodsService.setAvailability(id, true);
+        return ApiResponse.success(null);
+    }
+
+    @PutMapping("/{id}/offline")
+    @Operation(summary = "下架本人商品")
+    public ApiResponse<Void> offlineGoods(@PathVariable Long id) {
+        goodsService.setAvailability(id, false);
+        return ApiResponse.success(null);
+    }
+
+
         @PostMapping
     @Operation(summary = "发布物品", description = "用户发布二手物品信息")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(

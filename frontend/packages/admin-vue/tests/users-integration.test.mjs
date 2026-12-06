@@ -137,3 +137,8 @@ test('AI配置子页支持直接刷新与返回，导航仍高亮AI接入，链�
  try{p.syncLocation();assert.equal(p.tab.value,'ai-configuration');assert.equal(p.navigationKey.value,'ai-settings');assert.equal(p.navGroups.value.flatMap(g=>g.items).some(item=>item.key==='ai-configuration'),false);p.chooseAlgorithmSection('links');assert.equal(p.tab.value,'link-safety-model');browser.location.hash='#/risk-training';p.syncLocation();assert.equal(p.tab.value,'risk-training')}finally{p.close()}
  const denied=workbench(async()=>({}),async()=>{},browser,()=>false);try{assert.equal(denied.navigate('ai-configuration'),undefined);assert.equal(denied.navigate('link-safety-model'),undefined)}finally{denied.close()}
 })
+
+test('线上申诉改判后的详情明确原裁决已撤销，保留原结果作为历史',()=>{
+ const p=workbench(async()=>({}),undefined,undefined,undefined,value=>({UPHELD:'投诉成立'}[value]||value));
+ try{p.detail.value={status:'COMPLETED',appealStatus:'OVERTURNED',decision:'UPHELD'};assert.equal(p.fieldText('decision','UPHELD'),'已撤销（原裁决：投诉成立）');assert.equal(p.detail.value.decision,'UPHELD');p.detail.value={status:'COMPLETED',decision:'UPHELD'};assert.equal(p.fieldText('decision','UPHELD'),'投诉成立');}finally{p.close();}
+});

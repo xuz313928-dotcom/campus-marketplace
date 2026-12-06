@@ -12,8 +12,8 @@ const response=(rows=[],total=rows.length,last=true)=>({content:rows,totalElemen
 function panel(handler=async()=>response(),{active=false,loggedIn=true,showcase=false}={}){
   const auth=vue.reactive({accessToken:loggedIn?'token':'',user:loggedIn?{id:1,campusId:1}:null}),props=vue.reactive({active,showcase}),calls=[],routes=[],scope=vue.effectScope();let unmount;
   const deps={ref:vue.ref,computed:vue.computed,watch:vue.watch,onBeforeUnmount:fn=>unmount=fn,defineProps:()=>props,auth,pageAccount,usePagedList,
-    request:async path=>{calls.push(path);return handler(path);},query:values=>'?'+new URLSearchParams(values).toString(),go:path=>routes.push(path),money:value=>Number(value).toFixed(2),media:value=>value,statusText:value=>value};
-  const state=scope.run(()=>new Function(...Object.keys(deps),source+';return{load,loadMore,goods,displayedGoods,error,total,page,hasMore,loading,loadingMore,moreError,validPrice,openGoods,publicationStatus};')(...Object.values(deps)));
+    request:async (path,method)=>{calls.push(path);return handler(path,method);},query:values=>'?'+new URLSearchParams(values).toString(),go:path=>routes.push(path),money:value=>Number(value).toFixed(2),media:value=>value,statusText:value=>value};
+  const state=scope.run(()=>new Function(...Object.keys(deps),source+';return{load,loadMore,goods,displayedGoods,error,total,page,hasMore,loading,loadingMore,moreError,validPrice,openGoods,publicationStatus,changeAvailability,managingId,actionError};')(...Object.values(deps)));
   return{...state,auth,props,calls,routes,activate:async()=>{props.active=true;await flush();},destroy:()=>{unmount();scope.stop();}};
 }
 test('我的发布读取真实独立接口，保留所有返回状态和第51条之后的分页',async()=>{
@@ -56,4 +56,16 @@ test('历史待处理与未上架商品保留原状态，新商品继续显示�
 test('个人主页仅展示前八件，完整发布列表和服务端总数不被截断',async()=>{
  const rows=Array.from({length:20},(_,i)=>({id:i+1,status:'APPROVED'}));const h=panel(async()=>response(rows,29,false),{showcase:true});
  try{await h.activate();assert.equal(h.displayedGoods.value.length,8);assert.equal(h.goods.value.length,20);assert.equal(h.total.value,29);assert.equal(h.hasMore.value,true);h.props.showcase=false;assert.equal(h.displayedGoods.value.length,20);}finally{h.destroy();}
+});
+
+test('本人发布可上下架，重复点击仅提交一次，完成后读取最新状态',async()=>{
+ const slow=deferred();let puts=0,online=false;const h=panel(async(path,method)=>{if(method==='PUT'){puts++;assert.equal(path,'/goods/7/online');await slow.promise;online=true;return null;}return response([{id:7,status:online?'APPROVED':'OFFLINE'}]);});
+ try{await h.activate();const item=h.goods.value[0],pending=h.changeAvailability(item);await h.changeAvailability(item);assert.equal(puts,1);slow.resolve();await pending;assert.equal(h.goods.value[0].status,'APPROVED');assert.equal(h.managingId.value,null);}finally{h.destroy();}
+});
+test('上下架失败可重试，离页或换账号后不以旧操作刷新新账号',async()=>{
+ const slow=deferred();let fail=true,gets=0;const h=panel(async(path,method)=>{if(method==='PUT'){if(fail)throw Error('商品存在进行中的交易');return slow.promise;}gets++;return response([{id:7,status:'APPROVED'}]);});
+ try{await h.activate();await h.changeAvailability(h.goods.value[0]);assert.equal(h.actionError.value,'商品存在进行中的交易');assert.equal(h.managingId.value,null);fail=false;const pending=h.changeAvailability(h.goods.value[0]);h.props.active=false;slow.resolve();await pending;assert.equal(gets,1);assert.equal(h.actionError.value,'');}finally{h.destroy();}
+});
+test('已售出和展示模式不出现可执行的上下架请求',async()=>{
+ const h=panel(async()=>response([{id:7,status:'SOLD'}]));try{await h.activate();await h.changeAvailability(h.goods.value[0]);assert.equal(h.calls.length,1);h.props.showcase=true;await h.changeAvailability({id:8,status:'OFFLINE'});assert.equal(h.calls.length,1);}finally{h.destroy();}
 });

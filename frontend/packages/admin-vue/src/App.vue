@@ -190,7 +190,7 @@ async function reviewEvidence(e:Row){const version=sessionVersion.value;const re
  if(version!==sessionVersion.value)return
  ElMessage.success('证据受理结果已保存');await load();if(version===sessionVersion.value&&selected.value){const row=rows.value.find(x=>String(x.id)===String(selected.value?.id))||selected.value;await inspect(row)}
  }catch(err){if(version===sessionVersion.value)ElMessage.error((err as Error).message)}}
-function fieldText(key:string,value:unknown){if(key.endsWith('At')||key.endsWith('Time')||key.endsWith('Deadline'))return date(value);if(['goodsType','creditStatus','deliveryMethod','targetType','penaltyType','appealStatus','decision','channel'].includes(key))return label(value);return typeof value==='object'?JSON.stringify(value):String(value)}
+function fieldText(key:string,value:unknown){if(key==='decision'&&[detail.value?.status,detail.value?.appealStatus].includes('OVERTURNED'))return '已撤销（原裁决：'+label(value)+'）';if(key.endsWith('At')||key.endsWith('Time')||key.endsWith('Deadline'))return date(value);if(['goodsType','creditStatus','deliveryMethod','targetType','penaltyType','appealStatus','decision','channel'].includes(key))return label(value);return typeof value==='object'?JSON.stringify(value):String(value)}
 watch(drawer,open=>{if(!open){++detailSequence;detail.value=null;detailError.value='';detailBusy.value=false}}, {flush:'sync'})
 watch(sessionVersion,()=>{
  ++loadSequence;++detailSequence;rows.value=[];total.value=0;account.value=null;error.value='';loading.value=false

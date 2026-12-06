@@ -62,6 +62,7 @@ import java.util.stream.StreamSupport;
 public class GoodsServiceImpl implements GoodsService {
 
     private final GoodsRepository goodsRepository;
+    private final com.campus.marketplace.repository.MeetupReservationRepository meetupReservationRepository;
     private final UserRepository userRepository;
     private final com.campus.marketplace.repository.OrderRepository orderRepository;
     private final CategoryRepository categoryRepository;
@@ -77,8 +78,35 @@ public class GoodsServiceImpl implements GoodsService {
     private final com.campus.marketplace.repository.ReviewRepository reviewRepository;  // 🆕 评价Repository
 
     /**
-     * 发布物品
+     * 修改本人商品的在售状态
      */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "goods:detail", key = "#goodsId")
+    public void setAvailability(Long goodsId, boolean online) {
+        User user = userRepository.findByUsername(SecurityUtil.getCurrentUsername())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        Goods goods = goodsRepository.findByIdForUpdate(goodsId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.GOODS_NOT_FOUND));
+        if (!Objects.equals(user.getId(), goods.getSellerId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能管理自己发布的商品");
+        }
+        if (goods.getStatus() != GoodsStatus.APPROVED && goods.getStatus() != GoodsStatus.OFFLINE) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "当前商品状态不能上下架");
+        }
+        var activeOrderStatuses = Set.of(com.campus.marketplace.common.enums.OrderStatus.PENDING_PAYMENT,
+                com.campus.marketplace.common.enums.OrderStatus.PAID, com.campus.marketplace.common.enums.OrderStatus.SHIPPED,
+                com.campus.marketplace.common.enums.OrderStatus.DELIVERED, com.campus.marketplace.common.enums.OrderStatus.REFUNDING);
+        if (meetupReservationRepository.existsByActiveGoodsId(goodsId)
+                || orderRepository.findByGoodsId(goodsId).stream().anyMatch(order -> activeOrderStatuses.contains(order.getStatus()))) {
+            throw new BusinessException(ErrorCode.INVALID_OPERATION, "商品存在进行中的交易");
+        }
+        GoodsStatus target = online ? GoodsStatus.APPROVED : GoodsStatus.OFFLINE;
+        if (goods.getStatus() == target) return;
+        goods.setStatus(target);
+        goodsRepository.save(goods);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createGoods(CreateGoodsRequest request) {

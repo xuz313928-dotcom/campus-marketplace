@@ -4,14 +4,17 @@
       <view class="publication-tools"><button v-if="auth.accessToken" class="refresh-publications" :disabled="loading||loadingMore" @click="load" aria-label="刷新我的发布"><uni-icons type="refreshempty" size="15" color="var(--brand-muted)"/><text>刷新</text></button><button v-if="!webPortal" class="publish-link" @click="go(auth.accessToken?'/pages/publish/index':'/pages/auth/index')"><uni-icons type="plusempty" size="15" color="currentColor"/><text>发布闲置</text></button></view></template></PageHeader>
     <StatePanel v-if="!auth.accessToken" title="登录后查看我的发布"  action-text="登录 / 注册" @action="go('/pages/auth/index')"/>
     <template v-else>
+      <StatePanel v-if="actionError" compact state="error" title="商品状态未更新" :description="actionError"/>
   <StatePanel v-if="error" state="error" title="我的发布暂时加载失败" :description="error" action-text="重新加载" @action="load"/>
       <StatePanel v-if="loading" state="loading" title="正在加载你的发布"/>
       <StatePanel v-else-if="!error&&!goods.length&&page>=0" title="还没有发布闲置"  action-text="去发布" @action="go('/pages/publish/index')"/>
       <view v-else-if="goods.length" class="mine-goods-grid">
-        <button v-for="item in displayedGoods" :key="item.id" v-scroll-reveal="{key:'my-publication:'+item.id,replay:true,stagger:true}" class="mine-product" role="link" tabindex="0" :aria-label="item.title+'，'+publicationStatus(item.status)+'，查看详情'" @click="openGoods(item)" @keydown.enter.prevent="openGoods(item)">
+        <view v-for="item in displayedGoods" :key="item.id" v-scroll-reveal="{key:'my-publication:'+item.id,replay:true,stagger:true}" class="mine-product-entry"><button class="mine-product" role="link" tabindex="0" :aria-label="item.title+'，'+publicationStatus(item.status)+'，查看详情'" @click="openGoods(item)" @keydown.enter.prevent="openGoods(item)">
           <view class="mine-product-cover"><image v-if="(item.images?.[0]||item.coverImage)&&!photoErrors.has(item.images?.[0]||item.coverImage)" class="mine-product-image" aria-hidden="true" :alt="item.title" :src="media(item.images?.[0]||item.coverImage)" mode="aspectFill" lazy-load @error="photoErrors.add(item.images?.[0]||item.coverImage)"/><view v-else class="product-placeholder"><uni-icons type="image" size="32" color="var(--brand-muted)"/><text>{{item.images?.[0]||item.coverImage?'图片暂未加载':'暂无图片'}}</text></view><text v-if="!showcase" :class="['product-status',item.status==='APPROVED'&&'status-selling',item.status==='REJECTED'&&'status-rejected']">{{publicationStatus(item.status)}}</text></view>
           <view class="mine-product-body"><text class="mine-product-title">{{item.title}}</text><view class="mine-product-bottom"><view v-if="validPrice(item.price)" class="mine-product-price"><text>¥</text>{{money(item.price)}}</view><text v-else class="price-unavailable">价格暂未提供</text><uni-icons type="right" size="13" color="var(--brand-muted)"/></view></view>
         </button>
+          <button v-if="!showcase&&['APPROVED','OFFLINE'].includes(item.status)" class="availability-action" role="button" tabindex="0" :disabled="managingId!==null||loading||loadingMore" :loading="managingId===item.id" :aria-label="(item.status==='OFFLINE'?'上架':'下架')+item.title" @click="changeAvailability(item)" @keydown.enter.space.prevent="changeAvailability(item)">{{item.status==='OFFLINE'?'重新上架':'下架商品'}}</button>
+        </view>
       </view>
       <ListPager v-if="!showcase&&!loading&&!error&&goods.length" :count="goods.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="loadMore"/>
     </template>
@@ -31,7 +34,7 @@ const props=defineProps({active:{type:Boolean,default:true},showcase:{type:Boole
 const account=()=>pageAccount(auth)?JSON.stringify([pageAccount(auth),auth.user?.campusId??'']):'';
 const publications=usePagedList({request,path:page=>'/goods/my'+query({page,size:20}),account});
 const {items:goods,error,total,page,hasMore,loading,loadingMore,moreError}=publications;
-const photoErrors=ref(new Set());
+const photoErrors=ref(new Set()),managingId=ref(null),actionError=ref('');
 const displayedGoods=computed(()=>props.showcase?goods.value.slice(0,8):goods.value);
 let alive=true,activationVersion=0;
 function load(){if(!alive||!props.active||!auth.accessToken)return Promise.resolve(false);return publications.reload();}
@@ -39,8 +42,16 @@ function loadMore(){if(!alive||!props.active||!auth.accessToken)return Promise.r
 function publicationStatus(value){return value==='PENDING'?'历史待处理':value==='REJECTED'?'历史未上架':statusText(value);}
 function validPrice(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0;}
 function openGoods(item){if(alive&&props.active&&auth.accessToken&&item.id!==null&&item.id!==undefined)go('/pages/goods/detail?id='+encodeURIComponent(item.id));}
+async function changeAvailability(item){
+ if(!alive||!props.active||!auth.accessToken||props.showcase||managingId.value!==null||loading.value||loadingMore.value||!['APPROVED','OFFLINE'].includes(item?.status))return;
+ const version=activationVersion,owner=account();managingId.value=item.id;actionError.value='';
+ const current=()=>alive&&props.active&&version===activationVersion&&owner===account();
+ try{await request('/goods/'+encodeURIComponent(item.id)+'/'+(item.status==='OFFLINE'?'online':'offline'),'PUT');if(current())await load();}
+ catch(error){if(current())actionError.value=error.message||'请稍后重试';}
+ finally{if(current())managingId.value=null;}
+}
 watch([()=>props.active,account],([active,currentAccount],previous)=>{
-  const version=++activationVersion;
+  const version=++activationVersion;managingId.value=null;actionError.value='';
   if(!previous||currentAccount!==previous[1])photoErrors.value.clear();
   publications.cancel(!previous||currentAccount!==previous[1]||!currentAccount);
   // Wait for login token and profile updates to settle before reading private data.
@@ -49,6 +60,7 @@ watch([()=>props.active,account],([active,currentAccount],previous)=>{
 onBeforeUnmount(()=>{alive=false;activationVersion++;publications.cancel(true);});
 </script>
 <style scoped>
+.mine-product-entry{min-width:0;display:flex;flex-direction:column}.mine-product-entry>.mine-product{width:100%;flex:1}.publications-panel .availability-action{align-self:flex-end;min-height:44px;padding:8px 14px;margin:4px 0 0;border:1px solid var(--brand-line);border-radius:6px;background:var(--brand-paper);color:var(--brand-ink);font-size:14px}.availability-action:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
 .publications-panel{min-width:0}
 .publish-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;margin:4px 2px 7px}
 .publication-title{display:flex;align-items:baseline;gap:7px;font-size:17px;font-weight:700;white-space:nowrap}

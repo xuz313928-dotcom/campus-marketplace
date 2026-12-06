@@ -80,6 +80,8 @@ public interface GoodsService {
      */
     void approveGoods(Long id, boolean approved, String rejectReason);
 
+    void setAvailability(Long goodsId, boolean online);
+
     /**
      * 查询当前用户发布的物品列表
      * 
