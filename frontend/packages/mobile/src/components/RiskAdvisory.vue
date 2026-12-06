@@ -176,7 +176,7 @@ onBeforeUnmount(()=>{
 });
 async function check(){
   if(busy.value||!requireAuth())return;
-  const current=++sequence;busy.value=true;error.value='';
+  const current=++sequence;busy.value=true;error.value='';result.value=null;
   try{
     const value=await request('/algorithms/risk/goods/'+encodeURIComponent(props.goodsId),'POST');
     if(current===sequence)result.value=value;

@@ -37,7 +37,7 @@ const {items,total,loading,error,hasMore,loadingMore,moreError}=cases;
 const appealList=usePagedList({request:readPage,path:page=>'/appeals/my'+query({targetType:'DISPUTE_DECISION',targetId:selected.value?.id,page,size:20}),account});
 const {items:appeals,loading:appealsLoading,error:appealsError,hasMore:appealsHasMore,loadingMore:appealsLoadingMore,moreError:appealsMoreError,total:appealsTotal}=appealList;
 const relatedAppeals=computed(()=>appeals.value.filter(row=>row.targetType==='DISPUTE_DECISION'&&String(row.targetId)===String(selected.value?.id)));
-const arbitrationText=computed(()=>{const row=selected.value;if(!row)return '';const result=resultLabels[row.arbitrationResult]||row.arbitrationResult||row.closeReason||'';return ['FULL_REFUND','PARTIAL_REFUND'].includes(row.arbitrationResult)?result+(row.arbitration?.executed?' · 退款已执行':' · 等待渠道执行'):result;});
+const arbitrationText=computed(()=>{const row=selected.value;if(!row)return '';const result=resultLabels[row.arbitrationResult]||row.arbitrationResult||row.closeReason||'';if(row.appealStatus==='OVERTURNED'||row.penaltyOverturned===true)return '已撤销（原裁决：'+result+'）'+(['FULL_REFUND','PARTIAL_REFUND'].includes(row.arbitrationResult)&&row.arbitration?.executed?' · 原退款结果保留':'');return ['FULL_REFUND','PARTIAL_REFUND'].includes(row.arbitrationResult)?result+(row.arbitration?.executed?' · 退款已执行':' · 等待渠道执行'):result;});
 const visibleItems=computed(()=>loading.value||detailLoading.value||error.value?[]:items.value);
 function statusTone(status){return ['COMPLETED','CLOSED'].includes(status)?'success':['PENDING_ARBITRATION','ARBITRATING'].includes(status)?'warning':'info';}
 function showActionError(message){actionError.value=message;notify(message);}

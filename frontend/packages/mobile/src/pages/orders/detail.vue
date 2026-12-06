@@ -18,7 +18,7 @@
         <view class="party-row"><view class="party-name"><uni-icons :type="isBuyer?'shop':'person'" size="19" color="var(--brand-ink)"/><text>{{isBuyer?(order.sellerUsername||'卖家'):(order.buyerUsername||'买家')}}</text></view><button class="contact-button" :disabled="busy||loading" @click="contact"><uni-icons type="chatbubble" size="16" color="var(--brand-muted)"/><text>联系{{isBuyer?'卖家':'买家'}}</text></button></view>
         <button class="product-link" :disabled="busy||loading" @click="go('/pages/goods/detail?id='+order.goodsId)">
           <image v-if="order.goodsImage&&!imageFailed" class="goods-image" :src="media(order.goodsImage)" mode="aspectFill" @error="imageFailed=true"/><view v-else class="goods-image image-placeholder"><uni-icons type="image" size="29" color="var(--brand-muted)"/></view>
-          <view class="goods-copy"><text class="goods-title">{{order.goodsTitle}}</text><text class="goods-method">{{order.deliveryMethod==='VIRTUAL'?'双方确认交付':order.deliveryMethod==='SELF_PICKUP'?'当面交付':'快递寄送'}}</text><view class="goods-price"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view></view><uni-icons class="goods-arrow" type="right" size="13" color="var(--brand-muted)"/>
+          <view class="goods-copy"><text class="goods-title">{{order.goodsTitle}}</text><text class="goods-method">{{deliveryLabel}}</text><view class="goods-price"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view></view><uni-icons class="goods-arrow" type="right" size="13" color="var(--brand-muted)"/>
         </button>
       </view>
 
@@ -85,7 +85,7 @@
 
       <view v-if="order.creditInfo&&order.completedAt" v-scroll-reveal="{key:'order-credit:'+orderNo,replay:true}" class="order-card credit-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="medal" size="19" color="var(--brand-ink)"/><text>履约信用</text></view><button class="quiet-button" @click="go('/pages/credit/index')">查看信用<uni-icons type="right" size="12" color="var(--brand-muted)"/></button></view>
-        <view class="credit-message">{{creditMessage(order.creditInfo.creditStatus)}}</view><text v-if="order.creditInfo.creditEligibleAt" class="credit-date">观察期至 {{time(order.creditInfo.creditEligibleAt)}}</text><text v-if="order.creditInfo.creditRuleText" class="credit-rule">{{order.creditInfo.creditRuleText}}</text>
+        <view class="credit-message">{{creditMessage(order.creditInfo.creditStatus)}}</view><text v-if="order.creditInfo.creditEligibleAt&&order.creditInfo.creditStatus!=='REVOKED'" class="credit-date">观察期至 {{time(order.creditInfo.creditEligibleAt)}}</text><text v-if="order.creditInfo.creditRuleText" class="credit-rule">{{order.creditInfo.creditRuleText}}</text>
       </view>
 
       <view v-if="!['PENDING_PAYMENT','CANCELLED'].includes(order.status)" class="order-card service-card">
@@ -125,6 +125,7 @@ const orderNo=ref(''),order=ref(null),loading=ref(false),busy=ref(false),error=r
  if(item.receiptConfirmedAt&&item.completionBlocked)return '收货已确认，待纠纷、退款或申诉处理完后继续完成订单。';
  return ({PENDING_PAYMENT:isBuyer.value?'核对收货信息后，使用支付宝沙箱余额付款。':'等待买家填写收货信息并完成付款。',PAID:isBuyer.value?'付款已确认，等待卖家按约定发货。':'买家已付款，请核对收货地址并填写真实发货信息。',SHIPPED:isBuyer.value?'卖家已发货，收到并核验商品后再确认收货。':'商品已发出，等待买家核验并确认收货。',DELIVERED:isBuyer.value?'请核对收到的商品，再确认收货。':'等待买家核验商品并确认收货。',COMPLETED:'交易已完成，可查看评价与信用进度，售后仍可申请。',REVIEWED:'可查看评价公开进度与履约信用，售后仍可申请。',REFUNDING:'退款申请处理中，请留意平台处理进展。',REFUNDED:'退款已处理完成。',CANCELLED:'订单已取消。'})[item.status]||'查看订单的最新处理状态。';
 });
+const deliveryLabel=computed(()=>order.value?.goodsType==='VIRTUAL'||order.value?.deliveryMethod==='VIRTUAL'?'虚拟交付':({SELF_PICKUP:'当面交付',EXPRESS:'快递寄送'})[order.value?.status==='PENDING_PAYMENT'?deliveryMethod.value:order.value?.deliveryMethod]||'待选择交付方式');
 const refundProgress=computed(()=>({APPLIED:'退款审核中',PENDING:'退款审核中',APPROVED:'退款已同意',PROCESSING:'退款处理中',EXECUTING:'退款处理中',FAILED:'退款待平台核对',REFUNDED:'退款已完成',REJECTED:'退款未通过',CANCELLED:'退款已取消'})[order.value?.latestRefund?.status]||'');
 const canApplyRefund=computed(()=>isBuyer.value&&['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status)&&(!order.value?.latestRefund||['REJECTED','CANCELLED'].includes(order.value.latestRefund.status)));
 const editingField=ref('');
@@ -174,7 +175,7 @@ async function load(){
    paymentCheck=request('/payment/availability').then(status=>{if(current())paymentAvailability.value=status;}).catch(e=>{if(current())paymentAvailabilityError.value=e.message||'支付服务状态获取失败，请刷新重试';});
   }
   if(!current())return;
-  deliveryMethod.value=result.status==='PENDING_PAYMENT'?(result.goodsType==='VIRTUAL'?'VIRTUAL':'EXPRESS'):result.deliveryMethod||'EXPRESS';
+  deliveryMethod.value=result.status==='PENDING_PAYMENT'?(result.goodsType==='VIRTUAL'?'VIRTUAL':result.deliveryMethod||'EXPRESS'):result.deliveryMethod||'EXPRESS';
   if(formOrderNo!==number){
    receiverName.value=result.receiverName||'';receiverPhone.value=result.receiverPhone||'';receiverAddress.value=result.receiverAddress||'';
    note.value=result.buyerNote||'';formOrderNo=number;

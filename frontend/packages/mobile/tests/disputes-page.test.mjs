@@ -62,3 +62,12 @@ test('第一张凭证提交途中切换账号，后续凭证不再提交',async(
  const wait=pending(),calls=[];const h=page(async(path,method)=>{calls.push([path,method]);if(method==='POST')return wait.promise;return path.includes('?')?response():caseRow();},{uploadImages:async()=>[{url:'/1.png',name:'1.png',size:1},{url:'/2.png',name:'2.png',size:2}]});
  try{await h.select(5);const task=h.addEvidence();await Promise.resolve();h.auth.user={id:2};wait.resolve(10);await task;assert.ok(calls.filter(([,method])=>method==='POST').length<=1);assert.equal(h.messages.length,0);assert.equal(h.selected.value,null);}finally{h.close();}
 });
+
+test('overturned dispute identifies former decision and preserves an executed refund',async()=>{
+ const h=page(async path=>path.includes('?')?response():{...caseRow(),status:'COMPLETED',appealStatus:'OVERTURNED',arbitrationResult:'FULL_REFUND',arbitration:{executed:true}});
+ try{await h.select(5);assert.match(h.arbitrationText.value,/已撤销.*原裁决.*全额退款/);assert.match(h.arbitrationText.value,/原退款结果保留/);assert.doesNotMatch(h.arbitrationText.value,/等待渠道执行/);}finally{h.close()}
+});
+test('overturned non-refund decision does not claim a payment action',async()=>{
+ const h=page(async path=>path.includes('?')?response():{...caseRow(),status:'COMPLETED',appealStatus:'OVERTURNED',arbitrationResult:'REJECT'});
+ try{await h.select(5);assert.equal(h.arbitrationText.value,'已撤销（原裁决：驳回申请）');}finally{h.close()}
+});

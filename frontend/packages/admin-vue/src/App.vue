@@ -65,7 +65,7 @@ const login=reactive({username:'',password:'',captchaCode:''}), captcha=ref<Row>
 const detailSection=ref('overview')
 const detail=ref<Row|null>(null), drawer=ref(false), detailBusy=ref(false), detailError=ref(''), selected=ref<Row|null>(null)
 let detailSequence=0
-const action=ref(''), actionBusy=ref(false), form=reactive<Row>({reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:0,days:7})
+const action=ref(''), actionError=ref(''), actionBusy=ref(false), form=reactive<Row>({reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:0,days:7})
 const evidenceNotes=reactive<Record<string,string>>({}), evidenceValidity=reactive<Record<string,string>>({})
 function list(value:unknown):any[]{ if(Array.isArray(value))return value; if(typeof value==='string'){try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[]}catch{return []}}return [] }
 const evidenceList=computed<Row[]>(()=>list(detail.value?.evidence).concat(list(detail.value?.evidences)))
@@ -163,14 +163,14 @@ async function inspect(row:Row){
  }catch(e){if(sequence===detailSequence && drawer.value)detailError.value=(e as Error).message}
  finally{if(sequence===detailSequence)detailBusy.value=false}
 }
-function begin(kind:string,row:Row){selected.value=row;action.value=kind;Object.assign(form,{reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:row.amount||0,days:7})}
+function begin(kind:string,row:Row){actionError.value='';selected.value=row;action.value=kind;Object.assign(form,{reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:row.amount||0,days:7})}
 async function refreshOpenDetail(row:Row){
  if(!drawer.value)return
  const refreshed=rows.value.find(item=>String(item.id)===String(row.id))
  if(error.value || (!refreshed&&['meetups','users'].includes(tab.value))){drawer.value=false;return}
  await inspect(refreshed||row)
 }
-async function submitAction(){if(actionBusy.value || !selected.value || !actionValid.value)return;const r=selected.value,version=sessionVersion.value;actionBusy.value=true;try{
+async function submitAction(){if(actionBusy.value || !selected.value || !actionValid.value)return;const r=selected.value,version=sessionVersion.value;actionBusy.value=true;actionError.value='';try{
  switch(action.value){
  case 'approveGoods':case 'rejectGoods':await api('/goods/'+r.id+'/approve','POST',{approved:action.value==='approveGoods',rejectReason:form.reason});break
  case 'decide':await api('/admin/meetups/cases/'+r.id+'/decide','POST',{decision:form.result,penaltyType:form.result==='UPHELD'?form.penaltyType:undefined,reason:form.reason});break
@@ -184,7 +184,7 @@ async function submitAction(){if(actionBusy.value || !selected.value || !actionV
  }
  if(version!==sessionVersion.value)return
  ElMessage.success('处理结果已保存');action.value='';await load();if(version===sessionVersion.value)await refreshOpenDetail(r)
- }catch(e){if(version!==sessionVersion.value)return;ElMessage.error((e as Error).message);if(action.value==='refundApprove'){await load();if(version===sessionVersion.value)await refreshOpenDetail(r)}}finally{if(version===sessionVersion.value)actionBusy.value=false}}
+ }catch(e){if(version!==sessionVersion.value)return;actionError.value=(e as Error).message;ElMessage.error(actionError.value);if(['refundApprove','arbitrate'].includes(action.value)){await load();if(version===sessionVersion.value)await refreshOpenDetail(r)}}finally{if(version===sessionVersion.value)actionBusy.value=false}}
 async function claim(row:Row){const version=sessionVersion.value;try{await ElMessageBox.confirm('认领后由你负责审核证据与提交仲裁。','认领纠纷',{confirmButtonText:'确认认领',cancelButtonText:'取消'});if(version!==sessionVersion.value)return;await api('/admin/disputes/'+row.id+'/claim','POST');if(version!==sessionVersion.value)return;ElMessage.success('已认领');await load();if(version===sessionVersion.value)await refreshOpenDetail(row)}catch(e){if(version===sessionVersion.value&&e instanceof Error)ElMessage.error(e.message)}}
 async function reviewEvidence(e:Row){const version=sessionVersion.value;const reason=evidenceNotes[e.id]||'',validity=evidenceValidity[e.id]||e.validity;if(!['VALID','INVALID','DOUBTFUL'].includes(validity)){ElMessage.warning('请选择证据受理结果');return}if(reason.trim().length<5){ElMessage.warning('请填写至少 5 字的受理说明');return}try{
  if(tab.value==='meetups')await api('/admin/meetups/evidence/'+e.id+'/review','POST',{validity,reason})
@@ -311,6 +311,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
   </template>
  </el-drawer>
  <el-dialog :model-value="!!action" :title="actionTitle" width="min(560px, 94vw)" :close-on-click-modal="!actionBusy" :close-on-press-escape="!actionBusy" :show-close="!actionBusy" @update:model-value="!actionBusy&&(action='')">
+  <el-alert v-if="actionError" type="error" :closable="false" :title="actionError" role="alert"/>
   <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" title="确认后会向已配置的支付渠道发起退款。结果以渠道回执为准，失败后可使用同一退款单重试。"/>
   <p v-if="action==='approveGoods'">确认商品内容和图片符合发布要求后，该商品将进入公开列表。</p><p v-if="action==='unban'">解除后用户可以恢复正常使用，原处理记录仍会保留。</p>
   <el-form label-position="top" @submit.prevent="submitAction">

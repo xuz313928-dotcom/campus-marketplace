@@ -115,6 +115,8 @@ public class DisputeDetailDTO implements Serializable {
      */
     private ArbitrationResult arbitrationResult;
 
+    private boolean penaltyOverturned;
+
     /**
      * 完成时间
      */
@@ -182,6 +184,7 @@ public class DisputeDetailDTO implements Serializable {
                 .arbitratorId(dispute.getArbitratorId())
                 .arbitratorNickname(dispute.getArbitrator() != null ? dispute.getArbitrator().getNickname() : null)
                 .arbitrationResult(dispute.getArbitrationResult())
+                .penaltyOverturned(dispute.isPenaltyOverturned())
                 .completedAt(dispute.getCompletedAt())
                 .closedAt(dispute.getClosedAt())
                 .closeReason(dispute.getCloseReason())

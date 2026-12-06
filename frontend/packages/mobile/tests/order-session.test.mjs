@@ -13,7 +13,7 @@ function page(request=ready,options={}){
  const file=fs.readFileSync(new URL('../src/pages/orders/detail.vue',import.meta.url),'utf8')
  const source=file.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import.*$/gm,'').replace(/\/\/ #ifndef H5[\s\S]*?\/\/ #endif/g,'')
  const scope=vue.effectScope(),auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},messages=[],payments=[]
- const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync,canApplyRefund,refundProgress})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync,canApplyRefund,refundProgress,deliveryLabel,deliveryMethod})',{
   ...vue,pageAccount,createPageSession,auth,request,query:()=>'',requireAuth:()=>!!auth.accessToken,
   canConfirmOnline,canReviewReservation:item=>canReviewReservation(item,options.now?options.now():Date.now()),confirm:options.confirm||(async()=>true),notify:m=>messages.push(m),
   uploadImages:options.uploadImages||(async()=>[]),openAlipay:url=>payments.push(url),go:()=>{},money:String,time:String,media:String,statusText:String,creditMessage:String,reviewUnavailableText:String,
@@ -376,4 +376,11 @@ for(const status of ['APPLIED','PENDING','APPROVED','PROCESSING','EXECUTING','FA
 test('rejected refund may be revised and submitted again',async()=>{
  const p=page(async()=>fixture({status:'PAID',latestRefund:{refundNo:'REF-1',status:'REJECTED'}}));
  try{await p.load();assert.equal(p.canApplyRefund.value,true);}finally{p.close()}
+});
+
+for(const [extra,label]of [[{goodsType:'VIRTUAL',deliveryMethod:null},'虚拟交付'],[{goodsType:'VIRTUAL',deliveryMethod:'VIRTUAL'},'虚拟交付'],[{deliveryMethod:'SELF_PICKUP'},'当面交付'],[{deliveryMethod:'EXPRESS'},'快递寄送']])test('delivery label matches the saved or virtual selection: '+label,async()=>{
+ const p=page(async()=>fixture(extra));try{await p.load();assert.equal(p.deliveryLabel.value,label);}finally{p.close()}
+});
+test('pending physical order label follows the delivery method being edited',async()=>{
+ const p=page();try{await p.load();p.deliveryMethod.value='SELF_PICKUP';assert.equal(p.deliveryLabel.value,'当面交付');p.deliveryMethod.value='EXPRESS';assert.equal(p.deliveryLabel.value,'快递寄送');}finally{p.close()}
 });
