@@ -56,7 +56,7 @@
 
       <view v-if="order.deliveryMethod==='VIRTUAL'" class="order-card virtual-delivery-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="compose" size="19" color="var(--brand-ink)"/><text>虚拟商品交付</text></view></view>
-        <text class="section-note">交付后无异议满 7 天自动确认</text>
+        <text v-if="order.status==='DELIVERED'" class="section-note">交付后无异议满 7 天自动确认</text>
         <view v-if="order.sellerDeliveryNote" class="virtual-delivery-note"><text class="field-label">卖家交付说明</text><text>{{order.sellerDeliveryNote}}</text></view>
         <view v-if="!isBuyer&&order.status==='PAID'" class="virtual-seller-form"><text class="field-label">交付说明</text><uni-easyinput primary-color="var(--brand-accent)" v-model="virtualDeliveryNote" type="textarea" :maxlength="1000" :disabled="busy||loading||!!error" placeholder="填写服务内容、交付方式或账号道具说明"/><button class="main-button full-button" :disabled="busy||loading||!!error||!virtualDeliveryNote.trim()||order.completionBlocked" :loading="busy" @click="virtualDeliver">确认已交付</button></view>
         <view v-else-if="order.status==='DELIVERED'" class="inline-notice">{{order.autoReceiptAt?'预计 '+time(order.autoReceiptAt)+' 自动确认收货。':'等待买家确认收货。'}}</view>

@@ -54,7 +54,7 @@ async function test(item:Row){
    <h4>快递100 查询配置</h4>
    <div class="logistics-fields"><el-form-item label="Customer"><el-input v-model="form.customer" maxlength="100" placeholder="快递100 企业管理后台的 Customer" autocomplete="off"/></el-form-item><el-form-item label="授权 Key"><el-input v-model="form.apiKey" maxlength="200" type="password" show-password autocomplete="new-password" :placeholder="config.keyPresent?'已保存，留空保持不变':'填写接口授权 Key'"/></el-form-item></div>
    <div class="logistics-actions"><el-checkbox v-model="form.enabled">启用实时物流查询</el-checkbox><el-button type="primary" native-type="submit" :loading="saving">保存配置</el-button></div>
-   <p>同一运单每 30 分钟最多向服务商查询一次。密钥加密保存，查询失败保留已有轨迹。</p>
+   <details class="supporting-details"><summary>物流查询说明</summary><p>同一运单每 30 分钟可查询一次，失败时保留已有轨迹。</p></details>
    <a href="https://api.kuaidi100.com/document/5f0ffb5ebc8da837cbd8aefc" target="_blank" rel="noopener noreferrer">查看快递100官方接入说明 ↗</a>
   </el-form>
   </el-drawer>

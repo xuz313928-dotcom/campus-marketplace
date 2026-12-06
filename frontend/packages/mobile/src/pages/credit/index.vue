@@ -8,7 +8,7 @@
     <StatePanel v-if="error" state="error" title="信用暂未更新" :description="error" :action-text="loading?'':'重试'" @action="load"/>
     <view v-else-if="loading||!snapshotLoaded" class="credit-skeleton"><view class="skeleton-label"/><view class="skeleton-score"/><view class="skeleton-stats"/></view>
     <view class="credit-content">
-      <view v-if="info?.creditAssessment?.summary" class="credit-assessment-copy">{{info.creditAssessment.summary}}</view>
+
       <view class="record-tabs" aria-label="信用记录分类"><button :class="['record-tab',activeTab==='history'&&'is-active']" :aria-pressed="activeTab==='history'" @click="selectTab('history')">信用记录<view v-if="activeTab==='history'" class="tab-mark"/></button><button :class="['record-tab',activeTab==='pending'&&'is-active']" :aria-pressed="activeTab==='pending'" @click="selectTab('pending')">待入账<view v-if="activeTab==='pending'" class="tab-mark"/></button><button v-if="!info" class="tab-help" @click="openRules" aria-label="查看信用说明"><uni-icons type="help" :size="18" color="var(--brand-muted)"/></button></view>
       <template v-if="activeTab==='history'">
         <StatePanel v-if="loading||!snapshotLoaded" compact state="loading" title="正在读取信用记录"/>

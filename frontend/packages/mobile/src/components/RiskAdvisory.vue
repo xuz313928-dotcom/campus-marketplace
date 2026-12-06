@@ -34,19 +34,19 @@
               <view v-if="result.linkRisk&&(result.linkRisk.checked||result.linkRisk.unsupported)" class="risk-reasons">
                 <text class="risk-section-label">站外链接核验</text>
                 <text v-if="result.linkRisk.flagged" class="risk-copy">商品包含需重点核对的站外链接，请留在站内沟通与付款。</text>
-                <text v-else-if="result.linkRisk.checked" class="risk-copy">已检查 {{result.linkRisk.checked}} 个链接，未触发高置信度提示；打开前仍需核对来源。</text>
+                <text v-else-if="result.linkRisk.checked" class="risk-copy">已检查 {{result.linkRisk.checked}} 个链接，未触发风险提示。</text>
                 <text v-for="link in result.linkRisk.links.filter(item=>item.flagged)" :key="link.host" class="risk-copy">{{link.host}}</text>
                 <text v-if="result.linkRisk.unsupported" class="risk-copy">{{result.linkRisk.unsupported}} 个链接格式暂未覆盖，请自行核对来源。</text>
-              </view>
-              <view class="risk-evidence-overview">
-                <view><text class="evidence-value">{{formatFeature('creditEvidence',result.features.creditEvidence)}}</text><text class="evidence-label">信用证据量</text></view>
-                <view><text class="evidence-value">{{result.missingFeatures.length}}</text><text class="evidence-label">缺失数据项</text></view>
-                <view><text class="evidence-value">{{result.support.historicalPriceSamples??'未返回'}}</text><text class="evidence-label">历史价格样本</text></view>
               </view>
               <view v-if="result.missingFeatures.length" class="risk-missing"><text class="risk-section-label">还需补充核对</text><text class="risk-copy">{{result.missingFeatures.map(featureName).join('、')}}。</text></view>
               <uni-collapse class="risk-details">
                 <uni-collapse-item title="查看数据与计算依据" :show-animation="false">
-                  <view class="risk-facts"><text class="risk-copy">核验不改变信用分，收货前请确认交付内容。</text>
+                  <view class="risk-facts">              <view class="risk-evidence-overview">
+                <view><text class="evidence-value">{{formatFeature('creditEvidence',result.features.creditEvidence)}}</text><text class="evidence-label">信用证据量</text></view>
+                <view><text class="evidence-value">{{result.missingFeatures.length}}</text><text class="evidence-label">缺失数据项</text></view>
+                <view><text class="evidence-value">{{result.support.historicalPriceSamples??'未返回'}}</text><text class="evidence-label">历史价格样本</text></view>
+              </view>
+<text class="risk-copy">核验不改变信用分，收货前请确认交付内容。</text>
                     <text class="risk-mode">{{result.mode==='RULE_ONLY'?'规则核验 · 样本不足时降级':result.mode==='VALIDATED_FUSION'?'规则 + 孤立森林':result.mode==='CONTROLLED_FUSION'?(result.servingScope==='SITE_WIDE'?'场景训练模型 · 辅助核验':'受控场景模型 · 测试账号'):result.mode}}</text>
                     <view v-for="(value,key) in result.features" :key="key" class="risk-fact"><text>{{featureName(key)}}</text><text>{{formatFeature(key,value)}}</text></view>
                     <text class="risk-copy">近30天创建 {{result.support.created30d}} 笔 / 取消 {{result.support.cancelled30d}} 笔；已结交易 {{result.support.closed30d}} 笔 / 责任违约 {{result.support.responsibleBreaches30d}} 笔。</text>

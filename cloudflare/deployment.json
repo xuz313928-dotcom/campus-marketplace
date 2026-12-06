@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "8f47a8e3-6026-4da4-9bd5-5188e9346486",
-  "verifiedAt": "2026-12-06T14:24:29.485Z",
+  "deploymentId": "e813003c-4fde-420f-b2ae-0d3617be4c3e",
+  "verifiedAt": "2026-12-06T15:06:28.393Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "2f8e5da5c6672547c71ef24e5dd9b9196f1ddd5e22cde4073f8aed42da1445ec",
-  "staticAssetFiles": 732,
-  "staticAssetBytes": 23729268,
+  "staticAssetFiles": 748,
+  "staticAssetBytes": 24929566,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -100,8 +100,8 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 340,
-  "currentBuildStaticAssetBytes": 14033572,
-  "retainedVersionAssets": 392,
+  "currentBuildStaticAssetBytes": 14034057,
+  "retainedVersionAssets": 408,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
   "navigationFailureRecoveryDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 392,
+  "retainedAssetFiles": 408,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "1255af10-6820-4ee5-bba2-8586adc797d4",
+  "versionId": "6890e043-cec4-48ef-930a-145c4fc505d8",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5902,6 +5902,70 @@
         "entry": "/admin/index.html",
         "htmlSha256": "ee957f477c566eb0336a6ef90fded70c1df8c3e5fddda62e6ecdd582bcabda13",
         "mainJsSha256": "fc77769516f5d34867d4b892e8562f8816f0f77cf131cac59e481516b2920459"
+      }
+    ]
+  },
+  "interfaceDensityReview": {
+    "checkedAt": "2026-12-06T15:06:28.393Z",
+    "complete": true,
+    "compactAdminRecordCards": true,
+    "fullReasonsInExistingDetails": true,
+    "creditCalculationDetailsClosedByDefault": true,
+    "creditGoodsTitlesVerified": true,
+    "emptyScoreColumnHidden": true,
+    "zeroScoreSnapshotsPreserved": true,
+    "primaryActionsPreserved": true,
+    "sharedFrontendTestsPassed": 996,
+    "adminTestsPassed": 267,
+    "threeClientBuildsPassed": true,
+    "adminTypeCheckPassed": true,
+    "publishedEntryAndScriptHashChecks": 6,
+    "workerSha256Verified": true,
+    "desktopWidth": 1280,
+    "mobileWidth": 390,
+    "adminDesktopHorizontalOverflowPx": 0,
+    "adminMobileHorizontalOverflowPx": 0,
+    "sampledAdminBodyTextBelow13px": 0,
+    "desktopAndMobileScreenshotsInspected": true,
+    "calculationDisclosureClicked": true,
+    "creditAndRefundDetailsClicked": true,
+    "browserVerifiedRoutes": [
+      "/admin/#/credit",
+      "/admin/#/refunds",
+      "/admin/#/inventory",
+      "/admin/#/delivery-models",
+      "/mobile/#/pages/credit/index"
+    ],
+    "sourceReviewedPanels": [
+      "AlgorithmsPanel",
+      "DeliveryPredictionPanel",
+      "IntegrationSettings",
+      "KnowledgeBasePanel",
+      "OperationsPanel",
+      "RecordCards",
+      "CreditEvidenceSummary",
+      "RiskAdvisory",
+      "CreditPage",
+      "OrderDetail"
+    ],
+    "temporaryBrowserOverridesReset": true,
+    "newBusinessWrites": false,
+    "backendLogicChanged": false,
+    "publishedAssets": [
+      {
+        "entry": "/index.html",
+        "htmlSha256": "b87d054ea502de8e72599060cd30ea3fa0c947ba87a9cb536fb4edf7aa3019da",
+        "mainJsSha256": "40786d1c011a58529345e376a210228e661cb085ce9202bb7f6c202f79db31ce"
+      },
+      {
+        "entry": "/mobile/index.html",
+        "htmlSha256": "d3baecbd56af70e0e5cddc55f9eb0fcf24adeafb24c2d5c8e918f7a3e4d212f4",
+        "mainJsSha256": "29fa1bf0dd9d8afdb73d8f0eb42527e0fe83210fcac2475377cab7da9662be3a"
+      },
+      {
+        "entry": "/admin/index.html",
+        "htmlSha256": "a35f9e84f4cdf4bdc038364a451ab1cbb19a6aee57c47d85bc0a9a87bffc5df8",
+        "mainJsSha256": "288124a58e92bfaa4a9a9b38beda573c7a22cad34a85c34f2de415ecf158cf1f"
       }
     ]
   }

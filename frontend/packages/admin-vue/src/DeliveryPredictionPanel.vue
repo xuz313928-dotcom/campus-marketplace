@@ -151,7 +151,7 @@ async function rank(){
     </div>
     <el-empty v-else description="尚无模型版本" :image-size="88"/>
    </template>
-   <p class="version-scope">用途：交付关注排序。</p>
+
   </el-card>
   <template v-else>
    <a v-if="props.mode==='single'" href="#/delivery-priority" class="back-link">← 返回交付排序</a>
@@ -159,7 +159,7 @@ async function rank(){
     <div class="panel-heading"><div><h3>当前模型</h3><p>{{!modelReady?'状态待确认':active.recordId!=null?'模型 #'+active.recordId+' · 已启用':'尚未启用模型'}}</p></div><a href="#/delivery-models" class="model-management-link">管理模型</a></div>
     <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon/>
     <el-alert v-if="modelError" type="error" :title="'模型状态读取失败：'+modelError" :closable="false" show-icon/>
-    <p class="version-scope">分数仅供交付关注排序，不改变信誉分或交易裁决。</p>
+    <details class="supporting-details"><summary>排序用途</summary><p>分数用于安排交付关注顺序，不改变信誉分或交易裁决。</p></details>
    </el-card>
    <el-card v-if="props.mode!=='single'" shadow="never" v-loading="casesLoading">
     <div class="panel-heading"><div><h3>订单关注顺序</h3><p>按当前模型对已导入的公开订单排序。</p></div><el-button type="primary" :disabled="!canRank" :loading="busy==='rank'" @click="rank">生成排序</el-button></div>

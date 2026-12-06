@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -152,4 +152,12 @@ test('pending and uncertain channel refunds expose the correct original-request 
 test('uncertain arbitration failure stays visible with original request values and no automatic replay',async()=>{
  let posts=0;const p=workbench(async(path,method)=>{if(method==='POST'){posts++;throw Error('渠道结果待核对，请保留原退款单');}return path.includes('?')?{content:[],totalElements:0}:{id:6,status:'ARBITRATING'};});
  try{p.tab.value='disputes';p.begin('arbitrate',{id:6,amount:2.35,initiatorId:19,respondentId:18});p.form.result='FULL_REFUND';p.form.reason='受控退款尚待渠道核对，必须保留原请求号并且不可自动重发';await p.submitAction();assert.equal(posts,1);assert.equal(p.action.value,'arbitrate');assert.match(p.actionError.value,/原退款单/);assert.equal(p.form.refundAmount,2.35);p.begin('appeal',{id:7});assert.equal(p.actionError.value,'');}finally{p.close();}
+});
+
+
+test('credit titles accept both deployed and shared DTO fields without blank goods cells',()=>{
+ const p=workbench(async()=>({}));try{assert.equal(p.creditTitle({id:1,title:'云端商品'}),'云端商品');assert.equal(p.creditTitle({id:2,goodsTitle:'共享商品'}),'共享商品');assert.equal(p.creditTitle({id:3}),'交易记录 #3');}finally{p.close()}
+});
+test('evidence-only credit lists hide the empty score column while zero-valued snapshots remain visible',()=>{
+ const p=workbench(async()=>({}));try{p.tab.value='credit';p.rows.value=[{id:1,eventType:'BREACH',evidenceDelta:0,status:'REVOKED'}];assert.equal(p.hasScoreSnapshots.value,false);p.rows.value.push({id:2,scoreBefore:0,scoreAfter:5});assert.equal(p.hasScoreSnapshots.value,true);p.rows.value=[{id:3,scoreBefore:null,scoreAfter:null}];assert.equal(p.hasScoreSnapshots.value,false);}finally{p.close()}
 });

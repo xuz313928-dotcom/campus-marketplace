@@ -45,7 +45,7 @@ async function inspect(row:Row){
  finally{if(current(v)&&request===detailSequence)detailBusy.value=false}
 }
 const fieldNames:Record<string,string>={id:'编号',title:'名称',description:'说明',content:'正文',code:'编码',name:'名称',status:'状态',enabled:'启用',builtIn:'内置角色',price:'售价',stock:'库存',sellerId:'卖家编号',categoryId:'分类编号',campusId:'校园编号',goodsType:'商品类型',virtualDeliveryMode:'虚拟交付方式',deliveryMethod:'交付方式',createdAt:'创建时间',updatedAt:'更新时间',orderNo:'订单号',orderId:'订单编号',goodsTitle:'商品名称',buyerUsername:'买家账号',sellerUsername:'卖家账号',transactionId:'渠道流水号',amount:'金额',paymentMethod:'支付方式',paidAt:'支付时间',trackingAvailable:'物流查询可用',trackingMessage:'物流数据来源',trackingNumber:'运单号',logisticsCompany:'承运商',currentLocation:'当前位置',estimatedDeliveryTime:'预计送达',actualDeliveryTime:'实际送达',isOvertime:'是否超时',syncCount:'同步次数',lastSyncTime:'最近同步',nextSyncAt:'下次可查询时间',tradeId:'交易编号',reviewerId:'评价人',revieweeId:'被评价人',rating:'星级',reporterName:'举报人',targetType:'对象类型',targetId:'对象编号',reason:'原因',handlerName:'处理人',handleResult:'处理结果',operatorName:'操作人',operatorId:'操作人编号',actionType:'操作类型',details:'处理依据',result:'结果',receiverId:'接收用户',type:'通知类型',relatedId:'关联编号',relatedType:'关联类型',readAt:'阅读时间',emailSent:'邮件已发送',permissions:'权限集合',parentId:'上级分类',sortOrder:'展示顺序',iconUrl:'入口图片',usageCount:'使用次数',userCount:'关联用户',permissionCount:'权限数量'}
-function mobileFields(row:Row){return listColumns.value.filter(c=>!['id','title','name','status','goodsTitle','orderNo','trackingNumber'].includes(c.key)&&c.kind!=='image').slice(0,4).map(c=>({label:c.name,value:c.kind==='money'?amount(row[c.key]):text(row[c.key],c.key)}))}
+function mobileFields(row:Row){return listColumns.value.filter(c=>!['id','title','name','status','goodsTitle','orderNo','trackingNumber','description','reason','content','createdAt','updatedAt'].includes(c.key)&&c.kind!=='image').slice(0,2).map(c=>({label:c.name,value:c.kind==='money'?amount(row[c.key]):text(row[c.key],c.key)}))}
 function mobileStatus(row:Row){return text(row.status??(typeof row.enabled==='boolean'?(row.enabled?'启用':'停用'):null),'status')}
 const syncingTracking=ref(false)
 async function syncTracking(){
@@ -210,7 +210,7 @@ onMounted(load)
   <template #footer><el-button :disabled="saving||uploadingIcon" @click="editing=false">取消</el-button><el-button type="primary" :loading="saving" :disabled="!formValid||uploadingIcon" @click="save">保存</el-button></template>
  </el-dialog>
  <el-dialog :model-value="!!decision" :title="decision?.name" width="min(520px, 94vw)" :close-on-click-modal="false" @update:model-value="(value:boolean)=>!value&&!saving&&(decision=null)">
-  <p>{{resourceKey==='reviews'?'仅处理评价展示状态，保留原始记录和信用流水。':'请核对当前记录并填写处理依据。'}}</p>
+  <p v-if="resourceKey==='reviews'">本次仅调整评价展示状态。</p>
   <el-input v-model="reason" type="textarea" :rows="4" placeholder="处理原因，5～200 字" maxlength="200" show-word-limit/>
   <el-alert v-if="decisionError" :title="decisionError" type="error" :closable="false"/>
   <template #footer><el-button :disabled="saving" @click="decision=null">取消</el-button><el-button type="primary" :loading="saving" :disabled="reason.trim().length<5||reason.trim().length>200" @click="submitDecision">确认处理</el-button></template>
