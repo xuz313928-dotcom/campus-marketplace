@@ -50,4 +50,33 @@ class AlipayMerchantAndRefundTest {
         assertThatThrownBy(() -> service.refund(order, BigDecimal.ONE, "R1")).isInstanceOf(BusinessException.class);
         verifyNoInteractions(client);
     }
+
+    Order paidOrder(){return Order.builder().orderNo("O1").actualAmount(new BigDecimal("12.34"))
+            .paymentMethod("ALIPAY").paymentTransactionId("T1").paymentTime(java.time.LocalDateTime.now())
+            .status(com.campus.marketplace.common.enums.OrderStatus.COMPLETED).build();}
+    com.alipay.api.response.AlipayTradeQueryResponse closedTrade(){
+        var r=new com.alipay.api.response.AlipayTradeQueryResponse();r.setCode("10000");r.setOutTradeNo("O1");
+        r.setTradeNo("T1");r.setTotalAmount("12.34");r.setTradeStatus("TRADE_CLOSED");return r;
+    }
+    void closedRefund() throws Exception {configure();var r=new AlipayTradeRefundResponse();r.setCode("40004");r.setSubCode("ACQ.TRADE_HAS_CLOSE");when(client.execute(any(AlipayTradeRefundRequest.class))).thenReturn(r);}
+    @Test void verifiedPaidClosedTradeReconcilesFullRefundWithoutClaimingAnotherFundsMovement() throws Exception {
+        closedRefund();when(client.execute(any(com.alipay.api.request.AlipayTradeQueryRequest.class))).thenReturn(closedTrade());
+        assertThat(service.refund(paidOrder(),new BigDecimal("12.34"),"R1")).isTrue();
+    }
+    @Test void closedUnpaidPartialOrUnverifiedOrdersCannotBeMarkedRefunded() throws Exception {
+        closedRefund();var order=paidOrder();assertThat(service.refund(order,BigDecimal.ONE,"R1")).isFalse();
+        order.setPaymentTime(null);assertThat(service.refund(order,new BigDecimal("12.34"),"R1")).isFalse();
+        order=paidOrder();order.setStatus(com.campus.marketplace.common.enums.OrderStatus.PENDING_PAYMENT);assertThat(service.refund(order,new BigDecimal("12.34"),"R1")).isFalse();
+        order=paidOrder();order.setPaymentTransactionId(null);assertThat(service.refund(order,new BigDecimal("12.34"),"R1")).isFalse();
+        verify(client,never()).execute(any(com.alipay.api.request.AlipayTradeQueryRequest.class));
+    }
+    @Test void priorRefundRecoveryRejectsDifferentTransactionAmountOrNonterminalStatus() throws Exception {
+        closedRefund();for(int i=0;i<3;i++){var q=closedTrade();if(i==0)q.setTradeNo("OTHER");if(i==1)q.setTotalAmount("9.99");if(i==2)q.setTradeStatus("TRADE_SUCCESS");
+            when(client.execute(any(com.alipay.api.request.AlipayTradeQueryRequest.class))).thenReturn(q);
+            assertThat(service.refund(paidOrder(),new BigDecimal("12.34"),"R1")).isFalse();}
+    }
+    @Test void querySignatureFailureLeavesRefundUnconfirmed() throws Exception {
+        closedRefund();when(client.execute(any(com.alipay.api.request.AlipayTradeQueryRequest.class))).thenThrow(new com.alipay.api.AlipayApiException("isolated invalid signature"));
+        assertThat(service.refund(paidOrder(),new BigDecimal("12.34"),"R1")).isFalse();
+    }
 }

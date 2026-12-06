@@ -194,7 +194,27 @@ public class AlipayPaymentService {
             model.setRefundReason("校园交易售后退款");
             request.setBizModel(model);
             var response = alipayClient.execute(request);
-            return response != null && response.isSuccess();
+            if (response != null && response.isSuccess()) return true;
+            // Already-paid + channel-closed + identical transaction/amount proves a prior full refund.
+            // This reconciles the outcome; it does not claim that this request moved funds.
+            if (response != null && "ACQ.TRADE_HAS_CLOSE".equals(response.getSubCode())
+                    && "ALIPAY".equals(order.getPaymentMethod()) && order.getPaymentTime() != null
+                    && hasText(order.getPaymentTransactionId()) && order.getActualAmount() != null
+                    && amount.compareTo(order.getActualAmount()) == 0
+                    && java.util.Set.of(com.campus.marketplace.common.enums.OrderStatus.PAID,
+                            com.campus.marketplace.common.enums.OrderStatus.SHIPPED, com.campus.marketplace.common.enums.OrderStatus.DELIVERED,
+                            com.campus.marketplace.common.enums.OrderStatus.COMPLETED, com.campus.marketplace.common.enums.OrderStatus.REVIEWED,
+                            com.campus.marketplace.common.enums.OrderStatus.REFUNDING).contains(order.getStatus())) {
+                try {
+                    var trade = queryPayment(order.getOrderNo());
+                    if ("TRADE_CLOSED".equals(trade.tradeStatus()) && order.getPaymentTransactionId().equals(trade.tradeNo())
+                            && amount.compareTo(trade.totalAmount()) == 0) {
+                        log.info("支付宝已核实原支付的全额退款终态: orderNo={}", order.getOrderNo());
+                        return true;
+                    }
+                } catch (BusinessException unresolved) { return false; }
+            }
+            return false;
         } catch (AlipayApiException e) {
             log.warn("支付宝退款请求失败，后续使用相同退款号重试: refundNo={}", refundNo);
             return false;

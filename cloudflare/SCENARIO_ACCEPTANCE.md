@@ -77,3 +77,35 @@ node cloudflare/scripts/controlled-scenarios.mjs seed
 线上验收发现无履约历史且无规则命中的商品被森林评分提示为中等风险，已修复为核对资料提示；实际规则异常仍保留核验提示。模型分值不直接扣分、不自动作出交易责任裁决。全站推理和真实交易训练样本积累分别记录，真实校准的120件门槛保持。
 
 本次云端206项、Spring相关163项、后台261项回归通过，共用网页与手机测试及三端构建通过；线上三端HTML与主脚本均与构建一致，Worker模块SHA256已核对。浏览器刷新后台已显示全站运行与16/14样本变化，手机窄屏和1280宽电脑截图完成检查，临时视口已恢复。运行原始数据、凭证及操作输入保留在忽略目录，不提交Git。
+
+
+### 普通权限账号全流程复测（2026-12-06）
+
+复用3个带受控来源标记的普通USER账号，实际完成一笔预约和一笔线上订单。买卖双方均不能访问后台；非参与者无法查看交易。两笔交易创建时均保存SITE_WIDE、CONTROLLED_FUSION及模型#1156的快照，当前核验继续按全站范围服务。未将这些测试账号伪称真实人群独立样本。
+
+预约经过接受、双向确认、争议、责任裁决、申诉和改判。线上订单在支付宝沙箱收银台实际支付0.02元，渠道查单验签后完成发货与收货确认，再经过纠纷、全额退款、责任裁决、申诉和改判。两条流程卖家信誉均为50 → 33.33 → 50，核验特征中的责任违约率与信誉概率同步变化。改判后预约恢复PENDING履约观察，已退款订单仍为REVOKED，不恢复正履约加分。原始交易前快照保持版本1，事后变化体现在当前核验和结果标签中。
+
+本轮首次查单遇到一次沙箱连接超时，保留原订单后重查成功，没有直接写入支付成功。管理员业务函数在隔离副本运行后，验收脚本曾把纠纷对外COMPLETED状态与内部UPHELD状态混淆，导致实际渠道退款后操作保存中断；已修正断言并在外部调用前保留必要请求输入。后续坚持核对已保存的同一请求号，未把新的资金动作记录成成功。
+
+补齐“已验证付款、渠道已经全额退款但本地未同步”的核对路径：只在退款响应为ACQ.TRADE_HAS_CLOSE时，再查单并验证原订单号、渠道交易号、总金额、付款证据和TRADE_CLOSED终态；只处理全额申请。Cloudflare还拒绝与其他已记录退款重复计数，并在提交事务中校验。核对记录明确保存channelResolution=PRIOR_FULL_REFUND、refundRequestSucceeded=false，表示确认既有资金结果。未付款关闭、部分退款、金额或交易号不符、验签失败均不能据此推进退款。Spring沙箱服务同步实现付款证据和渠道交易/金额校验。
+
+依据：[支付宝官方交易状态说明](https://global.alipay.com/developer/helpcenter/detail?_route=sg&categoryId=67616&knowId=201602452385&sceneCode=AC_DEV)。关闭状态也可能来自未付款超时，因此必须同时具备原先已经核实的付款证据，不能仅凭TRADE_CLOSED推定退款。
+
+复测使用现有管理员业务函数与源记录版本保护处理受控案例，普通用户操作和最终结果均通过线上API核对。原始业务、请求号及凭据仅保存在忽略目录；不提交Git。没有改变线上时钟或手工改信誉分。验收后两件商品均已售或下架，两笔交易无待处理争议、申诉或未付款状态。
+
+线上16项检查通过；本轮线上记录副本完成8项信誉和快照检查，另运行19项训练链路回归。仅隔离时钟推进8天，已核对观察期、同对手同月限额、责任事件再生效及申诉冲正；退款订单在结算和改判后仍不产生正履约加分。重复结算不重复记账。
+
+```powershell
+$env:CAMPUS_QA_RUN='your_run' # 先按现有live-extreme入口准备该批普通QA账号
+$env:NODE_USE_ENV_PROXY='1'
+node cloudflare/scripts/sitewide-lifecycle.mjs prepare
+node cloudflare/scripts/sitewide-lifecycle.mjs meetup
+node cloudflare/scripts/sitewide-lifecycle.mjs case meetup
+# 按明确标注的场景处理测试裁决，再运行after-decision / appeal / after-appeal。
+# pay order准备沙箱收银台；实际付款后fulfill order，再走case / after-decision / appeal / after-appeal order。
+node cloudflare/scripts/sitewide-lifecycle.mjs finish
+# 经授权部署连接导出同批记录的必要字段副本后：
+node cloudflare/scripts/rehearse-current-credit.mjs --sitewide
+```
+
+Cloudflare218项、Spring支付与信誉相关130项回归通过。线上Worker模块SHA256已核对，新部署保留网页、手机和后台资产；三端HTML和主脚本与既有构建逐字节一致。全站模型#1156和全站开关持续启用。Spring代码已编译测试，本地服务未重启。

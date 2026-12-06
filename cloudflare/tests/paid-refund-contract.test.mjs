@@ -77,3 +77,31 @@ test("validly signed notification for a different amount cannot pay the order", 
   await assert.rejects(pay, (e) => e.status === 400);
   assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state, "PENDING_PAYMENT");
 });
+
+
+// Signed channel responses verify prior full-refund reconciliation without trusting a closed unpaid order.
+async function closedRefundFixture(t, options={}) {
+  const f=await fixture(t),keys=await paymentKeys;
+  const body=JSON.parse(f.trade.body);body.paymentTime=new Date().toISOString();f.db.db.prepare('UPDATE records SET body=? WHERE id=?').run(JSON.stringify(body),f.trade.id);
+  const refund=await create(f.db,'refund',{tradeId:f.trade.id,refundNo:'ISOLATED-CLOSED',refundAmount:options.amount??1},{ownerId:2,peerId:3,goodsId:f.trade.goods_id,state:'PENDING'});
+  const key=await crypto.subtle.exportKey('pkcs8',keys.privateKey),publicKey=await crypto.subtle.exportKey('spki',keys.publicKey);
+  const env={ALIPAY_CONFIG:JSON.stringify({appId:'ISOLATED-APP',sellerId:'ISOLATED-SELLER',privateKey:Buffer.from(key).toString('base64'),publicKey:Buffer.from(publicKey).toString('base64')})};
+  const requests=[],realFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=realFetch});
+  globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://openapi-sandbox.dl.alipaydev.com/gateway.do');const params=new URLSearchParams(init.body),method=params.get('method'),biz=JSON.parse(params.get('biz_content'));requests.push({method,biz});
+    const value=method==='alipay.trade.refund'?{code:'40004',sub_code:'ACQ.TRADE_HAS_CLOSE'}:{code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_CLOSED',...options.query};
+    const raw=JSON.stringify(value),signature=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64');
+    return new Response(JSON.stringify({[method.replaceAll('.','_')+'_response']:value,sign:options.badQuerySignature&&method==='alipay.trade.query'?'invalid':signature}));
+  };
+  return{...f,refund,requests,refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
+}
+test('verified paid trade closed by a prior full refund is reconciled and revokes positive credit',async t=>{
+ const f=await closedRefundFixture(t);for(const user of[2,3])f.db.db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(?,?, 'ORDER',?,'FULFILLMENT','PENDING',?,?,?,?,?)").run(user,user===2?3:2,f.trade.id,new Date().toISOString(),new Date().toISOString(),'2026-12','isolated',new Date().toISOString());
+ const r=await f.refundNow();assert.equal(r.status,'REFUNDED');assert.equal(r.channelResolution,'PRIOR_FULL_REFUND');assert.equal(r.refundRequestSucceeded,false);assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.trade.id).state,'REFUNDED');assert.equal(f.db.db.prepare("SELECT count(*) n FROM credit_events WHERE state='REVOKED'").get().n,2);assert.deepEqual(f.requests.map(x=>x.method),['alipay.trade.refund','alipay.trade.query']);
+});
+for(const [name,query]of [['waiting',{trade_status:'WAIT_BUYER_PAY'}],['still paid',{trade_status:'TRADE_SUCCESS'}],['different trade',{trade_no:'OTHER'}],['different order',{out_trade_no:'OTHER'}],['different amount',{total_amount:'2.00'}],['different seller',{seller_id:'OTHER'}]])test('closed refund recovery rejects '+name,async t=>{const f=await closedRefundFixture(t,{query});await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.trade.id).state,'PAID');});
+test('closed refund recovery rejects an invalid signed query',async t=>{const f=await closedRefundFixture(t,{badQuerySignature:true});await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.trade.id).state,'PAID');});
+test('a partial refund cannot claim a prior full refund',async t=>{const f=await closedRefundFixture(t,{amount:.1});await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.requests.length,1);});
+test('an unpaid order cannot use closed-trade reconciliation',async t=>{const f=await closedRefundFixture(t);const b=JSON.parse(f.db.db.prepare('SELECT body FROM records WHERE id=?').get(f.trade.id).body);delete b.paymentVerified;f.db.db.prepare("UPDATE records SET state='PENDING_PAYMENT',body=? WHERE id=?").run(JSON.stringify(b),f.trade.id);await assert.rejects(f.refundNow,e=>e.status===409);assert.equal(f.requests.length,0);});
+test('a prior recorded refund cannot be counted again under another request',async t=>{const f=await closedRefundFixture(t);await create(f.db,'refund',{tradeId:f.trade.id,refundNo:'ISOLATED-OTHER',refundAmount:.1,channelVerified:true},{state:'REFUNDED'});await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.requests.length,1);});
+
+test('missing original payment time cannot establish a prior full refund',async t=>{const f=await closedRefundFixture(t);const b=JSON.parse(f.db.db.prepare('SELECT body FROM records WHERE id=?').get(f.trade.id).body);delete b.paymentTime;f.db.db.prepare('UPDATE records SET body=? WHERE id=?').run(JSON.stringify(b),f.trade.id);await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.requests.length,1);});
