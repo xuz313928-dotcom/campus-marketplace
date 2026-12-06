@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reservationProgress, reservationNextStep, buildReservationReview, reviewUnavailableText, reservationTone } from '../src/lib/reservation-ui.mjs';
+import { reservationCaseStatus, reservationReviewRole, canRequestCaseAppeal, reservationProgress, reservationNextStep, buildReservationReview, reviewUnavailableText, reservationTone } from '../src/lib/reservation-ui.mjs';
 
 test('取消、拒绝和过期的预约以关闭节点结束，不再显示待成交进度', () => {
   for (const status of ['CANCELLED', 'REJECTED', 'EXPIRED']) {
@@ -40,4 +40,10 @@ test('评价只提交整数星级、去重后的标签和不超过后端上限�
   assert.equal(buildReservationReview(4, '', '字'.repeat(500)).content.length, 500);
   assert.throws(() => buildReservationReview(4, '', '字'.repeat(501)), /500/);
   assert.throws(() => buildReservationReview(4, '字'.repeat(201), ''), /200/);
+});test('兼容两种后端的评价方字段，不把未知评价方冒充为卖家',()=>{
+ assert.equal(reservationReviewRole({role:'BUYER'}),'BUYER');assert.equal(reservationReviewRole({reviewerRole:'BUYER'}),'BUYER');assert.equal(reservationReviewRole({reviewerId:18},{buyerId:19,sellerId:18}),'SELLER');assert.equal(reservationReviewRole({}), '');
+});
+test('改判优先于原裁决，待复核与已处理申诉不会再提供重复入口',()=>{
+ for(const entry of [{status:'OVERTURNED',decision:'UPHELD'},{status:'DECIDED',decision:'UPHELD',appealStatus:'OVERTURNED'},{status:'OVERTURNED',decision:'UPHELD',appealResult:'OVERTURNED'}]){assert.equal(reservationCaseStatus(entry),'原裁决已撤销');assert.equal(canRequestCaseAppeal(entry),false);}
+ assert.equal(reservationCaseStatus({status:'UPHELD',appealStatus:'PENDING'}),'申诉复核中');assert.equal(canRequestCaseAppeal({status:'UPHELD',appealStatus:'PENDING'}),false);assert.equal(canRequestCaseAppeal({status:'DECIDED',decision:'UPHELD'}),true);assert.equal(canRequestCaseAppeal({status:'PENDING'}),false);
 });

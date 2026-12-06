@@ -8,7 +8,7 @@ const setup=parse(readFileSync(new URL('../src/CreditEvidenceSummary.vue',import
 const source=ts.transpileModule(setup,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 function summary(account){
   const props=reactive({account});
-  const state=new Function('computed','defineProps',source+';return {growth,referenceLabel,evidenceLabel,verification,count};')(computed,()=>props);
+  const state=new Function('computed','defineProps',source+';return {growth,referenceLabel,evidenceLabel,verification,count,calibrationLabel};')(computed,()=>props);
   return {...state,props};
 }
 const profile={minimumEvidence:3,referenceProgress:33,recordStatus:'LIMITED',emailVerified:true,phoneVerified:false,observationDays:7};
@@ -30,4 +30,7 @@ test('换用户后立即清除旧档案，无效核验和超出范围的进度�
   for(const value of [null,[],{...profile,emailVerified:'true'},{...profile,referenceProgress:101},{...profile,minimumEvidence:0},{...profile,recordStatus:'GOOD'}]){
     h.props.account={growth:value};assert.equal(h.growth.value,null);assert.equal(h.referenceLabel.value,'未返回');
   }
+});test('校准状态使用中文含义，换账号与未知状态不泄露内部枚举',()=>{
+ const h=summary({calibrationStatus:'CANDIDATE'});assert.match(h.calibrationLabel.value,/规则计分运行中/);assert.doesNotMatch(h.calibrationLabel.value,/CANDIDATE/);
+ h.props.account={calibrationStatus:'CALIBRATED'};assert.match(h.calibrationLabel.value,/已完成/);h.props.account={calibrationStatus:'UNKNOWN_CODE'};assert.equal(h.calibrationLabel.value,'参数校准状态待更新');
 });

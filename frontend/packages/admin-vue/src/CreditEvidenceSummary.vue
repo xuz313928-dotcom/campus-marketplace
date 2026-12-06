@@ -16,6 +16,8 @@ const growth = computed(() => {
     || !Number.isInteger(value.observationDays) || value.observationDays < 0) return null
   return value
 })
+const calibrationLabels: Record<string,string> = {CANDIDATE:'规则计分运行中，参数待样本校准',CALIBRATED:'参数已完成样本校准',VALIDATED:'参数已验证'}
+const calibrationLabel = computed(() => calibrationLabels[String(props.account.calibrationStatus)] || '参数校准状态待更新')
 const referenceLabel = computed(() => growth.value?.recordStatus === 'LIMITED' ? '记录量较少' : ['REFERENCE','AVAILABLE'].includes(growth.value?.recordStatus) ? '已达参考门槛' : '未返回')
 </script>
 <template>
@@ -29,7 +31,7 @@ const referenceLabel = computed(() => growth.value?.recordStatus === 'LIMITED' ?
       <el-descriptions :column="2" size="small" border><el-descriptions-item label="有效履约">{{count(account.fulfillmentPoints)}} 笔</el-descriptions-item><el-descriptions-item label="确认违约">{{count(account.penaltyPoints)}} 笔</el-descriptions-item><el-descriptions-item label="邮箱核验">{{verification(growth?.emailVerified)}}</el-descriptions-item><el-descriptions-item label="手机核验">{{verification(growth?.phoneVerified)}}</el-descriptions-item><el-descriptions-item label="记录参考度">{{referenceLabel}}</el-descriptions-item><el-descriptions-item label="观察期">{{growth ? growth.observationDays+' 天' : '—'}}</el-descriptions-item></el-descriptions>
       <template v-if="growth"><el-progress :percentage="growth.referenceProgress" color="var(--brand-accent-ink)"/><p class="note">参考门槛为 {{growth.minimumEvidence}} 有效证据量。进度表示记录积累程度，不代表信用好坏；账号核验不直接加分。</p></template><p v-else class="note">信用分析尚未返回，请刷新后查看。</p>
     </div>
-    <el-alert :title="account.calibrationStatus || '参数校准状态未读取'" type="info" :closable="false" show-icon/><p class="rule">{{account.ruleText}}</p>
+    <el-alert :title="calibrationLabel" type="info" :closable="false" show-icon/><p class="rule">{{account.ruleText}}</p>
     <p class="note">当前分数随证据衰减重算；下方区分履约证据与历史分数快照，证据数量不等于直接加减分。</p>
   </div>
 </template>

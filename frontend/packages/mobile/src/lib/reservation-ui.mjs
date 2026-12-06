@@ -57,4 +57,20 @@ export function reviewUnavailableText(item, now = Date.now()) {
   if (item?.hasReviewed) return '你已提交评价，无需重复提交。对方的评价在双方互评或评价期结束后公开。';
   if (item?.reviewDeadline && Date.parse(item.reviewDeadline) < now) return '评价窗口已结束，可以查看已公开的评价。';
   return '当前暂不可评价，请刷新查看最新交易状态。';
+}export function reservationReviewRole(entry, item = {}) {
+ const role = entry?.role || entry?.reviewerRole;
+ if (['BUYER', 'SELLER'].includes(role)) return role;
+ const user = entry?.reviewerId;
+ if (user != null && item.buyerId != null && String(user) === String(item.buyerId)) return 'BUYER';
+ if (user != null && item.sellerId != null && String(user) === String(item.sellerId)) return 'SELLER';
+ return '';
+}export function reservationCaseStatus(entry) {
+ if (entry?.status === 'OVERTURNED' || entry?.appealStatus === 'OVERTURNED' || entry?.appealResult === 'OVERTURNED') return '原裁决已撤销';
+ if (entry?.appealStatus === 'PENDING') return '申诉复核中';
+ if (['PENDING', 'ESCALATED', 'PROCESSING'].includes(entry?.status)) return '平台处理中';
+ return ({REJECTED:'争议不成立',UPHELD:'争议成立',INSUFFICIENT:'证据不足'})[entry?.decision || entry?.status] || '处理状态待更新';
+}
+export function canRequestCaseAppeal(entry) {
+ return !entry?.appealStatus && !entry?.appealResult && entry?.status !== 'OVERTURNED'
+   && ['UPHELD', 'REJECTED', 'INSUFFICIENT'].includes(entry?.decision || entry?.status);
 }

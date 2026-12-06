@@ -146,3 +146,27 @@ test('管理员不能代替买卖双方发布交易评价',async t=>{
  const f=await fixture(t);f.insert(21,'meetup','COMPLETED',{completedAt:new Date().toISOString(),buyerConfirmed:true,sellerConfirmed:true,pendingCaseCount:0});const before=JSON.stringify(f.db.db.prepare('SELECT * FROM records WHERE id=21').get());
  await assert.rejects(()=>commerceRoutes({...f.ctx,path:'/meetups/21/reviews',body:{rating:1,content:'隔离管理员不能代替交易双方发表评价'}}),e=>e.status===403);assert.equal(f.db.db.prepare("SELECT COUNT(*) n FROM records WHERE kind='review'").get().n,0);assert.equal(JSON.stringify(f.db.db.prepare('SELECT * FROM records WHERE id=21').get()),before);
 });
+
+
+test('预约详情与后台返回申诉实时状态，读取不改写原裁决',async t=>{
+ const f=await fixture(t);f.upheld();f.openAppeal();const before=f.db.db.prepare('SELECT body,revision FROM records WHERE id=30').get();
+ let trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.cases[0].appealStatus,'PENDING');assert.equal(trade.cases[0].appealReason,'独立补充真实凭证申请复核');
+ const detail=await adminRoutes({...f.ctx,path:'/admin/meetups/cases/30',method:'GET'});assert.equal(detail.appealStatus,'PENDING');assert.deepEqual(f.db.db.prepare('SELECT body,revision FROM records WHERE id=30').get(),before);
+ await f.appeal();trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.cases[0].appealStatus,'OVERTURNED');assert.equal(trade.cases[0].decision,undefined);assert.match(trade.cases[0].appealNote,/撤销/);
+});
+test('旧改判记录无需补写历史数据即可显示撤销状态',async t=>{
+ const f=await fixture(t);f.insert(30,'case','OVERTURNED',{tradeType:'MEETUP',tradeId:20,decision:'UPHELD',appealResult:'OVERTURNED'});const trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.cases[0].appealStatus,'OVERTURNED');assert.equal(trade.cases[0].decision,'UPHELD');
+});
+test('不同参与方申诉中，新的驳回不能掩盖另一条待复核记录',async t=>{
+ const f=await fixture(t);f.upheld();f.openAppeal();f.insert(41,'appeal','REJECTED',{tradeType:'MEETUP',tradeId:20,targetType:'case',targetId:30,reviewComment:'隔离另一参与方的申诉已驳回'},3,2);
+ const detail=await adminRoutes({...f.ctx,path:'/admin/meetups/cases/30',method:'GET'});assert.equal(detail.appealStatus,'PENDING');assert.equal(detail.pendingAppealCount,1);
+});
+test('我的申诉按目标类型与编号分页过滤，并使用前端统一目标枚举',async t=>{
+ const f=await fixture(t);f.upheld();f.openAppeal();f.insert(41,'appeal','PENDING',{tradeType:'ORDER',tradeId:21,targetType:'dispute',targetId:31});
+ const p=new URLSearchParams({targetType:'MEETUP_CASE_DECISION',targetId:'30',size:'1'});const r=await commerceRoutes({...f.ctx,user:{id:2,roles:['USER']},path:'/appeals/my',method:'GET',params:p});assert.equal(r.totalElements,1);assert.equal(r.content[0].targetType,'MEETUP_CASE_DECISION');assert.equal(r.content[0].targetId,30);
+});
+test('预约详情隐藏评价正文且不展示已作废评价，保留真实评价方身份',async t=>{
+ const f=await fixture(t);f.insert(60,'review','HIDDEN',{tradeType:'MEETUP',tradeId:20,rating:1,content:'隔离已隐藏原文不可继续显示'},2,3);
+ let trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.reviews.length,1);assert.equal(trade.reviews[0].reviewerRole,'BUYER');assert.notEqual(trade.reviews[0].content,'隔离已隐藏原文不可继续显示');
+ f.db.db.prepare("UPDATE records SET state='VOIDED' WHERE id=60").run();trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.reviews.length,0);
+});
