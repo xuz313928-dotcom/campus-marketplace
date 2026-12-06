@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -141,4 +141,10 @@ test('AI配置子页支持直接刷新与返回，导航仍高亮AI接入，链�
 test('线上申诉改判后的详情明确原裁决已撤销，保留原结果作为历史',()=>{
  const p=workbench(async()=>({}),undefined,undefined,undefined,value=>({UPHELD:'投诉成立'}[value]||value));
  try{p.detail.value={status:'COMPLETED',appealStatus:'OVERTURNED',decision:'UPHELD'};assert.equal(p.fieldText('decision','UPHELD'),'已撤销（原裁决：投诉成立）');assert.equal(p.detail.value.decision,'UPHELD');p.detail.value={status:'COMPLETED',decision:'UPHELD'};assert.equal(p.fieldText('decision','UPHELD'),'投诉成立');}finally{p.close();}
+});
+
+
+test('pending and uncertain channel refunds expose the correct original-request actions',()=>{
+ const p=workbench(async()=>({}));
+ try{p.tab.value='refunds';for(const status of ['APPLIED','APPROVED','FAILED','PROCESSING']){p.detail.value={status};assert.equal(p.canApproveRefund.value,true,status);assert.equal(p.canRejectRefund.value,status==='APPLIED',status);}for(const status of ['REFUNDED','REJECTED','CANCELLED']){p.detail.value={status};assert.equal(p.canApproveRefund.value,false,status);assert.equal(p.canRejectRefund.value,false,status);}p.detail.value={status:'APPLIED',disputeId:1};assert.equal(p.canRejectRefund.value,false);}finally{p.close();}
 });

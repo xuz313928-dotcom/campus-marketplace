@@ -91,11 +91,11 @@
       <view v-if="!['PENDING_PAYMENT','CANCELLED'].includes(order.status)" class="order-card service-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="help" size="19" color="var(--brand-ink)"/><text>售后与帮助</text></view></view>
         <button class="service-link" :disabled="busy" @click="go('/pages/disputes/index?orderId='+order.id)"><view><text>交易纠纷与证据</text></view><uni-icons type="right" size="14" color="var(--brand-muted)"/></button>
-        <template v-if="isBuyer&&['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.status)">
+        <template v-if="canApplyRefund">
           <button class="service-link refund-toggle" :disabled="busy||loading||!!error" @click="toggleRefund"><view><text>退款与售后</text></view><view class="service-action"><text>{{refundOpen?'收起':'申请退款'}}</text><uni-icons :type="refundOpen?'top':'right'" size="13" color="var(--brand-muted)"/></view></button>
           <view v-if="refundOpen" class="refund-form edit-fields"><text class="field-label">退款原因与诉求</text><uni-easyinput primary-color="var(--brand-accent)" v-model="refundReason" :cursor-spacing="32" :adjust-position="true" @focus="focusField('refundReason')" @blur="blurField('refundReason')" type="textarea" :disabled="busy||loading||!!error" :maxlength="255" placeholder="退款原因和诉求"/><text class="input-count">{{refundReason.length}} / 255</text><view class="evidence-grid"><view v-for="(url,index) in evidence" :key="url" class="evidence-item"><ProtectedImage class="evidence-image" :src="url"/><button class="remove-evidence" :disabled="busy||loading||!!error" @click="evidence.splice(index,1)"><uni-icons type="closeempty" size="13" color="var(--brand-accent-ink)"/><text>移除</text></button></view></view><view class="refund-actions"><button class="outline-button" :disabled="busy||loading||!!error||evidence.length>=6" @click="addEvidence"><uni-icons type="camera" size="17" color="var(--brand-muted)"/><text>上传凭证</text></button><button class="main-button" :disabled="busy||loading||!!error" :loading="busy" @click="refund">提交申请</button></view></view>
         </template>
-        <button v-if="['REFUNDING','REFUNDED'].includes(order.status)" class="service-link" :disabled="busy" @click="go('/pages/refunds/index')"><view><text>{{order.status==='REFUNDED'?'退款已完成':'售后处理中'}}</text></view><uni-icons type="right" size="14" color="var(--brand-muted)"/></button>
+        <button v-if="refundProgress||['REFUNDING','REFUNDED'].includes(order.status)" class="service-link" :disabled="busy" @click="go('/pages/refunds/index')"><view><text>{{refundProgress||(order.status==='REFUNDED'?'退款已完成':'售后处理中')}}</text></view><uni-icons type="right" size="14" color="var(--brand-muted)"/></button>
       </view>
 
       <view class="order-card order-meta"><uni-collapse :show-animation="false"><uni-collapse-item title="订单信息" :border="false"><view class="order-meta-content"><view class="meta-row"><text>订单号</text><text>{{order.orderNo}}</text></view><view class="meta-row"><text>创建时间</text><text>{{time(order.createdAt)}}</text></view><view v-if="order.paymentTime" class="meta-row"><text>付款时间</text><text>{{time(order.paymentTime)}}</text></view><view v-if="order.receiptConfirmedAt" class="meta-row"><text>确认收货</text><text>{{time(order.receiptConfirmedAt)}}</text></view><view v-if="order.completedAt" class="meta-row"><text>完成时间</text><text>{{time(order.completedAt)}}</text></view><view class="meta-row"><text>订单金额</text><text>¥{{money(order.actualAmount)}}</text></view></view></uni-collapse-item></uni-collapse></view>
@@ -125,6 +125,8 @@ const orderNo=ref(''),order=ref(null),loading=ref(false),busy=ref(false),error=r
  if(item.receiptConfirmedAt&&item.completionBlocked)return '收货已确认，待纠纷、退款或申诉处理完后继续完成订单。';
  return ({PENDING_PAYMENT:isBuyer.value?'核对收货信息后，使用支付宝沙箱余额付款。':'等待买家填写收货信息并完成付款。',PAID:isBuyer.value?'付款已确认，等待卖家按约定发货。':'买家已付款，请核对收货地址并填写真实发货信息。',SHIPPED:isBuyer.value?'卖家已发货，收到并核验商品后再确认收货。':'商品已发出，等待买家核验并确认收货。',DELIVERED:isBuyer.value?'请核对收到的商品，再确认收货。':'等待买家核验商品并确认收货。',COMPLETED:'交易已完成，可查看评价与信用进度，售后仍可申请。',REVIEWED:'可查看评价公开进度与履约信用，售后仍可申请。',REFUNDING:'退款申请处理中，请留意平台处理进展。',REFUNDED:'退款已处理完成。',CANCELLED:'订单已取消。'})[item.status]||'查看订单的最新处理状态。';
 });
+const refundProgress=computed(()=>({APPLIED:'退款审核中',PENDING:'退款审核中',APPROVED:'退款已同意',PROCESSING:'退款处理中',EXECUTING:'退款处理中',FAILED:'退款待平台核对',REFUNDED:'退款已完成',REJECTED:'退款未通过',CANCELLED:'退款已取消'})[order.value?.latestRefund?.status]||'');
+const canApplyRefund=computed(()=>isBuyer.value&&['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status)&&(!order.value?.latestRefund||['REJECTED','CANCELLED'].includes(order.value.latestRefund.status)));
 const editingField=ref('');
 const hasFooterAction=computed(()=>!!order.value&&((isBuyer.value&&order.value.status==='PENDING_PAYMENT')||canConfirmOnline(order.value,isBuyer.value)));
 const footerVisible=computed(()=>hasFooterAction.value&&!editingField.value);
@@ -135,7 +137,7 @@ function dismissEditor(fields){
  editingField.value='';
  if(typeof uni!=='undefined'&&typeof uni.hideKeyboard==='function')uni.hideKeyboard();
 }
-function toggleRefund(){refundOpen.value=!refundOpen.value;if(!refundOpen.value)dismissEditor(['refundReason']);}
+function toggleRefund(){if(!canApplyRefund.value)return;refundOpen.value=!refundOpen.value;if(!refundOpen.value)dismissEditor(['refundReason']);}
 const showLogistics=computed(()=>order.value?.deliveryMethod==='EXPRESS'&&['SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status));
 watch(()=>order.value?.goodsImage,()=>{imageFailed.value=false;});
 watch(()=>order.value?.orderNo,()=>{virtualDeliveryNote.value='';});
@@ -322,6 +324,7 @@ async function addEvidence(){
  },null,null,false,true);
 }
 async function refund(){
+ if(!canApplyRefund.value){showActionError('已有退款申请，请查看售后进度');return;}
  if(busy.value||loading.value||error.value||!order.value||!isBuyer.value||!['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value.status))return;
  const reason=refundReason.value.trim(),images=[...evidence.value];
  if(!reason){showActionError('请填写退款原因');return;}

@@ -31,6 +31,8 @@ public interface RefundRequestRepository extends JpaRepository<RefundRequest, Lo
 
     Optional<RefundRequest> findByOrderNo(String orderNo);
 
+    Optional<RefundRequest> findFirstByOrderNoOrderByIdDesc(String orderNo);
+
     @Query("select r.orderNo from RefundRequest r where r.refundNo = :refundNo")
     Optional<String> findOrderNoByRefundNo(@Param("refundNo") String refundNo);
 

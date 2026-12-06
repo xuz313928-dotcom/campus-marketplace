@@ -13,7 +13,7 @@ function page(request=ready,options={}){
  const file=fs.readFileSync(new URL('../src/pages/orders/detail.vue',import.meta.url),'utf8')
  const source=file.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import.*$/gm,'').replace(/\/\/ #ifndef H5[\s\S]*?\/\/ #endif/g,'')
  const scope=vue.effectScope(),auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},messages=[],payments=[]
- const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync,canApplyRefund,refundProgress})',{
   ...vue,pageAccount,createPageSession,auth,request,query:()=>'',requireAuth:()=>!!auth.accessToken,
   canConfirmOnline,canReviewReservation:item=>canReviewReservation(item,options.now?options.now():Date.now()),confirm:options.confirm||(async()=>true),notify:m=>messages.push(m),
   uploadImages:options.uploadImages||(async()=>[]),openAlipay:url=>payments.push(url),go:()=>{},money:String,time:String,media:String,statusText:String,creditMessage:String,reviewUnavailableText:String,
@@ -367,3 +367,13 @@ test('手机端已有轨迹时只在手动更新并获准查询时提交，不�
  let syncCount=0;const p=page(async path=>{if(path.endsWith('/sync')){syncCount++;return {orderId:11,trackingAvailable:true,canSync:false,trackRecords:[]}}if(path.startsWith('/logistics/'))return {orderId:11,trackingAvailable:true,canSync:true,trackRecords:[{statusDesc:'已有轨迹'}]};return fixture({status:'SHIPPED'})});
  try{await p.load();await new Promise(r=>setImmediate(r));assert.equal(syncCount,0);await p.loadLogistics(p.order.value,true);assert.equal(syncCount,1)}finally{p.close()}
 })
+
+
+for(const status of ['APPLIED','PENDING','APPROVED','PROCESSING','EXECUTING','FAILED','REFUNDED'])test('order keeps '+status+' refund progress and blocks a new application',async()=>{
+ let writes=0;const p=page(async(path,method)=>{if(method==='POST')writes++;return fixture({status:'PAID',latestRefund:{refundNo:'REF-1',status}})});
+ try{await p.load();p.refundReason.value='不能重复提交已有的退款';await p.refund();assert.equal(writes,0);assert.equal(p.canApplyRefund.value,false);assert.ok(p.refundProgress.value);}finally{p.close()}
+});
+test('rejected refund may be revised and submitted again',async()=>{
+ const p=page(async()=>fixture({status:'PAID',latestRefund:{refundNo:'REF-1',status:'REJECTED'}}));
+ try{await p.load();assert.equal(p.canApplyRefund.value,true);}finally{p.close()}
+});

@@ -850,6 +850,7 @@ public class OrderServiceImpl implements OrderService {
                 .sellerDeliveryNote(order.getSellerDeliveryNote())
                 .autoReceiptAt(order.getAutoReceiptAt())
                 .autoReceipt(Boolean.TRUE.equals(order.getAutoReceipt()))
+                .latestRefund(completionGuard.latestRefund(order))
                 .completionBlocked(completionGuard.onlineBlocked(order))
                 .creditInfo(creditSettlements.describe("ONLINE",order.getId(),order.getCompletedAt(),completionGuard.onlineBlocked(order)))
                 .createdAt(order.getCreatedAt())

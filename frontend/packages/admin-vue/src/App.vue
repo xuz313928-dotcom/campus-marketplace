@@ -81,6 +81,8 @@ const imageUrls=computed<string[]>(()=>{
   const raw=[...list(d.images),...list(d.evidence?.images),...(d.goodsImage?[d.goodsImage]:[])]
   return [...new Set(raw.map((x:any)=>safeUrl(typeof x==='string'?x:x.url||x.fileUrl)).filter(Boolean))]
 })
+const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','APPROVED','PROCESSING'].includes(detail.value?.status))
+const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
 const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
 const actionValid=computed(()=>{
@@ -302,7 +304,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <template v-if="tab==='goods'&&detail.status==='PENDING'"><el-button @click="begin('rejectGoods',detail)">驳回并说明</el-button><el-button type="primary" @click="begin('approveGoods',detail)">审核通过</el-button></template>
     <template v-if="tab==='meetups'"><el-button v-if="detail.status==='PENDING'" type="primary" @click="begin('decide',detail)">提交裁决</el-button><el-button v-if="detail.appealStatus==='PENDING'" type="primary" @click="begin('meetupAppeal',detail)">复核申诉</el-button></template>
     <template v-if="tab==='disputes'"><el-button v-if="detail.status==='PENDING_ARBITRATION'" @click="claim(detail)">认领纠纷</el-button><el-button v-if="detail.status==='ARBITRATING'" type="primary" @click="begin('arbitrate',detail)">提交仲裁</el-button></template>
-    <template v-if="tab==='refunds'&&['APPLIED','FAILED','APPROVED'].includes(detail.status)"><el-button v-if="detail.status==='APPLIED'&&!detail.disputeId" @click="begin('refundReject',detail)">驳回申请</el-button><el-button type="primary" @click="begin('refundApprove',detail)">{{detail.status==='FAILED'?'重试原退款单':'审批并退款'}}</el-button></template>
+    <template v-if="canApproveRefund"><el-button v-if="canRejectRefund" @click="begin('refundReject',detail)">驳回申请</el-button><el-button type="primary" @click="begin('refundApprove',detail)">{{detail.status==='PROCESSING'?'核对原退款单':detail.status==='FAILED'?'重试原退款单':'审批并退款'}}</el-button></template>
     <el-button v-if="tab==='appeals'&&['PENDING','REVIEWING','UNDER_REVIEW'].includes(detail.status)" type="primary" @click="begin('appeal',detail)">审核申诉</el-button>
     <template v-if="tab==='users'"><el-button v-if="detail.status==='BANNED'" @click="begin('unban',detail)">解除封禁</el-button><el-button v-else type="danger" plain @click="begin('ban',detail)">违规封禁</el-button></template>
    </div>

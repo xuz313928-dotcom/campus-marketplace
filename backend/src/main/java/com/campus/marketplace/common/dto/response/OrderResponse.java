@@ -59,6 +59,8 @@ public record OrderResponse(
         Boolean autoReceipt,
         Boolean completionBlocked,
         java.util.Map<String,Object> creditInfo,
+        RefundProgress latestRefund,
         Integer timeoutMinutes
 ) {
+    public record RefundProgress(String refundNo, String status) {}
 }

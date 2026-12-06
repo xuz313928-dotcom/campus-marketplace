@@ -105,3 +105,36 @@ test('an unpaid order cannot use closed-trade reconciliation',async t=>{const f=
 test('a prior recorded refund cannot be counted again under another request',async t=>{const f=await closedRefundFixture(t);await create(f.db,'refund',{tradeId:f.trade.id,refundNo:'ISOLATED-OTHER',refundAmount:.1,channelVerified:true},{state:'REFUNDED'});await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.requests.length,1);});
 
 test('missing original payment time cannot establish a prior full refund',async t=>{const f=await closedRefundFixture(t);const b=JSON.parse(f.db.db.prepare('SELECT body FROM records WHERE id=?').get(f.trade.id).body);delete b.paymentTime;f.db.db.prepare('UPDATE records SET body=? WHERE id=?').run(JSON.stringify(b),f.trade.id);await assert.rejects(f.refundNow,e=>e.status===502);assert.equal(f.requests.length,1);});
+
+
+test('refund application exposes progress on the order and consistent searchable statuses', async t => {
+ const {db,ctx,trade}=await fixture(t),buyer={...ctx,user:{id:2,roles:['USER']}};
+ const applied=await commerceRoutes({...buyer,path:'/orders/ISOLATED-REFUND/refunds',body:{note:'隔离页面验收，退款进度应在订单持续展示'}});
+ assert.equal(applied.status,'APPLIED');
+ const detail=await commerceRoutes({...buyer,path:'/orders/ISOLATED-REFUND',method:'GET'});
+ assert.deepEqual(detail.latestRefund,{refundNo:applied.refundNo,status:'APPLIED'});
+ for(const admin of [false,true]){
+  const result=await (admin?adminRoutes:commerceRoutes)({...admin?ctx:buyer,path:admin?'/admin/refunds':'/refunds',method:'GET',params:new URLSearchParams({status:'APPLIED',keyword:'ISOLATED-REFUND'})});
+  assert.equal(result.totalElements,1);assert.equal(result.content[0].status,'APPLIED');
+  assert.equal((await (admin?adminRoutes:commerceRoutes)({...admin?ctx:buyer,path:admin?'/admin/refunds':'/refunds',method:'GET',params:new URLSearchParams({keyword:'NO-MATCH'})})).totalElements,0);
+ }
+ db.db.prepare("UPDATE records SET state='EXECUTING' WHERE id=?").run(applied.id);
+ const processing=await adminRoutes({...ctx,path:'/admin/refunds/'+applied.refundNo,method:'GET'});
+ assert.equal(processing.status,'PROCESSING');
+ assert.equal((await adminRoutes({...ctx,path:'/admin/refunds',method:'GET',params:new URLSearchParams({status:'PROCESSING'})})).totalElements,1);
+});
+
+test('order dispute query filters before pagination and legacy cases retain their order identity',async t=>{
+ const {db,ctx,trade}=await fixture(t);
+ const old=await create(db,'dispute',{tradeId:999,tradeType:'ORDER',orderId:999,description:'其他订单纠纷'}, {ownerId:2,peerId:3,state:'PENDING'});
+ const buyer={...ctx,user:{id:2,roles:['USER']},method:'GET',path:'/disputes',params:new URLSearchParams({orderId:String(trade.id),size:'1'})};
+ assert.equal((await commerceRoutes(buyer)).totalElements,0);
+ const current=await create(db,'dispute',{tradeId:trade.id,tradeType:'ORDER',description:'历史案件仍可正确关联原订单'}, {ownerId:2,peerId:3,state:'PENDING'});
+ const found=await commerceRoutes(buyer);assert.equal(found.totalElements,1);assert.equal(found.content[0].id,current.id);assert.equal(found.content[0].orderId,trade.id);assert.ok(found.content[0].descriptionSummary);
+ await assert.rejects(()=>commerceRoutes({...buyer,user:{id:1,roles:['USER']}}),e=>e.status===403);
+});
+test('a channel-refunded order still permits responsibility dispute within after-sales window',async t=>{
+ const {db,ctx,trade}=await fixture(t);db.db.prepare("UPDATE records SET state='REFUNDED' WHERE id=?").run(trade.id);
+ const id=await commerceRoutes({...ctx,user:{id:2,roles:['USER']},path:'/disputes',body:{orderId:trade.id,disputeType:'OTHER',description:'隔离测试，退款已经完成后仍然可以请求核实履约责任'}});
+ assert.ok(id);assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'REFUNDED');
+});
