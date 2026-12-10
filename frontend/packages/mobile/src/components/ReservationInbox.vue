@@ -51,7 +51,7 @@
           <view class="reservation-price"><text v-if="!compact">约定金额</text><text v-if="price(item)!==null">¥{{price(item)}}</text><text v-else>待确认</text></view>
           <view class="reservation-actions">
             <button role="button" tabindex="0" v-if="canContact(item)" class="reservation-action secondary" @click.stop="contact(item)" @keydown.enter.prevent="contact(item)"><uni-icons type="chatbubble" :size="13" color="var(--brand-muted)" /><text>联系对方</text></button>
-            <button role="button" tabindex="0" class="reservation-action primary" @click.stop="openDetail(item)" @keydown.enter.prevent="openDetail(item)">{{reservationActionLabel(item)}}</button>
+            <button v-if="!['查看详情','查看记录'].includes(reservationActionLabel(item))" role="button" tabindex="0" class="reservation-action primary" @click.stop="openDetail(item)" @keydown.enter.prevent="openDetail(item)">{{reservationActionLabel(item)}}</button>
           </view>
         </view>
       </view>

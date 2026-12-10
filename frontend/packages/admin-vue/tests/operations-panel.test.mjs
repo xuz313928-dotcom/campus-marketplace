@@ -11,7 +11,7 @@ const source=compile(parse(readFileSync(new URL('../src/OperationsPanel.vue',imp
 function panel(key,api,can=()=>true){
  const scope=effectScope(),sessionVersion=ref(0),messages=[]
  const deps={FormData,computed,reactive,ref,watch,onMounted:()=>{},onBeforeUnmount:()=>{},defineProps:()=>({resourceKey:key,revision:0}),api,sessionVersion,resources,resourceUrl,formPayload,displayLabels,opts,can,date:String,amount:String,label:String,tone:()=>'',safeUrl:String,ElMessage:{success:x=>messages.push(x),error:x=>messages.push(x)},ElMessageBox:{confirm:async()=>{}}}
- const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {mobileStatus,mobileFields,listColumns,detailFields,uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
+ const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {recordLinkKey,primaryDetailFields,referenceDetailFields,detailFieldName,mobileStatus,mobileFields,listColumns,detailFields,uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
  return {...result,messages,sessionVersion,close:()=>scope.stop()}
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
@@ -127,4 +127,22 @@ test('操作日志卡片显示真实执行结果，不把记录启用状态当�
 
 test('操作日志详情保留操作类型、结果、时间和依据，移除通用记录状态和重复名称',async()=>{
  const p=panel('logs',async()=>null);try{await p.inspect({id:1,title:'处理争议',actionType:'处理争议',status:'ACTIVE',result:'SUCCESS',createdAt:'2026-12-06',updatedAt:'2026-12-06',details:'完整处理依据'});for(const key of ['actionType','result','createdAt','details'])assert.ok(p.detailFields.value.includes(key));for(const key of ['title','status','updatedAt'])assert.equal(p.detailFields.value.includes(key),false);}finally{p.close();}
+});
+
+
+test('详情先显示业务内容，关联编号折叠后仍保留全部可追溯资料',async()=>{
+ const p=panel('inventory',async()=>null);try{await p.inspect({id:9,title:'教材',price:20,sellerId:7,goodsType:'PHYSICAL',status:'APPROVED',createdAt:'2026-12-10',updatedAt:'2026-12-10'});assert.ok(p.primaryDetailFields.value.includes('title'));assert.ok(p.primaryDetailFields.value.includes('price'));assert.equal(p.primaryDetailFields.value.includes('sellerId'),false);assert.deepEqual(p.referenceDetailFields.value,['id','sellerId','updatedAt']);assert.deepEqual(new Set([...p.primaryDetailFields.value,...p.referenceDetailFields.value]),new Set(p.detailFields.value));}finally{p.close();}
+});
+
+test('有可点击记录名称的列表只选一个详情入口，其余列表保留查看详情',()=>{
+ for(const [key,expected] of [['inventory','title'],['payments','orderNo'],['categories','name'],['reviews',''],['logs','']]){const p=panel(key,async()=>null);try{assert.equal(p.recordLinkKey.value,expected);}finally{p.close();}}
+});
+
+test('评价详情显示交易类型，通知详情保持通知类型',()=>{
+ const p=panel('reviews',async()=>null),q=panel('notifications',async()=>null);try{assert.equal(p.detailFieldName('type'),'交易类型');assert.equal(q.detailFieldName('type'),'通知类型');}finally{p.close();q.close();}
+});
+
+
+test('支付详情不重复商品名与金额，交付字段留在更多信息且支付主体保持可见',async()=>{
+ const p=panel('payments',async()=>({order:{id:42,title:'包装名称',goodsTitle:'实际商品',price:20,actualAmount:19,status:'PAID',goodsType:'VIRTUAL',virtualDeliveryMode:'SERVICE',paymentMethod:'ALIPAY',orderNo:'PAY-42'},logs:[]}));try{await p.inspect({orderNo:'PAY-42'});assert.equal(p.detailFields.value.includes('title'),false);assert.equal(p.detailFields.value.includes('price'),false);for(const key of ['goodsTitle','amount','status','orderNo','paymentMethod'])assert.ok(p.primaryDetailFields.value.includes(key));for(const key of ['goodsType','virtualDeliveryMode'])assert.ok(p.referenceDetailFields.value.includes(key));}finally{p.close();}
 });

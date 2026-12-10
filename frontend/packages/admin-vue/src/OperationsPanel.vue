@@ -34,6 +34,7 @@ const filtersChanged=computed(()=>!!String(filters.keyword||'').trim()||!!filter
 const hasAppliedFilters=computed(()=>['keyword','status','operatorId','startTime','endTime'].some(key=>!!String(applied.value[key]||'').trim()))
 function columnWidth(column:Column){if(column.width)return column.width;if(column.kind==='date')return 162;if(['title','content','description','goodsTitle'].includes(column.key))return 220;if(column.key==='orderNo')return 196;if(column.key==='trackingNumber')return 170;if(column.key==='id'||column.key==='stock')return 76;if(column.kind==='money')return 100;if(/Id$/.test(column.key))return 100;return 112}
 function isRecordLink(key:string){return ['title','name','orderNo','goodsTitle','trackingNumber'].includes(key)}
+const recordLinkKey=computed(()=>listColumns.value.find(column=>isRecordLink(column.key))?.key||'')
 function resetFilters(){filters.keyword='';filters.status='';filters.operatorId='';dateRange.value=[];search()}
 function changeType(){filters.status='';search()}
 const detail=ref<Row|null>(null),drawer=ref(false),detailBusy=ref(false),detailError=ref('')
@@ -55,7 +56,12 @@ async function syncTracking(){
  catch(e){if(current(v)&&request===detailSequence)detailError.value=(e as Error).message}
  finally{if(current(v))syncingTracking.value=false}
 }
-const detailFields=computed(()=>Object.keys(fieldNames).filter(k=>detail.value?.[k]!=null&&(props.resourceKey!=='logs'||!['title','status','updatedAt'].includes(k))))
+const detailFields=computed(()=>Object.keys(fieldNames).filter(k=>detail.value?.[k]!=null&&(props.resourceKey!=='logs'||!['title','status','updatedAt'].includes(k))&&(props.resourceKey!=='payments'||!(k==='title'&&detail.value?.goodsTitle||k==='price'&&detail.value?.amount!=null))))
+const referenceKeys=new Set(['id','sellerId','categoryId','campusId','orderId','transactionId','tradeId','reviewerId','revieweeId','targetId','operatorId','receiverId','relatedId','parentId','updatedAt'])
+function isReferenceField(key:string){return referenceKeys.has(key)||(props.resourceKey==='payments'&&['goodsType','virtualDeliveryMode','deliveryMethod'].includes(key))}
+const primaryDetailFields=computed(()=>detailFields.value.filter(key=>!isReferenceField(key)))
+const referenceDetailFields=computed(()=>detailFields.value.filter(isReferenceField))
+function detailFieldName(key:string){return key==='type'&&props.resourceKey==='reviews'?'交易类型':fieldNames[key]}
 function text(value:any,key=''){if(value==null||value==='')return '—';if(typeof value==='boolean')return value?'是':'否';if(/At$|Time$/.test(key))return date(value);if(['goodsType','virtualDeliveryMode','deliveryMethod'].includes(key))return label(value);if(['price','amount'].includes(key))return amount(value);if(Array.isArray(value))return value.join('、')||'无';if(props.resourceKey==='inventory'&&key==='status')return config.value.status?.find(o=>o.value===value)?.label||label(value);return displayLabels[value]||label(value)}
 const detailImages=computed(()=>{let a=detail.value?.images||[];if(typeof a==='string'){try{a=JSON.parse(a)}catch{a=[]}}return Array.isArray(a)?a.map(safeUrl).filter(Boolean):[]})
 const uploadingIcon=ref(false)
@@ -168,9 +174,9 @@ onMounted(load)
   <RecordCards :rows="visibleRows" :fields="mobileFields" :status="mobileStatus" :busy="busy" @inspect="inspect"><template #empty><div class="table-empty-state"><span>{{error?'记录加载失败':hasAppliedFilters?'没有匹配的记录':'暂无记录'}}</span><el-button v-if="hasAppliedFilters&&!error" @click="resetFilters">清除筛选</el-button></div></template></RecordCards>
   <el-table class="record-responsive-table" :data="visibleRows" row-key="id" v-loading="busy" empty-text="暂无符合条件的记录" :highlight-current-row="true">
    <el-table-column v-for="column in listColumns" :key="column.key" :label="column.name" :min-width="columnWidth(column)" :align="column.kind==='money'?'right':'left'" show-overflow-tooltip>
-    <template #default="{row}"><el-image v-if="column.kind==='image'&&row[column.key]" class="category-table-image" :src="safeUrl(row[column.key])" fit="contain" :preview-src-list="[safeUrl(row[column.key])]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="isRecordLink(column.key)&&row[column.key]" class="record-link" link type="primary" @click.stop="inspect(row)">{{text(row[column.key],column.key)}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
+    <template #default="{row}"><el-image v-if="column.kind==='image'&&row[column.key]" class="category-table-image" :src="safeUrl(row[column.key])" fit="contain" :preview-src-list="[safeUrl(row[column.key])]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="column.key===recordLinkKey&&row[column.key]" class="record-link" link type="primary" @click.stop="inspect(row)">{{text(row[column.key],column.key)}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
    </el-table-column>
-   <el-table-column label="操作" width="110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
+   <el-table-column v-if="!recordLinkKey" label="操作" width="110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
    <template #empty><div class="table-empty-state"><span>{{error?'记录加载失败':hasAppliedFilters?'没有匹配的记录':'暂无记录'}}</span><el-button v-if="hasAppliedFilters&&!error" link type="primary" @click="resetFilters">清除筛选</el-button></div></template>
   </el-table>
   <div class="table-footer"><span>共 {{count}} 条<span v-if="hasAppliedFilters"> · 已筛选</span></span><el-pagination :pager-count="5" v-model:current-page="page" :total="count" :page-size="20" layout="prev, pager, next" @current-change="!config.local&&load()"/></div>
@@ -180,7 +186,8 @@ onMounted(load)
   <el-alert v-else-if="detailError" :title="detailError" type="error" :closable="false"/>
   <div v-else-if="detail">
    <div v-if="detailImages.length" class="detail-images"><ProtectedImage v-for="url in detailImages" :key="url" :src="url"/></div>
-   <el-descriptions :column="1" border><el-descriptions-item v-for="key in detailFields" :key="key" :label="fieldNames[key]"><span class="long-text">{{text(detail[key],key)}}</span></el-descriptions-item></el-descriptions>
+   <el-descriptions :column="1" border><el-descriptions-item v-for="key in primaryDetailFields" :key="key" :label="detailFieldName(key)"><span class="long-text">{{text(detail[key],key)}}</span></el-descriptions-item></el-descriptions>
+   <details v-if="referenceDetailFields.length" class="detail-references"><summary>更多记录信息</summary><el-descriptions :column="1" border><el-descriptions-item v-for="key in referenceDetailFields" :key="key" :label="detailFieldName(key)"><span class="long-text">{{text(detail[key],key)}}</span></el-descriptions-item></el-descriptions></details>
    <div v-if="resourceKey==='logistics'" class="tracking-controls"><el-button type="primary" :loading="syncingTracking" :disabled="!detail.trackingAvailable||!detail.canSync" @click="syncTracking">同步承运商轨迹</el-button><p v-if="!detail.trackingAvailable">物流查询尚未启用，请先配置查询服务。</p><p v-else-if="!detail.canSync">已读取最近记录，30 分钟后可再次向承运商查询。</p></div>
     <section v-if="detail.trackRecords?.length" class="track-section"><h3>物流轨迹</h3><el-timeline><el-timeline-item v-for="(track,i) in detail.trackRecords" :key="i" :timestamp="date(track.time||track.acceptTime||track.createdAt)">{{track.statusDesc||track.description||track.context||track.status}} {{track.location}}</el-timeline-item></el-timeline></section>
    <el-alert v-if="resourceKey==='inventory'&&['LOCKED','SOLD'].includes(detail.status)" title="交易锁定或已售出的商品，请从交易纠纷处理。" type="info" :closable="false" show-icon/>
@@ -234,6 +241,8 @@ onMounted(load)
 </template>
 
 <style scoped>
+.detail-references{margin-top:20px}.detail-references summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--brand-muted);cursor:pointer;list-style:none}.detail-references summary::after{content:"＋";margin-left:auto}.detail-references[open] summary::after{content:"−"}.detail-references summary:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
+
 .advanced-filters{font-size:14px;color:var(--brand-muted)}.advanced-filters summary{cursor:pointer;min-height:40px;display:flex;align-items:center;list-style:none}.advanced-filters>div{display:flex;flex-wrap:wrap;gap:14px;padding:12px 0}.advanced-filters .el-form-item{max-width:100%}@media(max-width:600px){.advanced-filters{width:100%}.advanced-filters :deep(.el-date-editor){width:100%!important;min-width:0}}
 
 .resource-settings-link{color:var(--brand-ink);font-size:14px;text-underline-offset:3px}
