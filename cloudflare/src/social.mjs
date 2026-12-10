@@ -9,7 +9,12 @@ async function postList(ctx,mode='public'){const q=ctx.params,conditions=[],valu
 export async function notificationDetail(ctx,value){
  const user=requireUser(ctx),notice=await one(ctx.db,"SELECT * FROM records WHERE kind='notification' AND id=? AND owner_id=? AND deleted_at IS NULL AND state<>'DELETED'",[id(value),user.id]);
  if(!notice)fail(404,'通知不存在或已删除');
- return row(notice);
+ const result=row(notice);
+ if(result.type==='DISPUTE'&&/^[1-9]\d*$/.test(String(result.relatedId||''))){
+  const target=await one(ctx.db,"SELECT * FROM records WHERE id=? AND kind IN ('case','dispute') AND deleted_at IS NULL AND (owner_id=? OR peer_id=?)",[Number(result.relatedId),user.id,user.id]);
+  if(target){const data=parse(target.body);if(target.kind==='dispute'){result.relatedType='dispute';result.relatedId=target.id;}else if(/^[1-9]\d*$/.test(String(data.tradeId||''))){result.relatedType='reservation';result.relatedId=data.tradeId;}}
+ }
+ return result;
 }
 export async function socialRoutes(ctx){const{path,method,db,body,params}=ctx;
  if(path==='/messages/conversations'&&method==='GET'){const user=requireUser(ctx),{page,size}=pageParams(params,50);const total=(await one(db,'SELECT COUNT(*) n FROM conversations WHERE user_a=? OR user_b=?',[user.id,user.id])).n;const records=await all(db,`SELECT c.*,u.username other_username,u.profile other_profile,u.id other_id,m.id last_id,m.content last_content,m.message_type,m.recalled_at,m.created_at last_time,(SELECT COUNT(*) FROM messages z WHERE z.conversation_id=c.id AND z.receiver_id=? AND z.read_at IS NULL) unread FROM conversations c JOIN users u ON u.id=CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END LEFT JOIN messages m ON m.id=(SELECT MAX(id) FROM messages WHERE conversation_id=c.id) WHERE c.user_a=? OR c.user_b=? ORDER BY c.updated_at DESC,c.id DESC LIMIT ? OFFSET ?`,[user.id,user.id,user.id,user.id,size,page*size]);return paged(records.map(r=>({conversationId:r.id,otherUserId:r.other_id,otherUsername:r.other_username,otherAvatar:parse(r.other_profile).avatar||null,lastMessageId:r.last_id,lastMessageContent:r.recalled_at?'[消息已撤回]':r.message_type==='IMAGE'?'[图片]':r.message_type==='GOODS_CARD'?'[商品]':r.last_content||'',lastMessageTime:r.last_time,unreadCount:r.unread})),total,page,size);}

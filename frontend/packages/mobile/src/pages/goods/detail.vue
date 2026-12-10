@@ -68,11 +68,9 @@
           </view>
         </view>
         <view id="goods-trade" class="detail-section trade-section">
-          <text class="section-heading" role="heading" aria-level="2">交易方式</text>
-          <view class="trade-methods">
+          <text class="section-heading" role="heading" aria-level="2">交易服务</text>
+          <view v-if="goods.goodsType==='VIRTUAL'" class="trade-methods">
             <view v-if="goods.goodsType==='VIRTUAL'" class="trade-method"><view class="method-icon"><uni-icons type="paperclip" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>虚拟交付</text><text>{{virtualDeliveryHint}}</text></view></view>
-            <view v-else v-scroll-reveal="{key:'goods-meetup-method:'+id,replay:true}" class="trade-method"><view class="method-icon"><uni-icons type="calendar" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>预约见面</text><text>和卖家约好时间、地点，当面查验商品。</text></view></view>
-            <view v-scroll-reveal="{key:'goods-order-method:'+id,replay:true}" class="trade-method"><view class="method-icon"><uni-icons type="cart" size="22" color="var(--brand-accent-ink)"/></view><view class="method-copy"><text>线上购买</text><text>在平台下单，付款与交付进度可在订单里查看。</text></view></view>
           </view>
           <view class="service-section"><RiskAdvisory :goods-id="id" compact :show-assistant="false"/><SupportEntry :goods-id="id" compact/></view>
         </view>

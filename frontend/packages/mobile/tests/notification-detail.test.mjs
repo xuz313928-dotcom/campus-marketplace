@@ -123,3 +123,13 @@ test('商品区域只保留一个完整商品入口，全文纯文本且不注�
  assert.equal((template.match(/查看完整商品/g)||[]).length,1);assert.ok(template.includes("target&&!target.startsWith('/pages/goods/')"));assert.ok(template.includes('{{goods.description'));
  for(const forbidden of ['v-html','rich-text','立即购买','收藏商品','相似好物'])assert.ok(!template.includes(forbidden));assert.ok(!script.includes('redirectTo'));assert.ok(!script.includes('openTarget();'));
 });
+
+
+test('已解析的争议通知直达对应案件，线下争议保留预约入口',()=>{
+ assert.equal(notificationTarget({type:'DISPUTE',relatedType:'dispute',relatedId:25}),'/pages/disputes/index?id=25');
+ assert.equal(notificationActionLabel({type:'DISPUTE',relatedType:'dispute',relatedId:25}),'查看处理进度');
+ assert.equal(notificationCategory({type:'DISPUTE'}),'售后处理');
+ assert.equal(notificationTarget({type:'DISPUTE',relatedType:'reservation',relatedId:26}),'/pages/reservations/detail?id=26');
+ assert.equal(notificationTarget({type:'DISPUTE',relatedId:27}),'');
+ assert.equal(notificationTarget({relatedType:'dispute',relatedId:'1&bad=2'}),'/pages/disputes/index');
+});

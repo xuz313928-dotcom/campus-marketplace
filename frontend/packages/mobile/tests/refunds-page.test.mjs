@@ -12,7 +12,7 @@ const response=(content=[row()],extra={})=>({content,totalElements:content.lengt
 const pending=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject};};
 function page(request=async()=>response()) {
  const auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},routes=[],scope=vue.effectScope();
- const value=scope.run(()=>vm.runInNewContext(source+';({items,error,loading,load,status:typeof status===\'undefined\'?null:status,keyword:typeof keyword===\'undefined\'?null:keyword,refunds:typeof refunds===\'undefined\'?null:refunds,search:typeof search===\'undefined\'?null:search,openOrder:typeof openOrder===\'undefined\'?null:openOrder})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({expandedReasons,toggleReason,items,error,loading,load,status:typeof status===\'undefined\'?null:status,keyword:typeof keyword===\'undefined\'?null:keyword,refunds:typeof refunds===\'undefined\'?null:refunds,search:typeof search===\'undefined\'?null:search,openOrder:typeof openOrder===\'undefined\'?null:openOrder})',{
   ...vue,auth,request,usePagedList,pageAccount,requireAuth:()=>!!auth.accessToken,
   query:params=>'?'+new URLSearchParams(Object.entries(params).filter(([,value])=>value!==''&&value!=null)),
   go:path=>routes.push(path),money:String,time:String,
@@ -45,4 +45,10 @@ test('加载下一页失败保留当前记录，重试仍请求同一页',async(
 });
 test('售后只跳转当前记录的订单号，并编码路由参数',()=>{
  const h=page();try{assert.ok(h.openOrder);h.openOrder({orderNo:'ORD1&x=2'});assert.deepEqual(h.routes,['/pages/orders/detail?orderNo=ORD1%26x%3D2']);h.auth.accessToken='';h.openOrder(row());assert.equal(h.routes.length,1);}finally{h.close();}
+});
+
+
+test('退款原因可展开全文、再次收起，切换账号或离页后清掉展开状态',async()=>{
+ const full='完整原因'.repeat(40)+'\n原始换行保留';const h=page(async()=>response([{...row(),reason:full}]));
+ try{await h.load();h.toggleReason('RFD1');assert.deepEqual(Array.from(h.expandedReasons.value),['RFD1']);assert.equal(h.items.value[0].reason,full);h.toggleReason('RFD1');assert.equal(h.expandedReasons.value.length,0);h.toggleReason('不存在');assert.equal(h.expandedReasons.value.length,0);h.toggleReason('RFD1');h.hooks.hide();assert.equal(h.expandedReasons.value.length,0);await h.load();h.toggleReason('RFD1');h.auth.user={id:2};assert.equal(h.expandedReasons.value.length,0);}finally{h.close();}
 });

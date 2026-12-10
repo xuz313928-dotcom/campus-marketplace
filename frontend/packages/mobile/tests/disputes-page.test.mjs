@@ -12,7 +12,7 @@ const response=(rows=[],extra={})=>({content:rows,totalElements:rows.length,size
 const pending=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject};};
 function page(request=async path=>path.includes('?')?response():caseRow(),options={}) {
  const auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},messages=[],scope=vue.effectScope();
- const value=scope.run(()=>vm.runInNewContext(source+';({items,selected,appeals,arbitrationText,description,appealReason,busy,loading,detailLoading,error,actionError,load,select,create,addEvidence,escalate,appeal,cases:typeof cases===\'undefined\'?null:cases})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({items,selected,appeals,arbitrationText,description,appealReason,busy,loading,detailLoading,error,actionError,load,select,backToList,create,addEvidence,escalate,appeal,cases:typeof cases===\'undefined\'?null:cases})',{
   ...vue,auth,request,usePagedList,createPageSession,pageAccount,requireAuth:()=>!!auth.accessToken,
   query:params=>'?'+new URLSearchParams(Object.entries(params).filter(([,value])=>value!==''&&value!=null)),
   notify:message=>messages.push(message),time:String,uploadImages:options.uploadImages||(async()=>[]),
@@ -70,4 +70,13 @@ test('overturned dispute identifies former decision and preserves an executed re
 test('overturned non-refund decision does not claim a payment action',async()=>{
  const h=page(async path=>path.includes('?')?response():{...caseRow(),status:'COMPLETED',appealStatus:'OVERTURNED',arbitrationResult:'REJECT'});
  try{await h.select(5);assert.equal(h.arbitrationText.value,'已撤销（原裁决：驳回申请）');}finally{h.close()}
+});
+
+
+test('通知携带案件编号可直接读取详情，返回列表后不会再次自动打开',async()=>{
+ const calls=[];const h=page(async path=>{calls.push(path);return path.includes('?')?response([caseRow()]):caseRow();});
+ try{h.hooks.load({id:'5'});await h.load();assert.equal(h.selected.value.id,5);assert.ok(calls.includes('/disputes/5'));await h.backToList();assert.equal(h.selected.value,null);assert.equal(calls.filter(path=>path==='/disputes/5').length,1);}finally{h.close();}
+});
+test('畸形案件通知链接不发起列表和详情请求',async()=>{
+ let calls=0;const h=page(async()=>{calls++;return response();});try{h.hooks.load({id:'5&other=1'});await h.load();assert.ok(h.error.value);assert.equal(calls,0);}finally{h.close();}
 });

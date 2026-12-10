@@ -8,7 +8,7 @@ export function notificationTarget(item={}) {
     const match=String(item.link||'').match(/^\/orders\/([A-Za-z0-9_-]{1,64})$/);
     return match?'/pages/orders/detail?orderNo='+encodeURIComponent(match[1]):'';
   }
-  if(kind==='dispute'||String(item.type||'').startsWith('DISPUTE_'))return '/pages/disputes/index';
+  if(kind==='dispute'||String(item.type||'').startsWith('DISPUTE_'))return '/pages/disputes/index'+(/^[1-9]\d*$/.test(id)?'?id='+id:'');
   if(kind==='credit')return '/pages/credit/index';
   return '';
 }
@@ -19,7 +19,7 @@ export function notificationCategory(item={}){
   if(kind==='post')return '校园动态';
   if(type.startsWith('GOODS_'))return '商品动态';
   if(type.startsWith('ORDER_'))return '订单进展';
-  if(type.startsWith('DISPUTE_'))return '售后处理';
+  if(kind==='dispute'||type==='DISPUTE'||type.startsWith('DISPUTE_'))return '售后处理';
   if(type==='MESSAGE_RECEIVED')return '交易消息';
   return '平台通知';
 }

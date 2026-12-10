@@ -22,3 +22,16 @@ test('详情必须登录且只对本人可见，缺失和删除均返回404',asy
  await assert.rejects(h.route('/notifications/'+other.id,'GET',{},null),e=>e.status===401);
  const soft=await create(h.db,'notification',{content:'软删除'},{ownerId:7,title:'软删除',state:'UNREAD'});h.db.db.prepare('UPDATE records SET deleted_at=? WHERE id=?').run('2026-12-03',soft.id);await assert.rejects(h.route('/notifications/'+soft.id),e=>e.status===404);
 });
+
+
+test('争议结果通知按真实案件类型进入线上纠纷或线下预约，且只解析本人案件',async t=>{
+ const h=await setup(t);
+ for(const kind of ['dispute','case']){
+  const target=await create(h.db,kind,{tradeId:91,tradeType:kind==='case'?'MEETUP':'ORDER'},{ownerId:7,peerId:8,title:'隔离测试案件',state:'UPHELD'});
+  const saved=await create(h.db,'notification',{type:'DISPUTE',content:'处理结果',relatedId:target.id},{ownerId:7,title:'争议处理结果',state:'UNREAD'});
+  const detail=await h.route('/notifications/'+saved.id);assert.equal(detail.relatedType,kind==='case'?'reservation':'dispute');assert.equal(detail.relatedId,kind==='case'?91:target.id);assert.equal(detail.status,'UNREAD');
+ }
+ const foreign=await create(h.db,'case',{tradeId:92},{ownerId:8,title:'其他用户案件',state:'UPHELD'});
+ const saved=await create(h.db,'notification',{type:'DISPUTE',content:'不应解析',relatedId:foreign.id},{ownerId:7,title:'历史通知',state:'UNREAD'});
+ assert.equal((await h.route('/notifications/'+saved.id)).relatedType,undefined);
+});

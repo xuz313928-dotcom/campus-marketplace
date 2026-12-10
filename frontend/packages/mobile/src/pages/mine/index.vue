@@ -2,14 +2,13 @@
   <view class="page personal-page account-studio" :class="{'is-guest':!auth.accessToken}">
     <view class="personal-hero">
       <view class="personal-hero-copy">
-        <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'编辑个人资料':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
+        <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
           <view class="personal-avatar"><image v-if="auth.accessToken&&avatarSource&&!avatarFailed" :src="avatarSource" mode="aspectFill" @error="avatarFailed=true"/><text v-else>{{auth.accessToken?displayName.slice(0,1).toUpperCase():'你'}}</text></view>
-          <view class="personal-identity-copy"><text class="personal-eyebrow">{{auth.accessToken?'我的校园空间':'欢迎来到校园集市'}}</text><text class="personal-name" role="heading" aria-level="1">{{displayName}}</text></view>
+          <view class="personal-identity-copy"><text class="personal-eyebrow">{{auth.accessToken?'资料与设置 ›':'欢迎来到校园集市'}}</text><text class="personal-name" role="heading" aria-level="1">{{displayName}}</text></view>
         </button>
         <text v-if="auth.accessToken&&profile.bio" class="personal-bio">{{profile.bio}}</text>
         <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text><uni-icons type="right" size="12" color="currentColor"/></button>
       </view>
-      <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-edit" @click="openPage('/pages/mine/settings')" @keydown.enter.space.prevent="openPage('/pages/mine/settings')"><uni-icons type="compose" size="18" color="currentColor"/><text>编辑资料</text></button>
     </view>
     <view v-if="profileError||creditError" class="personal-sync" role="status"><text>{{profileError||creditError}}</text><button role="button" tabindex="0" :disabled="loading" @click="load" @keydown.enter.space.prevent="load">重新加载</button></view>
     <view v-if="auth.accessToken" class="personal-collection">
@@ -56,7 +55,7 @@ const openingPage=ref(false),pageVisible=ref(false),collectionTab=ref('goods');
 function showCollection(value){if(['goods','works'].includes(value))collectionTab.value=value;}
 function openWork(post){openPage('/pages/community/detail?id='+encodeURIComponent(post.id)+'&from=mine'+(post.videoUrl?'&autoplay=1':''));}
 const tradeLinks=[{label:'我卖出的',path:'/pages/orders/index?role=seller'},{label:'线下预约',path:'/pages/messages/index?section=reservations'},{label:'退款售后',path:'/pages/refunds/index'}];
-const serviceLinks=[{label:'浏览足迹',path:'/pages/mine/history'},{label:'系统通知',path:'/pages/notifications/index'},{label:'助手与客服',path:'/pages/assistant/index'},{label:'纠纷与申诉',path:'/pages/disputes/index'},{label:'资料与设置',path:'/pages/mine/settings'}];
+const serviceLinks=[{label:'浏览足迹',path:'/pages/mine/history'},{label:'系统通知',path:'/pages/notifications/index'},{label:'助手与客服',path:'/pages/assistant/index'},{label:'纠纷与申诉',path:'/pages/disputes/index'}];
 let visible=false,navigationVersion=0,pullVersion=0,pulling=false;
 const session=createPageSession(()=>pageAccount(auth));
 const accountActions=createPageSession(()=>pageAccount(auth));

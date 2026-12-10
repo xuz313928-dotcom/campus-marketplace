@@ -11,7 +11,7 @@ const source=compile(parse(readFileSync(new URL('../src/OperationsPanel.vue',imp
 function panel(key,api,can=()=>true){
  const scope=effectScope(),sessionVersion=ref(0),messages=[]
  const deps={FormData,computed,reactive,ref,watch,onMounted:()=>{},onBeforeUnmount:()=>{},defineProps:()=>({resourceKey:key,revision:0}),api,sessionVersion,resources,resourceUrl,formPayload,displayLabels,opts,can,date:String,amount:String,label:String,tone:()=>'',safeUrl:String,ElMessage:{success:x=>messages.push(x),error:x=>messages.push(x)},ElMessageBox:{confirm:async()=>{}}}
- const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {listColumns,detailFields,uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
+ const result=scope.run(()=>new Function(...Object.keys(deps),source+';return {mobileStatus,mobileFields,listColumns,detailFields,uploadIcon,uploadingIcon,load,search,resetFilters,filtersChanged,hasAppliedFilters,dateRange,rows,page,total,count,visibleRows,filters,applied,error,busy,edit,editing,editId,form,save,saving,formError,inspect,drawer,detail,decide,decision,reason,submitDecision,text,openViolation,violation,violationAction,violationReason,banDays,violationError,violationValid,submitViolation,lookupUser,targetId,target,selectedRoles,assignRoles};')(...Object.values(deps)))
  return {...result,messages,sessionVersion,close:()=>scope.stop()}
 }
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{promise,resolve}}
@@ -118,3 +118,13 @@ test('支付详情读取 order 包装中的真实字段，不能显示空白抽�
 test('运营列表仅显示摘要字段，商品详情保留卖家与商品类型等完整资料',async()=>{
  const p=panel('inventory',async()=>({content:[],totalElements:0}));try{assert.deepEqual(p.listColumns.value.map(x=>x.key),['title','price','stock','status','createdAt']);await p.inspect({id:9,title:'真实记录',sellerId:7,goodsType:'PHYSICAL',price:20});assert.equal(p.detail.value.sellerId,7);assert.ok(p.detailFields.value.includes('goodsType'));assert.ok(p.detailFields.value.includes('sellerId'))}finally{p.close()}
 })
+
+
+test('操作日志卡片显示真实执行结果，不把记录启用状态当成操作结果，也不重复操作名称',()=>{
+ const p=panel('logs',async()=>null);try{const row={title:'复核申诉',operatorName:'admin',actionType:'复核申诉',result:'SUCCESS',status:'ACTIVE'};assert.equal(p.mobileStatus(row),'成功');assert.equal(p.mobileStatus({status:'ACTIVE'}),'—');assert.deepEqual(p.mobileFields(row),[{label:'操作人',value:'admin'}]);}finally{p.close();}
+});
+
+
+test('操作日志详情保留操作类型、结果、时间和依据，移除通用记录状态和重复名称',async()=>{
+ const p=panel('logs',async()=>null);try{await p.inspect({id:1,title:'处理争议',actionType:'处理争议',status:'ACTIVE',result:'SUCCESS',createdAt:'2026-12-06',updatedAt:'2026-12-06',details:'完整处理依据'});for(const key of ['actionType','result','createdAt','details'])assert.ok(p.detailFields.value.includes(key));for(const key of ['title','status','updatedAt'])assert.equal(p.detailFields.value.includes(key),false);}finally{p.close();}
+});
