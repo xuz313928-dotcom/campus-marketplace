@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "39d01bd9-b489-4c0c-9b02-ef8ac0c482a0",
-  "verifiedAt": "2026-12-10T07:10:11.678Z",
+  "deploymentId": "78cd5fc9-eacf-4ac6-8dd6-b3ca60e68ba3",
+  "verifiedAt": "2026-12-10T10:16:56.520834Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 718,
-  "staticAssetBytes": 22312886,
+  "staticAssetFiles": 719,
+  "staticAssetBytes": 22296168,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "REPUTATION_WEB_MOBILE_ADMIN_PAGE_CLICK_VERIFIED",
-  "workerBytes": 3109154,
+  "workerBytes": 3109814,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -5976,6 +5976,27 @@
       "existingUserTabRetained": true,
       "webScript": "/assets/index-_qZ0zd8k.js",
       "mobileScript": "/mobile/assets/index-CqXsfOzT.js"
+    },
+    "followUp": {
+      "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+      "codeCommit": "f3a1f412d38e17a7f3e86920bfc3c2deefb39e2b",
+      "deploymentId": "78cd5fc9-eacf-4ac6-8dd6-b3ca60e68ba3",
+      "versionId": "ce493698-1768-4ea9-bd6f-9e74ac663515",
+      "webMobileTests": 1000,
+      "adminTests": 273,
+      "entryAndScriptHashesMatched": 6,
+      "checkedViewports": [
+        1280,
+        390
+      ],
+      "tagSelectionCollapseVerified": true,
+      "orderDetailAndReturnVerified": true,
+      "reservationCardVerified": true,
+      "adminPaymentAndReviewDetailsVerified": true,
+      "phoneViewportRestored": [
+        419,
+        687
+      ]
     }
   }
 }
