@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "ae9df254-d225-4d0a-b736-809fc83c6b24",
-  "verifiedAt": "2026-12-10T06:46:31.776Z",
+  "deploymentId": "39d01bd9-b489-4c0c-9b02-ef8ac0c482a0",
+  "verifiedAt": "2026-12-10T07:10:11.678Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 742,
-  "staticAssetBytes": 23254481,
+  "staticAssetFiles": 718,
+  "staticAssetBytes": 22312886,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "2589777c-0f3a-4b87-86b3-55038074c484",
+  "versionId": "3b302e4b-48c6-473e-a33f-b27af4876287",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -5906,7 +5906,7 @@
     ]
   },
   "interfaceDensityReview": {
-    "verifiedAt": "2026-12-10T06:46:31.776Z",
+    "verifiedAt": "2026-12-10T07:10:11.678Z",
     "scope": [
       "WEB",
       "MOBILE_H5",
@@ -5920,7 +5920,7 @@
     "workerHashMatched": true,
     "entryAndScriptHashChecksPassed": 6,
     "currentAssetFiles": 340,
-    "retainedAssetFiles": 402,
+    "retainedAssetFiles": 378,
     "clickedFlows": [
       "personal-settings",
       "refund-reason-expand-collapse",
@@ -5945,19 +5945,37 @@
       "remove-duplicate-audit-fields",
       "collapse-report-methodology",
       "readable-reservation-and-review-text",
-      "review-deadline-and-error-icon-flex-fix"
+      "review-deadline-and-error-icon-flex-fix",
+      "exclude-reservation-note-icons-from-text-flex"
     ],
     "screenshotsChecked": [
       "web-1280-reservation",
       "mobile-390-reservation-and-review",
-      "admin-390-log-detail"
+      "admin-390-log-detail",
+      "web-1280-final-review-and-credit-dates",
+      "mobile-390-final-review-and-credit-dates"
     ],
-    "finalDeadlineScreenshotVerified": false,
-    "browserCleanupVerified": false,
-    "pendingBrowserChecks": [
-      "final-deadline-alignment-screenshot",
-      "restore-temporary-device-metrics-and-close-test-tabs"
-    ],
-    "businessMutationsThisReview": false
+    "finalDeadlineScreenshotVerified": true,
+    "browserCleanupVerified": true,
+    "pendingBrowserChecks": [],
+    "businessMutationsThisReview": false,
+    "finalDateAlignmentVerification": {
+      "mobileWidth": 390,
+      "desktopWidth": 1280,
+      "reviewIconWidth": 14,
+      "creditIconWidth": 16,
+      "textFontSize": 14,
+      "bothDateTextsSingleLine": true,
+      "mobileHorizontalOverflowPx": 0,
+      "desktopHorizontalOverflowPx": 0,
+      "restoredViewport": {
+        "width": 419,
+        "height": 687
+      },
+      "temporaryWebTabClosed": true,
+      "existingUserTabRetained": true,
+      "webScript": "/assets/index-_qZ0zd8k.js",
+      "mobileScript": "/mobile/assets/index-CqXsfOzT.js"
+    }
   }
 }
