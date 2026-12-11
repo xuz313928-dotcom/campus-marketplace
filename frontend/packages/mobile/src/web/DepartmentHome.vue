@@ -1,5 +1,6 @@
 <template>
  <section class="department-home">
+  <div v-if="slides.length" class="editorial-hero-frame">
   <section v-if="slides.length" class="dept-hero" :class="{'has-movie':!!slides[index]?.videoUrl}" aria-label="校园集市宣传" @focusin="pauseForKeyboard" @focusout="leaveHero" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
    <article v-for="(slide,n) in slides" :key="slide.id" :class="['dept-hero-slide',n===index&&'is-current',slide.textTone==='DARK'&&'dark-copy',slide.textTone==='NONE'&&'no-copy']" :aria-hidden="n!==index">
     <img class="dept-hero-image" :src="art(slide)" :alt="slide.title" :loading="n===0?'eager':'lazy'" @error="fallbackImage"/>
@@ -17,10 +18,16 @@
    </article>
    <div v-if="slides.length>1" class="dept-hero-controls" @keydown.stop><div class="dept-dots"><button v-for="(slide,n) in slides" :key="slide.id" :class="{selected:n===index}" :aria-label="'查看宣传 '+(n+1)" :aria-pressed="n===index" @click="index=n"><span/></button></div><div class="dept-hero-arrows"><button v-if="slides.length>1" aria-label="上一张宣传" @click="move(-1)">←</button><span>{{String(index+1).padStart(2,'0')}} / {{String(slides.length).padStart(2,'0')}}</span><button v-if="slides.length>1" aria-label="下一张宣传" @click="move(1)">→</button><button v-if="!slides[index]?.videoUrl" :aria-label="paused?'继续播放宣传':'暂停宣传播放'" :aria-pressed="paused" @click="paused=!paused">{{paused?'▷':'Ⅱ'}}</button></div></div>
   </section>
+  </div>
+  <section v-if="showMarketing" class="editorial-intro" aria-label="让闲置继续发光">
+   <header v-scroll-reveal="{key:'campus-intro-title',replay:true}"><span class="editorial-index" aria-hidden="true">01 / 校园好物</span><h2>让闲置，<br/>继续发光。</h2></header>
+   <div class="editorial-intro-story" v-scroll-reveal="{key:'campus-intro-story',replay:true}"><p>书桌上的陪伴，衣橱里的心动。<br/>在这里，遇见它的下一位主人。</p><a href="#web-catalog" class="editorial-link" @click.prevent="scrollCatalog">逛逛今日集市<span aria-hidden="true">↗</span></a></div>
+   <a v-if="features[0]" class="editorial-intro-image" :href="target(features[0])?'#'+target(features[0]):'#web-catalog'" @click.prevent="target(features[0])?openCampaign(features[0]):scrollCatalog()"><img :src="art(features[0])" :alt="features[0].title" loading="lazy" decoding="async" @error="fallbackImage"/></a>
+  </section>
   <nav v-if="categories.length" v-scroll-reveal="{key:'home-categories',replay:true}" class="dept-category-shortcuts" aria-label="按分类购物"><button :class="{selected:!categoryId}" @click="allCategories"><ElIcon class="dept-all-symbol" aria-hidden="true"><Shop/></ElIcon><span>全部商品</span></button><button v-for="category in categories" :key="category.id" :class="{selected:String(category.id)===String(categoryId)}" :aria-pressed="String(category.id)===String(categoryId)" @click="chooseCategory(category.id)"><CategoryThumbnail :category="category"/><span>{{category.name.split(' / ').at(-1)}}</span></button></nav>
   <section id="web-catalog" class="dept-catalog" aria-label="在售商品">
    <div v-scroll-reveal="sitePresentation.loaded&&{key:'home-catalog-heading',replay:true}" class="dept-section-heading">
-    <div class="dept-catalog-title"><h2>{{categoryName||'逛逛集市'}}</h2><span v-if="total>0" class="dept-item-count">{{total}} 件商品</span></div>
+    <div class="dept-catalog-title"><h2><span class="editorial-section-label">Campus Market</span>{{categoryName||'逛逛集市'}}</h2><span v-if="total>0" class="dept-item-count">{{total}} 件商品</span></div>
     <div class="dept-catalog-tools">
      <div class="dept-sort" role="group" aria-label="商品排序">
       <button role="button" tabindex="0" :class="{'is-selected':sort===0}" :aria-pressed="sort===0" @click="emit('sort',0)" @keydown.enter.space.prevent="emit('sort',0)">最新</button>
@@ -39,7 +46,7 @@
   </section>
 
   <ShowcaseCarousel v-if="showMarketing" :slides="showcases" :active="active" :fallback="campusArtwork" @open="openCampaign"/>
-  <section v-if="features.length&&showMarketing" class="dept-editorials" aria-label="学习与生活专题"><header v-scroll-reveal="{key:'home-editorial-heading',replay:true}" class="dept-editorial-heading"><h2>发现你的日常好物</h2></header><a v-for="feature in features" :key="feature.id" v-scroll-reveal="{key:'home-feature:'+feature.id,replay:true}" class="dept-feature" :href="target(feature)?'#'+target(feature):undefined" @click.prevent="openCampaign(feature)"><div class="dept-feature-image"><img v-lazy-source="art(feature)" decoding="async" :alt="feature.title" loading="lazy" @error="fallbackImage"/></div><div class="dept-feature-copy"><div><p v-if="feature.overline">{{feature.overline}}</p><h2>{{feature.title}}</h2><p v-if="feature.description">{{feature.description}}</p></div></div></a></section>
+  <section v-if="features.length&&showMarketing" class="dept-editorials" aria-label="学习与生活专题"><header v-scroll-reveal="{key:'home-editorial-heading',replay:true}" class="dept-editorial-heading"><h2>发现你的日常好物</h2></header><a v-for="feature in features" :key="feature.id" v-scroll-reveal="{key:'home-feature:'+feature.id,replay:true}" class="dept-feature" :href="target(feature)?'#'+target(feature):undefined" @click.prevent="openCampaign(feature)"><div class="dept-feature-image"><img :src="art(feature)" decoding="async" :alt="feature.title" loading="lazy" @error="fallbackImage"/></div><div class="dept-feature-copy"><div><p v-if="feature.overline">{{feature.overline}}</p><h2>{{feature.title}}</h2><p v-if="feature.description">{{feature.description}}</p></div></div></a></section>
   <section v-if="videos.length" v-scroll-reveal="{key:'home-community',replay:true}" class="dept-community" aria-label="校园视频">
    <div class="dept-section-heading">
     <h2>校园视频</h2>

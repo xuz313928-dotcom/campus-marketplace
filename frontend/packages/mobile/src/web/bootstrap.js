@@ -19,6 +19,8 @@ import './assistant-chat.css';
 import './comfort.css';
 import './catalogue.css';
 import './personal-home.css';
+import './editorial.css';
+import {installEditorialMotion} from './editorial-motion.mjs';
 export function mountWebShell(){
   if(document.getElementById('campus-desktop-shell'))return;
   document.documentElement.classList.add('campus-web');
@@ -34,5 +36,6 @@ export function mountWebShell(){
   host.id='campus-desktop-shell';
   document.body.appendChild(host);
   createApp(DesktopShell).mount(host);
+  installEditorialMotion(window);
   requestAnimationFrame(()=>requestAnimationFrame(resetScroll));
 }

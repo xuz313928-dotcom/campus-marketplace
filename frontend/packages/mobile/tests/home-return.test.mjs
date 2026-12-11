@@ -11,10 +11,10 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const feed=(id=1,last=false)=>({content:[{id,title:'真实返回商品'+id}],last,totalElements:3});
 const query=values=>'?'+Object.entries(values).filter(([,value])=>value!==''&&value!==undefined&&value!==null).map(([key,value])=>encodeURIComponent(key)+'='+encodeURIComponent(value)).join('&');
-function page(handler=async path=>path.startsWith('/goods?')?feed():[]){
+function page(handler=async path=>path.startsWith('/goods?')?feed():[],web=false){
  const auth=vue.reactive({accessToken:'first',user:{id:1,campusId:1}}),calls=[],hooks={},scrolls=[],scope=vue.effectScope();
  const stopped=[];
- const deps={ref:vue.ref,computed:vue.computed,watch:vue.watch,auth,pageAccount,marketEntryVersion,takeMarketCategory,availableTags,selectedTagIds,priceRangeError,flattenCategories,query,go(){},request:async(path,...args)=>{calls.push(path);return handler(path,...args);},onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onTabItemTap:fn=>hooks.tab=fn,onReachBottom:fn=>hooks.bottom=fn,onPullDownRefresh:fn=>hooks.pull=fn,uni:{stopPullDownRefresh:()=>stopped.push(true),showTabBar(){},hideTabBar(){},pageScrollTo:args=>scrolls.push(args)}};
+ const deps={__CAMPUS_WEB__:web,ref:vue.ref,computed:vue.computed,watch:vue.watch,auth,pageAccount,marketEntryVersion,takeMarketCategory,availableTags,selectedTagIds,priceRangeError,flattenCategories,query,go(){},request:async(path,...args)=>{calls.push(path);return handler(path,...args);},onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onTabItemTap:fn=>hooks.tab=fn,onReachBottom:fn=>hooks.bottom=fn,onPullDownRefresh:fn=>hooks.pull=fn,uni:{stopPullDownRefresh:()=>stopped.push(true),showTabBar(){},hideTabBar(){},pageScrollTo:args=>scrolls.push(args)}};
 deps.loadCategoryTree=()=>deps.request('/categories/tree');
  const state=scope.run(()=>new Function(...Object.keys(deps),source+';return{search,refresh,loadMore,loadCategories,loadTags,load,goods,page,hasMore,loading,error,keyword,categoryId,sort,appliedKeyword,appliedPrice,appliedTags,total,categories,tags,tagsLoading,feedMode,setFeedMode,publicationsActive,showAllGoods,selectCategory};')(...Object.values(deps)));
  return{...state,auth,calls,hooks,scrolls,stopped,goodsCalls:()=>calls.filter(path=>path.startsWith('/goods?')),close:()=>{hooks.hide();scope.stop();}};
@@ -174,4 +174,8 @@ test('刷新断网保留已经加载的商品，不留下旋转中的下拉指�
 test('刷新中离开后取消原生状态，迟到响应不影响返回后的商品',async()=>{
  const pending=deferred();let n=0;const h=page(path=>!path.startsWith('/goods?')?Promise.resolve([]):++n===1?Promise.resolve(feed(1)):pending.promise);
  try{await h.hooks.show();const pull=h.hooks.pull();h.hooks.hide();assert.equal(h.stopped.length,1);await h.hooks.show();pending.resolve(feed(99));await pull;assert.deepEqual(h.goods.value.map(row=>row.id),[1]);assert.equal(h.stopped.length,1);}finally{h.close();}
+});
+
+test('网页到达页底不自动追加商品，继续浏览按钮仍可加载；手机保留自动分页',async()=>{
+ for(const web of [true,false]){const h=page(undefined,web);try{await h.hooks.show();await h.hooks.bottom();assert.equal(h.goodsCalls().length,web?1:2);if(web){await h.loadMore();assert.equal(h.goodsCalls().length,2);}}finally{h.close();}}
 });

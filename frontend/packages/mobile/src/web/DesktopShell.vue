@@ -41,6 +41,7 @@
     <MessageWelcome v-if="experience==='message-welcome'" :current="currentTarget" @navigate="navigate"/>
   </div>
   <footer v-if="experience!=='auth'&&layout!=='editor'&&!['/pages/chat/index','/pages/assistant/index','/pages/support/index'].includes(route.path)" class="web-footer">
+    <div v-if="['home','catalog','community'].includes(section)||route.path==='/pages/goods/detail'" class="editorial-footer-invitation"><p>好物不散场。</p><a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">让你的闲置，遇见下一位主人 <span aria-hidden="true">↗</span></a></div>
     <div class="web-footer-top"><a class="web-footer-brand" href="#/" @click.prevent="navigate('/pages/home/index')">{{sitePresentation.branding.siteName}}</a><nav class="web-footer-links" aria-label="页脚导航"><a href="#/pages/search/index" @click.prevent="navigate('/pages/search/index')">逛逛集市</a><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav><span class="web-footer-copyright">© {{new Date().getFullYear()}} {{sitePresentation.branding.siteName}}</span></div>
   </footer>
   <aside v-if="showBackTop&&experience!=='auth'&&!['/pages/assistant/index','/pages/chat/index','/pages/support/index'].includes(route.path)" class="web-backtop"><button aria-label="回到顶部" @click="top"><ElIcon><Top/></ElIcon></button></aside>
@@ -96,7 +97,7 @@ const loginOpen=ref(false),loginTarget=ref('/pages/home/index');
 const startup=ref(null),startupOpen=ref(claimWebStartup(route.value.path));
 if(startupOpen.value){document.documentElement.dataset.webStartup='playing';window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));}
 function releaseStartup(){if(document.documentElement.dataset.webStartup==='playing'){delete document.documentElement.dataset.webStartup;window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:false}}));}}
-function completeStartup(){startupOpen.value=false;releaseStartup();if(!auth.accessToken)openLogin(loginTarget.value);}
+function completeStartup(){startupOpen.value=false;releaseStartup();}
 watch(()=>route.value.path,path=>{if(startupOpen.value&&path!=='/pages/home/index')startup.value?.finish('navigation');});
 function openLogin(target=currentTarget.value){
  menuOpen.value=false;mobileMenuOpen.value=false;
@@ -169,6 +170,6 @@ const routeInterceptor={invoke:()=>{routePending.value=true;},complete:()=>reque
 const refreshBrand=()=>loadSitePresentation().then(()=>applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title));
 const refreshShell=()=>{void refreshBrand();void loadNavigation();};
 watch(()=>sitePresentation.branding,()=>applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title));
-  onMounted(()=>{['pointerover','focusin','touchstart'].forEach(name=>document.addEventListener(name,preparePageIntent,{passive:true}));window.addEventListener(loginPromptEvent,handleLoginRequest);syncRoute();if(!auth.accessToken&&!loginOpen.value)openLogin();void refreshBrand();void loadNavigation();window.addEventListener('scroll',updateBackTop,{passive:true});window.addEventListener('focus',refreshShell);window.addEventListener('campus-web-context',syncRoute);window.addEventListener('hashchange',syncRoute);window.addEventListener('popstate',syncRoute);navigationMethods.forEach(method=>uni.addInterceptor(method,routeInterceptor));});
+  onMounted(()=>{['pointerover','focusin','touchstart'].forEach(name=>document.addEventListener(name,preparePageIntent,{passive:true}));window.addEventListener(loginPromptEvent,handleLoginRequest);syncRoute();void refreshBrand();void loadNavigation();window.addEventListener('scroll',updateBackTop,{passive:true});window.addEventListener('focus',refreshShell);window.addEventListener('campus-web-context',syncRoute);window.addEventListener('hashchange',syncRoute);window.addEventListener('popstate',syncRoute);navigationMethods.forEach(method=>uni.addInterceptor(method,routeInterceptor));});
 onBeforeUnmount(()=>{releaseStartup();['pointerover','focusin','touchstart'].forEach(name=>document.removeEventListener(name,preparePageIntent));window.removeEventListener(loginPromptEvent,handleLoginRequest);window.removeEventListener('scroll',updateBackTop);window.removeEventListener('focus',refreshShell);window.removeEventListener('campus-web-context',syncRoute);window.removeEventListener('hashchange',syncRoute);window.removeEventListener('popstate',syncRoute);navigationMethods.forEach(method=>uni.removeInterceptor(method,routeInterceptor));clearTimeout(navigationTimer);});
 </script>

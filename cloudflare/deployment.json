@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "78cd5fc9-eacf-4ac6-8dd6-b3ca60e68ba3",
-  "verifiedAt": "2026-12-10T10:16:56.520834Z",
+  "deploymentId": "4d055ac1-1876-4d49-9ff7-7abca1ef1870",
+  "verifiedAt": "2026-12-11T19:23:01.377Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 719,
-  "staticAssetBytes": 22296168,
+  "staticAssetFiles": 720,
+  "staticAssetBytes": 22802225,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -5998,5 +5998,22 @@
         687
       ]
     }
+  },
+  "editorialWebRefresh": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "reference": "User-supplied 逆向复刻1 / positive.co.jp",
+    "versionId": "3fd30cc6-24b3-463b-8f5b-c7c3b83e34dd",
+    "webMobileTests": 1003,
+    "allThreeBuildsPassed": true,
+    "entryAndScriptHashesMatched": 6,
+    "checkedWebWidths": [
+      1280,
+      390
+    ],
+    "localDesktopWidth": 1440,
+    "showcaseAutoHoverResumeVerified": true,
+    "controlledMotionVerified": true,
+    "manualWebPaginationVerified": true,
+    "businessMutations": false
   }
 }

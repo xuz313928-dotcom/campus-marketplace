@@ -279,7 +279,7 @@ onShow(()=>{
   if(feedMode.value==='all')return ensurePublicFeed();
 });
 onTabItemTap(()=>{lastMarketEntry=marketEntryVersion();loadCategories();return showAllGoods();});
-onReachBottom(()=>pageVisible.value&&hasMore.value&&!loading.value&&!error.value?loadMore():false);
+onReachBottom(()=>!departmentEnabled&&pageVisible.value&&hasMore.value&&!loading.value&&!error.value?loadMore():false);
 onPullDownRefresh(pullRefresh);
 onHide(()=>{if(videoTimer){clearTimeout(videoTimer);videoTimer=null;}if(pulling){pulling=false;pullVersion++;uni.stopPullDownRefresh();}pageVisible.value=false;searchNavigationVersion++;openingSearch.value=false;openingDestination.value=false;invalidateRequests();if(filtersOpen.value)closeFilters();});
 </script>
