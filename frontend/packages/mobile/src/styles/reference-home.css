@@ -3,7 +3,7 @@ html:is(.campus-web,.campus-mobile) #app .page.home-page{width:100%!important;ma
 html:is(.campus-web,.campus-mobile) #app .department-home{display:flex!important;flex-direction:column;background:#fff!important;color:var(--brand-ink);--editorial-edge:3.125vw;--editorial-paper:#fff;--editorial-red:#005ad8;--editorial-serif:var(--reference-display)}
 html:is(.campus-web,.campus-mobile) #app .editorial-hero-frame{order:0;background:var(--brand-accent);width:100%;overflow:hidden}
 html:is(.campus-web,.campus-mobile) #app .department-home .dept-hero{position:relative;width:100%!important;height:100svh!important;min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;overflow:hidden;clip-path:inset(0 var(--hero-inset,0%) var(--hero-bottom-inset,0%) var(--hero-inset,0%));background:var(--brand-ink)}
-html:is(.campus-web,.campus-mobile) #app .editorial-intro{order:1;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:64px 9vw;background:var(--brand-accent);color:#fff;padding:11.11111vw 3.125vw 9vw}
+html:is(.campus-web,.campus-mobile) #app .editorial-intro{order:1;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:64px 9vw;background:linear-gradient(180deg,#005ad8 50%,#003072 100%);color:#fff;padding:11.11111vw 3.125vw 9vw}
 html:is(.campus-web,.campus-mobile) #app .editorial-intro h2{font:400 6.5vw/.95 Forum,serif;letter-spacing:-.045em;margin:0}
 .editorial-intro h2 span{display:block}.editorial-intro h2 span+span{padding-left:.7em}
 html:is(.campus-web,.campus-mobile) #app .editorial-intro .editorial-index{display:none}
@@ -12,7 +12,7 @@ html:is(.campus-web,.campus-mobile) #app .editorial-intro-story p{font-size:18px
 html:is(.campus-web,.campus-mobile) #app .editorial-intro-pair{grid-column:1/-1;display:grid;grid-template-columns:21% 57.4%;justify-content:space-between;align-items:start;margin-top:20px}
 html:is(.campus-web,.campus-mobile) #app .editorial-intro-image{position:relative;grid-column:2;margin:0!important;width:100%;height:auto!important;aspect-ratio:1.5;overflow:hidden;display:block}
 html:is(.campus-web,.campus-mobile) #app .editorial-intro-image img{position:absolute;inset:0;width:100%;height:calc(100% + 64px);object-fit:cover;transform:translateY(calc(-32px + var(--editorial-shift,0px)))}
-.editorial-intro-detail{display:block;position:relative;grid-column:1;color:inherit;text-decoration:none}.editorial-intro-detail img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover}.editorial-intro-detail>span{display:block;font:400 15px/1.8 Forum,serif;padding-top:10px}
+.editorial-intro-detail{display:block;position:relative;grid-column:1;color:inherit;text-decoration:none}.editorial-intro-detail-frame{position:relative;aspect-ratio:285/190;overflow:hidden;--wipe-scale:1.17;--wipe-duration:1s}.editorial-intro-detail img{display:block;width:100%;height:100%;object-fit:cover}.editorial-intro-caption{display:block;font:400 15px/1.8 Forum,serif;padding-top:14px}.editorial-intro-caption>span{display:block}.editorial-intro-caption>span+span{font-size:30px;line-height:1.2}
 html:is(.campus-web,.campus-mobile) #app .department-home>.dept-category-shortcuts{order:2;width:93.75%;box-sizing:border-box;padding:40px 0 20px;margin:0 auto;border-bottom:1px solid var(--brand-line)}
 html:is(.campus-web,.campus-mobile) #app .department-home>.dept-catalog{order:3;box-sizing:border-box;width:93.75%;max-width:none!important;padding:72px 0 88px!important;margin:0 auto!important;border:0!important;background:transparent!important}
 html:is(.campus-web,.campus-mobile) #app .department-home .dept-catalog-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:40px 24px!important}
@@ -41,11 +41,11 @@ html.campus-mobile .hero-title-line{display:block}
  html:is(.campus-web,.campus-mobile) #app .department-home{--editorial-edge:3.75vw}
  html:is(.campus-web,.campus-mobile) #app .department-home .dept-hero{height:100svh!important}
  html.campus-mobile #app .department-home .dept-hero{height:calc(100svh - 44px)!important}
- html:is(.campus-web,.campus-mobile) #app .editorial-intro{grid-template-columns:1fr;gap:40px;padding:22vw 3.75vw 20vw}
- html:is(.campus-web,.campus-mobile) #app .editorial-intro h2{font-size:17vw}
- html:is(.campus-web,.campus-mobile) #app .editorial-intro-story{width:83%;margin-left:auto}.editorial-intro-story p{font-size:16px!important}
- html:is(.campus-web,.campus-mobile) #app .editorial-intro-pair{grid-column:1;grid-template-columns:30% 62%;margin-top:20px}
- html:is(.campus-web,.campus-mobile) #app .editorial-intro-image{aspect-ratio:.85}
+ html:is(.campus-web,.campus-mobile) #app .editorial-intro{grid-template-columns:1fr;gap:40px;padding:22.75vw 3.75vw 13.75vw}
+ html:is(.campus-web,.campus-mobile) #app .editorial-intro h2{font-size:16vw;margin-left:7.5vw}
+ html:is(.campus-web,.campus-mobile) #app .editorial-intro-story{width:68.75vw;margin-left:16vw}.editorial-intro-story p{font-size:16px!important}
+ html:is(.campus-web,.campus-mobile) #app .editorial-intro-pair{grid-column:1;display:block;position:relative;margin-top:20px}.editorial-intro-detail{width:36.5vw}.editorial-intro-caption{position:absolute;left:40.25vw;top:14.5vw;min-width:40vw;padding:0;font-size:clamp(14px,3vw,26px);white-space:nowrap}.editorial-intro-caption>span+span{font-size:7.5vw}
+ html:is(.campus-web,.campus-mobile) #app .editorial-intro-image{width:76.5vw;margin:10vw 0 0 16vw!important;aspect-ratio:775/517}
  html:is(.campus-web,.campus-mobile) #app .department-home>.dept-category-shortcuts{width:92.5vw;padding-top:28px}
  html:is(.campus-web,.campus-mobile) #app .department-home>.dept-catalog{width:92.5vw;padding:44px 0 64px!important}
  html:is(.campus-web,.campus-mobile) #app .department-home .dept-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:28px 16px!important}
@@ -81,3 +81,15 @@ html.campus-mobile #app .department-home .movie-sound-toggle{top:16px!important;
 
 html.campus-mobile #app .department-home{position:relative}
 .mobile-editorial-tools{position:absolute;z-index:6;top:16px;left:16px;display:flex;gap:8px}.mobile-editorial-tools button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;background:#20252b66;color:#fff;border:1px solid #ffffff88;border-radius:0;cursor:pointer}.mobile-editorial-tools .el-icon{font-size:20px}
+
+/* Reference Home uses a diagonal photograph reveal; Business keeps its center-opening mask. */
+html:is(.campus-web,.campus-mobile) #app .editorial-intro-image{--wipe-scale:1.12;--wipe-duration:1.3s}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"]{--wipe-ease:cubic-bezier(.19,1,.22,1)}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"] .scroll-image-surface{position:absolute;inset:0;overflow:hidden}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"][data-scroll-state]{opacity:1!important;translate:none!important}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"][data-scroll-state="pending"]>.scroll-image-surface{clip-path:polygon(120% 0%,220% 0%,200% 100%,100% 100%)}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"][data-scroll-state="entering"]>.scroll-image-surface{clip-path:polygon(0% 0%,120% 0%,100% 100%,-20% 100%);transition:clip-path var(--wipe-duration) var(--wipe-ease)!important;transition-delay:0ms!important}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"] img{scale:1;transition:scale var(--wipe-duration) cubic-bezier(.25,.46,.45,.94)}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"][data-scroll-state="pending"] img{scale:var(--wipe-scale)}
+html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"] img{transform-origin:50% 0%}
+@media(prefers-reduced-motion:reduce){html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"][data-scroll-state]>.scroll-image-surface{clip-path:none!important;translate:none!important;opacity:1!important;transition:none!important}html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="wipe"] img{scale:1!important;transition:none!important}}

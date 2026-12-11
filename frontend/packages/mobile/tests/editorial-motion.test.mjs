@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sceneProgress,heroFrameProgress,storyFrame,installEditorialMotion} from '../src/web/editorial-motion.mjs';
+import {sceneProgress,heroFrameProgress,footerFrame,storyFrame,installEditorialMotion} from '../src/web/editorial-motion.mjs';
 test('图片视差在进入和离开视口时连续，范围始终有界',()=>{
  assert.equal(sceneProgress(800,400,800),0);assert.equal(sceneProgress(-400,400,800),1);
  assert.equal(sceneProgress(200,400,800),.5);assert.equal(sceneProgress(2000,400,800),0);
@@ -10,7 +10,7 @@ test('滚动合并到一帧，减少动态效果时立即复位，卸载取消�
  const scene={getBoundingClientRect:()=>({top:200,bottom:600,height:400}),style:{setProperty:(k,v)=>styles.set(k,v)}};
  const hero={getBoundingClientRect:()=>({top:-400,height:800}),style:scene.style};
  const media={matches:false,addEventListener:(e,fn)=>listeners.set('motion',fn),removeEventListener:()=>listeners.delete('motion')};
- const env={scrollY:400,innerHeight:800,document:{documentElement:{dataset},querySelector:()=>hero,querySelectorAll:selector=>selector==='.editorial-stories'?[]:[scene],getElementById:()=>({})},
+ const env={scrollY:400,innerHeight:800,document:{documentElement:{dataset},querySelector:selector=>selector==='.editorial-hero-frame .dept-hero'?hero:null,querySelectorAll:selector=>selector==='.editorial-stories'?[]:[scene],getElementById:()=>({})},
  matchMedia:()=>media,requestAnimationFrame:fn=>{frames.set(++serial,fn);return serial;},cancelAnimationFrame:id=>frames.delete(id),
  addEventListener:(e,fn)=>listeners.set(e,fn),removeEventListener:e=>listeners.delete(e),
  MutationObserver:class{constructor(fn){observer=this;this.fn=fn;}observe(){}disconnect(){this.disconnected=true;}}};
@@ -30,3 +30,12 @@ test('专题减少动态效果和销毁时恢复所有链接，离场不残留in
  const env={scrollY:0,innerHeight:800,document:{documentElement:{dataset:{}},getElementById:()=>({}),querySelector:()=>null,querySelectorAll:s=>s==='.editorial-stories'?[scene]:[]},matchMedia:()=>motion,getComputedStyle:()=>({getPropertyValue:()=> '130px'}),requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},cancelAnimationFrame(){},addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k),MutationObserver:class{observe(){}disconnect(){}}};
  const run=()=>{while(frames.length)frames.shift()();};const stop=installEditorialMotion(env);run();assert.equal(scene.dataset.scene,'stack');assert.equal(panels[1].inert,true);motion.matches=true;listeners.get('motion')();run();assert.equal(scene.dataset.scene,undefined);assert.ok(panels.every(p=>!p.inert));assert.equal(panels[1].style.values.size,0);motion.matches=false;listeners.get('motion')();run();stop();assert.ok(panels.every(p=>!p.inert));assert.equal(listeners.size,0);
 });
+
+ test('照片页脚从入场负40%到落地1%，快速反向滚动仍保持有界',()=>{assert.equal(footerFrame(800,1000,800),-40);assert.equal(footerFrame(300,1000,800),-19.5);assert.equal(footerFrame(-200,1000,800),1);assert.equal(footerFrame(-3000,1000,800),1);assert.equal(footerFrame(3000,1000,800),-40);});
+ test('页脚模式随滚动恢复，减少动态效果和卸载清除照片位移',()=>{
+  const listeners=new Map(),frames=[],values=new Map(),dataset={};let top=1000;
+  const footer={getBoundingClientRect:()=>({top,bottom:top+600,height:600}),style:{setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)}};
+  const motion={matches:false,addEventListener:(k,v)=>listeners.set('motion',v),removeEventListener:()=>listeners.delete('motion')};
+  const env={scrollY:0,innerHeight:800,document:{documentElement:{dataset},getElementById:()=>({}),querySelector:s=>s==='.web-footer[data-photo-footer]'?footer:null,querySelectorAll:()=>[]},matchMedia:()=>motion,getComputedStyle:()=>({getPropertyValue:()=> '130px'}),requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},cancelAnimationFrame(){},addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k),MutationObserver:class{observe(){}disconnect(){}}};
+  const run=()=>{while(frames.length)frames.shift()();};const stop=installEditorialMotion(env);run();assert.equal(dataset.webFooter,'false');top=200;listeners.get('scroll')();run();assert.equal(dataset.webFooter,'true');top=100;listeners.get('scroll')();run();assert.equal(dataset.webFooter,'true');motion.matches=true;listeners.get('motion')();run();assert.equal(values.get('--footer-shift'),'1%');top=1000;listeners.get('scroll')();run();assert.equal(dataset.webFooter,'false');stop();assert.equal(dataset.webFooter,undefined);assert.equal(values.size,0);
+ });

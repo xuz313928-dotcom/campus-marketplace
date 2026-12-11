@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "d1f053fa-dc08-46a6-93b5-d3ccfb51c5e0",
-  "verifiedAt": "2026-12-11T21:35:25.807Z",
+  "deploymentId": "53dd36eb-c555-476a-b1e5-40413b2c13a1",
+  "verifiedAt": "2026-12-11T22:07:43.698Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 741,
-  "staticAssetBytes": 25363568,
+  "staticAssetFiles": 748,
+  "staticAssetBytes": 25626612,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -100,7 +100,7 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 351,
-  "currentBuildStaticAssetBytes": 15996429,
+  "currentBuildStaticAssetBytes": 16006385,
   "retainedVersionAssets": 408,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -6066,5 +6066,41 @@
     "reducedMotionVerified": true,
     "businessSubmissions": false,
     "adminUiChanged": false
+  },
+  "referenceBusinessFollowup": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "deploymentId": "53dd36eb-c555-476a-b1e5-40413b2c13a1",
+    "versionId": "74bc703f-5530-4afe-9c33-b90e96d815c2",
+    "reference": "User-provided mirror: Business image reveal, Home gradient and responsive image pair, photographic footer",
+    "frontendTestsPassed": 1012,
+    "threeFrontendsBuilt": true,
+    "adminTypecheckPassed": true,
+    "publicHashChecksPassed": 6,
+    "workerUnchanged": true,
+    "bindingsPreserved": 12,
+    "liveWebWidths": [
+      1280,
+      390
+    ],
+    "previewWebWidths": [
+      1280,
+      863,
+      390
+    ],
+    "independentH5Width": 390,
+    "gradient": [
+      "#005ad8",
+      "#003072"
+    ],
+    "wipeSeconds": [
+      1,
+      1.3
+    ],
+    "imageRevealObserverFixed": true,
+    "photographicFooterVerified": true,
+    "shortFooterMenuOcclusionFixed": true,
+    "backToTopVerified": true,
+    "reducedMotionVerified": true,
+    "businessSubmissions": false
   }
 }

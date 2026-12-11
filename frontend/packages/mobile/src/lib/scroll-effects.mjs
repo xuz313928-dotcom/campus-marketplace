@@ -47,9 +47,10 @@ export function createScrollEffects(env=globalThis){
  function reveal(el,value){
   if(!value||!el?.getBoundingClientRect||reveals.has(el))return;
   const state={key:keyOf(value),stagger:!!value.stagger,replay:!!value.replay,kind:value.kind||'',intro:!!value.intro,frame:null};
+  state.surface=state.kind==='wipe'?el.querySelector?.(':scope > .scroll-image-surface')||el:el;
   state.focus=()=>present(el,true);
-  state.end=event=>{if(event.target===el&&event.propertyName===(state.kind==='image'?'clip-path':'opacity')&&event.elapsedTime!==0&&el.getAttribute('data-scroll-state')==='entering')finish(el);};
-  reveals.set(el,state);el.setAttribute('data-scroll-reveal',state.kind==='image'?'image':state.stagger?'card':'section');
+  state.end=event=>{if(event.target===state.surface&&event.propertyName===(['image','wipe'].includes(state.kind)?'clip-path':'opacity')&&event.elapsedTime!==0&&el.getAttribute('data-scroll-state')==='entering')finish(el);};
+  reveals.set(el,state);el.setAttribute('data-scroll-reveal',['image','wipe'].includes(state.kind)?state.kind:state.stagger?'card':'section');
   if(state.intro)el.setAttribute('data-scroll-intro','true');
   const bounds=el.getBoundingClientRect();
   if(!env.IntersectionObserver||!state.replay&&seen.has(state.key)){present(el,true);return;}

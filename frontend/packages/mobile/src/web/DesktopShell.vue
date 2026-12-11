@@ -42,10 +42,16 @@
     <div v-if="route.known&&webHasPageHeading(route.path)" class="web-breadcrumb"><ElButton text @click="back"><ElIcon><ArrowLeft/></ElIcon>返回</ElButton><span class="web-breadcrumb-separator">/</span><h2 class="web-route-title">{{route.title}}</h2></div>
     <MessageWelcome v-if="experience==='message-welcome'" :current="currentTarget" @navigate="navigate"/>
   </div>
-  <footer v-if="experience!=='auth'&&layout!=='editor'&&!['/pages/chat/index','/pages/assistant/index','/pages/support/index'].includes(route.path)" class="web-footer">
-    <div v-if="['home','catalog','community'].includes(section)||route.path==='/pages/goods/detail'" class="editorial-footer-invitation"><p>好物不散场。</p><a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">让你的闲置，遇见下一位主人 <span aria-hidden="true">↗</span></a></div>
-    <div class="web-footer-top"><a class="web-footer-brand" href="#/" @click.prevent="navigate('/pages/home/index')">{{sitePresentation.branding.siteName}}</a><nav class="web-footer-links" aria-label="页脚导航"><a href="#/pages/search/index" @click.prevent="navigate('/pages/search/index')">逛逛集市</a><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav><span class="web-footer-copyright">© {{new Date().getFullYear()}} {{sitePresentation.branding.siteName}}</span></div>
-    <span class="web-footer-wordmark" aria-hidden="true">Campus Market</span>
+  <footer v-if="experience!=='auth'&&layout!=='editor'&&!['/pages/chat/index','/pages/assistant/index','/pages/support/index'].includes(route.path)" class="web-footer" data-photo-footer>
+    <div class="web-footer-photo" aria-hidden="true"><img :src="footerArtwork" alt="" loading="lazy" decoding="async" @error="footerImageFallback"/></div>
+    <div class="web-footer-content">
+      <nav class="web-footer-links" aria-label="页脚导航"><a href="#/pages/search/index" @click.prevent="navigate('/pages/search/index')">逛逛集市</a><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav>
+      <div class="web-footer-meta"><span class="web-footer-copyright">© {{new Date().getFullYear()}} {{sitePresentation.branding.siteName}}</span><button type="button" role="button" tabindex="0" @keydown.enter.prevent="top" @keydown.space.prevent="top" @click="top">回到顶部 <span aria-hidden="true">↑</span></button></div>
+      <div class="web-footer-signature">
+        <div v-if="['home','catalog','community'].includes(section)||route.path==='/pages/goods/detail'" class="editorial-footer-invitation"><p>好物不散场。</p><a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">让你的闲置，遇见下一位主人 <span aria-hidden="true">↗</span></a></div>
+        <a class="web-footer-wordmark" href="#/" aria-label="校园集市首页" @click.prevent="navigate('/pages/home/index')">Campus Market</a>
+      </div>
+    </div>
   </footer>
   <aside v-if="showBackTop&&experience!=='auth'&&!['/pages/assistant/index','/pages/chat/index','/pages/support/index'].includes(route.path)" class="web-backtop"><button aria-label="回到顶部" @click="top"><ElIcon><Top/></ElIcon></button></aside>
   <LoginPrompt v-if="loginOpen" :redirect="loginTarget" :logo="media(sitePresentation.branding.logoUrl)" @close="loginOpen=false" @authenticated="onAuthenticated"/>
@@ -75,7 +81,7 @@ import {markMarketEntry} from '../lib/home-navigation.mjs';
 const MessageWelcome=defineAsyncComponent(()=>import('./MessageWelcome.vue'));
 const LoginPrompt=defineAsyncComponent(()=>import('./LoginPrompt.vue'));
 import {loginPromptEvent,loginPromptTarget} from '../lib/login-prompt.mjs';
-import {catalogPath,leafCategories} from './department.mjs';
+import {catalogPath,leafCategories,activeCampaigns} from './department.mjs';
 import {categoryArtwork} from '../lib/category-artwork.mjs';
 import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
@@ -85,6 +91,8 @@ const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([])
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));
 const navigationArtwork=computed(()=>sitePresentation.banners.find(item=>item.placement==='FEATURE')?.imageUrl||menuArtwork);
+const footerArtwork=computed(()=>{const scene=activeCampaigns(sitePresentation.banners,'FEATURE')[0];return scene?media(scene.desktopImageUrl||scene.imageUrl):menuArtwork;});
+function footerImageFallback(event){const image=event.currentTarget;if(!image.dataset.fallback){image.dataset.fallback='true';image.src=menuArtwork;}}
 async function loadNavigation(){try{navigationCategories.value=leafCategories(await loadCategoryTree());}catch{navigationCategories.value=[];}}
 function menuFocusOut(event){if(!event.currentTarget.contains(event.relatedTarget))menuOpen.value=false;}
 const keyword=ref(''),route=ref(webRoute(window.location.hash,pagesConfig.pages));
