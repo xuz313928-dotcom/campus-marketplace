@@ -1,7 +1,7 @@
 <template>
  <view class="page community-page">
   <PageHeader title="校园动态"/>
-  <view v-if="webPortal" class="community-hero">
+  <view class="community-hero" v-scroll-reveal="{key:'campus-life-hero',kind:'image',intro:true}">
    <image class="community-hero-image" :src="media(campusImage)" mode="aspectFill"/>
    <view class="community-hero-shade"/>
    <view class="community-hero-copy">

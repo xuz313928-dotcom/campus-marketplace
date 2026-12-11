@@ -1,7 +1,8 @@
 <template>
   <view class="page customer-page narrow aftercare-page">
+    <PageHeader title="退款与售后"><template #actions><button class="refresh-button" :disabled="loading" @click="load"><uni-icons type="refreshempty" size="17"/><text>刷新</text></button></template></PageHeader>
     <view class="refund-controls">
-      <PageHeader title="退款与售后"><template #actions><button class="refresh-button" :disabled="loading" @click="load"><uni-icons type="refreshempty" size="17"/><text>刷新</text></button></template></PageHeader>
+
       <view class="refund-search"><uni-search-bar v-model="keyword" placeholder="搜索退款单号或订单号" :maxlength="50" cancel-button="none" bg-color="var(--brand-paper)" :radius="6" @confirm="search" @clear="clearSearch"/><button class="search-button" @click="search">搜索</button></view>
       <StatusSelect :model-value="status" :options="filters" label="筛选售后状态" @change="changeStatus"/>
     </view>

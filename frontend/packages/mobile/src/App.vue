@@ -15,7 +15,7 @@ export default {
         if(!recovery.recover(error,path))uni.showToast({title:'页面资源加载失败，请刷新重试',icon:'none'});
       }
     }
-    else {document.documentElement.classList.add('campus-mobile');import('./lib/site-presentation').then(async ({loadSitePresentation,applySiteHead}) => {await loadSitePresentation();applySiteHead();});}
+    else {document.documentElement.classList.add('campus-mobile');import('./web/editorial-motion.mjs').then(({installEditorialMotion})=>installEditorialMotion(window));import('./lib/site-presentation').then(async ({loadSitePresentation,applySiteHead}) => {await loadSitePresentation();applySiteHead();});}
     // #endif
   }
 };
@@ -33,5 +33,6 @@ export default {
 @import './styles/comfort.css';
 @import './styles/dialogs.css';
 @import './styles/reference.css';
+@import './styles/reference-home.css';
 /* #endif */
 </style>

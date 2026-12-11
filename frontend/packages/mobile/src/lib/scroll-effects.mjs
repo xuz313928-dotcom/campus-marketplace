@@ -10,6 +10,7 @@ export function createScrollEffects(env=globalThis){
  }
  function finish(el){
   const state=reveals.get(el);if(!state)return;
+  if(state.frame!=null){env.cancelAnimationFrame?.(state.frame);state.frame=null;}
   el.setAttribute('data-scroll-state','shown');el.style.removeProperty('--scroll-reveal-delay');
   if(!state.replay){el.removeEventListener('focusin',state.focus);el.removeEventListener('pointerdown',state.focus);}
   el.removeEventListener('transitionend',state.end);
@@ -45,22 +46,26 @@ export function createScrollEffects(env=globalThis){
  }
  function reveal(el,value){
   if(!value||!el?.getBoundingClientRect||reveals.has(el))return;
-  const state={key:keyOf(value),stagger:!!value.stagger,replay:!!value.replay};
+  const state={key:keyOf(value),stagger:!!value.stagger,replay:!!value.replay,kind:value.kind||'',intro:!!value.intro,frame:null};
   state.focus=()=>present(el,true);
-  state.end=event=>{if(event.target===el&&event.propertyName==='opacity'&&event.elapsedTime!==0&&el.getAttribute('data-scroll-state')==='entering')finish(el);};
-  reveals.set(el,state);el.setAttribute('data-scroll-reveal',state.stagger?'card':'section');
+  state.end=event=>{if(event.target===el&&event.propertyName===(state.kind==='image'?'clip-path':'opacity')&&event.elapsedTime!==0&&el.getAttribute('data-scroll-state')==='entering')finish(el);};
+  reveals.set(el,state);el.setAttribute('data-scroll-reveal',state.kind==='image'?'image':state.stagger?'card':'section');
+  if(state.intro)el.setAttribute('data-scroll-intro','true');
   const bounds=el.getBoundingClientRect();
   if(!env.IntersectionObserver||!state.replay&&seen.has(state.key)){present(el,true);return;}
   el.addEventListener('focusin',state.focus);el.addEventListener('pointerdown',state.focus);
   el.setAttribute('data-scroll-state','pending');
   if(state.replay)observeReveal(el);
-  if(bounds.bottom>bounds.top&&bounds.top<viewport()&&bounds.bottom>0){present(el,true);return;}
+  if(bounds.bottom>bounds.top&&bounds.top<viewport()&&bounds.bottom>0){
+   if(state.intro&&env.requestAnimationFrame){state.frame=env.requestAnimationFrame(()=>{state.frame=env.requestAnimationFrame(()=>{state.frame=null;present(el,false);});});}
+   else present(el,true);return;
+  }
   if(!state.replay)observeReveal(el);
  }
  function removeReveal(el){
   const state=reveals.get(el);if(!state)return;
   stopReveal(el);finish(el);el.removeEventListener('focusin',state.focus);el.removeEventListener('pointerdown',state.focus);
-  reveals.delete(el);el.removeAttribute('data-scroll-reveal');el.removeAttribute('data-scroll-state');
+  reveals.delete(el);el.removeAttribute('data-scroll-reveal');el.removeAttribute('data-scroll-state');el.removeAttribute('data-scroll-intro');
  }
  function stopMedia(el){pendingMedia.delete(el);mediaObserver?.unobserve(el);if(!pendingMedia.size){mediaObserver?.disconnect();mediaObserver=undefined;}}
  function requestMedia(el){const state=mediaItems.get(el);if(!state)return;el.setAttribute('src',state.source);el.setAttribute('data-scroll-media','requested');stopMedia(el);}
@@ -77,5 +82,5 @@ export function createScrollEffects(env=globalThis){
 }
 const sharedEffects=createScrollEffects();
 const revealKey=value=>typeof value==='string'?value:value?.key;
-export const vScrollReveal={mounted:(el,binding)=>sharedEffects.reveal(el,binding.value),updated(el,binding){if(revealKey(binding.value)!==revealKey(binding.oldValue)||binding.value?.replay!==binding.oldValue?.replay){sharedEffects.removeReveal(el);sharedEffects.reveal(el,binding.value);}},beforeUnmount:el=>sharedEffects.removeReveal(el)};
+export const vScrollReveal={mounted:(el,binding)=>sharedEffects.reveal(el,binding.value),updated(el,binding){if(revealKey(binding.value)!==revealKey(binding.oldValue)||binding.value?.replay!==binding.oldValue?.replay||binding.value?.kind!==binding.oldValue?.kind){sharedEffects.removeReveal(el);sharedEffects.reveal(el,binding.value);}},beforeUnmount:el=>sharedEffects.removeReveal(el)};
 export const vLazySource={mounted:(el,binding)=>sharedEffects.media(el,binding.value),updated:(el,binding)=>sharedEffects.media(el,binding.value),beforeUnmount:el=>sharedEffects.removeMedia(el)};

@@ -1,6 +1,6 @@
 <template>
   <view class="page home-page">
-    <DepartmentHome v-if="departmentEnabled" :active="pageVisible" :goods="goods" :categories="categories" :loading="loading" :error="error" :total="total" :has-more="hasMore" :category-id="categoryId" :sort="sort" :has-filters="hasAppliedFilters" :videos="videoPosts" @category="selectCategory" @sort="setSort" @filters="openFilters" @refresh="refresh" @load-more="loadMore" @all="showAllGoods"/>
+    <DepartmentHome v-if="departmentEnabled" :active="pageVisible" :navigation-busy="openingSearch||openingDestination" @search="openSearch" @publish="openPage('/pages/publish/index')" :goods="goods" :categories="categories" :loading="loading" :error="error" :total="total" :has-more="hasMore" :category-id="categoryId" :sort="sort" :has-filters="hasAppliedFilters" :videos="videoPosts" @category="selectCategory" @sort="setSort" @filters="openFilters" @refresh="refresh" @load-more="loadMore" @all="showAllGoods"/>
     <view v-if="!departmentEnabled" class="discovery-panel">
       <view class="search-row">
         <view v-if="feedMode==='all'" class="market-search-field">
@@ -83,7 +83,8 @@ import GoodsCard from '../../components/GoodsCard.vue';
 import CampaignHero from '../../components/CampaignHero.vue';
 import CategoryThumbnail from '../../components/CategoryThumbnail.vue';
 import DepartmentHome from '@campus/department-home';
-const departmentEnabled=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+const departmentEnabled=webPortal||typeof window!=='undefined'&&typeof document!=='undefined';
 import { availableTags, selectedTagIds } from '../../lib/catalog-tags.mjs';
 const keyword=ref(''),categoryId=ref(''),categories=ref([]),goods=ref([]),minPrice=ref(''),maxPrice=ref(''),sort=ref(0),loading=ref(false),error=ref(''),page=ref(0),hasMore=ref(false),filterError=ref(''),filterPopup=ref(null),filtersOpen=ref(false),appliedPrice=ref({min:'',max:''});
 const tags=ref([]),draftTags=ref([]),appliedTags=ref([]),tagsLoading=ref(false),tagsError=ref('');
@@ -238,7 +239,7 @@ async function loadVideoPosts(){
   catch{if(version===videoRequestVersion)videoPosts.value=[];}
 }
 function scheduleVideoPosts(){
-  if(!departmentEnabled)return;
+  if(!webPortal)return;
   if(videoTimer)clearTimeout(videoTimer);
   videoTimer=setTimeout(()=>{videoTimer=null;if(pageVisible.value&&feedMode.value==='all')loadVideoPosts();},120);
 }
@@ -279,7 +280,7 @@ onShow(()=>{
   if(feedMode.value==='all')return ensurePublicFeed();
 });
 onTabItemTap(()=>{lastMarketEntry=marketEntryVersion();loadCategories();return showAllGoods();});
-onReachBottom(()=>!departmentEnabled&&pageVisible.value&&hasMore.value&&!loading.value&&!error.value?loadMore():false);
+onReachBottom(()=>!webPortal&&pageVisible.value&&hasMore.value&&!loading.value&&!error.value?loadMore():false);
 onPullDownRefresh(pullRefresh);
 onHide(()=>{if(videoTimer){clearTimeout(videoTimer);videoTimer=null;}if(pulling){pulling=false;pullVersion++;uni.stopPullDownRefresh();}pageVisible.value=false;searchNavigationVersion++;openingSearch.value=false;openingDestination.value=false;invalidateRequests();if(filtersOpen.value)closeFilters();});
 </script>

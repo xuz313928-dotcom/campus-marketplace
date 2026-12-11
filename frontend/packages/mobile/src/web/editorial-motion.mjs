@@ -1,16 +1,26 @@
-// Reference: user-supplied positive.co.jp mirror. Native-scroll framing; only editorial media moves.
-export function sceneProgress(top,height,viewport){return Math.max(0,Math.min(1,(viewport-top)/(viewport+height)));}
+// Native-scroll choreography measured from the user's positive.co.jp mirror.
+const clamp=value=>Math.max(0,Math.min(1,value));
+export function sceneProgress(top,height,viewport){return clamp((viewport-top)/(viewport+height));}
+export function heroFrameProgress(top,height){return clamp((-top/height-.1)/.9);}
+export function storyFrame(index,progress,count){const step=clamp(progress)*Math.max(0,count-1);return {y:index<step?Math.max(-25,(index-step)*25):Math.min(100,(index-step)*100),scale:1+Math.max(0,Math.min(1,index-step))*.8};}
 export function installEditorialMotion(env=window){
  const doc=env.document,root=doc.documentElement,motion=env.matchMedia('(prefers-reduced-motion: reduce)');
- let frame=null,disposed=false;
+ let frame=null,disposed=false;const enhanced=new Set();
  function render(){
   frame=null;if(disposed)return;
   root.dataset.webScrolled=env.scrollY>48?'true':'false';
+  const chrome=Number.parseFloat(env.getComputedStyle?.(root).getPropertyValue('--reference-chrome'))||0;
   const hero=doc.querySelector('.editorial-hero-frame .dept-hero');
-  if(hero){const rect=hero.getBoundingClientRect(),p=motion.matches?0:Math.max(0,Math.min(1,-rect.top/(rect.height||1)));hero.style.setProperty('--hero-inset',p*5+'%');}
-  for(const scene of doc.querySelectorAll('.editorial-intro-image,.dept-feature-image')){
+  if(hero){const rect=hero.getBoundingClientRect(),p=motion.matches?0:heroFrameProgress(rect.top,rect.height||1);hero.style.setProperty('--hero-inset',p*10+'%');hero.style.setProperty('--hero-bottom-inset',p*13+'%');}
+  for(const scene of doc.querySelectorAll('.editorial-intro-image,.dept-feature-image,.reference-parallax')){
    const rect=scene.getBoundingClientRect();if(rect.bottom<0||rect.top>env.innerHeight)continue;
    scene.style.setProperty('--editorial-shift',(motion.matches?0:(sceneProgress(rect.top,rect.height,env.innerHeight)-.5)*60)+'px');
+  }
+  for(const scene of doc.querySelectorAll('.editorial-stories')){
+   const panels=[...scene.querySelectorAll('.dept-feature')],stage=scene.querySelector('.editorial-story-stage');if(panels.length<2||!stage)continue;enhanced.add(scene);
+   if(motion.matches){delete scene.dataset.scene;for(const panel of panels){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}continue;}
+   scene.dataset.scene='stack';const rect=scene.getBoundingClientRect(),range=Math.max(1,rect.height-stage.getBoundingClientRect().height),p=clamp((chrome+20-rect.top)/range),active=Math.round(p*(panels.length-1));
+   panels.forEach((panel,index)=>{const value=storyFrame(index,p,panels.length);panel.style.setProperty('--story-y',value.y+'%');panel.style.setProperty('--story-scale',String(value.scale));panel.inert=index!==active;});
   }
  }
  function schedule(){if(!disposed&&frame===null)frame=env.requestAnimationFrame(render);}
@@ -18,5 +28,5 @@ export function installEditorialMotion(env=window){
  env.addEventListener('hashchange',schedule);env.addEventListener('campus-web-context',schedule);motion.addEventListener('change',schedule);
  const observer=new env.MutationObserver(schedule);observer.observe(doc.getElementById('app'),{childList:true,subtree:true});
  schedule();
- return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();for(const event of ['scroll','resize','hashchange','campus-web-context'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);delete root.dataset.webScrolled;};
+ return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();for(const event of ['scroll','resize','hashchange','campus-web-context'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);for(const scene of enhanced){delete scene.dataset.scene;for(const panel of scene.querySelectorAll('.dept-feature')){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}}delete root.dataset.webScrolled;};
 }

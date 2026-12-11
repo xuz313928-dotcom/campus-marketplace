@@ -205,11 +205,81 @@ html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:gri
 
 /* Continuous page backgrounds follow News; task forms follow Contact. */
 html.campus-web[data-web-page] body{background:#fff!important}
-html.campus-web:is([data-web-page="search-index"],[data-web-page="notifications-index"],[data-web-page="messages-index"],[data-web-page="orders-index"],[data-web-page="refunds-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"]) body{background:linear-gradient(#fff 340px,#f5f8fc 340px)!important}
-html.campus-web[data-web-page] #app .page:is(.search-page,.updates-page,.messages-page,.order-journal-page,.aftercare-page,.saved-page,.recent-page){background:transparent!important}
+
+
 html.campus-web[data-web-page] #app .page .page-heading:not(.has-edition) .page-heading-title{font-family:var(--reference-display)!important;font-size:40px!important;color:var(--brand-accent);font-weight:400!important}
 html.campus-web[data-web-page] #app .page .page-heading-actions :is(button,uni-button){border-radius:0!important}
 html.campus-web .page-heading-edition,html.campus-web .catalogue-edition{animation:reference-title-enter .56s cubic-bezier(.23,1,.32,1) both}
 @keyframes reference-title-enter{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
-@media(max-width:767px){html.campus-web:is([data-web-page="search-index"],[data-web-page="notifications-index"],[data-web-page="messages-index"],[data-web-page="orders-index"],[data-web-page="refunds-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"]) body{background:linear-gradient(#fff 250px,#f5f8fc 250px)!important}}
+@media(max-width:767px){}
 @media(prefers-reduced-motion:reduce){html.campus-web .page-heading-edition,html.campus-web .catalogue-edition{animation:none}}
+
+/* Structural parity with the supplied reference, beyond palette and typography. */
+html.campus-web[data-web-page] .web-header{left:0!important;right:0!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
+html.campus-web #campus-desktop-shell .web-header-main{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+html.campus-web[data-web-page] .web-brand-logo{display:none!important}
+html.campus-web[data-web-page] .web-brand-en{font-size:30px;letter-spacing:.1em}
+html.campus-web[data-web-page] .web-mobile-menu-toggle:after{content:none!important}
+html.campus-web[data-web-page] .web-mobile-menu-toggle{display:flex!important;justify-content:space-between!important;gap:16px!important;min-width:78px!important;width:78px!important}
+html.campus-web .web-nav .web-link-label{height:1.5em!important;line-height:1.5;overflow:hidden;transform:none!important}
+html.campus-web .web-nav .web-link-label>span{display:block;transition:transform .5s cubic-bezier(.19,1,.22,1)}
+html.campus-web[data-web-page] #app .page.search-page{grid-template-columns:14.81481% minmax(0,1fr)!important;column-gap:10.74074%!important;background:var(--brand-canvas)!important}
+html.campus-web[data-web-page] #app .search-page :is(.catalogue-categories,.search-results){grid-row:1!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category{font-size:15px!important;font-weight:400!important;min-height:54px!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-results-bar{padding:0 0 24px!important}
+html.campus-web[data-web-page] #app .page .goods-photo-wrap{border-radius:0!important;overflow:hidden!important}
+html.campus-web[data-web-page] #app .page.goods-page{width:93.75%!important;max-width:none!important;margin:48px auto 100px!important}
+html.campus-web[data-web-page] #app .goods-page .detail-columns{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:7.5vw!important;align-items:start}
+html.campus-web[data-web-page] #app .goods-page .photo-stage{background:var(--brand-canvas)!important;border-radius:0!important;box-shadow:none!important}
+html.campus-web[data-web-page] #app .goods-page .goods-hero{height:70vh!important;min-height:480px!important;max-height:820px!important}
+html.campus-web[data-web-page] #app .goods-page .information-column{position:sticky;top:160px;padding:40px 0!important;background:transparent!important;border:0!important;border-radius:0!important}
+html.campus-web[data-web-page] #app .goods-page .goods-title{font:400 clamp(30px,3vw,44px)/1.5 var(--reference-display)!important}
+html.campus-web[data-web-page] #app .goods-page .goods-reading{width:74.44444%;margin:80px 0 0 auto!important}
+html.campus-web .web-mobile-menu.el-drawer{width:100vw!important;background:#005ad8}
+html.campus-web .web-mobile-menu .el-drawer__body{padding:40px 3.125vw 70px!important}
+.reference-menu-layout{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7vw;align-items:start}
+html.campus-web .web-mobile-menu-links a{font-size:34px;padding:16px 0}
+html.campus-web .web-mobile-menu-categories{margin-top:0}
+html.campus-web .web-mobile-menu-categories>div{display:block}
+.reference-menu-photo{display:block;color:#fff;text-decoration:none;margin-top:14px}.reference-menu-photo img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.reference-menu-photo span{display:block;padding:20px 0;border-bottom:1px solid #ffffff66;font-size:15px}
+html.campus-web[data-web-page] .web-footer{overflow:hidden}
+html.campus-web[data-web-page] .web-footer-wordmark{display:block;margin:80px auto 0;white-space:nowrap;font:400 clamp(50px,14.5vw,240px)/.9 Forum,serif;letter-spacing:-.055em;text-align:center;color:#fff}
+@media(hover:hover) and (pointer:fine){html.campus-web .web-nav a:hover .web-link-label>span{transform:translateY(-100%)}}
+@media(max-width:899px){
+ html.campus-web[data-web-page]{--web-header-height:72px!important}
+ html.campus-web[data-web-page] .web-header-main{height:72px!important;min-height:72px!important;padding:0 15px!important}
+ html.campus-web[data-web-page] .web-header .web-brand{position:absolute!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important}
+ html.campus-web[data-web-page] .web-brand-en{font-size:20px!important;letter-spacing:.05em!important}.web-brand-cn{display:none!important}
+ html.campus-web[data-web-page] .web-header :is(.web-publish,.web-login,.web-account,.el-dropdown,.web-nav-wrap){display:none!important}
+ html.campus-web[data-web-page] .web-mobile-menu-toggle{position:fixed!important;z-index:90;left:50%!important;right:auto!important;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:110px!important;min-width:110px!important;height:44px!important;background:#ffffffed!important;border:1px solid var(--brand-line)!important;box-shadow:0 2px 12px #20252b0a;color:var(--brand-ink)!important;padding:0 14px!important;font-size:14px!important}
+ html.campus-web[data-web-page] .web-header .web-search-toggle{left:12px!important;right:auto!important;top:15px!important;width:44px!important;height:44px!important}
+ html.campus-web[data-web-page] .web-mobile-dock{display:none!important}
+ html.campus-web[data-web-page] #app .page.search-page{display:block!important}
+ html.campus-web[data-web-page] #app .search-page .catalogue-categories{position:static!important;display:flex!important;flex-direction:row!important;gap:22px!important;width:100%!important;overflow-x:auto!important;scrollbar-width:none;white-space:nowrap;margin:0 0 50px!important;padding:0!important}
+ html.campus-web[data-web-page] #app .search-page .catalogue-category{flex:0 0 auto;width:auto!important;gap:12px;min-height:44px!important;padding:8px 0!important}
+ html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:'↓'}
+ html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html.campus-web[data-web-page] #app .goods-page .detail-columns{display:block!important}
+ html.campus-web[data-web-page] #app .goods-page .goods-hero{height:100vw!important;min-height:0!important}
+ html.campus-web[data-web-page] #app .goods-page .information-column{position:static!important;padding:28px 0!important}
+ html.campus-web[data-web-page] #app .goods-page .goods-reading{width:100%!important;margin-top:40px!important}
+ html.campus-web[data-web-page='home-index'] body{padding-top:0!important}
+ html.campus-web[data-web-page='home-index'][data-web-scrolled='false'] .web-header{background:transparent!important}
+ html.campus-web[data-web-page='home-index'][data-web-scrolled='false'] .web-header .web-brand{color:#fff!important}
+ html.campus-web .web-mobile-menu.el-drawer{width:100vw!important}
+ .reference-menu-layout{grid-template-columns:1fr 1fr;gap:30px}.reference-menu-photo{display:none}
+ html.campus-web .web-mobile-menu-links a{font-size:22px!important;min-height:44px;padding:12px 0}
+ html.campus-web .web-mobile-menu .el-drawer__body{padding:20px 20px 70px!important}
+ html.campus-web:is([data-web-page='goods-detail'],[data-web-page='orders-detail'],[data-web-page='reservations-detail'],[data-web-page='publish-index'],[data-web-page='community-publish'],[data-web-page='assistant-index'],[data-web-page='chat-index']) .web-mobile-menu-toggle{left:auto!important;right:14px!important;top:15px!important;bottom:auto!important;transform:none!important;min-width:44px!important;width:44px!important;justify-content:center!important;padding:0!important}
+ html.campus-web:is([data-web-page='goods-detail'],[data-web-page='orders-detail'],[data-web-page='reservations-detail'],[data-web-page='publish-index'],[data-web-page='community-publish'],[data-web-page='assistant-index'],[data-web-page='chat-index']) .web-mobile-menu-toggle .menu-word{display:none}
+}
+@media(prefers-reduced-motion:reduce){html.campus-web .web-nav .web-link-label>span{transition:none!important}}
+
+html.campus-web[data-web-page] .web-header{backdrop-filter:none!important;transform:none!important;filter:none!important}
+
+html.campus-web .web-mobile-menu-categories a{background:transparent!important;border-radius:0!important;border:0!important;border-bottom:1px solid #ffffff44!important;box-shadow:none!important;color:#fff!important;padding:12px 0!important;min-height:44px!important;font-size:15px!important}
+html.campus-web[data-web-page] #app .community-page .community-hero{max-height:none!important;height:calc(93.75vw * .51852)!important}
+html.campus-web[data-web-page] #app .community-page .community-hero-title{font:400 clamp(28px,3.1vw,46px)/1.5 var(--reference-display)!important}
+@media(max-width:899px){html.campus-web[data-web-page] #app .community-page .community-hero{height:100vw!important;max-height:none!important}}
+
+html.campus-web[data-web-page] .web-mobile-menu .web-mobile-menu-categories a{background:transparent!important;border-radius:0!important;border:0!important;border-bottom:1px solid #ffffff44!important;box-shadow:none!important;color:#fff!important;padding:12px 0!important;min-height:44px!important;font-size:15px!important}

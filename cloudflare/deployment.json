@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "7fb3a6d3-d822-4d2d-a895-1633e66bb6c8",
-  "verifiedAt": "2026-12-11T20:37:48.616Z",
+  "deploymentId": "d1f053fa-dc08-46a6-93b5-d3ccfb51c5e0",
+  "verifiedAt": "2026-12-11T21:35:25.807Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 727,
-  "staticAssetBytes": 24381508,
+  "staticAssetFiles": 741,
+  "staticAssetBytes": 25363568,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -99,8 +99,8 @@
   "studentFrontendRegressionTestsPassed": 996,
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
-  "currentBuildStaticAssetFiles": 340,
-  "currentBuildStaticAssetBytes": 14034057,
+  "currentBuildStaticAssetFiles": 351,
+  "currentBuildStaticAssetBytes": 15996429,
   "retainedVersionAssets": 408,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -6036,5 +6036,35 @@
       390
     ],
     "nativeH5Width": 390
+  },
+  "referenceStructureAndMotionRefresh": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "deploymentId": "d1f053fa-dc08-46a6-93b5-d3ccfb51c5e0",
+    "versionId": "b65b3230-5494-4f0d-bb02-d890b3b5d446",
+    "reference": "User-provided 逆向复刻1: Home, News, About, Contact",
+    "frontendTestsPassed": 1008,
+    "threeFrontendsBuilt": true,
+    "adminTypecheckPassed": true,
+    "publicHashChecksPassed": 6,
+    "workerUnchanged": true,
+    "bindingsPreserved": 12,
+    "webWidths": [
+      1280,
+      390
+    ],
+    "independentMobileH5Width": 390,
+    "pageFamilies": [
+      "index",
+      "visual",
+      "form",
+      "detail"
+    ],
+    "referenceImageRevealSeconds": 2,
+    "referenceTitleRevealSeconds": 1.1,
+    "referenceHoverImageScale": 1.2,
+    "stickyImageStackVerified": true,
+    "reducedMotionVerified": true,
+    "businessSubmissions": false,
+    "adminUiChanged": false
   }
 }
