@@ -1,6 +1,6 @@
 <template>
   <view class="page messages-page">
-    <PageHeader v-if="webPortal" title="消息与预约" />
+    <PageHeader title="消息与预约" />
     <view class="hub-switch">
       <view class="hub-switch-tabs">
         <button role="button" tabindex="0" :class="['hub-switch-tab',activeSection==='messages'&&'is-selected']" :aria-pressed="activeSection==='messages'" aria-controls="message-conversations" @click="switchSection('messages')" @keydown.enter.space.prevent="switchSection('messages')">私信</button>

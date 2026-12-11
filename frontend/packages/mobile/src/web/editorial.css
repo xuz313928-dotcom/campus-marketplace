@@ -1,6 +1,6 @@
 /* Visual reference: user-supplied 逆向复刻1 / positive.co.jp.
    Original campus content; native scrolling, serif display type, photographic chapters. */
-html.campus-web{--editorial-paper:#f6f5f0;--editorial-ink:#252822;--editorial-red:#b72035;--editorial-serif:Georgia,"Noto Serif SC","Songti SC","SimSun",serif;--editorial-edge:clamp(24px,4vw,80px)}
+html.campus-web{--editorial-paper:#fff;--editorial-ink:#20252b;--editorial-red:#005ad8;--editorial-serif:Forum,"Noto Serif SC","Songti SC","SimSun",serif;--editorial-edge:clamp(24px,4vw,80px)}
 html.campus-web[data-web-page] body{background:var(--editorial-paper)}
 html.campus-web[data-web-page] .web-header{background:var(--editorial-paper)!important;color:var(--editorial-ink);border-bottom:1px solid #25282226;transition:background .25s ease,color .25s ease;border-radius:0!important;box-shadow:none!important}
 html.campus-web[data-web-page] .web-header :is(.web-brand,.web-login,.web-account,.web-categories-trigger,.web-nav a,.web-nav-support,.web-mobile-menu-toggle){color:var(--editorial-ink)!important}

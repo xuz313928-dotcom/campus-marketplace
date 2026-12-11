@@ -1,5 +1,6 @@
 <template>
   <view class="page reviews-page">
+    <PageHeader title="交易评价"/>
     <view v-if="webPortal" class="reviews-navigation"><button class="reviews-back" role="button" tabindex="0" aria-label="返回商品详情" @click="back" @keydown.enter.space.prevent="back"><uni-icons type="left" size="18" color="currentColor"/><text>返回</text></button></view>
     <StatePanel v-if="loading&&!goods" state="loading" title="正在加载商品评价"/>
     <StatePanel v-else-if="error" state="error" title="暂时无法查看商品评价" :description="error" action-text="重新加载" @action="loadGoods"/>
@@ -15,6 +16,7 @@
   </view>
 </template>
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 import {ref,computed,onBeforeUnmount} from 'vue';
 import {onLoad,onShow,onHide} from '@dcloudio/uni-app';
 import {request,go,media,money} from '../../lib/api';

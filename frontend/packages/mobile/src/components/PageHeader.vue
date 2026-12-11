@@ -1,12 +1,15 @@
 <template>
-  <view class="page-heading" :class="{'has-actions':!!$slots.actions}">
+  <view class="page-heading" :class="{'has-actions':!!$slots.actions,'has-edition':!!edition}">
     <view v-if="icon" class="page-heading-icon"><uni-icons :type="icon" :size="20" color="var(--brand-accent-ink)" /></view>
-    <view class="page-heading-copy"><text class="page-heading-title" role="heading" aria-level="1">{{ title }}</text><text v-if="subtitle" class="page-heading-subtitle">{{ subtitle }}</text></view>
+    <view class="page-heading-copy"><text v-if="edition" class="page-heading-edition" aria-hidden="true">{{edition}}</text><text class="page-heading-title" role="heading" aria-level="1">{{ title }}</text><text v-if="subtitle" class="page-heading-subtitle">{{ subtitle }}</text></view>
     <view v-if="$slots.actions" class="page-heading-actions"><slot name="actions" /></view>
   </view>
 </template>
 <script setup>
-defineProps({ title:{type:String,required:true}, subtitle:{type:String,default:''}, icon:{type:String,default:''} });
+import {computed} from 'vue';
+import {pageEdition} from '../lib/page-edition.mjs';
+const props=defineProps({ title:{type:String,required:true}, subtitle:{type:String,default:''}, icon:{type:String,default:''} });
+const edition=computed(()=>pageEdition(props.title));
 </script>
 <style scoped>
 .page-heading{display:flex;align-items:center;gap:8px;margin:0 0 14px;}

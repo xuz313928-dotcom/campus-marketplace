@@ -32,5 +32,6 @@ export default {
 @import './styles/mobile.css';
 @import './styles/comfort.css';
 @import './styles/dialogs.css';
+@import './styles/reference.css';
 /* #endif */
 </style>

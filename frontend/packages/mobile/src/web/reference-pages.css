@@ -1,0 +1,215 @@
+/* Inner-page anatomy from the supplied reference: News, Contact and About.
+   Load after legacy desktop layers; API state, routes and semantic colors remain intact. */
+html.campus-web[data-web-page]{--editorial-paper:#fff;--editorial-ink:#20252b;--editorial-red:#005ad8;--editorial-serif:Forum,"Songti SC","SimSun",serif;--web-header-height:130px!important}
+html.campus-web[data-web-page] .web-header{background:#fff!important;border:0!important}
+html.campus-web[data-web-page] .web-header-main{max-width:none!important;height:82px!important;min-height:82px!important;padding:0 40px!important;gap:18px;position:relative}
+html.campus-web[data-web-page] .web-brand{position:absolute;left:50%;top:22px;transform:translateX(-50%);margin:0;flex:none!important;gap:10px}
+html.campus-web[data-web-page] .web-brand-logo{width:27px;height:27px}
+.web-brand-copy{display:flex;align-items:center;gap:14px}.web-brand-en{font:400 32px/1 Forum,serif;letter-spacing:.065em}.web-brand-cn{font:400 14px/1.4 var(--reference-body);letter-spacing:.12em}
+html.campus-web[data-web-page] .web-nav-wrap{height:48px!important;min-height:48px!important}
+html.campus-web[data-web-page] .web-nav{justify-content:center;height:48px!important;min-height:48px!important;max-width:none;width:100%;gap:28px;border:0!important;padding:0 24px}
+html.campus-web[data-web-page] .web-nav>a{font-size:14px;font-weight:400!important}
+html.campus-web[data-web-page] .web-nav-divider{display:none}
+html.campus-web[data-web-page] .web-categories-trigger{font-size:14px;margin:0}
+html.campus-web[data-web-page] .web-nav-support{margin:0!important}
+html.campus-web[data-web-page] .web-mobile-menu-toggle{display:inline-flex!important;position:absolute;left:40px;top:23px;width:70px!important;min-width:70px!important;height:32px!important;min-height:32px!important;border:1px solid #dbe2eb;border-radius:0!important;padding:0 10px!important;gap:8px}
+html.campus-web[data-web-page] .web-mobile-menu-toggle:after{content:"Menu";font-size:12px;font-weight:400}
+html.campus-web[data-web-page] .web-search-toggle{display:inline-flex!important;position:absolute;left:124px;top:19px;min-height:40px;width:40px;padding:0;margin:0;background:transparent!important;color:inherit}
+html.campus-web[data-web-page] .web-header .web-publish{margin-left:auto!important;height:32px!important;min-height:32px!important;min-width:70px;padding:0 12px;font-size:13px}
+html.campus-web[data-web-page] .web-account{min-height:36px;max-width:160px}
+html.campus-web[data-web-page] .web-header .web-login{font-size:13px;min-height:36px}
+html.campus-web[data-web-page] .web-search:not(.is-open){display:none!important}
+html.campus-web[data-web-page] .web-search.is-open{display:flex!important;position:absolute;z-index:8;top:82px;left:40px;right:40px;width:calc(100% - 80px)!important;max-width:none!important;height:58px!important;padding:6px!important;box-sizing:border-box;background:#fff!important;border:1px solid #dbe2eb!important;box-shadow:0 10px 25px #20252b0d}
+html.campus-web[data-web-page] .web-search .el-input__inner{height:44px;font-size:16px}
+html.campus-web[data-web-page] .web-search .web-search-submit{height:44px;background:var(--brand-accent);font-size:15px}
+html.campus-web[data-web-page] .web-search .web-image-search{height:44px;width:44px;color:var(--brand-muted)}
+html.campus-web[data-web-page] .web-breadcrumb{top:148px;left:var(--editorial-edge);font-size:14px}
+html.campus-web[data-web-page] .web-footer{background:var(--brand-accent)!important;color:#fff;padding-top:80px!important}
+html.campus-web[data-web-page] .editorial-footer-invitation p{font-family:var(--reference-display);font-size:clamp(42px,5.5vw,78px);font-weight:400}
+html.campus-web[data-web-page] .web-footer-top{border-color:#ffffff55}
+html.campus-web[data-web-page] .web-footer .web-footer-brand{font-family:var(--reference-display);font-weight:400!important;letter-spacing:.06em}
+html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-header{background:transparent!important}
+html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-search-toggle{color:#fff}
+html.campus-web[data-web-page="home-index"] .department-home .editorial-intro{background:#005ad8}
+html.campus-web[data-web-page="home-index"] .page.home-page .department-home>.showcase{background:#f5f8fc}
+html.campus-web[data-web-page="home-index"] .page.home-page .department-home .dept-feature-image{border-radius:0!important}
+html.campus-web[data-web-page] #app :where(.page:not(.home-page):not(.assistant-page):not(.chat-page)){max-width:1360px!important;width:calc(100% - 80px)!important;margin:64px auto 96px!important;padding:0!important;background:#fff!important}
+html.campus-web[data-web-page] #app .page .page-heading{width:100%;min-height:146px;display:flex!important;align-items:flex-end;gap:24px;margin:0 0 60px!important;padding:0 0 24px!important;border-bottom:1px solid #aebaca!important;box-sizing:border-box}
+html.campus-web[data-web-page] #app .page .page-heading-icon{display:none}
+html.campus-web[data-web-page] #app .page .page-heading-copy{display:flex!important;flex-direction:row!important;align-items:flex-end;justify-content:space-between;gap:24px;min-width:0;flex:1}
+html.campus-web[data-web-page] #app .page .page-heading-edition{font-size:clamp(60px,6.9vw,100px);font-family:Forum,serif;font-weight:400;line-height:1;color:var(--brand-accent);letter-spacing:-.025em}
+html.campus-web[data-web-page] #app .page .page-heading-title{font-family:var(--reference-body)!important;font-size:16px!important;font-weight:400!important;color:var(--brand-ink);line-height:1.6!important;letter-spacing:.06em!important;margin-bottom:4px;flex-shrink:0}
+html.campus-web[data-web-page] #app .page .page-heading-actions{flex-shrink:0;gap:12px;margin-bottom:0}
+html.campus-web[data-web-page] #app .page .page-heading-actions :is(button,uni-button){background:transparent;border:1px solid var(--brand-line);padding:10px 16px;font-size:14px!important;min-height:44px;color:var(--brand-accent);border-radius:0}
+html.campus-web[data-web-page] #app .page :is(.journal-header,.credit-toolbar){padding:0;border:0!important;margin:0!important}
+html.campus-web[data-web-page] #app .page :is(.journal-header,.credit-toolbar) .page-heading{flex:1}
+html.campus-web[data-web-page] #app .page.search-page{display:grid!important;grid-template-columns:180px minmax(0,1fr);gap:0 80px;max-width:1360px!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-intro{grid-column:1/-1;display:flex!important;align-items:flex-end!important;justify-content:space-between;min-height:156px!important;padding:0 0 32px!important;margin:0 0 80px!important;border-bottom:1px solid #aebaca!important;background:transparent!important}
+.catalogue-edition{font:400 clamp(68px,7.2vw,104px)/1 Forum,serif;letter-spacing:-.025em;color:var(--brand-accent)}
+html.campus-web[data-web-page] #app .search-page .catalogue-title{font:400 16px/1.6 var(--reference-body)!important;letter-spacing:.06em!important;color:var(--brand-ink)!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-categories{grid-column:1;grid-row:2;position:sticky;top:160px;align-self:start;display:flex!important;flex-direction:column;gap:0;width:100%;padding:0!important;margin:0!important;overflow:visible;border:0!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category{position:relative;display:flex;flex-direction:row;justify-content:space-between;min-height:54px!important;width:100%;padding:14px 0!important;gap:12px;border:0;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;background:transparent!important;color:var(--brand-muted);font-size:14px!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:"→";position:static;background:none!important;width:auto;height:auto;font-size:16px}
+html.campus-web[data-web-page] #app .search-page .catalogue-category:is(.is-current,:hover){color:var(--brand-accent)!important;border-bottom-color:var(--brand-accent)!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category>uni-image,html.campus-web[data-web-page] #app .search-page .catalogue-category-all{display:none!important}
+html.campus-web[data-web-page] #app .search-page .search-results{grid-column:2;grid-row:2;margin:0;padding:0;background:transparent!important}
+html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:40px 26px!important}
+html.campus-web[data-web-page] #app .search-page .goods-photo-wrap{border-radius:0!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-results-bar{background:transparent!important;padding:0 0 24px;margin:0 0 24px;border-bottom:1px solid var(--brand-line)}
+html.campus-web[data-web-page] #app .page :is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab,.record-tabs :is(button,uni-button)){border-radius:0!important;background:transparent!important;font-weight:400!important}
+html.campus-web[data-web-page] #app .page :is(.is-active,.is-selected,.selected):is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab){color:var(--brand-accent)!important;box-shadow:inset 0 -1px var(--brand-accent)}
+html.campus-web[data-web-page] #app .page.personal-page{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 80px}
+html.campus-web[data-web-page] #app .personal-page>.page-heading{grid-column:1/-1}
+html.campus-web[data-web-page] #app .personal-page .personal-hero{grid-column:1/-1;margin:0 0 64px!important;padding:48px!important;border-radius:0!important;background:var(--brand-canvas)!important;border:0!important;min-height:0!important}
+html.campus-web[data-web-page] #app .personal-page .personal-name{font-family:var(--reference-display);font-size:clamp(38px,4.4vw,64px)!important;line-height:1.25;font-weight:400!important}
+html.campus-web[data-web-page] #app .personal-page .personal-avatar{width:90px;height:90px;background:var(--brand-accent-soft);color:var(--brand-accent)}
+html.campus-web[data-web-page] #app .personal-page .personal-collection{grid-column:2;grid-row:3;margin:0;padding:0;border:0}
+html.campus-web[data-web-page] #app .personal-page .personal-services{grid-column:1;grid-row:3/5;padding:0!important;margin:0!important;border:0;background:transparent}
+html.campus-web[data-web-page] #app .personal-page .personal-services h2{font-size:17px!important;font-weight:400;margin:0 0 22px}
+html.campus-web[data-web-page] #app .personal-page .personal-service-links{display:flex!important;flex-direction:column;gap:0}
+html.campus-web[data-web-page] #app .personal-page .personal-service-links>:is(button,uni-button){min-height:54px;padding:14px 0!important;font-size:14px!important;border-bottom:1px solid var(--brand-line);border-radius:0;background:transparent}
+html.campus-web[data-web-page] #app .personal-page .personal-trade-overview{grid-column:2;grid-row:4;padding:40px 0 0!important;margin:40px 0 0!important;border-top:1px solid var(--brand-line);background:transparent}
+html.campus-web[data-web-page] #app .personal-page .personal-section-heading h2{font:400 25px/1.4 var(--reference-display)}
+html.campus-web[data-web-page] #app .personal-page .personal-content-tab{font-size:22px!important;font-weight:400!important}
+html.campus-web[data-web-page] #app .personal-page .personal-order-shortcuts{background:var(--brand-canvas);border-radius:0;padding:24px 8px}
+html.campus-web[data-web-page] #app .page.messages-page{min-height:calc(100vh - 260px)}
+html.campus-web[data-web-page] #app .messages-page :is(.hub-switch,.inbox-panel,.inbox-toolbar){border-radius:0;background:transparent;box-shadow:none}
+html.campus-web[data-web-page] #app .messages-page .hub-switch{padding:0 0 20px;border-bottom:1px solid var(--brand-line)}
+html.campus-web[data-web-page] #app .messages-page .conversation-row{padding:32px 0!important;border:0!important;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;background:transparent}
+html.campus-web[data-web-page] #app .messages-page .conversation-name{font-size:20px;font-weight:400}
+html.campus-web[data-web-page] #app .messages-page .conversation-preview{font-size:16px}
+html.campus-web[data-web-page] #app .messages-page .conversation-avatar{background:var(--brand-accent-soft);color:var(--brand-accent)}
+html.campus-web[data-web-page] #app .page :is(.notification-card,.journal-order,.refund-card,.review-card,.case-card){background:transparent!important;border:0!important;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;padding:28px 0!important;margin:0!important;box-shadow:none!important}
+html.campus-web[data-web-page] #app .updates-page .notification-summary{background:transparent;border:0;padding:0 0 32px}
+html.campus-web[data-web-page] #app .updates-page .notification-open{padding:0!important}
+html.campus-web[data-web-page] #app .updates-page .notification-meta{color:var(--brand-accent);font-size:14px}
+html.campus-web[data-web-page] #app .updates-page .notification-title{font-size:23px!important;line-height:1.5;font-weight:400}
+html.campus-web[data-web-page] #app .updates-page .notification-preview{font-size:16px!important;line-height:1.7}
+html.campus-web[data-web-page] #app .page :is(.settings-section,.information-card,.form-section){background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html.campus-web[data-web-page] #app .page:is(.profile-edit-page,.listing-editor,.story-editor){max-width:1060px!important}
+html.campus-web[data-web-page] #app .profile-edit-page .settings-section{max-width:800px;margin:0 auto 60px!important;padding:0!important}
+html.campus-web[data-web-page] #app .profile-edit-page .section-heading{font-size:23px!important;font-weight:400!important;line-height:1.5;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--brand-line)}
+html.campus-web[data-web-page] #app .profile-edit-page .form-field{margin:32px 0!important}
+html.campus-web[data-web-page] #app .profile-edit-page .field-heading{font-size:15px;margin-bottom:12px}
+html.campus-web[data-web-page] #app .profile-edit-page .save-button{width:auto;min-width:180px;height:48px;border-radius:0;background:var(--brand-accent)}
+html.campus-web[data-web-page] #app .profile-edit-page .account-row{padding:18px 0;border-bottom:1px solid var(--brand-line)}
+html.campus-web[data-web-page] #app .profile-edit-page .avatar-row{padding:16px 0 24px;border-bottom:1px solid var(--brand-line);margin-bottom:32px;border-radius:0;background:transparent}
+html.campus-web[data-web-page] #app .profile-edit-page .password-toggle{padding:20px 0;font-size:17px;background:transparent}
+html.campus-web[data-web-page] #app .listing-editor .information-card{padding:0!important;margin-top:48px}
+html.campus-web[data-web-page] #app .listing-editor .form-field{margin:32px 0!important}
+html.campus-web[data-web-page] #app .listing-editor .field-label{font-size:15px!important;font-weight:400!important}
+html.campus-web[data-web-page] #app .listing-editor .condition-options{gap:12px}
+html.campus-web[data-web-page] #app .listing-editor .condition-options :is(button,uni-button){min-height:44px;border-radius:0}
+html.campus-web[data-web-page] #app .page.trust-page{max-width:1120px!important}
+html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:grid;grid-template-columns:1fr 1fr;background:var(--brand-canvas)!important;border:0!important;border-radius:0!important;padding:48px!important;margin-bottom:56px}
+html.campus-web[data-web-page] #app .trust-page .credit-summary-score-value{font:400 112px/1 Forum,serif!important;color:var(--brand-accent)}
+html.campus-web[data-web-page] #app .trust-page .credit-summary-score-label{font-size:16px}
+html.campus-web[data-web-page] #app .trust-page .credit-summary-metrics{display:flex;align-items:center;justify-content:space-evenly;border:0!important}
+html.campus-web[data-web-page] #app .trust-page .credit-content{padding:0;border:0;background:transparent}
+html.campus-web[data-web-page] #app .trust-page .ledger-row{padding:28px 0;border:0;border-bottom:1px solid var(--brand-line);border-radius:0;background:transparent}
+html.campus-web[data-web-page] #app .page.community-page>.page-heading{min-height:150px}
+html.campus-web[data-web-page] #app .community-page .community-hero{margin:0 0 72px!important;height:480px!important;border-radius:0!important}
+html.campus-web[data-web-page] #app .community-page .community-hero-title{font-family:var(--reference-display);font-weight:400!important;font-size:clamp(36px,4vw,60px)!important;line-height:1.5}
+html.campus-web[data-web-page] #app .community-page .community-feed{padding:0!important;background:transparent}
+html.campus-web[data-web-page] #app .community-page .community-feed-heading>uni-text[role=heading]{display:none}
+html.campus-web[data-web-page] #app .community-page .forum-post{border-radius:0!important;box-shadow:none;border-bottom:1px solid var(--brand-line)}
+html.campus-web[data-web-page] #app .page:is(.notification-detail-page,.reading-page,.post-detail){max-width:900px!important}
+html.campus-web[data-web-page] #app .page :is(.document-title,.notification-article h1,.post-title){font-family:var(--reference-display)!important;font-weight:400!important;font-size:38px!important;line-height:1.5!important}
+html.campus-web[data-web-page] #app .page :is(.document-body,.notification-body,.post-content){font-size:17px;line-height:1.9}
+html.campus-web[data-web-page] #app .page.goods-detail .goods-title{font-family:var(--reference-display)!important;font-weight:400!important;font-size:clamp(32px,3.4vw,48px)!important;line-height:1.4!important}
+html.campus-web[data-web-page] #app .page .goods-overview{border:0;border-radius:0}
+html.campus-web[data-web-page] #app .page.reviews-page .reviews-product{border:0!important;background:var(--brand-canvas)!important;border-radius:0!important;padding:32px}
+html.campus-web[data-web-page] #app .page.assistant-page{background:#fff!important}
+html.campus-web[data-web-page] #app .assistant-page .assistant-topbar{border-bottom:1px solid var(--brand-line);background:#fff;padding:20px 32px;min-height:80px}
+html.campus-web[data-web-page] #app .assistant-page .assistant-header-action{border-radius:0!important;font-size:15px;color:var(--brand-accent)}
+html.campus-web[data-web-page] #app .assistant-page .assistant-logo{background:var(--brand-accent-soft);border-radius:0}
+html.campus-web[data-web-page] #app .assistant-page .assistant-composer{border-radius:2px!important;border:1px solid var(--brand-line);box-shadow:none}
+html.campus-web[data-web-page] :is(.el-dialog,.el-drawer){border-radius:2px}
+@media(min-width:768px) and (max-width:1100px){
+ html.campus-web[data-web-page] .web-brand-en{font-size:27px}.web-brand-cn{display:none}
+ html.campus-web[data-web-page] .web-header-main{padding:0 24px!important}
+ html.campus-web[data-web-page] .web-mobile-menu-toggle{left:24px}
+ html.campus-web[data-web-page] .web-search-toggle{left:108px}
+ html.campus-web[data-web-page] .web-nav{gap:20px}
+ html.campus-web[data-web-page] .web-nav-support{display:none}
+ html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html.campus-web[data-web-page] #app .page.search-page{gap:0 40px}
+}
+@media(max-width:767px){
+ html.campus-web[data-web-page]{--web-header-height:72px!important}
+ html.campus-web[data-web-page] .web-header-main{height:72px!important;min-height:72px!important;padding:0 20px!important}
+ html.campus-web[data-web-page] .web-brand{position:static;transform:none;order:0}
+ html.campus-web[data-web-page] .web-brand-logo{width:25px;height:25px}.web-brand-en{font-size:23px;letter-spacing:0}.web-brand-cn{display:none}
+ html.campus-web[data-web-page] .web-header .web-publish{display:none!important}
+ html.campus-web[data-web-page] .web-mobile-menu-toggle{left:auto;right:16px;top:20px;width:36px!important;min-width:36px!important;height:32px!important}.web-mobile-menu-toggle:after{display:none}
+ html.campus-web[data-web-page] .web-search-toggle{left:auto;right:62px;top:16px}
+ html.campus-web[data-web-page] .web-nav-wrap{display:none!important}
+ html.campus-web[data-web-page] .web-header :is(.web-login,.web-account){display:none!important}
+ html.campus-web[data-web-page] .web-search.is-open{top:72px;left:16px;right:16px;width:calc(100% - 32px)!important}
+ html.campus-web[data-web-page] #app :where(.page:not(.home-page):not(.assistant-page):not(.chat-page)){width:calc(100% - 40px)!important;margin:32px auto 56px!important}
+ html.campus-web[data-web-page] #app .page .page-heading{min-height:100px;margin:0 0 36px!important;padding-bottom:20px!important;gap:16px;flex-wrap:wrap}
+ html.campus-web[data-web-page] #app .page .page-heading-copy{display:block!important}
+ html.campus-web[data-web-page] #app .page .page-heading-edition{font-size:clamp(42px,11vw,58px)}
+ html.campus-web[data-web-page] #app .page .page-heading-title{font-size:14px!important;margin-top:12px;margin-bottom:0}
+ html.campus-web[data-web-page] #app .page .page-heading-actions :is(button,uni-button){padding:8px 10px;min-height:44px}
+ html.campus-web[data-web-page] #app .page.search-page{display:block!important}
+ html.campus-web[data-web-page] #app .search-page .catalogue-intro{min-height:110px!important;margin-bottom:32px!important;align-items:flex-end!important}
+ .catalogue-edition{font-size:58px}
+ html.campus-web[data-web-page] #app .search-page .catalogue-title{font-size:14px!important;max-width:45%;text-align:right}
+ html.campus-web[data-web-page] #app .search-page .search-header{display:block;margin-bottom:24px}
+ html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:28px 16px!important}
+ html.campus-web[data-web-page] #app .page.personal-page{display:block}
+ html.campus-web[data-web-page] #app .personal-page .personal-hero{margin:0 -20px 36px!important;padding:32px 24px!important}
+ html.campus-web[data-web-page] #app .personal-page .personal-name{font-size:36px!important}
+ html.campus-web[data-web-page] #app .personal-page .personal-avatar{width:72px;height:72px}
+ html.campus-web[data-web-page] #app .personal-page .personal-services{margin-top:36px!important;padding-top:28px!important;border-top:1px solid var(--brand-line)}
+ html.campus-web[data-web-page] #app .personal-page .personal-service-links{display:grid!important;grid-template-columns:1fr 1fr;gap:0 20px}
+ html.campus-web[data-web-page] #app .personal-page .personal-trade-overview{margin-top:36px!important}
+ html.campus-web[data-web-page] #app .page :is(.notification-card,.journal-order,.refund-card,.review-card,.case-card){padding:22px 0!important}
+ html.campus-web[data-web-page] #app .profile-edit-page .settings-section{margin-bottom:40px!important}
+ html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:block;padding:32px 24px!important;margin-bottom:32px}
+ html.campus-web[data-web-page] #app .trust-page .credit-summary-score-value{font-size:96px!important}
+ html.campus-web[data-web-page] #app .trust-page .credit-summary-metrics{margin-top:32px}
+ html.campus-web[data-web-page] #app .community-page .community-hero{height:360px!important;margin-bottom:40px!important}
+ html.campus-web[data-web-page] #app .community-page .community-hero-title{font-size:34px!important}
+ html.campus-web[data-web-page] #app .assistant-page .assistant-topbar{padding:16px}
+ html.campus-web[data-web-page] .web-footer{padding:48px 24px 96px!important}
+}
+
+html.campus-web[data-web-page] .web-mobile-menu-toggle{height:44px!important;min-height:44px!important;top:19px}
+html.campus-web .web-mobile-menu.el-drawer{background:#005ad8;color:#fff;width:min(780px,100vw)!important}
+html.campus-web .web-mobile-menu .el-drawer__header{color:#fff;margin-bottom:12px;padding:28px 32px}
+html.campus-web .web-mobile-menu .el-drawer__close-btn{color:#fff;width:44px;height:44px}
+html.campus-web .web-mobile-menu .el-drawer__body{padding:16px 32px 48px}
+html.campus-web .web-mobile-menu-links{display:flex;flex-direction:column}
+html.campus-web .web-mobile-menu-links a{font:400 29px/1.5 var(--reference-display);color:#fff!important;padding:16px 0;border-bottom:1px solid #ffffff44;text-decoration:none;min-height:44px}
+html.campus-web .web-mobile-menu-categories{margin-top:40px}
+html.campus-web .web-mobile-menu-categories h2{font-size:16px;font-weight:400;color:#fff;margin-bottom:20px}
+html.campus-web .web-mobile-menu-categories>div{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+html.campus-web .web-mobile-menu-categories a{display:flex;align-items:center;min-height:44px;color:#fff;font-size:14px;text-decoration:none;border-bottom:1px solid #ffffff33}
+@media(max-width:767px){html.campus-web[data-web-page] .web-mobile-menu-toggle{top:14px}html.campus-web .web-mobile-menu.el-drawer{width:100vw!important}html.campus-web .web-mobile-menu-links a{font-size:25px}}
+
+html.campus-web #campus-desktop-shell .web-header-main{display:flex!important;grid-template-columns:none!important}
+html.campus-web #campus-desktop-shell .web-header-main .web-publish{margin-left:auto!important;flex:0 0 auto!important;width:auto!important}
+html.campus-web #campus-desktop-shell .web-header-main .web-login{flex:0 0 auto!important;width:auto!important;max-width:120px!important;margin:0!important;padding:0 8px!important}
+html.campus-web #campus-desktop-shell .web-header-main>.el-dropdown{flex:0 0 auto!important;width:auto!important;margin:0!important}
+
+html.campus-web .web-mobile-menu-links a{background:transparent!important;border-radius:0!important;color:#fff!important}
+html.campus-web .web-mobile-menu-links a[aria-current="page"]{background:#ffffff18!important;border-bottom-color:#fff!important}
+html.campus-web[data-web-page] #app .goods-card :is(.goods-photo-wrap,.goods-photo){border-radius:0!important}
+
+html.campus-web[data-web-page] #app .page:is(.profile-edit-page,.listing-editor,.story-editor,.aftercare-page,.messages-page,.trust-page){display:block!important}
+html.campus-web[data-web-page] #app .page.personal-page{display:grid!important;grid-template-columns:190px minmax(0,1fr)!important;align-items:start!important}
+html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:grid!important;grid-template-columns:1fr 1fr!important}
+@media(max-width:767px){html.campus-web[data-web-page] #app .page.personal-page,html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:block!important}}
+
+/* Continuous page backgrounds follow News; task forms follow Contact. */
+html.campus-web[data-web-page] body{background:#fff!important}
+html.campus-web:is([data-web-page="search-index"],[data-web-page="notifications-index"],[data-web-page="messages-index"],[data-web-page="orders-index"],[data-web-page="refunds-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"]) body{background:linear-gradient(#fff 340px,#f5f8fc 340px)!important}
+html.campus-web[data-web-page] #app .page:is(.search-page,.updates-page,.messages-page,.order-journal-page,.aftercare-page,.saved-page,.recent-page){background:transparent!important}
+html.campus-web[data-web-page] #app .page .page-heading:not(.has-edition) .page-heading-title{font-family:var(--reference-display)!important;font-size:40px!important;color:var(--brand-accent);font-weight:400!important}
+html.campus-web[data-web-page] #app .page .page-heading-actions :is(button,uni-button){border-radius:0!important}
+html.campus-web .page-heading-edition,html.campus-web .catalogue-edition{animation:reference-title-enter .56s cubic-bezier(.23,1,.32,1) both}
+@keyframes reference-title-enter{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+@media(max-width:767px){html.campus-web:is([data-web-page="search-index"],[data-web-page="notifications-index"],[data-web-page="messages-index"],[data-web-page="orders-index"],[data-web-page="refunds-index"],[data-web-page="mine-favorites"],[data-web-page="mine-history"]) body{background:linear-gradient(#fff 250px,#f5f8fc 250px)!important}}
+@media(prefers-reduced-motion:reduce){html.campus-web .page-heading-edition,html.campus-web .catalogue-edition{animation:none}}

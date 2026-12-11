@@ -1,9 +1,9 @@
 <template>
   <view class="page search-page">
-    <view v-if="desktopPortal" class="catalogue-intro"><text class="catalogue-title" role="heading" aria-level="1">{{appliedKeyword?'搜索结果':categoryLabel||'闲置集市'}}</text></view>
+    <view class="catalogue-intro"><text class="catalogue-edition" aria-hidden="true">{{appliedKeyword?'Search':'Market'}}</text><text class="catalogue-title" role="heading" aria-level="1">{{appliedKeyword?'搜索结果':categoryLabel||'闲置集市'}}</text></view>
     <view v-if="desktopPortal" class="catalogue-categories" aria-label="商品分类">
-      <button :class="['catalogue-category',!categoryId&&'is-current']" :aria-pressed="!categoryId" @click="openCategory()"><view class="catalogue-category-all"><uni-icons type="shop" :size="30" color="var(--brand-ink)"/></view><text>全部商品</text></button>
-      <button v-for="entry in catalogueCategories" :key="entry.id" :class="['catalogue-category',String(entry.id)===categoryId&&'is-current']" :aria-pressed="String(entry.id)===categoryId" @click="openCategory(entry)"><image v-if="entry.iconUrl||categoryArtwork(entry.name)" :src="media(entry.iconUrl||categoryArtwork(entry.name))" mode="aspectFit"/><view v-else class="catalogue-category-all"><uni-icons type="shop" :size="28" color="var(--brand-muted)"/></view><text>{{entry.name}}</text></button>
+      <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory()" :class="['catalogue-category',!categoryId&&'is-current']" :aria-pressed="!categoryId" @click="openCategory()"><view class="catalogue-category-all"><uni-icons type="shop" :size="30" color="var(--brand-ink)"/></view><text>全部商品</text></button>
+      <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory(entry)" v-for="entry in catalogueCategories" :key="entry.id" :class="['catalogue-category',String(entry.id)===categoryId&&'is-current']" :aria-pressed="String(entry.id)===categoryId" @click="openCategory(entry)"><image v-if="entry.iconUrl||categoryArtwork(entry.name)" :src="media(entry.iconUrl||categoryArtwork(entry.name))" mode="aspectFit"/><view v-else class="catalogue-category-all"><uni-icons type="shop" :size="28" color="var(--brand-muted)"/></view><text>{{entry.name}}</text></button>
     </view>
     <view v-if="desktopPortal&&catalogueError" class="catalogue-category-error"><text>{{catalogueError}}</text><button @click="loadCatalogue">重新加载分类</button></view>
     <view class="search-header">

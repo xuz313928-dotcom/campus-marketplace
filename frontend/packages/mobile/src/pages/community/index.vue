@@ -1,11 +1,12 @@
 <template>
  <view class="page community-page">
+  <PageHeader title="校园动态"/>
   <view v-if="webPortal" class="community-hero">
    <image class="community-hero-image" :src="media(campusImage)" mode="aspectFill"/>
    <view class="community-hero-shade"/>
    <view class="community-hero-copy">
     
-    <view class="community-hero-title" role="heading" aria-level="1"><text>校园生活，</text><text>不止一面。</text></view>
+    <view class="community-hero-title" role="heading" aria-level="2"><text>校园生活，</text><text>不止一面。</text></view>
     
     <view class="community-hero-actions"><button class="community-button is-light" role="button" tabindex="0" @click="scrollFeed" @keydown.enter.space.prevent="scrollFeed">浏览动态</button></view>
    </view>
@@ -52,6 +53,7 @@
  </view>
 </template>
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import {sitePresentation,loadSitePresentation} from '../../lib/site-presentation';

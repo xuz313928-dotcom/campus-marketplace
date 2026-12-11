@@ -1,6 +1,6 @@
 <template>
   <view class="page customer-page visual-search-page">
-    <view class="image-search-header"><view><text class="heading" role="heading" aria-level="1">以图搜商品</text></view><view class="camera-mark"><uni-icons type="camera-filled" :size="30" color="var(--brand-accent-ink)"/></view></view>
+    <PageHeader title="以图搜商品"/>
     <view class="image-workspace">
       <view v-if="photo" class="query-photo"><image :src="photo" mode="aspectFit" @click="preview"/><button v-if="!loading" class="remove-query" aria-label="清除搜索图片" @click="clear"><uni-icons type="closeempty" :size="18" color="var(--brand-paper)"/></button></view>
       <view v-else class="image-dropzone"><view class="viewfinder"><uni-icons type="images" :size="46" color="var(--brand-accent-ink)"/></view><text>拍照或上传商品图片</text></view>
@@ -23,6 +23,7 @@
   </view>
 </template>
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 import { ref,watch } from 'vue';
 import { onLoad, onUnload } from '@dcloudio/uni-app';
 import { auth,uploadRequest,go } from '../../lib/api';

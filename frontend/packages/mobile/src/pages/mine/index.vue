@@ -1,5 +1,6 @@
 <template>
   <view class="page personal-page account-studio" :class="{'is-guest':!auth.accessToken}">
+    <PageHeader title="个人中心"/>
     <view class="personal-hero">
       <view class="personal-hero-copy">
         <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
@@ -33,6 +34,7 @@
   </view>
 </template>
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {preparePage} from '../../lib/page-intent.js';
 import MyPublicationsPanel from '../../components/MyPublicationsPanel.vue';

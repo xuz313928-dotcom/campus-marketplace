@@ -2,18 +2,19 @@
   <WebStartup v-if="startupOpen" ref="startup" :logo="media(sitePresentation.branding.logoUrl)" :site-name="sitePresentation.branding.siteName" @reveal="releaseStartup" @complete="completeStartup"/>
   <div v-if="routePending" class="web-route-pending" role="status"><span class="web-sr-only">正在打开页面</span></div>
   <a class="web-skip-link" href="#app" @click.prevent="focusContent">跳到主要内容</a>
-  <header @keydown.esc="menuOpen=false" class="web-header" :class="{'web-header--brand':experience==='auth'}">
+  <header @keydown.esc="menuOpen=false;searchOpen=false" class="web-header" :class="{'web-header--brand':experience==='auth'}">
     <div class="web-utility"><div><span>同学之间的闲置集市</span><nav aria-label="网站服务"><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/credit/index" @click.prevent="navigate('/pages/credit/index',true)">我的信用</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav></div></div>
     <div class="web-header-main">
       <a class="web-brand" href="#/" @click.prevent="navigate('/pages/home/index')" aria-label="校园集市首页">
         <img class="web-brand-logo" :src="media(sitePresentation.branding.logoUrl)" :alt="sitePresentation.branding.siteName" @error="$event.target.src='/static/branding/campus.svg'"/>
-        <span>{{sitePresentation.branding.siteName}}</span>
+        <span class="web-brand-copy"><span class="web-brand-en" aria-hidden="true">Campus Market</span><span class="web-brand-cn">{{sitePresentation.branding.siteName}}</span></span>
       </a>
-      <component :is="'form'" id="campus-search-form" class="web-search" role="search" autocomplete="off" @submit.prevent="search">
+      <component :is="'form'" id="campus-search-form" class="web-search" :class="{'is-open':searchOpen}" role="search" autocomplete="off" @submit.prevent="search">
         <ElInput id="campus-product-search" v-model="keyword" name="q" type="search" autocomplete="off" maxlength="100" clearable placeholder="搜索商品、品牌、型号" aria-label="搜索校园闲置" :prefix-icon="Search"/>
         <ElButton class="web-search-submit" native-type="submit">搜索</ElButton>
         <ElButton text class="web-image-search" :icon="Camera" aria-label="以图搜商品" @click="navigate('/pages/search/image')"/>
       </component>
+      <ElButton text class="web-search-toggle" :icon="Search" :aria-label="searchOpen?'关闭商品搜索':'打开商品搜索'" aria-controls="campus-search-form" :aria-expanded="searchOpen" @click="searchOpen=!searchOpen"/>
       <ElButton class="web-publish" :icon="Plus" @click="navigate('/pages/publish/index',true)">发布</ElButton>
       <ElButton class="web-mobile-menu-toggle" text :icon="Menu" aria-label="打开网站导航" :aria-expanded="mobileMenuOpen" @click="mobileMenuOpen=true"/>
       <ElDropdown v-if="auth.accessToken" trigger="click" @command="accountCommand">
@@ -52,7 +53,7 @@ import WebStartup from './WebStartup.vue';
 import {claimWebStartup,startupStateEvent} from './startup.mjs';
 import {preparePage,preparePageIntent} from '../lib/page-intent.js';
 import {loadCategoryTree} from '../lib/category-data.mjs';
-import { ref,computed,onMounted,onBeforeUnmount,watch,defineAsyncComponent } from 'vue';
+import { ref,nextTick,computed,onMounted,onBeforeUnmount,watch,defineAsyncComponent } from 'vue';
 import { ElInput,ElButton,ElAvatar,ElDropdown,ElDropdownMenu,ElDropdownItem,ElIcon,ElDrawer } from 'element-plus';
 import { Search,Camera,Plus,ArrowDown,ArrowLeft,ChatDotRound,Star,Service,Top,ArrowRight,Menu,House,Shop,User } from '@element-plus/icons-vue';
 import 'element-plus/es/components/input/style/css.mjs';
@@ -76,6 +77,8 @@ import {catalogPath,leafCategories} from './department.mjs';
 import {categoryArtwork} from '../lib/category-artwork.mjs';
 import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
+const searchOpen=ref(false);
+watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
 const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([]),showBackTop=ref(false);
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));
@@ -132,7 +135,7 @@ function syncRoute(event){
   else if(route.value.path==='/pages/home/index')keyword.value='';
   document.documentElement.dataset.webView=webPageLayout(route.value.path).kind;document.documentElement.dataset.webSection=section.value;document.documentElement.dataset.webLayout=layout.value;document.documentElement.dataset.webPage=route.value.path.split('/').slice(-2).join('-');applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title);unlock();
   document.documentElement.dataset.webMobileDock=mobileDockVisible.value?'visible':'hidden';
-  if(pageNavigation){mobileMenuOpen.value=false;window.scrollTo({left:0,top:0,behavior:'auto'});requestAnimationFrame(()=>focusContent());}
+  if(pageNavigation){searchOpen.value=false;mobileMenuOpen.value=false;window.scrollTo({left:0,top:0,behavior:'auto'});requestAnimationFrame(()=>focusContent());}
   if(pageNavigation)void loadSitePresentation().then(()=>applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title));
   if(route.value.path==='/pages/auth/index'){
    const destination=loginPromptTarget(currentTarget.value);
@@ -157,7 +160,7 @@ function navigate(path,privatePage=false,replace=false){
   try{openDesktopPage(path,navigationApi,{currentPath:route.value.path,replace,onFail:fail,onComplete:complete,onMarketEntry:markMarketEntry});}catch(error){fail(error);}
   navigationTimer=setTimeout(()=>{if(version===navigationVersion)unlock();},1000);
 }
-function search(){navigate(webSearchPath(keyword.value),false,true);}
+function search(){searchOpen.value=false;navigate(webSearchPath(keyword.value),false,true);}
 
 async function accountCommand(command){
   if(command!=='logout'){navigate(command,true);return;}

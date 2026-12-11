@@ -1,5 +1,6 @@
 <template>
   <view class="page market-categories">
+    <PageHeader title="全部分类"/>
     <button
       :class="['market-category', 'market-category-all', !selectedId&&'is-selected']"
       role="button" tabindex="0" aria-label="全部商品" :aria-pressed="!selectedId" :disabled="returning"
@@ -29,6 +30,7 @@
 </template>
 
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import CategoryThumbnail from '../../components/CategoryThumbnail.vue';

@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "4d055ac1-1876-4d49-9ff7-7abca1ef1870",
-  "verifiedAt": "2026-12-11T19:23:01.377Z",
+  "deploymentId": "7fb3a6d3-d822-4d2d-a895-1633e66bb6c8",
+  "verifiedAt": "2026-12-11T20:37:48.616Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 720,
-  "staticAssetBytes": 22802225,
+  "staticAssetFiles": 727,
+  "staticAssetBytes": 24381508,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -6015,5 +6015,26 @@
     "controlledMotionVerified": true,
     "manualWebPaginationVerified": true,
     "businessMutations": false
+  },
+  "referenceInnerPageRefresh": {
+    "deploymentId": "7fb3a6d3-d822-4d2d-a895-1633e66bb6c8",
+    "versionId": "633f9e34-fd2d-4864-b8d7-54b2a5d7110a",
+    "verifiedAt": "2026-12-11T20:37:48.616Z",
+    "reference": "User-provided positive.co.jp local mirror: Home, About, News, Contact",
+    "frontendTestsPassed": 1003,
+    "threeFrontendsBuilt": true,
+    "adminTypecheckPassed": true,
+    "publicHashChecksPassed": 6,
+    "workerUnchanged": true,
+    "bindingsPreserved": 12,
+    "currentAssetFiles": 346,
+    "deployedAssetFiles": 727,
+    "deployedAssetBytes": 24381508,
+    "webAndH5MainPagesVerified": true,
+    "webWidths": [
+      1280,
+      390
+    ],
+    "nativeH5Width": 390
   }
 }

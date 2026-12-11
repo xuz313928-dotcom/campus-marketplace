@@ -1,6 +1,6 @@
 <template>
   <view class="page customer-page trust-page">
-    <view class="credit-toolbar"><view class="credit-brand"><uni-icons type="medal" :size="17" color="var(--brand-accent-ink)"/><text role="heading" aria-level="1">校园信用档案</text></view><button class="refresh-button" :disabled="loading" :loading="loading" @click="load" aria-label="刷新信用记录"><uni-icons v-if="!loading" type="refreshempty" :size="17" color="var(--brand-muted)"/><text>{{loading?'更新中':'刷新'}}</text></button></view>
+    <view class="credit-toolbar"><PageHeader title="校园信用档案"><template #actions><button class="refresh-button" :disabled="loading" :loading="loading" @click="load" aria-label="刷新信用记录"><uni-icons v-if="!loading" type="refreshempty" :size="17" color="var(--brand-muted)"/><text>{{loading?'更新中':'刷新'}}</text></button></template></PageHeader></view>
     <view v-if="info" class="credit-summary-card">
       <view v-scroll-reveal="{key:'credit-summary',replay:true}" class="credit-summary-score"><text class="credit-summary-score-label">当前履约信用</text><view><text class="credit-summary-score-value">{{decimalText(info.bayesianScore??info.creditScore)}}</text><text class="credit-summary-score-unit">/ 100</text></view><text class="credit-summary-grade">{{grade}}</text><view class="credit-summary-metrics"><view><text>{{historyCountText}}</text><text>信用记录</text></view><view><text>{{pendingCountText}}</text><text>待入账</text></view></view></view>
       <button class="credit-rules-link" @click="openRules">计分规则<uni-icons type="right" :size="14" color="currentColor"/></button>
@@ -71,6 +71,7 @@
   </view>
 </template>
 <script setup>
+import PageHeader from '../../components/PageHeader.vue';
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';
