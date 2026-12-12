@@ -37,10 +37,36 @@ const algorithmPages=[
 ]
 const algorithmPage=(key:string)=>algorithmPages.find(page=>page.key===key)
 const workPages=[{key:'promotions',name:'宣传内容',icon:Picture,note:'按展示位置管理首页、登录页和社区的宣传内容。'},{key:'knowledge-search',name:'检索测试',icon:Search,note:'输入问题，检查助手能够检索到的已发布文档。'},{key:'support-settings',name:'接待设置',icon:ChatLineSquare,note:'设置 AI 自动接待，查看模型是否可用。'}]
-const tabs=[{key:'presentation',name:'网站品牌',icon:Picture,note:'维护网站品牌和首页、登录、消息、社区的图片／视频宣传。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'知识文档',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'客服会话',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,...workPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
+const tabs=[{key:'presentation',name:'网站品牌',icon:Picture,note:'设置网站名称、页头与页脚标志、浏览器标签图标。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'知识文档',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'客服会话',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,...workPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
 const revision=ref(0),accessError=ref('')
-async function initAccess(){try{await refreshAccess();accessError.value=''}catch(e){accessError.value=(e as Error).message}}
-const supportAllowed=computed(()=>Array.isArray(session.value?.userInfo?.roles)&&session.value!.userInfo.roles.some((role:unknown)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(String(role))))
+declare const __CAMPUS_CLOUD_ADMIN__:boolean
+const cloudAdmin=typeof __CAMPUS_CLOUD_ADMIN__!=='undefined'&&__CAMPUS_CLOUD_ADMIN__
+const publicHome=cloudAdmin?'/':'http://localhost:8220/'
+const cloudScopes:Record<string,string>={
+ dashboard:'system:statistics:view',trades:'system:order:view',credit:'system:order:view',refunds:'system:order:view',
+ meetups:'system:dispute:view',disputes:'system:dispute:view',appeals:'system:appeal:view',users:'system:user:view'
+}
+function canOpen(key:string){
+ if(algorithmPage(key))return can('system:config:view')
+ if(key==='community')return can('system:post:approve')
+ if(['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(key))return supportAllowed.value
+ if(resources[key]?.permission)return can(resources[key].permission)
+ return !cloudAdmin||!cloudScopes[key]||can(cloudScopes[key])
+}
+async function initAccess(){
+ const version=sessionVersion.value
+ try{
+  await refreshAccess()
+  if(version!==sessionVersion.value)return
+  accessError.value=''
+  if(cloudAdmin&&!canOpen(tab.value)){
+   const first=availableGroups.value.flatMap(group=>group.items)[0]
+   if(first)tab.value=first.key
+   else accessError.value='当前账号没有可用的管理页面'
+  }
+ }catch(e){if(version===sessionVersion.value)accessError.value=(e as Error).message}
+}
+const supportAllowed=computed(()=>cloudAdmin?can('system:config:view'):Array.isArray(session.value?.userInfo?.roles)&&session.value!.userInfo.roles.some((role:unknown)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(String(role))))
 const menuSearch=ref(''),menuOpen=ref(false),compactNavigation=ref(false);
 let menuMedia:MediaQueryList|undefined;
 function updateNavigationViewport(){compactNavigation.value=!!menuMedia?.matches;if(!compactNavigation.value)menuOpen.value=false}
@@ -48,15 +74,33 @@ watch(menuOpen,async open=>{if(!compactNavigation.value)return;await nextTick();
 const algorithmSection=ref('risk')
 function dashboardNavigate(key:string){if(key==='reservations')navigate('trades',true,{type:'MEETUP'});else navigate(key)}
 function configureSupportModel(){navigate('ai-settings')}
-const navGroups=computed(()=>[
- {name:'工作概览',keys:['dashboard']},
- {name:'消息与客服',keys:['support','knowledge','knowledge-search','platform-rules','notifications']},
- {name:'商品与交易',keys:['inventory','trades','payments','logistics','delivery-priority']},
- {name:'信誉与售后',keys:['risk-reviews','credit','reviews','meetups','disputes','refunds','appeals','reports']},
- {name:'用户与运营',keys:['presentation','promotions','community','users','campuses','categories','tags']},
- {name:'系统设置',keys:['support-settings','ai-settings','service-settings','roles','logs']},
- {name:'模型管理',keys:['risk-training','delivery-models','link-safety-model']}
-].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>(!algorithmPage(t.key)||can('system:config:view'))&&(t.key!=='community'||can('system:post:approve'))&&(!['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(t.key)||supportAllowed.value)&&(!resources[t.key]||can(resources[t.key].permission))).filter(t=>!menuSearch.value.trim()||[g.name,t.name].some(value=>value.includes(menuSearch.value.trim())))})))
+const menuAliases:Record<string,string>={
+ presentation:'首页 logo 页脚 站点 图标',promotions:'首页 轮播 精选 橱窗 横幅 宣传片 登录页',
+ community:'首页 校园视频 校园动态 帖子',categories:'首页 热门分类 集市 分类探索',
+ 'risk-training':'履约 训练 样本 校准', 'risk-reviews':'独立复核 风险 核验', credit:'信誉 履约',
+ trades:'线上订单 线下预约',disputes:'争议',appeals:'改判', 'ai-settings':'助手 模型接口'
+}
+const availableGroups=computed(()=>[
+ {name:'工作概览',icon:DataAnalysis,keys:['dashboard']},
+ {name:'前台内容',icon:Picture,keys:['presentation','promotions','community','categories','tags','notifications']},
+ {name:'商品与交易',icon:Shop,keys:['inventory','trades','payments','logistics','delivery-priority']},
+ {name:'信誉与售后',icon:Medal,keys:['refunds','disputes','meetups','appeals','reports','credit','reviews','risk-reviews']},
+ {name:'消息与客服',icon:ChatLineSquare,keys:['support','support-settings','knowledge','knowledge-search','platform-rules']},
+ {name:'模型管理',icon:DataAnalysis,keys:['risk-training','delivery-models','link-safety-model','ai-settings']},
+ {name:'用户与系统',icon:User,keys:['users','campuses','roles','service-settings','logs']}
+].map(g=>({...g,items:g.keys.flatMap(key=>tabs.filter(t=>t.key===key)).filter(t=>canOpen(t.key))})))
+const navGroups=computed(()=>{
+ const term=menuSearch.value.trim().toLowerCase()
+ if(!term)return availableGroups.value
+ return availableGroups.value.map(group=>({...group,items:group.items.filter(item=>
+  [group.name,item.name,menuAliases[item.key]||''].some(value=>value.toLowerCase().includes(term))
+ )}))
+})
+function openSearchHit(event?:KeyboardEvent){
+ if(event?.isComposing||!menuSearch.value.trim())return
+ const hits=navGroups.value.flatMap(group=>group.items)
+ if(hits.length===1)navigate(hits[0].key)
+}
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('ONLINE'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
 const navigationKey=computed(()=>tab.value==='ai-configuration'?'ai-settings':['delivery-import','delivery-report'].includes(tab.value)?'delivery-models':tab.value==='delivery-check'?'delivery-priority':tab.value)
@@ -100,7 +144,7 @@ const actionValid=computed(()=>{
   return true
 })
 async function newCaptcha(){try {captcha.value=await api('/captcha/image'); login.captchaCode=''}catch(e){loginError.value=(e as Error).message}}
-function acceptLogin(data:Row){ if(!data.userInfo?.roles?.some((r:string)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(r))) throw new Error('此账号没有管理员权限，请使用管理员账号'); saveSession(data); login.password=''; otp.value=''; loginStep.value='password'; void initAccess().then(syncLocation) }
+function acceptLogin(data:Row){ if(cloudAdmin?(!Array.isArray(data.userInfo?.permissions)||!data.userInfo.permissions.length):!data.userInfo?.roles?.some((r:string)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(r))) throw new Error('此账号没有管理员权限，请使用管理员账号'); saveSession(data); login.password=''; otp.value=''; loginStep.value='password'; void initAccess().then(syncLocation) }
 async function signIn(){if(loginBusy.value)return;
  const fields=loginStep.value==='2fa'?[['admin-otp',otp.value.trim(),'请输入动态验证码或恢复码']]:[['admin-username',login.username.trim(),'请输入管理员账号'],['admin-password',login.password,'请输入密码'],['admin-captcha',login.captchaCode.trim(),'请输入图片验证码']];
  const missing=fields.find(([,value])=>!value);
@@ -134,7 +178,7 @@ async function refreshView(){
  await refreshOpenDetail(currentDetail)
 }
 const expandedGroup=ref<string|null>(null)
-const currentGroup=computed(()=>navGroups.value.find(g=>g.items.some(item=>item.key===navigationKey.value))?.name)
+const currentGroup=computed(()=>availableGroups.value.find(g=>g.items.some(item=>item.key===navigationKey.value))?.name)
 function groupOpen(name:string){return !!menuSearch.value.trim()||(expandedGroup.value??currentGroup.value)===name}
 function toggleGroup(name:string){expandedGroup.value=groupOpen(name)?'':name}
 watch(menuSearch,()=>{expandedGroup.value=null},{flush:'sync'})
@@ -171,10 +215,7 @@ type RouteOptions={type?:string,status?:string,userId?:string}
 function navigate(key:string,remember=true,options:RouteOptions={}){
  if(key==='goods')key='inventory'
  if(key==='algorithms')key=(algorithmPages.find(page=>page.section===algorithmSection.value)||algorithmPages[0]).key
- if(algorithmPage(key)&&!can('system:config:view'))return
- if(!tabs.some(item=>item.key===key))return
- if(key==='community'&&!can('system:post:approve'))return
- if(['support','support-settings','knowledge','knowledge-search','presentation','promotions'].includes(key)&&!supportAllowed.value)return
+ if(!tabs.some(item=>item.key===key)||!canOpen(key))return
  algorithmSection.value=algorithmPage(key)?.section||'risk'
  menuOpen.value=false;menuSearch.value='';expandedGroup.value=null
  clearList()
@@ -307,24 +348,24 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <el-button native-type="submit" type="primary" size="large" class="full" :loading="loginBusy">登录工作台</el-button>
    </el-form>
    <el-form v-else class="login-otp-form" label-position="top" @submit.prevent="signIn"><el-form-item label="动态验证码或恢复码"><el-input id="admin-otp" name="one-time-code" v-model="otp" autocomplete="one-time-code" maxlength="64" placeholder="输入认证器验证码，或未使用的恢复码" /></el-form-item><el-button native-type="submit" type="primary" class="full" :loading="loginBusy">验证登录</el-button><el-button class="login-otp-back" text :disabled="loginBusy" @click="resetLogin">返回账号登录</el-button></el-form>
-   <a class="back-link" href="http://localhost:8220/">返回校园集市</a>
+   <a class="back-link" :href="publicHome">返回校园集市</a>
    </div>
   </section>
  </main>
  <div v-else class="workspace" :class="{'is-nav-open':menuOpen}" @keydown.esc="menuOpen=false"><button v-if="menuOpen" class="nav-backdrop" aria-label="关闭管理导航" @click="menuOpen=false"/>
-  <aside class="sidebar"><div class="brand"><img :src="safeUrl(siteBrand.logoUrl)" alt="网站 Logo" style="width:42px;height:42px;object-fit:contain;margin-right:12px"/><div>{{siteBrand.siteName}}<small>运营工作台</small></div></div><el-input v-model="menuSearch" class="nav-search" type="search" name="admin-module-search" autocomplete="off" :prefix-icon="Search" placeholder="查找功能" clearable aria-label="查找管理功能"/><nav id="admin-navigation" aria-label="管理导航">
-     <div v-for="group in navGroups" :key="group.name" v-show="group.items.length" class="nav-group">
-      <button v-if="group.keys[0]!=='dashboard'" class="nav-group-name" :aria-expanded="groupOpen(group.name)" @click="toggleGroup(group.name)">{{group.name}}</button>
+  <aside class="sidebar"><div class="brand"><img :src="safeUrl(siteBrand.logoUrl)" alt="网站 Logo" style="width:42px;height:42px;object-fit:contain;margin-right:12px"/><div>{{siteBrand.siteName}}<small>运营工作台</small></div></div><el-input v-model="menuSearch" class="nav-search" @keydown.enter="openSearchHit" @keydown.esc="menuSearch=''" type="search" name="admin-module-search" autocomplete="off" :prefix-icon="Search" placeholder="查找功能" clearable aria-label="查找管理功能"/><nav id="admin-navigation" aria-label="管理导航">
+     <div v-for="group in navGroups" :key="group.name" v-show="group.items.length" class="nav-group" :class="{'is-current':currentGroup===group.name,'has-children':group.keys[0]!=='dashboard'}">
+      <button v-if="group.keys[0]!=='dashboard'" class="nav-group-name" :aria-expanded="groupOpen(group.name)" @click="toggleGroup(group.name)"><el-icon><component :is="group.icon"/></el-icon>{{group.name}}</button>
       <div v-show="group.keys[0]==='dashboard'||groupOpen(group.name)">
        <button v-for="item in group.items" :key="item.key" :class="{active:navigationKey===item.key}" :aria-current="navigationKey===item.key?'page':undefined" @click="navigate(item.key)"><el-icon><component :is="item.icon" /></el-icon>{{item.name}}</button>
       </div>
      </div>
     </nav><div v-if="!navGroups.some(group=>group.items.length)" class="nav-no-results">没有匹配的功能</div></aside>
-  <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>{{siteBrand.siteName}}</b><span class="topbar-context">管理后台</span></div><div><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
+  <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>管理后台</b><span v-if="currentGroup" class="topbar-context">{{currentGroup}}</span></div><div><a class="visit-market" :href="publicHome" target="_blank" rel="noopener"><el-icon><Shop/></el-icon>查看前台</a><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
    <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
-    <el-alert v-if="accessError" title="权限列表加载失败" :description="accessError" type="error" :closable="false"><el-button link @click="initAccess">重试</el-button></el-alert>
-    <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding"/>
-    <DashboardPanel v-else-if="tab==='dashboard'" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="dashboardNavigate"/>
+    <el-alert v-if="accessError" title="权限列表加载失败" type="error" :closable="false"><span>{{accessError}}</span> <el-button link @click="initAccess">重试</el-button></el-alert>
+    <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding" :can-review-posts="can('system:post:approve')" @navigate="navigate"/>
+    <DashboardPanel v-else-if="tab==='dashboard'" :can-manage-site="supportAllowed" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="dashboardNavigate"/>
     <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','link-safety-model','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
     <AiModelSettings v-else-if="['ai-settings','ai-configuration'].includes(tab)" :key="tab+'-'+sessionVersion" :view="tab==='ai-configuration'?'configure':'overview'" :revision="revision"/>
     <IntegrationSettings v-else-if="tab==='service-settings'" :key="'services-'+sessionVersion" :revision="revision"/>

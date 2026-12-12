@@ -36,13 +36,24 @@ const stageNames:Row={COLLECTING:'积累有效结果',ONE_CLASS:'等待另一类
 const useIndependent=computed(()=>status.value.mode==='VALIDATED_FUSION'||readiness.value?.available===true)
 const poolSize=computed(()=>useIndependent.value?status.value.trainableSamples:controlled.value?.samples)
 const poolTarget=computed(()=>useIndependent.value?status.value.minimumTrainingSamples:controlled.value?.minimumTrainingSamples)
-const activeId=computed(()=>status.value.mode==='VALIDATED_FUSION'?status.value.activeModelId:controlled.value?.modelId)
+const sampleProgress=computed(()=>{
+ const count=poolSize.value,goal=poolTarget.value
+ if(!Number.isFinite(count)||count<0||!Number.isFinite(goal)||goal<=0)return null
+ return Math.min(100,100*count/goal)
+})
+const activeId=computed(()=>{
+ if(!runtimeKnown.value)return null
+ if(status.value.mode==='VALIDATED_FUSION')return status.value.activeModelId
+ const model=controlled.value
+ return (model?.siteWideServing||(!model?.siteWideEnabled&&model?.enabled))?model.modelId:null
+})
 const visibleReport=computed(()=>useIndependent.value?report.value:controlledReport.value)
 const lastResult=computed(()=>useIndependent.value?result.value:controlledResult.value)
 const modelSummary=computed(()=>{
  if(!runtimeKnown.value)return '状态待确认'
- if(useIndependent.value)return calibrationLabel.value
- if(!controlled.value?.available)return controlled.value?.reason||'等待履约样本'
+ if(status.value.mode==='VALIDATED_FUSION')return calibrationLabel.value
+ if(controlled.value?.siteWideEnabled&&!controlled.value.siteWideServing)return '暂用交易规则核验'
+ if(!controlled.value?.available&&!controlled.value?.enabled)return controlled.value?.reason||'等待履约样本'
  const scope=controlled.value?.labelSources?.ordinary?'含受控样本':'受控样本'
  if(!controlled.value?.enabled)return scope+' · 等待验证通过'
  return scope+' · 仅用于交易提示，不影响信誉分'
@@ -53,7 +64,7 @@ const controlled=computed<Row|null>(()=>status.value.controlledTraining||null)
 const controlledReport=computed<Row|null>(()=>controlledResult.value?.report||controlled.value?.report||null)
 const canTrainControlled=computed(()=>controlled.value?.available===true&&!loadErrors.value[0]&&!busy.value&&!training.value)
 const canChangeExposure=computed(()=>!!controlled.value&&!loadErrors.value[0]&&!busy.value&&!training.value&&!changingExposure.value&&(controlled.value.enabled===true||controlled.value.siteWideEnabled===true))
-const exposureLabel=computed(()=>loadErrors.value[0]?'状态待确认':controlled.value?.siteWideServing?'全站运行':controlled.value?.siteWideEnabled?'规则回退中':controlled.value?.enabled?'测试账号运行':'未启用')
+const exposureLabel=computed(()=>!runtimeKnown.value?'状态待确认':status.value.mode==='VALIDATED_FUSION'?'全站运行':controlled.value?.siteWideServing?'全站运行':controlled.value?.siteWideEnabled?'规则回退中':controlled.value?.enabled?'测试账号运行':'未启用')
 const scenarioVerification=computed<Row|null>(()=>status.value.scenarioVerification||null)
 const scenarioPassed=computed(()=>{
  const v=scenarioVerification.value
@@ -186,17 +197,26 @@ async function exportData(){
  <template v-else-if="section==='model'">
 
 
-  <el-card v-if="controlled" shadow="never" class="controlled-model-page">
-   <div class="section-heading">
-    <div><h3>履约风险模型</h3><p>{{modelSummary}}</p></div>
-    <el-tag :type="status.mode==='VALIDATED_FUSION'||controlled.enabled?'success':'info'">{{status.mode==='VALIDATED_FUSION'?'全站运行':exposureLabel}}</el-tag>
+  <el-card v-if="controlled||useIndependent" shadow="never" class="controlled-model-page">
+   <div class="model-header">
+    <div>
+     <h3>履约风险模型 <span v-if="activeId">#{{activeId}}</span></h3>
+     <p>{{modelSummary}}</p>
+    </div>
+    <el-tag round :type="exposureLabel==='全站运行'?'success':exposureLabel==='规则回退中'?'warning':'info'">{{exposureLabel}}</el-tag>
    </div>
-   <dl class="sample-progress">
-    <div><dt>可用样本</dt><dd>{{poolSize}} <small>/ {{poolTarget}}</small></dd></div>
-    <div><dt>正常履约</dt><dd>{{useIndependent?status.sampleCollection?.normalLabels:controlled.normalSamples}}</dd></div>
-    <div><dt>责任成立</dt><dd>{{useIndependent?status.sampleCollection?.riskLabels:controlled.riskSamples}}</dd></div>
-    <div><dt>上线版本</dt><dd>{{activeId?'#'+activeId:'—'}}</dd></div>
-   </dl>
+   <div class="training-pool">
+    <div>
+     <span>{{useIndependent?'独立训练样本':'可用样本'}}</span>
+     <strong>{{poolSize??'—'}} <small>/ {{poolTarget??'—'}} 件</small></strong>
+     <el-progress v-if="sampleProgress!==null" :percentage="sampleProgress" :show-text="false" :stroke-width="6"/>
+    </div>
+    <div><span>正常履约</span><strong>{{(useIndependent?status.sampleCollection?.normalLabels:controlled?.normalSamples)??'—'}}</strong></div>
+    <div><span>责任成立</span><strong>{{(useIndependent?status.sampleCollection?.riskLabels:controlled?.riskSamples)??'—'}}</strong></div>
+   </div>
+   <div v-if="!useIndependent&&controlled?.replay?.monitor&&(controlled.replay.monitor.fp||controlled.replay.monitor.fn)" class="replay-notice">
+    组外受控回放 {{controlled.replay.samples}} 件，误报 {{controlled.replay.monitor.fp}} 件，漏报 {{controlled.replay.monitor.fn}} 件
+   </div>
    <div class="workflow-actions">
     <el-button type="primary" :loading="training" :disabled="changingExposure||!(useIndependent?canTrain:canTrainControlled)" @click="useIndependent?train():trainControlled()">{{activeId?'重新训练':'训练并验证'}}</el-button>
     <el-button @click="section='risk'">查看核验记录</el-button>
@@ -204,7 +224,7 @@ async function exportData(){
    <el-alert v-if="lastResult" class="training-result" :type="lastResult.activated?'success':'warning'" :title="lastResult.activated?'验证通过，新版本已启用':lastResult.reason||'未通过验证，保留原有核验方式'" :closable="false"/>
    <el-collapse class="training-details">
     <el-collapse-item title="样本与验证详情" name="report">
-     <template v-if="!useIndependent&&controlled.labelSources">
+     <template v-if="!useIndependent&&controlled?.labelSources">
       <p>站内受控 {{controlled.labelSources.controlled}} 件 · 隔离流程 {{controlled.labelSources.isolated}} 件 · 普通交易 {{controlled.labelSources.ordinary}} 件</p>
      </template>
      <template v-if="visibleReport">
@@ -213,14 +233,17 @@ async function exportData(){
       <p v-else>验证未通过，本次未评估测试集。</p>
       <p v-if="visibleReport.deploymentGate&&!visibleReport.deploymentGate.passed">{{visibleReport.deploymentGate.failures.join('；')}}</p>
      </template>
-     <p v-if="controlled.replay?.monitor">组外受控回放 {{controlled.replay.samples}} 件 · 误报 {{controlled.replay.monitor.fp}} 件 · 漏报 {{controlled.replay.monitor.fn}} 件</p>
+     <p v-if="controlled?.replay?.monitor&&(useIndependent||!(controlled.replay.monitor.fp||controlled.replay.monitor.fn))">组外受控回放 {{controlled.replay.samples}} 件 · 误报 {{controlled.replay.monitor.fp}} 件 · 漏报 {{controlled.replay.monitor.fn}} 件</p>
      <p>{{intakeSummary}}</p>
      <p v-if="calibration?.monitor">普通用户已核对 {{calibration.observations}} 件 · 误报 {{calibration.monitor.fp}} 件 · 漏报 {{calibration.monitor.fn}} 件 · {{stageNames[calibration.stage]}}</p>
      <p v-if="exclusions">未计入 {{exclusions}}</p>
-     <el-button v-if="status.mode!=='VALIDATED_FUSION'" :loading="changingExposure" :disabled="!canChangeExposure" @click="changeExposure">{{controlled.siteWideEnabled?'停用全站模型':'启用全站核验'}}</el-button>
+    </el-collapse-item>
+    <el-collapse-item v-if="controlled&&status.mode!=='VALIDATED_FUSION'" title="全站核验设置" name="scope">
+     <el-button :loading="changingExposure" :disabled="!canChangeExposure" @click="changeExposure">{{controlled.siteWideEnabled?'停用全站模型':'启用全站核验'}}</el-button>
     </el-collapse-item>
    </el-collapse>
   </el-card>
+  <el-empty v-else-if="!busy&&!loadErrors[0]" description="暂无可用的模型状态" :image-size="72"/>
   <details v-if="scenarioVerification||feedbackTraining||report" class="scenario-verification">
    <summary>历史验收与报告</summary>
    <p v-if="scenarioVerification">{{date(scenarioVerification.checkedAt)}} · 系统场景{{scenarioPassed?'已通过':'记录不完整或未通过'}}</p>
@@ -251,4 +274,16 @@ async function exportData(){
 <style scoped>
 .actual-evidence{margin-top:22px}.evidence-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--brand-line);font-size:14px}.evidence-row strong{font-size:14px}.evidence-row small{font-size:13px;color:var(--brand-muted)}.review-heading{align-items:center}.review-counts{display:flex;gap:24px;color:var(--brand-muted);font-size:14px}.review-counts strong{font-size:19px;color:var(--brand-ink);margin-left:8px}.compact-actions{align-items:center}.goods-state{font-size:13px;color:var(--brand-muted)}.snapshot-content h4 a:hover{text-decoration:underline}.snapshot-action .el-button{min-width:88px}.training-progress{display:flex;align-items:baseline;gap:12px;margin:20px 0}.training-progress strong{font-size:32px}.training-progress span{color:var(--brand-muted);font-size:15px}.training-details{margin-top:22px}.review-evidence{margin-top:16px}
 .algorithm-workbench{display:grid;gap:18px;min-width:0}.el-card{border:1px solid var(--brand-line);border-radius:16px}.summary-heading,.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.summary-heading>div,.section-heading>div{min-width:0}.summary-heading h3{display:inline-block;margin:0 0 0 12px}.summary-heading>.el-button{flex-shrink:0}.link-model-page .section-heading{display:flex;justify-content:space-between;gap:16px}.link-model-page .section-heading p{margin-bottom:0}.link-model-page a{color:var(--brand-ink);text-underline-offset:3px}h3{font-size:17px;color:var(--brand-ink);margin:0 0 10px}p{color:var(--brand-muted);font-size:14px;line-height:1.7;margin:10px 0}.sample-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:20px 0 12px}.sample-progress dt{font-size:13px;color:var(--brand-muted);line-height:1.6}.sample-progress dd{margin:6px 0 0;font-size:23px;font-weight:650;color:var(--brand-ink);font-variant-numeric:tabular-nums}.sample-progress small{font-size:14px;font-weight:400;color:var(--brand-muted)}.scope-note{padding-top:12px;border-top:1px solid var(--brand-line);margin-bottom:0}.section-heading{margin-bottom:18px}.compact-actions,.workflow-actions{display:flex;flex-wrap:wrap;gap:10px}.compact-actions .el-button,.workflow-actions .el-button{margin:0}.workflow-actions{margin-top:16px}.snapshot-list{min-width:0}.snapshot-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;border-top:1px solid var(--brand-line);padding:18px 0}.snapshot-card:first-child{border-top:0;padding-top:0}.snapshot-card:last-child{padding-bottom:0}.snapshot-content{min-width:0}.snapshot-identity,.snapshot-date{font-size:13px;color:var(--brand-muted)}.snapshot-content h4{font-size:17px;line-height:1.6;margin:6px 0;color:var(--brand-ink);overflow-wrap:anywhere}.snapshot-content a,.dialog-goods a{color:var(--brand-ink);text-decoration:none;text-underline-offset:3px}.snapshot-date,.snapshot-people{margin:5px 0}.snapshot-people,.snapshot-evidence{overflow-wrap:anywhere}.snapshot-tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.snapshot-evidence{font-size:13px;margin-bottom:0}.snapshot-action .el-button{min-height:44px;white-space:normal}.compact-empty{padding:16px 0;margin:0}.el-pagination{justify-content:flex-end;margin-top:20px}.dialog-goods{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.dialog-goods h3{margin:0;overflow-wrap:anywhere}.dialog-goods a{font-size:14px}.snapshot-details :deep(.el-descriptions__table){width:100%;table-layout:fixed}.snapshot-details :deep(.el-descriptions__cell){white-space:normal;overflow-wrap:anywhere;word-break:break-word}.evidence-heading{margin-top:22px}.evidence-notice,.training-result{margin-top:18px}.review-form{margin-top:22px}.review-options{display:flex;flex-wrap:wrap;gap:8px 20px}.review-options :deep(.el-radio){margin-right:0;white-space:normal;height:auto;min-height:36px}.report-heading{margin-top:24px}.refresh-errors{display:grid;justify-items:start;gap:10px}.refresh-errors>.el-alert{width:100%}.algorithm-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.algorithm-metrics span,.algorithm-metrics small{display:block;color:var(--brand-muted);font-size:13px;line-height:1.7}.algorithm-metrics strong{display:block;color:var(--brand-ink);font-size:19px;line-height:1.6;margin:10px 0}.knowledge-card{margin-top:20px}@media(max-width:800px){.sample-progress{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.snapshot-card{grid-template-columns:minmax(0,1fr);gap:14px}.snapshot-action{display:flex;justify-content:flex-end}}@media(max-width:600px){.summary-heading,.section-heading{flex-direction:column;align-items:stretch}.summary-heading h3{display:block;margin:10px 0 0}.summary-heading>.el-button{align-self:flex-start}.compact-actions{justify-content:flex-start}.snapshot-action .el-button{width:100%}.algorithm-metrics{grid-template-columns:1fr}.review-options{align-items:flex-start;flex-direction:column}.review-options :deep(.el-radio){min-height:44px}.sample-progress dd{font-size:22px}}
+.model-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.model-header h3{display:flex;align-items:center;gap:10px;margin:0;font-size:19px}
+.model-header h3 span{color:var(--admin-muted);font-size:15px;font-weight:500}
+.model-header p{margin:8px 0 0;color:var(--admin-muted);font-size:14px}
+.model-header .el-tag{padding:0 12px;height:30px;font-size:14px}
+.training-pool{display:grid;grid-template-columns:1.45fr 1fr 1fr;padding:24px 0;margin:24px 0;background:var(--admin-canvas);border-radius:10px;font-variant-numeric:tabular-nums}
+.training-pool>div{padding:0 clamp(18px,2.2vw,40px);min-width:0}
+.training-pool>div+div{border-left:1px solid var(--admin-line)}
+.training-pool span,.training-pool small{color:var(--admin-muted);font-size:14px;font-weight:500}
+.training-pool strong{display:block;margin:8px 0;font-size:30px;line-height:1.2}
+.replay-notice{margin:0 0 18px;color:#915508;font-size:14px;line-height:1.65}
+@media(max-width:680px){.training-pool{grid-template-columns:1fr 1fr;row-gap:22px}.training-pool>div:first-child{grid-column:1/-1}.training-pool>div:nth-child(2){border:0}.training-pool strong{font-size:24px}.model-header{align-items:flex-start}}
 </style>

@@ -8,10 +8,10 @@ import ts from 'typescript';
 const setup=parse(readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')).descriptor.scriptSetup.content.replace(/^import .*$/gm,'');
 const source=ts.transpileModule(setup,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
 const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});return{promise,resolve};};
-function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
+function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
-  const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -199,3 +199,40 @@ test('侧栏分组随页面定位，清除搜索后恢复当前页面分组',()=
   p.navigate('risk-training');assert.ok(p.groupOpen('模型管理'));assert.equal(p.groupOpen('商品与交易'),false);
  }finally{p.close()}
 });
+
+test('按前台名称检索不改变所在分组，仅唯一结果可直接打开，遵守菜单权限',()=>{
+ const p=workbench(async()=>({}),async()=>{},{location:{hash:''},history:{pushState(){}}})
+ try{
+  p.session.value={userInfo:{roles:['ADMIN']}}
+  p.tab.value='trades'
+  p.menuSearch.value='首页'
+  assert.equal(p.currentGroup.value,'商品与交易')
+  p.openSearchHit()
+  assert.equal(p.tab.value,'trades')
+  p.menuSearch.value=' 轮播 '
+  p.openSearchHit()
+  assert.equal(p.tab.value,'promotions')
+  assert.equal(p.currentGroup.value,'前台内容')
+  assert.equal(p.menuSearch.value,'')
+  p.menuSearch.value='校园视频'
+  assert.deepEqual(p.navGroups.value.flatMap(g=>g.items.map(i=>i.key)),['community'])
+  p.session.value={userInfo:{roles:['STUDENT']}}
+  p.menuSearch.value='轮播'
+  assert.equal(p.navGroups.value.flatMap(g=>g.items).length,0)
+ }finally{p.close()}
+})
+
+test('云端加载权限后依照可用菜单选择落点，拒绝无权访问的直达地址',async()=>{
+ const p=workbench(async()=>({}),async()=>{},undefined,key=>key==='system:order:view',String,true)
+ try{
+  p.tab.value='dashboard'
+  p.menuSearch.value='校园视频'
+  await p.initAccess()
+  assert.equal(p.accessError.value,'')
+  assert.equal(p.tab.value,'trades')
+  p.menuSearch.value=''
+  assert.ok(!p.navGroups.value.flatMap(g=>g.items).some(t=>['dashboard','users','promotions','community'].includes(t.key)))
+  assert.equal(p.navigate('users'),undefined)
+  assert.equal(p.tab.value,'trades')
+ }finally{p.close()}
+})

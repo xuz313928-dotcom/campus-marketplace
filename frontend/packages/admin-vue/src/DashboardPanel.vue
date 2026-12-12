@@ -4,7 +4,7 @@ import { api, sessionVersion, amount, type Row } from './api'
 import { can } from './access'
 import { User, Goods, Tickets, Calendar, Wallet } from '@element-plus/icons-vue'
 import './dashboard.css'
-const props=defineProps<{revision:number}>()
+const props=defineProps<{revision:number,canManageSite?:boolean}>()
 const emit=defineEmits<{navigate:[key:string]}>()
 const data=ref<Row|null>(null),trend=ref<Row>({}),categories=ref<Row>({}),meetupCount=ref<number|null>(null),busy=ref(false),error=ref(''),days=ref(14)
 const panelErrors=ref<Row>({})
@@ -79,7 +79,7 @@ function showDate(i:number,narrow=false){
  const step=(last>14?5:last>6?2:1)*(narrow?2:1)
  return i===0||i===last||(i%step===0 && last-i>=Math.ceil(step*.6))
 }
-const shortcuts=[{key:'inventory',name:'商品管理',permission:'system:goods:view'},{key:'trades',name:'交易订单',permission:'system:order:view'},{key:'refunds',name:'退款处理',permission:'system:order:view'},{key:'reports',name:'举报处理',permission:'system:report:handle'},{key:'support',name:'助手与客服',permission:'system:config:view'}]
+const shortcuts=[{key:'refunds',name:'退款处理',permission:'system:order:view'},{key:'reports',name:'举报处理',permission:'system:report:handle'}]
 watch(()=>props.revision,load)
 watch(sessionVersion,()=>{++sequence;selectedMetric.value='all';data.value=null;trend.value={};categories.value={};panelErrors.value={};meetupCount.value=null;busy.value=false;error.value=''},{flush:'sync'})
 onBeforeUnmount(()=>{alive=false;++sequence})
@@ -96,7 +96,7 @@ onMounted(load)
    <article><div class="metric-label"><span>线下预约</span><span class="metric-icon"><el-icon><Calendar/></el-icon></span></div><strong>{{meetupCount??'—'}}</strong><small>{{!canReadTrades?'需交易查看权限':panelErrors.meetups||'包含全部状态'}}</small><button v-if="can('system:order:view')" type="button" class="metric-open" aria-label="查看线下预约" @click="emit('navigate','reservations')"></button></article>
    <article><div class="metric-label"><span>线上成交额</span><span class="metric-icon"><el-icon><Wallet/></el-icon></span></div><strong>{{amount(data.totalRevenue)}}</strong><small>已完成订单</small></article>
   </section>
-  <nav v-if="shortcuts.some(s=>can(s.permission))" class="overview-shortcuts" aria-label="常用操作"><span>常用操作</span><div class="quick-actions"><el-button v-for="s in shortcuts.filter(s=>can(s.permission))" :key="s.key" @click="emit('navigate',s.key)">{{s.name}}</el-button></div></nav>
+  <nav v-if="canManageSite||can('system:post:approve')||shortcuts.some(s=>can(s.permission))" class="overview-shortcuts" aria-label="常用操作"><span>常用操作</span><div class="quick-actions"><el-button v-if="canManageSite" @click="emit('navigate','promotions')">更新宣传</el-button><el-button v-if="can('system:post:approve')" @click="emit('navigate','community')">审核动态</el-button><el-button v-for="s in shortcuts.filter(s=>can(s.permission))" :key="s.key" @click="emit('navigate',s.key)">{{s.name}}</el-button><el-button v-if="canManageSite" @click="emit('navigate','support')">客服会话</el-button></div></nav>
   <div class="overview-grid" :class="{'has-daily-table':dailyView}">
    <section class="table-card trend-card">
     <div class="chart-heading">
