@@ -17,6 +17,8 @@ const interiorScenes = {
 };
 const openingScenes = {
   cover: '.market-window',
+  profileCover: '.space-cover',
+  profileStill: '.space-still',
   strip: '.market-opening .showcase',
   print: '.life-print',
   panel: '.market-panels > a',
@@ -79,6 +81,15 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       const reveal = clamp(Math.min(entered, top + height) / Math.max(1, span));
       return { progress: clamp(entered / Math.max(1, span)), zoom: .8 + .2 * reveal };
     }
+    case 'profileCover': {
+      const open = clamp(scrollY / Math.max(1, scrollY + top));
+      const rim = clamp(exit * 2);
+      return {
+        inset: 3.125 * (1 - open + rim * rim * (3 - 2 * rim)),
+        zoom: 1 + .09 * open + .1 * exit,
+        shift: -10 * open
+      };
+    }
     case 'cover': {
       const open = clamp(scrollY / Math.max(1, scrollY + top));
       // Restore the paper margin as the photograph gives way to the diagram.
@@ -107,6 +118,7 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       return { inset, zoom: .8 + .2 * center };
     case 'thumb':
       return { zoom: .86 + .14 * clamp(entered / Math.min(viewport / 3, height * 1.5)) };
+    case 'profileStill':
     case 'card':
       return { inset, zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
     case 'gallery':

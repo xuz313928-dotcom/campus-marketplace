@@ -7,7 +7,9 @@
       <StatePanel v-if="actionError" compact state="error" title="商品状态未更新" :description="actionError"/>
   <StatePanel v-if="error" state="error" title="我的发布暂时加载失败" :description="error" action-text="重新加载" @action="load"/>
       <StatePanel v-if="loading" state="loading" title="正在加载你的发布"/>
-      <StatePanel v-else-if="!error&&!goods.length&&page>=0" title="还没有发布闲置"  action-text="去发布" @action="go('/pages/publish/index')"/>
+      <slot v-else-if="!error&&!goods.length&&page>=0" name="empty">
+        <StatePanel title="还没有发布闲置"  action-text="去发布" @action="go('/pages/publish/index')"/>
+      </slot>
       <view v-else-if="goods.length" class="mine-goods-grid">
         <view v-for="item in displayedGoods" :key="item.id" v-scroll-reveal="{key:'my-publication:'+item.id,replay:true,stagger:true}" class="mine-product-entry"><button class="mine-product" role="link" tabindex="0" :aria-label="item.title+'，'+publicationStatus(item.status)+'，查看详情'" @click="openGoods(item)" @keydown.enter.prevent="openGoods(item)">
           <view class="mine-product-cover"><image v-if="(item.images?.[0]||item.coverImage)&&!photoErrors.has(item.images?.[0]||item.coverImage)" class="mine-product-image" aria-hidden="true" :alt="item.title" :src="media(item.images?.[0]||item.coverImage)" mode="aspectFill" lazy-load @error="photoErrors.add(item.images?.[0]||item.coverImage)"/><view v-else class="product-placeholder"><uni-icons type="image" size="32" color="var(--brand-muted)"/><text>{{item.images?.[0]||item.coverImage?'图片暂未加载':'暂无图片'}}</text></view><text v-if="!showcase" :class="['product-status',item.status==='APPROVED'&&'status-selling',item.status==='REJECTED'&&'status-rejected']">{{publicationStatus(item.status)}}</text></view>

@@ -237,3 +237,12 @@ test('record dividers draw once per entrance without shrinking when the top edge
   assert.equal(position(-250),1);
  }
 });
+
+test('个人主页封面随滚动展开，继续滚动收边，回滚复原',()=>{
+ const at=y=>photoFrame('profileCover',180-y,560,900,false,y);
+ assert.equal(at(0).inset,3.125);
+ assert.equal(at(180).inset,0);
+ assert.ok(at(180).zoom>1);
+ assert.ok(at(460).inset>0);
+ assert.equal(at(0).zoom,1);
+});

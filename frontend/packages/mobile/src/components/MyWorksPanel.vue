@@ -3,7 +3,9 @@
     <StatePanel v-if="!auth.accessToken" title="登录后查看我的动态" icon="person" action-text="登录 / 注册" @action="go('/pages/auth/index')"/>
     <StatePanel v-else-if="loading" state="loading" title="正在加载我的动态"/>
     <StatePanel v-else-if="error" state="error" title="我的动态暂未加载" :description="error" action-text="重新加载" @action="load"/>
-    <StatePanel v-else-if="page>=0&&!items.length" icon="images" title="还没有发布动态" action-text="发布第一条动态" @action="emit('publish')"/>
+    <slot v-else-if="page>=0&&!items.length" name="empty">
+        <StatePanel icon="images" title="还没有发布动态" action-text="发布第一条动态" @action="emit('publish')"/>
+      </slot>
     <template v-else>
       <view class="my-works-grid"><CommunityPostCard v-for="post in items" :key="post.id" :post="post" mine @open="openPost"/></view>
       <ListPager v-if="items.length" :count="items.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="loadMore"/>

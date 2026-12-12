@@ -426,3 +426,12 @@ test('确认订单只能在明确提交后创建，取消不请求接口',async(
  h.checkout.value={open:async()=>true};await h.buy();assert.equal(calls.length,1);
  assert.equal(calls[0][0],'/orders');assert.equal(calls[0][2].goodsId,'36');
 });
+
+test('网页个人主页默认展示作品，交易和服务按需互斥展开，切换账号后收起',()=>{
+ const h=page('mine/index.vue',{__CAMPUS_WEB__:true},'drawer,toggleDrawer');
+ assert.equal(h.drawer.value,'');
+ h.toggleDrawer('trade');assert.equal(h.drawer.value,'trade');
+ h.toggleDrawer('services');assert.equal(h.drawer.value,'services');
+ h.toggleDrawer('services');assert.equal(h.drawer.value,'');
+ h.toggleDrawer('trade');h.auth.user={id:3};assert.equal(h.drawer.value,'');
+});

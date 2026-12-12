@@ -7,3 +7,158 @@ html.campus-web[data-web-page="mine-index"] :is(.web-breadcrumb,.web-account-rai
 html.campus-web[data-web-page="mine-index"] .web-footer{flex:none;width:100%;box-sizing:border-box}
 html.campus-web[data-web-page="mine-index"] .personal-page .is-showcase .mine-product{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 html.campus-web[data-web-page="mine-index"] .personal-page .is-showcase .mine-product-body{padding:12px 0 0!important}
+
+/* A photographic opening for the desktop storefront, with account tools below the byline. */
+html.campus-web[data-web-page="mine-index"] body #app .page.personal-page.account-sheet {
+  --space-edge:max(7vw, (100% - 1320px)/2);
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:clamp(16px,2vw,32px) 0 80px!important;
+  min-height:0!important;
+  background:white!important;
+}
+#app .personal-page .space-cover {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  height:clamp(410px,min(38vw,62vh),850px);
+  overflow:hidden;
+  clip-path:inset(0 var(--photo-inset,3.125%));
+  background:#243324;
+  color:white;
+}
+.space-cover .space-photo {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,rgba(11,23,15,.26),transparent 56%),url('./assets/campus-bicycle.webp') 54% 48% / cover no-repeat;
+  scale:var(--photo-zoom,1);
+  transform-origin:62% 48%;
+}
+.space-intro {
+  display:flex;
+  flex-direction:column;
+  gap:clamp(12px,1.4vw,28px);
+  padding-left:10vw;
+  translate:0 var(--photo-shift,0%);
+}
+#app .personal-page .space-title {
+  font:400 clamp(80px,8.25vw,165px)/1.04 Forum,serif!important;
+  letter-spacing:-.035em;
+  color:white;
+}
+#app .personal-page .space-tagline {
+  font-size:clamp(16px,1.28vw,24px)!important;
+  line-height:1.8;
+  letter-spacing:.08em;
+  color:white;
+}
+#app .personal-page :is(.personal-profile,.personal-workspace) {
+  margin-inline:var(--space-edge);
+}
+#app .personal-page .personal-profile {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:0 40px;
+  padding-block:clamp(30px,2.7vw,56px);
+  border-bottom:1px solid var(--brand-line);
+}
+#app .personal-page .personal-hero-copy {
+  min-width:0;
+}
+#app .personal-page .personal-identity {
+  display:grid;
+  grid-template-columns:var(--portrait) minmax(0,auto) auto;
+  justify-content:start;
+  align-items:center;
+  gap:22px;
+  margin:0;
+  padding:0;
+  overflow:visible;
+  width:fit-content;
+  max-width:100%;
+}
+.personal-page .personal-hero {--portrait:80px}
+#app .personal-page .personal-avatar {width:var(--portrait);height:var(--portrait);margin:0;border:0}
+#app .personal-page .personal-name {grid-column:2;grid-row:1;font-size:clamp(22px,2vw,32px);font-weight:500}
+#app .personal-page .personal-eyebrow {grid-column:3;grid-row:1;white-space:nowrap}
+#app .personal-page .personal-bio {
+  margin:2px 0 0 calc(var(--portrait) + 22px);
+  line-height:1.7;
+  font-size:15px;
+}
+#app .personal-page .personal-credit {margin:3px 0 0 calc(var(--portrait) + 22px);width:fit-content}
+#app .personal-page .space-actions {display:flex;gap:clamp(22px,3vw,54px)}
+#app .personal-page .space-actions uni-button {gap:16px;font-size:17px;white-space:nowrap}
+.space-actions uni-button[aria-expanded=true] {color:var(--brand-accent)}
+.space-toggle {position:relative;width:14px;height:14px}
+.space-toggle::before,.space-toggle::after {
+  content:"";position:absolute;top:50%;left:0;width:100%;height:1px;background:currentColor;
+}
+.space-toggle::after {rotate:90deg}
+.space-actions uni-button[aria-expanded=true] .space-toggle::after {rotate:0deg}
+#app .personal-page :is(.personal-sync,.personal-services) {grid-column:1/-1}
+#app .personal-page .personal-services {margin:26px 0 0;padding-top:24px}
+#app .personal-page .personal-services h2 {display:none}
+#app .personal-page .personal-service-links {grid-template-columns:repeat(5,minmax(0,1fr));margin:0}
+#app .personal-page .personal-service-links uni-button {justify-content:center}
+#app .personal-page .personal-workspace {display:block}
+#app .personal-page .personal-trade-overview {padding:24px 0 14px;border-bottom:1px solid var(--brand-line)}
+#app .personal-page .personal-collection {padding:38px 0 0;margin:0;border:0}
+#app .personal-page .personal-collection-heading {margin-bottom:26px}
+#app .personal-page .personal-collection-nav {gap:clamp(24px,3vw,50px)}
+#app .personal-page .personal-content-tab {font-size:22px;font-weight:500}
+#app .personal-page .personal-collection:has(.space-invite) .personal-manage {display:none}
+.space-invite {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  background:#f8f7f3;
+}
+.space-invite .space-still {
+  aspect-ratio:2;
+  overflow:hidden;
+  clip-path:inset(0 var(--photo-inset,0%));
+}
+.space-still::before {
+  content:"";
+  display:block;
+  height:100%;
+  background:center / cover no-repeat url('./assets/campus-camera.webp');
+  scale:var(--photo-zoom,1);
+}
+.my-works-panel .space-still::before {background-image:url('./assets/campus-courtyard.webp')}
+.space-invite-copy {padding:28px 12%}
+#app .personal-page .space-invite-copy h2 {font-size:clamp(21px,2vw,36px);font-weight:500;letter-spacing:.035em}
+#app .personal-page .space-invite-copy uni-button {
+  margin:clamp(16px,2vw,32px) 0 0;
+  padding:10px 28px;
+  background:var(--brand-accent);
+  color:white;
+  width:fit-content;
+  font-size:15px;
+  transition:background .22s;
+}
+#app .personal-page .space-invite-copy uni-button:hover {background:var(--brand-accent-ink)}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-photo-motion=on] .space-photo {animation:space-focus 1.35s var(--reference-expo-out) both}
+  html[data-photo-motion=on] .space-intro {animation:space-arrive .95s .12s var(--reference-expo-out) both}
+  .personal-page :is(.personal-trade-overview,.personal-services) {animation:space-arrive .4s var(--reference-expo-out)}
+  .space-toggle::after {transition:rotate .3s var(--reference-expo-out)}
+  @keyframes space-focus {from{transform:scale(1.06);opacity:.65}to{transform:scale(1);opacity:1}}
+  @keyframes space-arrive {from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+}
+@media(max-width:1080px) {
+  #app .personal-page .personal-profile {grid-template-columns:minmax(0,1fr);row-gap:16px}
+  #app .personal-page .space-actions {gap:40px}
+  .space-invite .space-still {height:100%;aspect-ratio:auto;min-height:205px}
+  #app .personal-page .space-cover {height:42vw;min-height:340px}
+  #app .personal-page .space-title {font-size:7.8vw!important}
+  #app .personal-page .space-tagline {font-size:15px!important}
+  #app .personal-page .personal-hero {--portrait:64px}
+  #app .personal-page .personal-service-links {grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}
+}

@@ -1,8 +1,15 @@
 <template>
   <view aria-label="个人中心" class="page personal-page account-studio account-sheet" :class="{'is-guest':!auth.accessToken}">
-    <view class="personal-profile">
+    <view v-if="webPortal" class="space-cover">
+      <view class="space-photo" aria-hidden="true"/>
+      <view class="space-intro">
+        <text class="space-title" lang="en">My Space</text>
+        <text class="space-tagline">让闲置好物，在校园里继续旅行。</text>
+      </view>
+    </view>
+    <view class="personal-profile" @keydown.esc="drawer=''">
       <view class="personal-hero">
-        <view class="personal-landscape" aria-hidden="true"><image src="../../web/assets/campus-courtyard.webp" mode="aspectFill"/></view>
+        <view v-if="!webPortal" class="personal-landscape" aria-hidden="true"><image src="../../web/assets/campus-courtyard.webp" mode="aspectFill"/></view>
         <view class="personal-hero-copy">
           <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
             <view class="personal-avatar"><image v-if="auth.accessToken&&avatarSource&&!avatarFailed" :src="avatarSource" mode="aspectFill" @error="avatarFailed=true"/><text v-else>{{auth.accessToken?displayName.slice(0,1).toUpperCase():'你'}}</text></view>
@@ -13,8 +20,15 @@
           <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text></button>
         </view>
       </view>
+      <view v-if="webPortal" class="space-actions">
+        <button v-for="entry in spaceActions" :key="entry.id" role="button" tabindex="0"
+          :aria-controls="'space-'+entry.id" :aria-expanded="drawer===entry.id"
+          @click="toggleDrawer(entry.id)" @keydown.enter.space.prevent="toggleDrawer(entry.id)">
+          {{entry.label}}<span aria-hidden="true" class="space-toggle"/>
+        </button>
+      </view>
       <view v-if="profileError||creditError" class="personal-sync" role="status"><text>{{profileError||creditError}}</text><button role="button" tabindex="0" :disabled="loading" @click="load" @keydown.enter.space.prevent="load">重新加载</button></view>
-      <view v-if="auth.accessToken" class="personal-services">
+      <view v-if="auth.accessToken" v-show="!webPortal||drawer==='services'" id="space-services" class="personal-services">
         <h2>常用服务</h2>
         <view class="personal-service-links">
           <button role="button" tabindex="0" @click="openPage('/pages/mine/favorites')" @keydown.enter.space.prevent="openPage('/pages/mine/favorites')"><uni-icons type="star" size="20" color="currentColor"/>我的收藏</button>
@@ -23,8 +37,8 @@
         <button v-if="!webPortal" role="button" tabindex="0" class="mobile-account-logout" :disabled="logoutBusy" @click="logout" @keydown.enter.space.prevent="logout">退出登录</button>
       </view>
     </view>
-    <view class="personal-workspace">
-      <view class="personal-trade-overview">
+    <view class="personal-workspace" @keydown.esc="drawer=''">
+      <view v-show="!webPortal||drawer==='trade'" id="space-trade" class="personal-trade-overview">
         <view class="personal-section-heading"><h2>我的交易</h2><button role="button" tabindex="0" @click="openPage('/pages/orders/index')" @keydown.enter.space.prevent="openPage('/pages/orders/index')">全部订单</button></view>
         <view class="personal-order-shortcuts"><button role="button" tabindex="0" v-for="entry in orderShortcuts" :key="entry.status" @click="openPage('/pages/orders/index?role=buyer&status='+entry.status)" @keydown.enter.space.prevent="openPage('/pages/orders/index?role=buyer&status='+entry.status)"><uni-icons :type="entry.icon" size="25" color="currentColor"/><text>{{entry.label}}</text></button></view>
         <view class="personal-trade-links"><button role="button" tabindex="0" v-for="entry in tradeLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view>
@@ -38,8 +52,28 @@
           <button role="button" tabindex="0" class="personal-manage" @click="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')" @keydown.enter.space.prevent="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')">{{collectionTab==='goods'?'管理发布':'发布动态'}}<uni-icons v-if="collectionTab!=='goods'" type="plusempty" size="16" color="currentColor"/></button>
         </view>
         <view id="personal-content" role="tabpanel" :aria-labelledby="collectionTab==='goods'?'personal-goods-tab':'personal-works-tab'">
-          <MyPublicationsPanel v-if="collectionTab==='goods'" :active="pageVisible" showcase/>
-          <MyWorksPanel v-else :active="pageVisible" @open="openWork" @publish="openPage('/pages/community/publish')"/>
+          <MyPublicationsPanel v-if="collectionTab==='goods'" :active="pageVisible" showcase>
+            <template v-if="webPortal" #empty>
+              <view class="space-invite">
+                <view class="space-still" aria-hidden="true"/>
+                <view class="space-invite-copy">
+                  <h2>给旧物找个新主人</h2>
+                  <button role="button" tabindex="0" @click="openPage('/pages/publish/index')" @keydown.enter.space.prevent="openPage('/pages/publish/index')">发布第一件闲置</button>
+                </view>
+              </view>
+            </template>
+          </MyPublicationsPanel>
+          <MyWorksPanel v-else :active="pageVisible" @open="openWork" @publish="openPage('/pages/community/publish')">
+            <template v-if="webPortal" #empty>
+              <view class="space-invite">
+                <view class="space-still" aria-hidden="true"/>
+                <view class="space-invite-copy">
+                  <h2>把校园里的这一刻留下来</h2>
+                  <button role="button" tabindex="0" @click="openPage('/pages/community/publish')" @keydown.enter.space.prevent="openPage('/pages/community/publish')">发布第一条动态</button>
+                </view>
+              </view>
+            </template>
+          </MyWorksPanel>
         </view>
       </view>
     </view>
@@ -56,6 +90,11 @@ import { auth, clearAuth, request, media, confirm, notify } from '../../lib/api'
 import { createPageSession, pageAccount } from '../../lib/page-session.mjs';
 import { creditNumber } from '../../lib/credit.mjs';
 import {openDesktopPage} from '../../lib/desktop-context.mjs';
+const drawer=ref('');
+const spaceActions=computed(()=>auth.accessToken
+  ? [{id:'trade',label:'我的交易'},{id:'services',label:'常用服务'}]
+  : [{id:'trade',label:'我的交易'}]);
+function toggleDrawer(id){drawer.value=drawer.value===id?'':id;}
 const orderShortcuts=[
   {label:'待付款',status:'PENDING_PAYMENT',icon:'wallet'},
   {label:'待发货',status:'PAID',icon:'gift'},
@@ -93,6 +132,7 @@ function openPage(path){
 }
 function openPublications(){openPage('/pages/mine/publications');}
 function resetAccount(){
+  drawer.value='';
   collectionTab.value='goods';session.invalidate();accountActions.invalidate();navigationVersion++;openingPage.value=false;profile.value={};credit.value=null;avatarFailed.value=false;
   loading.value=false;profileError.value='';creditError.value='';logoutBusy.value=false;
 }
@@ -145,7 +185,7 @@ onPullDownRefresh(pullRefresh);onHide(leave);onBeforeUnmount(leave);
 </script>
 <style scoped>
 .personal-page.account-studio {box-sizing:border-box;color:var(--brand-ink);background:white}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page.account-sheet {
+html.campus-mobile body #app .page.personal-page.account-sheet {
   width:100%!important;max-width:1340px!important;margin:0 auto!important;
   padding:clamp(32px,4vw,68px) 40px 64px!important;min-height:0!important;
   display:grid!important;grid-template-columns:minmax(250px,26%) minmax(0,1fr)!important;
@@ -197,7 +237,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page
   .personal-page button:hover,.personal-page .personal-identity:hover .personal-eyebrow {color:var(--brand-accent)}
 }
 @media(max-width:899px) {
-  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page.account-sheet {
+  html.campus-mobile body #app .page.personal-page.account-sheet {
     display:flex!important;flex-direction:column;gap:clamp(12px,2vh,22px);align-items:stretch;
     padding:18px clamp(16px,5vw,36px) max(40px,env(safe-area-inset-bottom))!important
   }
