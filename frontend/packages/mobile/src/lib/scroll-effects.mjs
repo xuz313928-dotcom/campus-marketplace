@@ -33,7 +33,13 @@ export function createScrollEffects(env=globalThis){
     entry.target.style.removeProperty('--scroll-reveal-delay');entry.target.setAttribute('data-scroll-state','pending');
    }
    let rowTop=-Infinity,column=0;
-   const entered=entries.filter(entry=>entry.isIntersecting&&entry.intersectionRatio>=0.16)
+   const entered=entries.filter(entry=>{
+    // Very short landscape windows can never fit half a large diagram.
+    const diagram=reveals.get(entry.target)?.kind==='diagram';
+    const height=entry.boundingClientRect.bottom-entry.boundingClientRect.top;
+    const threshold=diagram && height * .45 <= viewport() ? .45 : .16;
+    return entry.isIntersecting&&entry.intersectionRatio>=threshold;
+   })
     .sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left);
    for(const entry of entered){
     const state=reveals.get(entry.target);
@@ -41,7 +47,7 @@ export function createScrollEffects(env=globalThis){
     if(Math.abs(entry.boundingClientRect.top-rowTop)>32){rowTop=entry.boundingClientRect.top;column=0;}
     present(entry.target,(!state.replay&&seen.has(state.key))||entry.boundingClientRect.bottom<=entry.boundingClientRect.top,state.stagger?Math.min(column++,3)*60:0);
    }
-  },{rootMargin:'0px',threshold:[0,0.16]});
+  },{rootMargin:'0px',threshold:[0,0.16,0.45]});
   observedReveals.add(el);revealObserver.observe(el);
  }
  function reveal(el,value){
@@ -57,7 +63,7 @@ export function createScrollEffects(env=globalThis){
   el.addEventListener('focusin',state.focus);el.addEventListener('pointerdown',state.focus);
   el.setAttribute('data-scroll-state','pending');
   if(state.replay)observeReveal(el);
-  if(bounds.bottom>bounds.top&&bounds.top<viewport()&&bounds.bottom>0){
+  if(state.kind!=='diagram'&&bounds.bottom>bounds.top&&bounds.top<viewport()&&bounds.bottom>0){
    if(state.intro&&env.requestAnimationFrame){state.frame=env.requestAnimationFrame(()=>{state.frame=env.requestAnimationFrame(()=>{state.frame=null;present(el,false);});});}
    else present(el,true);return;
   }

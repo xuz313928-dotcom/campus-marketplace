@@ -258,7 +258,7 @@ test('悬停、隐藏、离屏、按住、键盘焦点及卸载同时取消RAF�
  }finally{h.close();}}
 });
 
-test('精选计时后移到下一张，悬停暂停，翻页可跨越首尾',async()=>{
+test('精选计时后移到下一张，悬停暂停，无翻页按钮，键盘可跨越首尾',async()=>{
  const h=setup({impact:true});
  try{
   await h.ready;h.visible(true);h.frame(0);
@@ -270,13 +270,15 @@ test('精选计时后移到下一张，悬停暂停，翻页可跨越首尾',asy
   h.frame(1100);assert.equal(h.rail.scrollLeft,paused);
   h.dispatch('onPointerleave');h.frame(1200);
   for(let i=1;i<=248;i++)h.frame(1200+i*16);
+  assert.equal(find(h.view(),'impact-prev'),undefined);
+  assert.equal(find(h.view(),'impact-next'),undefined);
   const counter=()=>find(h.view(),'impact-index').children;
   assert.equal(counter(),'2');
-  find(h.view(),'impact-prev').props.onClick();
+  h.dispatch('onKeydown',{key:'ArrowLeft'});
   assert.equal(counter(),'1');
-  find(h.view(),'impact-prev').props.onClick();
+  h.dispatch('onKeydown',{key:'ArrowLeft'});
   assert.equal(counter(),'3');
-  find(h.view(),'impact-next').props.onClick();
+  h.dispatch('onKeydown',{key:'ArrowRight'});
   assert.equal(counter(),'1');
  }finally{h.close();}
 });

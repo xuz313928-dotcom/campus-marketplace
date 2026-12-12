@@ -10,6 +10,8 @@ test('cover opens to the viewport and returns to its original frame on backscrol
  assert.ok(cover(150).zoom>1);
  assert.ok(cover(300).zoom<cover(650).zoom);
  assert.equal(cover(300).width,16/15);
+ assert.equal(cover(650).width,1);
+ assert.ok(cover(430).width<cover(300).width);
  assert.equal(cover(0).width,1);
 });
 test('Business photos cross the viewport in opposite directions to the background',()=>{

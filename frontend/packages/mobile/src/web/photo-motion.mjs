@@ -76,7 +76,9 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     }
     case 'cover': {
       const open = clamp(scrollY / Math.max(1, scrollY + top));
-      return { width: narrow ? 1 : 1 + open / 15, zoom: 1 + .14 * open + .18 * exit };
+      // Restore the paper margin as the photograph gives way to the diagram.
+      const rim = clamp(exit * 2);
+      return { width: narrow ? 1 : 1 + open * (1 - rim * rim * (3 - 2 * rim)) / 15, zoom: 1 + .14 * open + .18 * exit };
     }
     case 'strip': {
       const p = clamp((.75 * viewport - top) / (.55 * viewport));

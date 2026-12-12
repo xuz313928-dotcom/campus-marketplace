@@ -8,11 +8,11 @@
   </div>
   <template v-if="marketing">
    <div class="market-impact">
-    <nav class="impact-map" aria-label="集市快捷入口" v-scroll-reveal="{key:'market-impact',replay:true}">
-     <a href="#web-catalog" @click.prevent="emit('browse')"><span>闲置<br/>集市</span></a>
-     <a href="#/pages/publish/index" @click.prevent="emit('private','/pages/publish/index')"><span>发布<br/>闲置</span></a>
-     <a href="#/pages/community/index" @click.prevent="go('/pages/community/index')"><span>校园<br/>动态</span></a>
-     <a href="#/pages/messages/index" @click.prevent="emit('private','/pages/messages/index')"><span>消息<br/>预约</span></a>
+    <nav class="impact-map" aria-label="集市快捷入口" v-scroll-reveal="{key:'market-impact',kind:'diagram',replay:true}">
+     <a href="#web-catalog" @click.prevent="emit('browse')"><span class="diagram-label"><span>闲置<br/>集市</span></span></a>
+     <a href="#/pages/publish/index" @click.prevent="emit('private','/pages/publish/index')"><span class="diagram-label"><span>发布<br/>闲置</span></span></a>
+     <a href="#/pages/community/index" @click.prevent="go('/pages/community/index')"><span class="diagram-label"><span>校园<br/>动态</span></span></a>
+     <a href="#/pages/messages/index" @click.prevent="emit('private','/pages/messages/index')"><span class="diagram-label"><span>消息<br/>预约</span></span></a>
     </nav>
     <div class="impact-copy" v-scroll-reveal="{key:'market-impact-text'}">
      <h2><span>Impact</span> 让闲置继续发光</h2>
@@ -26,14 +26,16 @@
      <h2>Campus Life</h2><h3>校园日常</h3>
      <p>挑一本想读的书，给宿舍添一盏灯，或为周末的球赛找一副球拍。</p>
     </div>
-    <nav class="life-wheel" aria-label="热门分类" v-scroll-reveal="{key:'life-wheel',replay:true}">
-     <a href="#web-catalog" class="life-center" @click.prevent="emit('browse')"><img src="/static/branding/campus.svg" alt=""/>全部商品</a>
-     <a v-for="(item,i) in categories.slice(0,6)" :key="item.id" href="#web-catalog" class="life-category"
-      :style="{'--angle': i * 360 / Math.min(categories.length,6)+'deg','--i':i}"
-      @click.prevent="emit('category',item.id)">{{item.name.split(' / ').at(-1)}}</a>
+    <nav class="life-wheel" aria-label="热门分类" v-scroll-reveal="{key:'life-wheel',kind:'diagram',replay:true}">
+     <a href="#web-catalog" class="life-center" @click.prevent="emit('browse')"><span class="diagram-label"><img src="/static/branding/campus.svg" alt=""/></span><span class="diagram-label"><span>全部商品</span></span></a>
+     <div class="life-orbit">
+      <a v-for="(item,i) in categories.slice(0,6)" :key="item.id" href="#web-catalog" class="life-category"
+      :style="{'--angle': i * 360 / Math.min(categories.length,6)+'deg'}"
+      @click.prevent="emit('category',item.id)"><span class="diagram-label"><span>{{item.name.split(' / ').at(-1)}}</span></span></a>
+     </div>
     </nav>
-    <div v-for="(scene,i) in scenes.slice(0,3)" :key="scene.id" :class="['life-print','print-'+i]" aria-hidden="true" v-scroll-reveal="{key:'print:'+scene.id,kind:'wipe'}">
-     <div class="scroll-image-surface"><img :src="art(scene)" loading="lazy" alt=""/></div>
+    <div v-for="(photo,i) in lifePhotos" :key="i" :class="['life-print','print-'+i]" aria-hidden="true" v-scroll-reveal="{key:'print:'+i,kind:'wipe',replay:true}">
+     <div class="scroll-image-surface"><img :src="photo" loading="lazy" alt=""/></div>
     </div>
    </section>
    <nav v-if="scenes.length" class="market-panels" aria-label="探索专题" :style="{'--open-weight':Math.max(1,(scenes.length-1)*1.88)}" v-scroll-reveal="{key:'market-scenes'}">
@@ -58,8 +60,14 @@ import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import {go} from '../lib/api';
 import courtyard from './assets/campus-courtyard.webp';
 import alternative from './assets/campus-campaign.webp';
+import study from '../../../../../cloudflare/content/photography/study-wide.webp';
+import friends from '../../../../../cloudflare/content/photography/conversation-wide.webp';
 const props=defineProps({categories:Array,scenes:Array,art:Function,target:Function,marketing:Boolean});
 const emit=defineEmits(['browse','category','campaign','private']);
+const lifePhotos=computed(()=>{
+ const campus=props.scenes.find(scene=>props.target(scene)?.startsWith('/pages/community/'));
+ return [campus?props.art(campus):courtyard,friends,study];
+});
 const ready=ref(false);
 const chosen=ref(0);
 const activePanel=computed(()=>chosen.value<props.scenes.length?chosen.value:0);

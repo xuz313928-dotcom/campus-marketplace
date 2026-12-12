@@ -214,7 +214,18 @@ html.campus-web[data-web-page] #app .goods-page .photo-stage{background:var(--br
 html.campus-web[data-web-page] #app .goods-page .goods-hero{height:70vh!important;min-height:480px!important;max-height:820px!important}
 html.campus-web[data-web-page] #app .goods-page .information-column{position:sticky;top:160px;padding:40px 0!important;background:transparent!important;border:0!important;border-radius:0!important}
 html.campus-web[data-web-page] #app .goods-page .goods-title{font:400 clamp(30px,3vw,44px)/1.5 var(--reference-display)!important}
-html.campus-web[data-web-page] #app .goods-page .goods-reading{width:74.44444%;margin:80px 0 0 auto!important}
+html.campus-web[data-web-page] #app .goods-page .goods-reading{width:100%;max-width:1280px;margin:clamp(36px,4vw,68px) auto 0!important;box-sizing:border-box}
+@media(min-width:1000px){
+ html.campus-web #app .goods-page .goods-reading:not(:has(.reservation-form)){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:5vw
+ }
+ html.campus-web #app .goods-reading > :not(.trade-section,.review-section){grid-column:1/-1}
+ html.campus-web #app .goods-reading .trade-section>.section-heading{display:flex;align-items:center;min-height:48px}
+ html.campus-web #app .goods-reading .goods-description{max-width:72ch}
+ html.campus-web #app .goods-reading .detail-photo{max-width:900px;margin-inline:auto}
+ html.campus-web #app .goods-reading .similar-grid{gap:32px clamp(18px,2vw,32px)}
+ html.campus-web #app .goods-reading .similar-section .goods-name{font-size:16px;line-height:1.5}
+}
 @media(hover:hover) and (pointer:fine){html.campus-web .web-nav a:hover .web-link-label>span{transform:translateY(-100%)}}
 @media(max-width:899px){
  html.campus-web[data-web-page]{--web-header-height:72px!important}

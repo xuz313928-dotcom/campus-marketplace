@@ -3,7 +3,7 @@
 
 html.campus-web[data-photo-motion="on"] .market-window {
   transform-origin: 50% 0;
-  scale: var(--photo-width, 1);
+  scale: var(--photo-width, 1) 1;
 }
 html.campus-web[data-photo-motion="on"] .market-window img,
 html.campus-web[data-photo-motion="on"] .market-panels img,
@@ -25,7 +25,7 @@ html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
   pointer-events: none;
 }
 html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
-  translate: 0 var(--photo-shift, 0%);
+  translate: 0 calc(var(--photo-shift, 0%) * .42);
 }
 html.campus-web[data-photo-motion="on"] .community-hero-image {
   transform: translateY(var(--photo-shift, 0%)) scale(var(--photo-zoom, 1));

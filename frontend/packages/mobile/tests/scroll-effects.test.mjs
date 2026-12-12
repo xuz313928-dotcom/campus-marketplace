@@ -79,3 +79,23 @@ test('斜切图片等待自身遮罩结束，交互可立即恢复，不被子�
 test('图片以未裁切的外框进入观察，内层遮罩结束事件才释放状态',()=>{const h=setup(),image=element(),surface={};image.querySelector=()=>surface;h.effects.reveal(image,{key:'surface-wipe',kind:'wipe'});assert.equal(h.observers[0].targets.has(image),true);h.observers[0].enter(image);image.fire('transitionend',{target:image,propertyName:'clip-path',elapsedTime:1.3});assert.equal(image.attrs.get('data-scroll-state'),'entering');image.fire('transitionend',{target:surface,propertyName:'clip-path',elapsedTime:1.3});assert.equal(image.attrs.get('data-scroll-state'),'shown');});
 
 test('完整主图的内层遮罩结束才释放，焦点可跳过且卸载清理监听',()=>{const h=setup(),image=element(),surface={};image.querySelector=()=>surface;h.effects.reveal(image,{key:'goods-photo',kind:'image'});h.observers[0].enter(image);image.fire('transitionend',{target:image,propertyName:'clip-path',elapsedTime:2});assert.equal(image.attrs.get('data-scroll-state'),'entering');image.fire('transitionend',{target:surface,propertyName:'scale',elapsedTime:2});assert.equal(image.attrs.get('data-scroll-state'),'entering');image.fire('transitionend',{target:surface,propertyName:'clip-path',elapsedTime:2});assert.equal(image.attrs.get('data-scroll-state'),'shown');h.effects.removeReveal(image);assert.equal(image.listeners.size,0);const next=element();next.querySelector=()=>surface;h.effects.reveal(next,{key:'next-photo',kind:'image'});next.fire('focusin');assert.equal(next.attrs.get('data-scroll-state'),'shown');h.effects.removeReveal(next);assert.equal(next.listeners.size,0);});
+
+test('圆形入口滚入接近一半再展开，完全离开后可重播',()=>{
+ const h=setup(),nav=element(950);
+ h.effects.reveal(nav,{key:'wheel',kind:'diagram',replay:true});
+ const observer=h.observers[0];
+ const show=ratio=>observer.callback([{target:nav,isIntersecting:ratio>0,intersectionRatio:ratio,boundingClientRect:{top:800-400*ratio,bottom:1200-400*ratio,left:0}}]);
+ assert.ok(observer.options.threshold.includes(.45));
+ for(let i=0;i<2;i++){
+  show(.2);assert.equal(nav.attrs.get('data-scroll-state'),'pending');
+  show(.46);assert.equal(nav.attrs.get('data-scroll-state'),'entering');
+  show(0);
+ }
+});
+
+test('横屏高度不足时分类入口仍可显示',()=>{
+ const h=setup(),nav=element(950);
+ h.effects.reveal(nav,{key:'wheel',kind:'diagram',replay:true});
+ h.observers[0].callback([{target:nav,isIntersecting:true,intersectionRatio:.32,boundingClientRect:{top:0,bottom:2500,left:0}}]);
+ assert.equal(nav.attrs.get('data-scroll-state'),'entering');
+});

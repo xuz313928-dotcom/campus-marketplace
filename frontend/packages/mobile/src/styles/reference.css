@@ -123,11 +123,10 @@ html:is(.campus-web,.campus-mobile) #app .community-page .community-hero-copy{le
 html:is(.campus-web,.campus-mobile) #app .community-page .community-hero-title{font:400 clamp(28px,3.1vw,46px)/1.5 var(--reference-display)!important;letter-spacing:.05em!important}
 html:is(.campus-web,.campus-mobile) #app .community-page .community-hero-title text{display:block}
 html:is(.campus-web,.campus-mobile) #app .community-page .community-feed{padding:0!important;background:transparent!important}
-html:is(.campus-web,.campus-mobile) #app .community-post-grid{grid-template-columns:1.12fr .8fr!important;gap:70px 9vw!important;align-items:start!important}
-html:is(.campus-web,.campus-mobile) #app .community-post-grid .community-post-card:nth-child(even){margin-top:160px}
-html:is(.campus-web,.campus-mobile) #app .community-post-grid .post-card-media{aspect-ratio:1/1!important}
-html:is(.campus-web,.campus-mobile) #app .community-post-grid .community-post-card:nth-child(even) .post-card-media{aspect-ratio:4/5!important}
-html:is(.campus-web,.campus-mobile) #app .community-post-grid .post-card-title{font-family:var(--reference-display)!important;font-weight:400!important;font-size:26px!important;line-height:1.5!important}
+html.campus-web #app .community-post-grid .post-card-title{font:500 clamp(16px,1.18vw,20px)/1.5 var(--reference-body);letter-spacing:0}
+html.campus-web #app .community-post-grid .post-card-footer{padding-top:12px}
+html.campus-web #app .community-post-grid .post-text-art{padding:18px 22px}
+html.campus-web #app .community-post-grid .post-card-body{font-size:17px;line-height:1.6;font-weight:400;letter-spacing:0;-webkit-line-clamp:4}
 html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scroll-state="pending"]{opacity:1!important;translate:none!important;clip-path:inset(1% 45% 102% 45%)}
 html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scroll-state="entering"]{opacity:1!important;translate:none!important;clip-path:inset(0% 0% 0% 0%);transition:clip-path 2s var(--reference-expo-in-out)!important;transition-delay:0ms!important}
 html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scroll-state="entering"] img{animation:reference-image-settle 2s cubic-bezier(.215,.61,.355,1) both}
@@ -153,9 +152,6 @@ html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scrol
  html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="form"]) :is(.settings-section,.information-card,.form-section,.publish-section){width:100%!important;margin-bottom:44px!important}
  html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="visual"]) :is(.personal-collection,.personal-trade-overview,.personal-services,.personal-sync){margin-left:3.75vw!important;margin-right:3.75vw!important}
  html:is(.campus-web,.campus-mobile) #app .page .personal-hero{margin:0 0 60px!important;border-radius:0!important;padding:40px 6vw!important}
- html:is(.campus-web,.campus-mobile) #app .community-post-grid{gap:50px 0!important;display:block!important}
- html:is(.campus-web,.campus-mobile) #app .community-post-grid .community-post-card{margin:0 0 50px!important}
- html:is(.campus-web,.campus-mobile) #app .community-post-grid .post-card-media{aspect-ratio:4/3!important}
 }
 @media(prefers-reduced-motion:reduce){
  .edition-letter{animation:none!important;transform:none!important}

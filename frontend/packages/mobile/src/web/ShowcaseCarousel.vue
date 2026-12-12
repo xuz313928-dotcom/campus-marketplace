@@ -2,8 +2,6 @@
  <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选">
   <div v-if="impact && slides.length>1" class="impact-toolbar">
    <span class="impact-index">{{current+1}}</span><span class="impact-timer" aria-hidden="true"><span ref="progress"/></span><span>{{slides.length}}</span>
-   <button type="button" class="impact-prev" aria-label="上一张精选" role="button" tabindex="0" @keydown.enter.space.prevent="turn(-1)" @click="turn(-1)">上一张</button>
-   <button type="button" class="impact-next" aria-label="下一张精选" role="button" tabindex="0" @keydown.enter.space.prevent="turn(1)" @click="turn(1)">下一张</button>
   </div>
   <header v-else-if="!impact" class="showcase-heading"><h2>本期精选</h2></header>
   <div ref="viewport" class="showcase-rail" :class="{'is-dragging':dragging,'is-single':slides.length===1}" role="group" tabindex="0" aria-label="精选专题，可左右滚动浏览" @touchstart.passive="touchChanged" @touchend.passive="touchChanged" @touchcancel.passive="touchChanged" @pointerenter="enterRail" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @lostpointercapture="endGesture" @pointerleave="leaveGesture" @focusin="refreshFocus" @focusout="focusLeft" @scroll="scrolled" @click.capture="guardClick" @dragstart.prevent @wheel="scrollWithWheel" @keydown="scrollWithKeys">

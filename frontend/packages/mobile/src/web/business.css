@@ -2,6 +2,7 @@
 html.campus-web[data-web-page="home-index"] body{padding-top:0!important}
 .market-opening{
  --accent:var(--brand-accent);
+ --diagram-ease:cubic-bezier(.165,.84,.44,1);
  --display:Forum,serif;
  --ease:var(--reference-expo-out);
  order:-1;width:100%;background:#fff;overflow:clip;
@@ -38,7 +39,7 @@ html.campus-web #app .market-cover .edition-title{
 .impact-map{aspect-ratio:442/273}
 .impact-map:before,.life-wheel:before{
  content:'';position:absolute;inset:16% 9%;border:1px dashed currentColor;border-radius:50%;
- rotate:-17deg;opacity:.7;transition:scale .6s var(--ease) .3s,opacity .6s ease .3s
+ rotate:-17deg;opacity:.7;transition:scale .6s var(--diagram-ease) .3s,opacity .6s ease .3s
 }
 html.campus-web #app .market-opening :is(.impact-map,.life-wheel)[data-scroll-state]{translate:none;opacity:1}
 .impact-map a,.life-wheel a{
@@ -51,10 +52,6 @@ html.campus-web #app .market-opening :is(.impact-map,.life-wheel)[data-scroll-st
 .impact-map a:nth-child(2){right:0;top:8.4%;--from:-122% -11%}
 .impact-map a:nth-child(3){right:31.7%;bottom:.5%;--from:73% -81%}
 .impact-map a:nth-child(4){left:0;bottom:9.7%;--from:125% 12%}
-.impact-map span{transition:transform .4s var(--ease) .55s}
-.impact-map[data-scroll-state=pending] a{translate:var(--from);clip-path:circle(0%)}
-.impact-map[data-scroll-state=pending] span{transform:translateY(95%)}
-.market-opening nav[data-scroll-state=pending]:before{scale:0;opacity:0}
 .impact-map a:is(:hover,:focus-visible){scale:1.1;background:#9a0018}
 .impact-copy h2{font-size:clamp(22px,2.08vw,38px);font-weight:500;color:var(--accent)}
 .impact-copy h2 span{font-size:1.2em;margin-right:.25em}
@@ -82,30 +79,49 @@ html.campus-web #app .market-opening .showcase-card-description{margin-top:3px;l
 .market-opening .impact-toolbar{display:flex;align-items:center;gap:9px;padding:2vw 3.125vw 0;font-size:14px;font-variant-numeric:tabular-nums}
 .impact-timer{width:54px;height:2px;background:#ffffff50}
 .impact-timer span{display:block;width:100%;height:100%;background:white;transform-origin:left;transform:scaleX(var(--elapsed,0))}
-html.campus-web #app .market-opening .impact-toolbar uni-button{margin:0;padding:0 12px;border:1px solid #ffffff70;color:#fff;background:none;font-size:13px;line-height:36px;border-radius:2px;cursor:pointer}
-html.campus-web #app .market-opening .impact-toolbar .impact-prev{margin-left:auto}
-html.campus-web #app .market-opening .impact-toolbar uni-button:is(:hover,:focus-visible){background:white;color:var(--brand-accent)}
 @media(hover:hover) and (pointer:fine){.market-opening .showcase-card:hover img{transform:scale(1.1)}}
 
 .market-life{position:relative;min-height:59.25vw;grid-template-columns:34% 45%;isolation:isolate}
-.life-copy{align-self:start;margin-top:15vw}
+.life-copy{align-self:start;margin-top:19.5vw}
 .life-copy h2{font:400 4.1vw/1 var(--display);color:var(--accent);white-space:nowrap}
 .life-copy h3{font-size:16px;font-weight:500;margin-top:12px;color:var(--accent)}
 .life-copy h3:after{content:'···';display:block;letter-spacing:3px}
-.life-wheel{aspect-ratio:1}
-.life-wheel:before{inset:11%;rotate:0}
-.life-wheel a{border:1px solid var(--accent);background:#fff;left:50%;top:50%;width:23%;margin:-11.5%;font-size:clamp(13px,1.06vw,20px)}
-.life-wheel .life-center{flex-direction:column;width:48%;margin:-24%;border:0;background:#fff1f3;gap:8px;font-weight:600}
-.life-center img{width:22%;height:auto}
-.life-wheel .life-category{transform:rotate(var(--angle)) translateY(-167%) rotate(calc(-1 * var(--angle)));transition:transform .85s var(--ease) calc(var(--i)*60ms),opacity .45s ease calc(var(--i)*60ms),background .25s}
-.life-wheel[data-scroll-state=pending] .life-category{transform:translateY(0);opacity:0}
+.life-wheel{aspect-ratio:1/1.08}
+.life-wheel:before{inset:0;margin:auto;width:84%;aspect-ratio:1;rotate:0;transition:scale .5s var(--diagram-ease)}
+.life-orbit{position:absolute;inset:0;transition:rotate .8s var(--diagram-ease) .19s;pointer-events:none}
+.life-wheel a{border:1px solid var(--accent);background:#fff;left:50%;top:50%;width:24%;margin:-12%;font-size:clamp(13px,1.06vw,20px)}
+.life-wheel .life-center{
+ flex-direction:column;width:50%;margin:-25%;border:0;background:#fff1f3;gap:8px;font-weight:600;
+ clip-path:circle(50%);transition:clip-path 1.1s cubic-bezier(.77,0,.175,1) .1s,background .25s
+}
+.life-center .diagram-label:first-child{width:22%}
+.life-center img{display:block;width:100%;height:auto}
+.life-wheel .life-category{
+ transform:rotate(var(--angle)) translateY(-175%) rotate(calc(-1 * var(--angle)));
+ pointer-events:auto;transition:scale .8s var(--diagram-ease) .19s,background .25s
+}
 .life-wheel a:is(:hover,:focus-visible){background:var(--accent);color:#fff}
-.life-wheel .life-center:hover img{filter:brightness(0) invert(1)}
-.life-print{position:absolute;aspect-ratio:1.5;width:12.5vw;z-index:-1;--wipe-duration:1s;--wipe-scale:1.17}
-.life-print img{width:100%;height:100%;object-fit:cover}
-.print-0{left:20.5%;bottom:10%;width:21vw}
-.print-1{left:-10%;top:4%}
-.print-2{right:-10%;top:3%}
+.life-wheel .life-center:is(:hover,:focus-visible) img{filter:brightness(0) invert(1)}
+/* Business: the orbit opens first, then each label rises inside its own mask. */
+.diagram-label{display:block;overflow:hidden}
+.diagram-label>*{display:block;transition:transform .4s var(--diagram-ease) .55s}
+.life-category .diagram-label>*{transition-delay:.67s}
+.life-center .diagram-label>*{transition-delay:.9s}
+.life-center .diagram-label img{transition-delay:.75s}
+@media screen{
+ html:not([data-photo-motion=off]) .market-opening nav[data-scroll-state=pending]:before{scale:0;transition:none}
+ html:not([data-photo-motion=off]) .impact-map[data-scroll-state=pending] a{translate:var(--from);clip-path:circle(0%);transition:none}
+ html:not([data-photo-motion=off]) .life-wheel[data-scroll-state=pending] .life-center{clip-path:circle(0%);transition:none}
+ html:not([data-photo-motion=off]) .life-wheel[data-scroll-state=pending] .life-orbit{rotate:-30deg;transition:none}
+ html:not([data-photo-motion=off]) .life-wheel[data-scroll-state=pending] .life-category{scale:0;transition:none}
+ html:not([data-photo-motion=off]) nav[data-scroll-state=pending] .diagram-label>*{transform:translateY(100%);transition:none}
+}
+.life-print{position:absolute;aspect-ratio:1.5;width:12.7vw;z-index:-1;--wipe-duration:1s;--wipe-scale:1.12}
+.life-print img{display:block;width:100%;height:100%;object-fit:cover}
+.print-0{left:21%;bottom:6%;width:21.1vw}
+.print-1{left:-13.4%;top:7%;width:15.83vw}
+.print-1 img{object-position:50% 32%}
+.print-2{right:-13.4%;top:4%}
 .market-panels{display:flex;width:100%;height:50vw;min-height:450px;gap:1px;background:#fff}
 .market-panels a{
  position:relative;flex:1 1 0;min-width:0;overflow:hidden;color:#fff;background:#262626;
@@ -146,6 +162,31 @@ html.campus-web #app .dept-category-shortcuts> :is(button,uni-button)>:not(span)
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):after,
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):before{display:none!important}
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button).selected span{border-bottom:1px solid currentColor;color:var(--brand-accent)}
+/* Location: a persistent category index next to real results on wide screens. */
+@media(min-width:1100px){
+ html.campus-web #app .department-home:has(>.dept-category-shortcuts){
+  display:grid!important;grid-template-columns:14% minmax(0,1fr);align-items:start
+ }
+ html.campus-web #app .department-home>:not(.dept-category-shortcuts,.dept-catalog){grid-column:1/-1}
+ html.campus-web #app .department-home>.dept-category-shortcuts{
+  position:sticky;top:calc(var(--web-header-height) + 12px);align-self:start!important;display:flex!important;
+  flex-flow:column nowrap!important;align-items:flex-start!important;
+  max-height:calc(100svh - var(--web-header-height) - 40px);overflow:auto;
+  gap:0!important;width:auto!important;padding:0!important;margin:5vw 0 4vw 3.125vw!important;
+  border-bottom:none!important;scrollbar-width:thin
+ }
+ html.campus-web #app .department-home>.dept-category-shortcuts> :is(button,uni-button){
+  min-height:38px!important;padding:0!important;justify-content:flex-start!important
+ }
+ html.campus-web #app .department-home>.dept-category-shortcuts + #web-catalog{
+  width:auto!important;min-width:0;margin:5vw 3.125vw 4vw 0!important;padding:0!important;
+  scroll-margin-top:calc(var(--web-header-height) + 16px)
+ }
+ html.campus-web #app #web-catalog:not(.list-view) .dept-catalog-grid{
+  grid-template-columns:repeat(auto-fill,minmax(clamp(198px,15vw,275px),1fr))!important;
+  gap:32px 1.65vw!important
+ }
+}
 html.campus-web #app .market-view{padding:0 6px;min-height:44px;cursor:pointer;color:var(--brand-ink);font-size:15px;background:none;border:none}
 html.campus-web #app .market-view:hover{color:var(--brand-accent)}
 html.campus-web #app #web-catalog.list-view .dept-catalog-grid{grid-template-columns:1fr!important;gap:0!important}
@@ -191,6 +232,8 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  .life-copy h2{font-size:11vw}
  .life-wheel a{font-size:clamp(13px,3.3vw,23px)}
  .life-print{width:26vw}
+ .print-1{left:-9%;width:32vw}
+ .print-2{right:-9%}
  .print-0{bottom:4%;width:42vw}
  .print-1{top:3%}
  .print-2{top:6%}
@@ -213,7 +256,14 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  html.campus-web[data-web-page="home-index"] .web-mobile-menu-toggle{pointer-events:auto;background:#fff!important;color:var(--brand-ink)!important}
 }
 @media(prefers-reduced-motion:reduce){
- html.campus-web[data-web-page="home-index"] .web-header,.market-opening :where(*:not(.market-panels a)),.market-opening :before{transition:none!important;animation:none!important}
- html.campus-web #app .market-opening nav a,.market-opening .impact-map span{translate:none!important;clip-path:none!important;opacity:1!important}
- .impact-map span{transform:none!important}
+ html.campus-web[data-web-page="home-index"] .web-header{transition:none!important}
+ /* Preserve a short reveal without orbiting or large translations. */
+ .market-opening .life-orbit{rotate:none!important}
+ .market-opening .impact-map a{translate:none!important;transition-duration:.5s}
+ .market-opening .diagram-label>*{transform:none!important}
+ .market-opening .life-wheel .life-category{transition:scale .5s var(--diagram-ease) .12s,background .2s}
+ .market-opening .life-wheel .life-center{transition:clip-path .55s var(--diagram-ease),background .2s}
+ .market-opening .impact-map:before{transition-delay:.1s}
+ html[data-photo-motion=on] .market-cover.is-ready .market-window{animation:market-fade .5s ease-out}
+ @keyframes market-fade{from{opacity:.6}to{opacity:1}}
 }
