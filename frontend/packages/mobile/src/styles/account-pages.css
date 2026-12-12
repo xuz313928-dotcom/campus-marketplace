@@ -118,7 +118,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index
   }
   html.campus-web[data-web-page] body #app .account-sheet :is(.hub-switch-tabs,.journal-roles) uni-button {
     width:100%; justify-content:flex-start; text-align:left; min-height:54px;
-    border-bottom:1px solid var(--brand-line); font-size:16px !important;
+    font-size:16px !important;
   }
   #app .account-sheet .journal-controls .status-select {width:100%; margin-top:15px}
   #app .account-sheet .message-reservations,.account-sheet .hub-login {grid-column:2}

@@ -26,7 +26,7 @@ const reservations=computed(()=>new URLSearchParams(props.current?.split('?')[1]
 .web-message-welcome{display:flex;flex-direction:column;position:static;flex:1 0 auto;width:min(1180px,calc(100% - 80px));margin:36px auto 48px;padding:0;box-sizing:border-box;color:var(--brand-ink)}
 .welcome-channel{flex:none;display:flex;align-items:center;gap:28px;min-height:52px;margin-bottom:24px;border-bottom:1px solid var(--brand-line)}
 .welcome-channel a{position:relative;display:flex;align-items:center;min-height:52px;color:var(--brand-muted);font-size:17px;text-decoration:none}
-.welcome-channel a.selected{color:var(--brand-accent-ink);font-weight:650}.welcome-channel a.selected::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--brand-accent)}
+.welcome-channel a.selected{color:var(--brand-accent-ink);font-weight:650}
 .welcome-canvas{flex:1;display:grid;grid-template-columns:1.05fr 1fr;min-height:560px;overflow:hidden;border-radius:16px;background:var(--brand-paper)}
 .welcome-canvas.no-campaign{width:100%;grid-template-columns:minmax(0,1fr);max-width:720px;min-height:480px;margin:0 auto}
 .welcome-message-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:44px 42px}

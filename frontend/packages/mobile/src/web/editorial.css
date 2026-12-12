@@ -20,7 +20,7 @@ html.campus-web[data-web-page] .web-footer{display:block;background:var(--editor
 html.campus-web[data-web-page] .web-footer a{color:inherit!important}
 .editorial-footer-invitation{max-width:1400px;margin:0 auto 64px;display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
 .editorial-footer-invitation p{font:clamp(40px,6vw,84px)/1.3 var(--editorial-serif);margin:0}
-.editorial-footer-invitation a{display:inline-flex;align-items:center;justify-content:space-between;gap:36px;padding:20px 0;border-bottom:1px solid #ffffff77;font-size:16px;text-decoration:none}
+.editorial-footer-invitation a{display:inline-flex;align-items:center;justify-content:space-between;gap:36px;padding:20px 0;font-size:16px;text-decoration:none}
 .editorial-footer-invitation span{font-size:24px}
 html.campus-web[data-web-page] .web-footer-top{max-width:1400px;padding-top:26px!important;border-top:1px solid #ffffff33}
 html.campus-web[data-web-page] .web-footer-copyright{color:#f6f5f0aa}
@@ -42,7 +42,7 @@ html.campus-web[data-web-page="home-index"] .page.home-page .department-home .de
 .editorial-intro h2{font:400 clamp(44px,6.5vw,96px)/1.35 var(--editorial-serif);letter-spacing:.06em;margin:0}
 .editorial-intro-story{align-self:center}
 .editorial-intro-story p{font-size:18px;line-height:2;margin:0 0 32px}
-.editorial-link{display:inline-flex;align-items:center;justify-content:space-between;gap:56px;min-height:48px;padding:0 0 8px;color:inherit;text-decoration:none;border-bottom:1px solid #ffffff88;font-size:16px}
+.editorial-link{display:inline-flex;align-items:center;justify-content:space-between;gap:56px;min-height:48px;padding:0 0 8px;color:inherit;text-decoration:none;font-size:16px}
 .editorial-link span{font-size:26px}
 .editorial-intro-image{grid-column:1/-1;display:block;margin:20px 0 0 28%;height:clamp(280px,36vw,520px);overflow:hidden;position:relative}
 .editorial-intro-image img{position:absolute;inset:0;display:block;width:100%;height:calc(100% + 64px);object-fit:cover;transform:translateY(calc(-32px + var(--editorial-shift,0px)))}

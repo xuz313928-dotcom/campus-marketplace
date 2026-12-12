@@ -161,7 +161,7 @@ html.campus-web #app .department-home>.catalog-rail>.dept-category-shortcuts> :i
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button)>:not(span),
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):after,
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):before{display:none!important}
-html.campus-web #app .dept-category-shortcuts> :is(button,uni-button).selected span{border-bottom:1px solid currentColor;color:var(--brand-accent)}
+html.campus-web #app .dept-category-shortcuts> :is(button,uni-button).selected span{font-weight:650;color:var(--brand-accent)}
 .catalog-rail{display:contents;order:2}
 /* Location: a persistent category index next to real results on wide screens. */
 @media(min-width:1100px){

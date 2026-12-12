@@ -41,16 +41,16 @@ html.campus-web[data-web-page] #app .search-page .catalogue-intro{grid-column:1/
 .catalogue-edition{font:400 clamp(68px,7.2vw,104px)/1 var(--reference-display);letter-spacing:-.025em;color:var(--brand-accent)}
 html.campus-web[data-web-page] #app .search-page .catalogue-title{font:400 16px/1.6 var(--reference-body)!important;letter-spacing:.06em!important;color:var(--brand-ink)!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-categories{grid-column:1;grid-row:2;position:sticky;top:160px;align-self:start;display:flex!important;flex-direction:column;gap:0;width:100%;padding:0!important;margin:0!important;overflow:visible;border:0!important}
-html.campus-web[data-web-page] #app .search-page .catalogue-category{position:relative;display:flex;flex-direction:row;justify-content:space-between;min-height:54px!important;width:100%;padding:14px 0!important;gap:12px;border:0;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;background:transparent!important;color:var(--brand-muted);font-size:14px!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category{position:relative;display:flex;flex-direction:row;justify-content:space-between;min-height:54px!important;width:100%;padding:14px 0!important;gap:12px;border:0!important;border-radius:0!important;background:transparent!important;color:var(--brand-muted);font-size:14px!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:none;position:static;background:none!important;width:auto;height:auto;font-size:16px}
-html.campus-web[data-web-page] #app .search-page .catalogue-category:is(.is-current,:hover){color:var(--brand-accent)!important;border-bottom-color:var(--brand-accent)!important}
+html.campus-web[data-web-page] #app .search-page .catalogue-category:is(.is-current,:hover){color:var(--brand-accent)!important;font-weight:650!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-category>uni-image,html.campus-web[data-web-page] #app .search-page .catalogue-category-all{display:none!important}
 html.campus-web[data-web-page] #app .search-page .search-results{grid-column:2;grid-row:2;margin:0;padding:0;background:transparent!important}
 html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:40px 26px!important}
 html.campus-web[data-web-page] #app .search-page .goods-photo-wrap{border-radius:0!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-results-bar{background:transparent!important;padding:0 0 24px;margin:0 0 24px;border-bottom:1px solid var(--brand-line)}
 html.campus-web[data-web-page] #app .page :is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab,.record-tabs :is(button,uni-button)){border-radius:0!important;background:transparent!important;font-weight:400!important}
-html.campus-web[data-web-page] #app .page :is(.is-active,.is-selected,.selected):is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab){color:var(--brand-accent)!important;box-shadow:inset 0 -1px var(--brand-accent)}
+html.campus-web[data-web-page] #app .page :is(.is-active,.is-selected,.selected):is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab){color:var(--brand-accent)!important;box-shadow:none!important;font-weight:650!important}
 html.campus-web[data-web-page] #app .page.messages-page{min-height:calc(100vh - 260px)}
 html.campus-web[data-web-page] #app .messages-page :is(.hub-switch,.inbox-panel,.inbox-toolbar){border-radius:0;background:transparent;box-shadow:none}
 html.campus-web[data-web-page] #app .messages-page .hub-switch{padding:0 0 20px;border-bottom:1px solid var(--brand-line)}
@@ -370,11 +370,10 @@ html.campus-web .web-mobile-menu.campus-directory .el-drawer__body{padding:0 0 8
 .directory-grid h2{font:500 clamp(20px,1.55vw,29px)/1.5 var(--reference-body);margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #fff9;color:white}
 .directory-grid a{
  position:relative;display:flex;align-items:center;box-sizing:border-box;min-height:44px;padding:10px 0;
- border-bottom:1px solid #fff4;color:white;font:400 clamp(15px,1vw,18px)/1.5 var(--reference-body);text-decoration:none
+ color:white;font:400 clamp(15px,1vw,18px)/1.5 var(--reference-body);text-decoration:none
 }
-.directory-grid a::after{content:'';position:absolute;inset:auto 0 -1px;height:1px;background:white;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--reference-expo-out)}
-.directory-grid a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
-.directory-grid a[aria-current="page"]{font-weight:700;border-color:white}
+.directory-grid a:hover{color:#fff;opacity:.82}
+.directory-grid a[aria-current="page"]{font-weight:700}
 .campus-directory :is(a,button,uni-button):focus-visible{outline:2px solid white;outline-offset:-2px}
 @media(max-width:899px){
  .directory-grid{width:88%;gap:30px 6vw;grid-template-columns:repeat(2,minmax(0,1fr));margin:4vh auto 0}
@@ -388,6 +387,22 @@ html.campus-web .web-mobile-menu.campus-directory .el-drawer__body{padding:0 0 8
  html.campus-web[data-photo-motion=on] .el-drawer.campus-directory.web-mobile-menu{animation:unfold-directory .3s ease-out both!important}
  html.campus-web[data-photo-motion=on] #app .market-panels a{transition-duration:.3s!important;transition-property:flex-grow,height!important}
 }
+
+/* The app and web share controls. Keep the app's tab markers and the web's keyboard outlines. */
+html.campus-web[data-web-page] #app .page :is(
+ .visual-search-page .text-search-link,.reviews-product-link,.refund-results .refund-footer uni-button,
+ .case-tabs uni-button,.role-tabs .role-tab
+){border-bottom:0!important}
+html.campus-web #app .journal-order:hover .journal-order-title{text-decoration:none;color:var(--brand-accent-ink)}
+html.campus-web #app .page :is(.text-search-link,.reviews-product-link,.refund-footer uni-button):hover{color:var(--brand-accent-ink)}
+html.campus-web[data-web-page] #app .page :is(
+ .community-navigation .is-active,.role-tab.is-selected,.reservation-role-tab.is-selected,
+ .case-tabs .current,.account-sheet :is(.hub-switch-tabs,.journal-roles,.inbox-tabs) uni-button[aria-pressed=true]
+){box-shadow:none!important;color:var(--brand-accent)!important;font-weight:650!important}
+html.campus-web #app .catalogue-order-button.is-active::before,
+html.campus-web #app .journal-roles .selected::before,
+html.campus-web #app .hub-switch-tab.is-selected::before,
+html.campus-web #app .dept-category-shortcuts button.selected::after{content:none!important}
 
 /* Desktop colophon. Keep the moving horizon separate from the link targets. */
 .footer-campus{display:none;pointer-events:none}
