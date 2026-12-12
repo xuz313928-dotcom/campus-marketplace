@@ -1,3 +1,4 @@
+import {createPhotoMotion} from './photo-motion.mjs';
 import {headerPosition} from './business.mjs';
 // Native-scroll choreography measured from the user's positive.co.jp mirror.
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -8,6 +9,7 @@ export function storyFrame(index,progress,count){const step=clamp(progress)*Math
 export function installEditorialMotion(env=window){
  const doc=env.document,root=doc.documentElement,motion=env.matchMedia('(prefers-reduced-motion: reduce)');
  let previous=0,frame=null,disposed=false;const enhanced=new Set();
+ const photos=root.classList?.contains("campus-web") ? createPhotoMotion(env,schedule) : null;
  function render(){
   frame=null;if(disposed)return;
   root.dataset.webScrolled=env.scrollY>48?'true':'false';
@@ -18,6 +20,7 @@ export function installEditorialMotion(env=window){
    if(cover)root.dataset.coverPassed=cover.getBoundingClientRect().bottom<env.innerHeight*.82?'true':'false';
    else delete root.dataset.coverPassed;
   }
+  photos?.render(root.dataset.photoMotion!=='on');
   const chrome=Number.parseFloat(env.getComputedStyle?.(root).getPropertyValue('--reference-chrome'))||0;
   const footer=doc.querySelector('.web-footer[data-photo-footer]');
   if(footer){const rect=footer.getBoundingClientRect();root.dataset.webFooter=rect.top<=chrome||rect.bottom<=env.innerHeight+1&&rect.top<env.innerHeight?'true':'false';footer.style.setProperty('--footer-shift',(motion.matches?1:footerFrame(rect.top,rect.height,env.innerHeight))+'%');}else delete root.dataset.webFooter;
@@ -36,8 +39,12 @@ export function installEditorialMotion(env=window){
  }
  function schedule(){if(!disposed&&frame===null)frame=env.requestAnimationFrame(render);}
  env.addEventListener('scroll',schedule,{passive:true});env.addEventListener('resize',schedule,{passive:true});
+ // A reveal can finish moving a card after the last scroll frame.
+ function settled(event){if(event.propertyName==='translate'||event.propertyName==='opacity')schedule();}
+ env.addEventListener('transitionend',settled);
+ env.addEventListener('campus-photo-motion',schedule);
  env.addEventListener('hashchange',schedule);env.addEventListener('campus-web-context',schedule);motion.addEventListener('change',schedule);
- const observer=new env.MutationObserver(schedule);observer.observe(doc.getElementById('app'),{childList:true,subtree:true});
+ const observer=new env.MutationObserver(()=>{photos?.refresh();schedule();});observer.observe(doc.getElementById('app'),{childList:true,subtree:true});
  schedule();
- return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();for(const event of ['scroll','resize','hashchange','campus-web-context'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);for(const scene of enhanced){delete scene.dataset.scene;for(const panel of scene.querySelectorAll('.dept-feature')){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}}doc.querySelector('.web-footer[data-photo-footer]')?.style.removeProperty('--footer-shift');delete root.dataset.webFooter;delete root.dataset.coverPassed;delete root.dataset.marketHeader;delete root.dataset.webScrolled;};
+ return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();photos?.dispose();env.removeEventListener("transitionend",settled);for(const event of ['scroll','resize','hashchange','campus-web-context','campus-photo-motion'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);for(const scene of enhanced){delete scene.dataset.scene;for(const panel of scene.querySelectorAll('.dept-feature')){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}}doc.querySelector('.web-footer[data-photo-footer]')?.style.removeProperty('--footer-shift');delete root.dataset.webFooter;delete root.dataset.coverPassed;delete root.dataset.marketHeader;delete root.dataset.webScrolled;};
 }

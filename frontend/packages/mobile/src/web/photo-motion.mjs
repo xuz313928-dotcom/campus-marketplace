@@ -1,0 +1,103 @@
+// Keep geometry on stable frames. Only the image layers move, so reversing a
+// scroll or jumping to a restored position yields the same frame.
+const scenes = {
+  cover: '.market-window',
+  strip: '.market-opening .showcase',
+  print: '.life-print',
+  panel: '.market-panels > a',
+  feature: '.dept-community-photo, .post-card-media',
+  banner: '.community-hero',
+  card: '.goods-card .goods-photo-wrap, .mine-product-cover',
+  gallery: '.goods-page .photo-stage, .post-detail .post-gallery'
+};
+const selector = Object.values(scenes).join(', ');
+const clamp = x => Math.max(0, Math.min(1, x));
+const units = { zoom: '', width: '', shift: '%' };
+
+export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
+  const entered = viewport - top;
+  const travel = clamp(entered / (viewport + height));
+  const center = clamp(travel * 2);
+  const exit = clamp(-top / height);
+  switch (kind) {
+    case 'cover': {
+      const open = clamp(scrollY / Math.max(1, scrollY + top));
+      return { width: narrow ? 1 : 1 + open / 15, zoom: 1 + .14 * open + .18 * exit };
+    }
+    case 'strip': {
+      const p = clamp((.75 * viewport - top) / (.55 * viewport));
+      return { shift: 10 - 43 * (.5 - .5 * Math.cos(Math.PI * p)), zoom: 1 + .32 * (1 - center) };
+    }
+    case 'print':
+      return { shift: (1 - travel * 2) * (narrow ? 40 : 60) };
+    case 'panel':
+      return { zoom: 1 + .8 * (1 - center) };
+    case 'feature': {
+      const p = clamp(entered / (narrow ? viewport / 2 : Math.min(height, viewport)));
+      return { width: .8 + .2 * p, zoom: 1 + .07 * p };
+    }
+    case 'banner':
+      return { zoom: 1 + .34 * (1 - center) + .24 * exit, shift: exit * 10 };
+    case 'card':
+      return { zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
+    case 'gallery':
+      return { zoom: 1 + .18 * exit };
+  }
+}
+
+export function createPhotoMotion(env, schedule) {
+  const tracked = new Map();
+  const visible = new Set();
+  let dirty = true;
+  const observer = env.IntersectionObserver && new env.IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (isIntersecting && tracked.has(target)) visible.add(target);
+      else visible.delete(target);
+    }
+    schedule();
+  }, {rootMargin: '200px 0px'});
+
+  function forget(node) {
+    observer?.unobserve(node);
+    visible.delete(node);
+    tracked.delete(node);
+    for (const key of Object.keys(units)) node.style.removeProperty('--photo-' + key);
+  }
+  function sync() {
+    const next = new Set(env.document.querySelectorAll(selector));
+    for (const node of tracked.keys()) if (!next.has(node)) forget(node);
+    for (const node of next) {
+      if (tracked.has(node)) continue;
+      tracked.set(node, Object.keys(scenes).find(kind => node.matches(scenes[kind])));
+      if (observer) observer.observe(node);
+      else visible.add(node);
+    }
+    dirty = false;
+  }
+  function render(reduced) {
+    if (reduced) {
+      tracked.forEach((_, node) => forget(node));
+      dirty = true;
+      return;
+    }
+    if (dirty) sync();
+    const updates = [];
+    for (const node of visible) {
+      const {top, height} = node.getBoundingClientRect();
+      if (!height) continue;
+      const frame = photoFrame(tracked.get(node), top, height, env.innerHeight, env.innerWidth < 900, env.scrollY);
+      updates.push([node, frame]);
+    }
+    for (const [node, frame] of updates) {
+      for (const [key, value] of Object.entries(frame)) {
+        const name = '--photo-' + key, text = Number(value.toFixed(5)) + units[key];
+        if (node.style.getPropertyValue?.(name) !== text) node.style.setProperty(name, text);
+      }
+    }
+  }
+  return {
+    render,
+    refresh() { dirty = true; },
+    dispose() { render(true); observer?.disconnect(); }
+  };
+}

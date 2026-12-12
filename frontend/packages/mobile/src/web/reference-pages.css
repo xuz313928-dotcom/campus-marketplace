@@ -172,6 +172,7 @@ html.campus-web[data-web-page] .web-mobile-menu-toggle{height:44px!important;min
 html.campus-web .web-mobile-menu.el-drawer{background:var(--brand-ink);color:#fff;width:min(780px,100vw)!important}
 html.campus-web .web-mobile-menu .el-drawer__header{color:#fff;margin-bottom:12px;padding:28px 32px}
 html.campus-web .web-mobile-menu .el-drawer__close-btn{color:#fff;width:44px;height:44px}
+html.campus-web .web-mobile-menu .el-drawer__close-btn .el-icon{color:inherit!important}
 html.campus-web .web-mobile-menu .el-drawer__body{padding:16px 32px 48px}
 html.campus-web .web-mobile-menu-links{display:flex;flex-direction:column}
 html.campus-web .web-mobile-menu-links a{font:400 29px/1.5 var(--reference-display);color:#fff!important;padding:16px 0;border-bottom:1px solid #ffffff44;text-decoration:none;min-height:44px}

@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {photoFrame,createPhotoMotion} from '../src/web/photo-motion.mjs';
+
+const frame=(kind,top,narrow=false)=>photoFrame(kind,top,400,800,narrow,300);
+test('cover opens to the viewport and returns to its original frame on backscroll',()=>{
+ const cover=y=>photoFrame('cover',300-y,600,800,false,y);
+ assert.equal(cover(0).zoom,1);
+ assert.ok(cover(150).zoom>1);
+ assert.ok(cover(300).zoom<cover(650).zoom);
+ assert.equal(cover(300).width,16/15);
+ assert.equal(cover(0).width,1);
+});
+test('Business photos cross the viewport in opposite directions to the background',()=>{
+ for(const narrow of [true,false]){
+  const range=narrow?40:60;
+  assert.equal(frame('print',800,narrow).shift,range);
+  assert.equal(frame('print',200,narrow).shift,0);
+  assert.equal(frame('print',-400,narrow).shift,-range);
+ }
+ assert.equal(frame('strip',600).shift,10);
+ assert.equal(frame('strip',160).shift,-33);
+ assert.ok(Math.abs(frame('strip',380).shift+11.5)<1e-6);
+});
+test('editorial zoom and dual frame scale follow the reference entry ranges',()=>{
+ assert.equal(frame('panel',800).zoom,1.8);
+ assert.equal(frame('panel',500).zoom,1.4);
+ assert.equal(frame('panel',200).zoom,1);
+ assert.equal(frame('feature',800).width,.8);
+ assert.equal(frame('feature',400).width,1);
+ assert.equal(frame('feature',400).zoom,1.07);
+ assert.equal(photoFrame('feature',400,650,800,true,0).width,1);
+});
+test('product photos show the whole item while centered, enlarge on exit and reverse',()=>{
+ assert.ok(frame('card',795).zoom>frame('card',650).zoom);
+ assert.equal(frame('card',200).zoom,1);
+ assert.equal(frame('gallery',100).zoom,1);
+ assert.ok(frame('gallery',-200).zoom>1);
+ assert.equal(frame('gallery',100).zoom,1);
+});
+test('reduced motion, dynamic route replacement and disposal release inline styles',()=>{
+ const values=new Map();
+ let nodes=[{matches:s=>s==='.market-window',getBoundingClientRect:()=>({top:0,height:400}),
+  style:{setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)}}];
+ const motion=createPhotoMotion({innerHeight:800,innerWidth:1200,scrollY:300,document:{querySelectorAll:()=>nodes}},()=>{});
+ motion.render(false);
+ assert.ok(+values.get('--photo-zoom')>1);
+ motion.render(true);
+ assert.equal(values.size,0);
+ motion.render(false);
+ assert.ok(values.size>0);
+ nodes=[];motion.refresh();motion.render(false);
+ assert.equal(values.size,0);
+ motion.dispose();
+});
+test('offscreen lists are skipped and a late observer entry cannot revive a removed photo',()=>{
+ let notify, count=0, disconnected=false;
+ const node={matches:s=>s.includes('.goods-photo-wrap'),style:{setProperty(){},removeProperty(){}},
+   getBoundingClientRect(){count++;return {top:600,height:300};}};
+ let nodes=[node];
+ const motion=createPhotoMotion({
+   innerHeight:800,innerWidth:390,scrollY:0,document:{querySelectorAll:()=>nodes},
+   IntersectionObserver:class{
+     constructor(callback){notify=callback;}
+     observe(){} unobserve(){} disconnect(){disconnected=true;}
+   }
+ },()=>{});
+ motion.render(false);
+ assert.equal(count,0);
+ notify([{target:node,isIntersecting:true}]);motion.render(false);
+ assert.equal(count,1);
+ nodes=[];motion.refresh();motion.render(false);
+ notify([{target:node,isIntersecting:true}]);motion.render(false);
+ assert.equal(count,1);
+ motion.dispose();assert.ok(disconnected);
+});

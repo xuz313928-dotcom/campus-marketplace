@@ -32,7 +32,9 @@
     </nav><div v-show="menuOpen" id="web-category-menu" class="web-category-menu"><div class="web-category-menu-inner"><div><h2>按分类逛逛</h2><div class="web-category-menu-grid"><a v-for="category in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))"><img v-if="category.iconUrl||categoryArtwork(category.name)" :src="media(category.iconUrl||categoryArtwork(category.name))" alt=""/><span>{{category.name}}</span></a></div></div><a class="web-menu-editorial" href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')"><img :src="media(navigationArtwork)" alt="校园生活与闲置物品"/><span>校园生活 </span></a></div></div></div>
   </header>
   <ElDrawer v-model="mobileMenuOpen" title="逛逛校园集市" direction="rtl" size="min(360px, 92vw)" class="web-mobile-menu" @closed="mobileMenuOpen=false">
-    <div class="reference-menu-layout"><nav class="web-mobile-menu-links" aria-label="全部网站页面"><a v-for="link in webLinks" :key="link.path" :href="'#'+link.path" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)">{{link.label}}</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">助手与客服</a><a v-if="!auth.accessToken" href="#/pages/auth/index" @click.prevent="navigate('/pages/auth/index')">登录 / 注册</a></nav>
+    <div class="reference-menu-layout"><nav class="web-mobile-menu-links" aria-label="全部网站页面">
+    <button class="photo-motion-toggle" role="switch" tabindex="0" :aria-checked="photoMotion" @click="togglePhotos" @keydown.enter.space.prevent="togglePhotos">图片滚动动效<span class="switch-track" aria-hidden="true"></span></button>
+    <a v-for="link in webLinks" :key="link.path" :href="'#'+link.path" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)">{{link.label}}</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">助手与客服</a><a v-if="!auth.accessToken" href="#/pages/auth/index" @click.prevent="navigate('/pages/auth/index')">登录 / 注册</a></nav>
     <section v-if="navigationCategories.length" class="web-mobile-menu-categories"><h2>按分类逛逛</h2><div><a v-for="category in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))">{{category.name}}</a></div></section>
     <a class="reference-menu-photo" href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')"><img :src="menuArtwork" alt="校园生活"/><span>看看校园生活 </span></a></div>
   </ElDrawer>
@@ -87,6 +89,25 @@ import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
 watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
+const motionMedia=window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionKey='campus-web-photo-motion';
+const photoMotion=ref(!motionMedia.matches);
+function applyPhotos(enabled){
+  photoMotion.value=enabled;
+  document.documentElement.dataset.photoMotion=enabled?'on':'off';
+  window.dispatchEvent(new Event('campus-photo-motion'));
+}
+function readPhotoPreference(){
+  let stored;
+  try{stored=localStorage.getItem(motionKey);}catch{ /* Browser storage may be disabled. */ }
+  applyPhotos(stored==='on'||(stored!=='off'&&!motionMedia.matches));
+}
+function togglePhotos(){
+  applyPhotos(!photoMotion.value);
+  try{localStorage.setItem(motionKey,document.documentElement.dataset.photoMotion);}catch{ /* Current page only. */ }
+}
+onMounted(()=>{readPhotoPreference();motionMedia.addEventListener('change',readPhotoPreference);});
+onBeforeUnmount(()=>{motionMedia.removeEventListener('change',readPhotoPreference);delete document.documentElement.dataset.photoMotion;});
 const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([]),showBackTop=ref(false);
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));

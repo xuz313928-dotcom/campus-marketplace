@@ -1,0 +1,100 @@
+/* Transform only photographic layers. Hover uses transform, the intro uses
+ clip-path, and scroll uses individual scale/translate so they can coexist. */
+
+html.campus-web[data-photo-motion="on"] .market-window {
+  transform-origin: 50% 0;
+  scale: var(--photo-width, 1);
+}
+html.campus-web[data-photo-motion="on"] .market-window img,
+html.campus-web[data-photo-motion="on"] .market-panels img,
+html.campus-web[data-photo-motion="on"] .market-opening .showcase-card-image {
+  scale: var(--photo-zoom, 1);
+}
+html.campus-web[data-photo-motion="on"] #app .market-opening .showcase {
+  position: relative;
+  isolation: isolate;
+  background: var(--accent);
+}
+html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
+  content: '';
+  position: absolute;
+  inset: -20% 0 -80%;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--accent) 5%, #b50020 52%, #650016);
+  translate: 0 var(--photo-shift, 0%);
+  pointer-events: none;
+}
+html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
+  translate: 0 var(--photo-shift, 0%);
+}
+html.campus-web[data-photo-motion="on"] .community-hero-image {
+  transform: translateY(var(--photo-shift, 0%)) scale(var(--photo-zoom, 1));
+}
+html.campus-web[data-photo-motion="on"] :is(.photo-stage, .post-gallery) uni-swiper-item > uni-image {
+  scale: var(--photo-zoom, 1);
+  transform-origin: 50% 35%;
+}
+html.campus-web[data-photo-motion="on"] .mine-product-cover { overflow: hidden; }
+html.campus-web[data-photo-motion="on"] .mine-product-cover .mine-product-image,
+html.campus-web[data-photo-motion="on"] .goods-photo-wrap > uni-image.goods-photo {
+  scale: var(--photo-zoom, 1);
+}
+/* A changing crop leaves the measured box and keyboard hit area stable. */
+html.campus-web[data-photo-motion="on"] :is(.dept-community-photo, .post-card-media):not(:focus-visible) {
+  clip-path: inset(calc((1 - var(--photo-width, 1)) * 50%));
+}
+html.campus-web[data-photo-motion="on"] .dept-community-photo > :is(img,video),
+html.campus-web[data-photo-motion="on"] .post-card-media > uni-image {
+  scale: calc(var(--photo-width, 1) * var(--photo-zoom, 1));
+}
+
+/* On a narrow screen scroll brings the next topic over the previous one.
+   Keyboard navigation always gets a plain list of unobscured links. */
+@media (max-width: 899px) {
+  html.campus-web[data-photo-motion="on"] .market-panels > a {
+    min-height: clamp(210px, 84vw, 60svh);
+    scroll-margin-top: 80px;
+  }
+  html.campus-web[data-photo-motion="on"] .market-panels:not(:has(:focus-visible)) > a {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+/* Keep the skip link offscreen unless it has keyboard focus, even when
+   a browser style disables transforms. */
+html.campus-web .web-skip-link:not(:focus-visible) { clip-path: inset(100%); pointer-events: none; }
+html.campus-web .web-mobile-menu .photo-motion-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  color: white;
+  font: inherit;
+  font-size: 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.photo-motion-toggle::after { display: none; }
+.photo-motion-toggle .switch-track {
+  box-sizing: border-box;
+  width: 38px;
+  padding: 3px;
+  border: 1px solid currentColor;
+  border-radius: 18px;
+}
+.photo-motion-toggle .switch-track::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.photo-motion-toggle[aria-checked=true] .switch-track { background: white; }
+.photo-motion-toggle[aria-checked=true] .switch-track::before { margin-left: auto; background: var(--brand-accent); }

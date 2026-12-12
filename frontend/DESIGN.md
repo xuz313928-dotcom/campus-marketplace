@@ -25,3 +25,5 @@ Business / Home 补正：参考的图片进入分别是中央遮罩2秒，以及
 入口不使用方向箭头：链接保留文字；返回、翻图、顶部和发送使用明确文字按钮，价格排序直接显示高低方向。收起/展开与选择状态继续保留语义和原操作。
 
 网页首页采用用户提供的 /business/ 版式。品牌红用于标题与导航，英文展示标题使用已附许可的 Forum。主图在 900px 起采用 1.6 横幅，小屏采用满宽方图。圆形入口和图片分栏通向实际业务，商品视图切换沿用同一份结果。独立 /mobile/ 保留原首页。主图来自 [Jia Sheng Chong 的 Trinity College 校园照片](https://unsplash.com/photos/historic-brick-building-on-university-campus-h7hDCemwUDQ)，按 [Unsplash License](https://unsplash.com/license) 使用。
+
+网页图片滚动参考本地镜像的 /business/ 和首页。专题背景按正弦曲线从 10% 移至 −33%，分类照片在桌面和窄屏分别移动 ±60% 和 ±40%。专题图片从 1.8 倍回到原尺寸，动态卡片分别控制外框和内图。Menu 内的“图片滚动动效”默认跟随系统偏好，手动选择只在当前浏览器的本站保存。
