@@ -101,7 +101,7 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       return { shift: 10 - 43 * (.5 - .5 * Math.cos(Math.PI * p)), zoom: 1 + .32 * (1 - center) };
     }
     case 'print':
-      return { shift: (1 - travel * 2) * (narrow ? 40 : 60) };
+      return { progress: travel, shift: (1 - travel * 2) * (narrow ? 40 : 60) };
     case 'panel':
       return { zoom: 1 + .8 * (1 - center) };
     case 'feature': {
@@ -141,9 +141,14 @@ export function createPhotoMotion(env, schedule, mobile = false) {
     chat?.addEventListener('scroll', schedule, {capture: true, passive: true});
   }
   const observer = env.IntersectionObserver && new env.IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
+    for (const {target, isIntersecting, boundingClientRect} of entries) {
       if (isIntersecting && tracked.has(target)) visible.add(target);
-      else visible.delete(target);
+      else {
+        visible.delete(target);
+        // A jump to the top can skip the final scroll frame.
+        if (tracked.get(target) === 'print' && boundingClientRect?.top >= env.innerHeight)
+          target.removeAttribute('data-print-shown');
+      }
     }
     schedule();
   }, {rootMargin: '200px 0px'});
@@ -151,6 +156,7 @@ export function createPhotoMotion(env, schedule, mobile = false) {
   function forget(node) {
     observer?.unobserve(node);
     visible.delete(node);
+    if (tracked.get(node) === 'print') node.removeAttribute('data-print-shown');
     tracked.delete(node);
     for (const key of Object.keys(units)) node.style.removeProperty('--photo-' + key);
   }
@@ -185,7 +191,13 @@ export function createPhotoMotion(env, schedule, mobile = false) {
       updates.push([node, frame]);
     }
     for (const [node, frame] of updates) {
+      if (tracked.get(node) === 'print') {
+        // Once entered, keep the photo open on the way back until it is below the fold.
+        if (frame.progress > .05 || frame.progress === 0)
+          node.toggleAttribute('data-print-shown', frame.progress > .05);
+      }
       for (const [key, value] of Object.entries(frame)) {
+        if (key === 'progress' && tracked.get(node) === 'print') continue;
         const name = '--photo-' + key, text = Number(value.toFixed(5)) + units[key];
         if (node.style.getPropertyValue?.(name) !== text) node.style.setProperty(name, text);
       }

@@ -34,7 +34,7 @@
       @click.prevent="emit('category',item.id)"><span class="diagram-label"><span>{{item.name.split(' / ').at(-1)}}</span></span></a>
      </div>
     </nav>
-    <div v-for="(photo,i) in lifePhotos" :key="i" :class="['life-print','print-'+i]" aria-hidden="true" v-scroll-reveal="{key:'print:'+i,kind:'wipe',replay:true}">
+    <div v-for="(photo,i) in lifePhotos" :key="i" :class="['life-print','print-'+i]" aria-hidden="true">
      <div class="scroll-image-surface"><img :src="photo" loading="lazy" alt=""/></div>
     </div>
    </section>

@@ -246,3 +246,51 @@ test('个人主页封面随滚动展开，继续滚动收边，回滚复原',()=
  assert.ok(at(460).inset>0);
  assert.equal(at(0).zoom,1);
 });
+
+test('Campus Life reveals after 5% travel and resets only below the viewport',()=>{
+ let top=800;
+ const values=new Map(),attrs=new Set();
+ const node={
+  matches:s=>s==='.life-print',getBoundingClientRect:()=>({top,height:400}),
+  style:{setProperty:(key,value)=>values.set(key,value),removeProperty:key=>values.delete(key)},
+  toggleAttribute:(name,force)=>force?attrs.add(name):attrs.delete(name),
+  removeAttribute:name=>attrs.delete(name)
+ };
+ const motion=createPhotoMotion({innerHeight:800,innerWidth:1440,scrollY:0,document:{querySelectorAll:()=>[node]}},()=>{});
+ const at=y=>{top=y;motion.render(false);return attrs.has('data-print-shown')};
+ assert.equal(at(800),false);
+ assert.equal(values.get('--photo-shift'),'60%');
+ assert.equal(at(740),false);
+ assert.equal(at(739),true);
+ assert.equal(at(200),true);
+ assert.equal(values.get('--photo-shift'),'0%');
+ assert.equal(at(-400),true);
+ assert.equal(values.get('--photo-shift'),'-60%');
+ assert.equal(at(755),true);
+ assert.equal(at(800),false);
+ assert.equal(at(600),true);
+ motion.dispose();
+ assert.equal(attrs.size,0);
+ assert.equal(values.size,0);
+});
+
+test('a fast jump above Campus Life re-arms its reveal even if the last frame was skipped',()=>{
+ let notify,shown=false;
+ const node={matches:s=>s==='.life-print',getBoundingClientRect:()=>({top:400,height:200}),
+  style:{setProperty(){},removeProperty(){}},
+  toggleAttribute:(_,value)=>{shown=value},removeAttribute:()=>{shown=false}};
+ const motion=createPhotoMotion({
+  innerWidth:1200,innerHeight:800,document:{querySelectorAll:()=>[node]},
+  IntersectionObserver:class {constructor(fn){notify=fn} observe(){} unobserve(){} disconnect(){}}
+ },()=>{});
+ motion.render(false);
+ notify([{target:node,isIntersecting:true}]);
+ motion.render(false);
+ assert.equal(shown,true);
+ notify([{target:node,isIntersecting:false,boundingClientRect:{top:-640}}]);
+ assert.equal(shown,true);
+ notify([{target:node,isIntersecting:true}]);
+ notify([{target:node,isIntersecting:false,boundingClientRect:{top:1250}}]);
+ assert.equal(shown,false);
+ motion.dispose();
+});

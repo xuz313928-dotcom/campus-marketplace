@@ -24,8 +24,30 @@ html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
   translate: 0 var(--photo-shift, 0%);
   pointer-events: none;
 }
-html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
-  translate: 0 calc(var(--photo-shift, 0%) * .42);
+/* Business / Lifetime Value: keep the measured frame still and move the
+   crop with scroll. Only the photo inside it has a timed entrance. */
+.life-print > .scroll-image-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+@media screen {
+  html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
+    translate: 0 var(--photo-shift, 0%);
+  }
+  html.campus-web[data-photo-motion="on"] .life-print img {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.2);
+    filter: brightness(2);
+  }
+  html.campus-web[data-photo-motion="on"] .life-print[data-print-shown] img {
+    clip-path: inset(0);
+    transform: scale(1);
+    filter: brightness(1);
+    transition: clip-path 1s cubic-bezier(.19,1,.22,1),
+                filter 1.5s cubic-bezier(.39,.575,.565,1),
+                transform 1s cubic-bezier(.215,.61,.355,1);
+  }
 }
 html.campus-web[data-photo-motion="on"] .community-hero-image {
   transform: translateY(var(--photo-shift, 0%)) scale(var(--photo-zoom, 1));

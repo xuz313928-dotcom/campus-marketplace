@@ -116,12 +116,12 @@ html.campus-web #app .market-opening .showcase-card-description{margin-top:3px;l
  html:not([data-photo-motion=off]) .life-wheel[data-scroll-state=pending] .life-category{scale:0;transition:none}
  html:not([data-photo-motion=off]) nav[data-scroll-state=pending] .diagram-label>*{transform:translateY(100%);transition:none}
 }
-.life-print{position:absolute;aspect-ratio:1.5;width:12.7vw;z-index:-1;--wipe-duration:1s;--wipe-scale:1.12}
+.life-print{position:absolute;aspect-ratio:1.5;width:12.7vw;z-index:-1;pointer-events:none}
 .life-print img{display:block;width:100%;height:100%;object-fit:cover}
-.print-0{left:21%;bottom:6%;width:21.1vw}
-.print-1{left:-13.4%;top:7%;width:15.83vw}
+.print-0{left:20.53571%;bottom:6.59722vw;width:20.83333vw}
+.print-1{left:-13.4%;top:6.25vw;width:15.625vw}
 .print-1 img{object-position:50% 32%}
-.print-2{right:-13.4%;top:4%}
+.print-2{right:-13.4%;top:4.86111vw;width:12.5vw}
 .market-panels{display:flex;width:100%;height:50vw;min-height:450px;gap:1px;background:#fff}
 .market-panels a{
  position:relative;flex:1 1 0;min-width:0;overflow:hidden;color:#fff;background:#262626;
