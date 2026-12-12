@@ -50,8 +50,6 @@ body { background:var(--admin-canvas); }
 .sidebar .nav-group button { display:flex; align-items:center; justify-content:flex-start; min-height:44px; width:100%; margin:0; padding:10px 14px; gap:12px; border-radius:8px; color:#363b44; font-size:15px; font-weight:500; line-height:1.4; letter-spacing:0; }
 .sidebar .nav-group button .el-icon { font-size:18px; }
 .sidebar .nav-group button:hover { background:var(--admin-canvas); color:var(--admin-ink); }
-.sidebar .nav-group-name::after { content:'+'; color:#707681; margin-left:auto; font:18px/1 Arial,sans-serif; }
-.sidebar .nav-group-name[aria-expanded=true]::after { content:'−'; }
 .sidebar .nav-group.is-current .nav-group-name { color:var(--admin-ink); font-weight:650; }
 .sidebar .nav-group.is-current .nav-group-name .el-icon { color:var(--admin-accent); }
 .sidebar .has-children>div { padding:3px 0 6px 31px; }
