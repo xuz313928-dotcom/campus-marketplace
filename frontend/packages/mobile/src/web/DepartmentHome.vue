@@ -62,18 +62,26 @@
     <a v-for="(feature,n) in features" :key="feature.id" class="dept-feature" :style="{'--story-order':n}" :href="target(feature)?'#'+target(feature):undefined" @click.prevent="openCampaign(feature)"><div class="dept-feature-copy"><span class="editorial-story-number">{{String(n+1).padStart(2,'0')}} / {{String(features.length).padStart(2,'0')}}</span><div><p v-if="feature.overline">{{feature.overline}}</p><h2>{{feature.title}}</h2><p v-if="feature.description">{{feature.description}}</p></div><span class="editorial-link">{{feature.buttonText||'发现更多'}}</span></div><div class="dept-feature-image"><img :src="art(feature)" decoding="async" :alt="feature.title" loading="lazy" @error="fallbackImage"/></div></a>
    </div></div>
   </section>
-  <section v-if="videos.length" v-scroll-reveal="{key:'home-community',replay:true}" class="dept-community" aria-label="校园视频">
-   <div class="dept-section-heading">
-    <h2>校园视频</h2>
+  <section v-if="videos.length" v-scroll-reveal="{key:'home-community',replay:true}"
+    :class="[webPortal?'campus-films':'dept-community',{'solo-film':webPortal&&videos.length===1}]" aria-label="校园视频">
+   <div :class="webPortal?'films-heading':'dept-section-heading'">
+    <h2 v-if="webPortal"><span lang="en">Campus Films</span>校园视频</h2>
+    <h2 v-else>校园视频</h2>
     <a class="dept-community-link" href="#/pages/community/index" @click.prevent="go('/pages/community/index')">更多动态</a>
    </div>
    <div class="dept-community-grid" :class="{'is-single':videos.length===1}" :style="{'--community-columns':Math.min(videos.length,3)}">
-    <a v-for="post in videos.slice(0,3)" :key="post.id" class="dept-community-card" :href="'#'+videoPath(post)" @click.prevent="go(videoPath(post))">
+    <a v-for="post in videos.slice(0,3)" :key="post.id" class="dept-community-card"
+      :aria-label="webPortal?'播放'+cleanTitle(post.title):undefined" :href="'#'+videoPath(post)" @click.prevent="go(videoPath(post))">
      <div class="dept-community-photo">
-      <img v-if="post.images?.[0]" v-lazy-source="media(post.images[0])" alt="" loading="lazy" decoding="async"/>
+      <img v-if="post.images?.[0]&&!failedCovers.has(post.images[0])" v-lazy-source="media(post.images[0])"
+        alt="" loading="lazy" decoding="async" @error="webPortal&&failedCovers.add(post.images[0])"/>
       <video v-else :src="media(post.videoUrl)" aria-hidden="true" playsinline muted preload="metadata"/>
+      <span v-if="webPortal" aria-hidden="true" class="film-play"/>
      </div>
-     <div class="dept-community-copy"><h3>{{cleanTitle(post.title)}}</h3></div>
+     <div class="dept-community-copy">
+      <h3 v-if="webPortal&&videos.length===1"><span v-for="(line,i) in filmLines(post.title)" :key="i">{{line}}</span></h3>
+      <h3 v-else>{{cleanTitle(post.title)}}</h3>
+     </div>
     </a>
    </div>
   </section>
@@ -92,7 +100,7 @@ import {Operation,Shop,Search,Plus} from '@element-plus/icons-vue';
 import {auth,media,go} from '../lib/api';
 import {sitePresentation,loadSitePresentation} from '../lib/site-presentation';
 import {campaignTarget} from '../lib/campaign.mjs';
-import {cleanTitle,activeCampaigns} from './department.mjs';
+import {cleanTitle,filmLines,activeCampaigns} from './department.mjs';
 import pages from '../pages.json';
 import GoodsCard from '../components/GoodsCard.vue';
 import CategoryThumbnail from '../components/CategoryThumbnail.vue';
@@ -112,6 +120,7 @@ function sortPrice(){emit('sort',props.sort===1?2:1);}
 const slides=computed(()=>activeCampaigns(sitePresentation.banners,'HOME').filter(x=>!youtubeFilm(x.videoUrl))),features=computed(()=>activeCampaigns(sitePresentation.banners,'FEATURE').slice(0,2));
 const showcases=computed(()=>activeCampaigns(sitePresentation.banners,'SHOWCASE')),communityCampaign=computed(()=>activeCampaigns(sitePresentation.banners,'COMMUNITY')[0]),serviceCampaign=computed(()=>activeCampaigns(sitePresentation.banners,'MESSAGES')[0]),showMarketing=computed(()=>!props.categoryId&&!props.hasFilters);
 const categoryName=computed(()=>props.categories.find(x=>String(x.id)===String(props.categoryId))?.name?.split(' / ').at(-1)||'');
+const failedCovers=ref(new Set());
 const keyboardFocused=ref(false);
 const index=ref(0),paused=ref(false),reduced=ref(false),wide=ref(false),hidden=ref(false),videoError=ref(false);
 let timer,motion,viewport;
@@ -234,6 +243,65 @@ html.campus-web .department-home>.dept-catalog :deep(.goods-card.is-compact .goo
  .dept-community-grid.is-single h3{font-size:clamp(20px,2.4vw,30px)}
 }
 @media(hover:hover){.dept-community .dept-community-link:hover,.dept-community-card:hover .dept-community-copy{color:var(--brand-accent-ink)}}
+
+/* Match the adjacent Campus Guide masthead. The poster keeps its own scroll crop. */
+.campus-films{
+ order:6;position:relative;width:93.75%;margin:0 auto 4.6vw;box-sizing:border-box;
+ color:var(--brand-ink);font-family:var(--reference-body);
+}
+.films-heading{display:flex;justify-content:space-between;align-items:end;margin:0 0 1.8vw}
+.films-heading h2{margin:0;color:var(--brand-accent);font:500 clamp(14px,1vw,18px)/1.5 var(--reference-body)}
+.films-heading h2 span{
+ display:block;margin-bottom:.38em;font:400 clamp(36px,4.167vw,90px)/1 Forum,serif;letter-spacing:-.035em;
+}
+.campus-films .dept-community-link{
+ display:inline-flex;align-items:center;min-height:42px;color:inherit;text-decoration:none;
+ font:500 clamp(14px,1vw,18px)/1.5 var(--reference-body);border-bottom:1px solid currentColor;
+}
+.campus-films .dept-community-grid{gap:2vw}
+.campus-films .dept-community-card{border:0;border-radius:0;background:transparent}
+.campus-films .dept-community-photo{width:100%;aspect-ratio:16/9;isolation:isolate}
+.campus-films .dept-community-photo :is(img,video){pointer-events:none}
+.campus-films .dept-community-copy{padding:1.1em 0 0}
+.campus-films h3{font:500 clamp(18px,1.5vw,32px)/1.5 var(--reference-body)}
+.film-play{
+ position:absolute;inset:0;margin:auto;display:grid;place-items:center;
+ width:clamp(54px,4.6vw,88px);height:clamp(54px,4.6vw,88px);
+ border:1px solid #fffc;border-radius:50%;background:#21191445;backdrop-filter:blur(8px);color:white;
+}
+.film-play::before{content:"";width:24%;height:29%;margin-left:6%;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.campus-films :is(a:hover,a:focus-visible){color:var(--brand-accent)}
+.campus-films a:is(:hover,:focus-visible) .film-play{color:var(--brand-accent);background:white}
+html[data-photo-motion="on"] .campus-films .film-play{transition:background .3s,color .3s,transform .45s cubic-bezier(.165,.84,.44,1)}
+html[data-photo-motion="on"] .campus-films a:is(:hover,:focus-visible) .film-play{transform:scale(1.1)}
+@media(min-width:900px){
+ .solo-film{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  min-height:31.5vw;padding:2vw 63% 2vw 0;gap:clamp(24px,3vw,68px);
+ }
+ .solo-film .films-heading{display:contents}
+ .solo-film .dept-community-link{order:1}
+ .solo-film .dept-community-grid.is-single{display:block;width:100%}
+ .solo-film .dept-community-grid.is-single .dept-community-card{display:block;overflow:visible}
+ .solo-film .dept-community-grid.is-single .dept-community-photo{
+  position:absolute;right:0;top:0;width:60%;height:100%;max-height:none;
+ }
+ .solo-film .dept-community-grid.is-single .dept-community-copy{padding:0}
+ .solo-film .dept-community-grid.is-single h3{
+  font:500 clamp(24px,2.35vw,56px)/1.5 var(--reference-body);letter-spacing:.025em;text-wrap:balance;
+ }
+ .solo-film h3 span{display:block}
+ .solo-film a:focus-visible .dept-community-photo{outline:2px solid var(--brand-accent);outline-offset:4px}
+}
+@media(max-width:899px){
+ .campus-films{margin-bottom:48px}
+ .campus-films .films-heading{margin-bottom:20px}
+ .campus-films .dept-community-grid{grid-template-columns:1fr;gap:28px}
+ .campus-films .dept-community-grid .dept-community-card{display:flex}
+ .campus-films .dept-community-grid .dept-community-photo{max-height:none}
+ .campus-films .dept-community-grid .dept-community-copy{padding:14px 0 0}
+ .solo-film h3 span+span::before{content:"｜"}
+}
 </style>
 
 
