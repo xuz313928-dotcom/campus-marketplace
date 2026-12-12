@@ -98,3 +98,36 @@ html.campus-web .web-mobile-menu .photo-motion-toggle {
 }
 .photo-motion-toggle[aria-checked=true] .switch-track { background: white; }
 .photo-motion-toggle[aria-checked=true] .switch-track::before { margin-left: auto; background: var(--brand-accent); }
+
+/* About-style handoff. Measure the stationary stage while the next sheet
+   covers its photograph. The feed and its interactive controls stay above it. */
+html.campus-web[data-photo-motion="on"] .community-cover-stage { overflow: clip; }
+html.campus-web[data-photo-motion="on"] #app .community-cover-stage .community-hero {
+  margin-bottom: 0 !important;
+  transform: translateY(var(--photo-pin, 0px));
+}
+html.campus-web[data-photo-motion="on"] .community-cover-stage .community-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgb(0 0 0 / 50%);
+  opacity: var(--photo-dim, 0);
+  pointer-events: none;
+}
+html.campus-web[data-photo-motion="on"] #app .page.community-page .community-feed {
+  position: relative;
+  z-index: 1;
+  background: white !important;
+  padding-top: clamp(32px, 6vw, 100px) !important;
+}
+html.campus-web[data-photo-motion="on"] #app .community-cover-stage:has(:focus-visible) .community-hero {
+  transform: none;
+}
+html.campus-web[data-photo-motion="on"] .community-cover-stage:has(:focus-visible) .community-hero::after { opacity: 0; }
+
+/* The image, never its button or text, settles as it comes into view. */
+html.campus-web[data-photo-motion="on"] :is(.detail-photo, .notification-goods-photo, .reservation-thumb) > uni-image,
+html.campus-web[data-photo-motion="on"] :is(uni-image.journal-order-image, uni-image.reviews-product-image, .post-goods > uni-image) {
+  scale: var(--photo-zoom, 1);
+}

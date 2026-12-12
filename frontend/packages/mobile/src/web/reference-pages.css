@@ -302,7 +302,7 @@ html.campus-web[data-web-footer='true'] .web-header:not(:focus-within),html.camp
  html.campus-web .web-footer .editorial-footer-invitation a{font-size:15px;gap:18px}
  html.campus-web .web-footer .web-footer-wordmark{font-size:clamp(26px,5vw,44px)}
 }
-@media(prefers-reduced-motion:reduce){html.campus-web .web-footer-photo{top:0;height:100%;transform:none}}
+html.campus-web[data-photo-motion="off"] .web-footer-photo{top:0;height:100%;transform:none}
 
 /* The reference supplies the composition; the existing red shopping-bag logo owns the identity. */
 html.campus-web[data-web-page] .web-brand{top:18px;gap:10px;color:var(--brand-ink)!important}
@@ -315,3 +315,56 @@ html.campus-web .web-footer .web-footer-wordmark{display:flex;align-items:center
 @media(max-width:899px){html.campus-web[data-web-page] .web-brand{top:15px;gap:8px}html.campus-web[data-web-page] .web-brand-logo{width:38px;height:38px}html.campus-web[data-web-page] .web-brand-cn{font-size:20px}html.campus-web[data-web-page] .web-brand-en{font-size:9px!important;letter-spacing:.1em!important}}
 
 html.campus-web .web-backtop .backtop-label{font-size:14px;font-weight:500;line-height:1.2}
+
+/* News and article layouts. Keep a single active rule, and let the entire
+   category rail remain reachable even on a short laptop display. */
+html.campus-web[data-web-page] #app .search-page .catalogue-order-button.is-active::before { content: none; }
+html.campus-web[data-web-page] #app .search-page .search-goods-grid .goods-card { border-radius: 0 !important; }
+html.campus-web[data-web-page] #app .page .post-media .post-gallery { margin-inline: auto !important; }
+html.campus-web[data-web-page] #app .page .post-media + .post-goods { margin-top: clamp(20px, 3vw, 44px) !important; }
+html.campus-web[data-web-page] #app .goods-page .detail-photo { margin-inline: auto; }
+html.campus-web[data-web-page] .web-nav .is-current::after { display: none !important; }
+html.campus-web[data-web-page] .web-nav .web-nav-link.is-current .web-link-label { color: var(--brand-accent) !important; }
+@media (min-width: 900px) {
+  html.campus-web[data-web-page] #app .search-page .catalogue-categories {
+    top: calc(var(--reference-chrome) + 14px);
+    max-height: calc(100svh - var(--reference-chrome) - 30px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  html.campus-web[data-web-page] #app .search-page .catalogue-category {
+    flex: none;
+    min-height: 44px !important;
+    padding: clamp(8px, 1.4svh, 14px) 0 !important;
+  }
+  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"]) .web-header {
+    transition: translate .42s var(--reference-expo-out);
+  }
+  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"])[data-market-header="away"] .web-header:not(:focus-within):not(:has([aria-expanded=true])) {
+    translate: 0 -115%;
+  }
+}
+@media (max-width: 899px) {
+  html.campus-web[data-web-page] #app .search-page .catalogue-categories {
+    margin-bottom: 28px !important;
+    position: relative !important;
+    top: auto;
+    scroll-snap-type: x proximity;
+  }
+  html.campus-web[data-web-page] #app .search-page .catalogue-category {
+    min-width: max-content !important;
+    scroll-snap-align: start;
+  }
+  html.campus-web[data-web-page="search-index"] .web-header .web-mobile-menu-toggle {
+    left: auto !important;
+    right: 14px !important;
+    top: 14px !important;
+    bottom: auto !important;
+    min-width: 72px !important;
+    width: 76px !important;
+    height: 44px !important;
+    padding: 0 8px !important;
+    font-size: 14px !important;
+    transform: none !important;
+  }
+}

@@ -6,13 +6,18 @@ const scenes = {
   print: '.life-print',
   panel: '.market-panels > a',
   feature: '.dept-community-photo, .post-card-media',
-  banner: '.community-hero',
+  banner: '.community-cover-stage',
+  article: '.goods-reading .detail-photo, .notification-goods-photo',
+  thumb: '.reservation-thumb, uni-image.journal-order-image, uni-image.reviews-product-image, .post-goods > uni-image',
   card: '.goods-card .goods-photo-wrap, .mine-product-cover',
   gallery: '.goods-page .photo-stage, .post-detail .post-gallery'
 };
 const selector = Object.values(scenes).join(', ');
 const clamp = x => Math.max(0, Math.min(1, x));
-const units = { zoom: '', width: '', shift: '%' };
+const units = { zoom: '', width: '', shift: '%', pin: 'px', dim: '' };
+
+// A missing (or unavailable) site preference means scroll effects are on.
+export function photosEnabled(stored) { return stored !== 'off'; }
 
 export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
   const entered = viewport - top;
@@ -36,8 +41,16 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       const p = clamp(entered / (narrow ? viewport / 2 : Math.min(height, viewport)));
       return { width: .8 + .2 * p, zoom: 1 + .07 * p };
     }
-    case 'banner':
-      return { zoom: 1 + .34 * (1 - center) + .24 * exit, shift: exit * 10 };
+    case 'banner': {
+      // Like About: hold the outgoing frame under the incoming content.
+      const pin = Math.max(0, Math.min(viewport, viewport / 3 - (top + height)));
+      return { zoom: 1 + .34 * (1 - center) + .24 * exit, shift: exit * 10,
+        pin, dim: clamp(2.6 * pin / viewport) };
+    }
+    case 'article':
+      return { zoom: .8 + .2 * center };
+    case 'thumb':
+      return { zoom: .86 + .14 * clamp(entered / Math.min(viewport / 3, height * 1.5)) };
     case 'card':
       return { zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
     case 'gallery':

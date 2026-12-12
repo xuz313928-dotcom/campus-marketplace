@@ -11,11 +11,11 @@ const source=fs.readFileSync(new URL('../src/pages/search/index.vue',import.meta
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const result=(rows=[],last=true,total=rows.length)=>({content:rows,last,totalElements:total,size:16});
 const params=path=>new URLSearchParams(path.split('?')[1]);
-function searchPage(handler=async()=>result([]),loggedIn=true,desktopPortal=false){
+function searchPage(handler=async()=>result([]),loggedIn=true,desktopPortal=false,viewport){
   const auth=reactive({accessToken:loggedIn?'session-a':'',user:loggedIn?{id:1,campusId:2}:null});
   const hooks={},calls=[],routes=[],store=new Map(),scope=effectScope();let hiddenKeyboard=0;
   const uni={getStorageSync:key=>store.get(key),setStorageSync:(key,value)=>store.set(key,value),removeStorageSync:key=>store.delete(key),hideKeyboard:()=>hiddenKeyboard++};
-  const deps={ref,computed,watch,auth,usePagedList,...historyTools,__CAMPUS_WEB__:desktopPortal,leafCategories,activeCampaigns,catalogPath,categoryArtwork,sitePresentation:{banners:[]},loadSitePresentation:async()=>{},media:value=>value,
+  const deps={window:viewport,ref,computed,watch,auth,usePagedList,...historyTools,__CAMPUS_WEB__:desktopPortal,leafCategories,activeCampaigns,catalogPath,categoryArtwork,sitePresentation:{banners:[]},loadSitePresentation:async()=>{},media:value=>value,
     request:async path=>{calls.push(path);return handler(path);},query:values=>'?'+new URLSearchParams(values).toString(),go:path=>routes.push(path),
     onLoad:fn=>hooks.load=fn,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onUnload:fn=>hooks.unload=fn,uni};
 deps.loadCategoryTree=()=>deps.request('/categories/tree');
@@ -122,4 +122,19 @@ test('网页离页后的旧分类不能覆盖返回后的新配置，分类失�
  const slow=deferred();let attempts=0;
  const h=searchPage(async path=>path==='/categories/tree'?(++attempts===1?slow.promise:attempts===2?Promise.reject(Error('分类断网')):[{id:4,name:'图书'}]):result([]),false,true);
  try{await h.hooks.show();h.hooks.hide();await h.hooks.show();slow.resolve([{id:99,name:'旧分类'}]);await new Promise(r=>setImmediate(r));assert.deepEqual(h.catalogueCategories.value,[]);assert.equal(h.catalogueError.value,'分类断网');await h.loadCatalogue();assert.equal(h.catalogueCategories.value[0].id,4);assert.equal(h.catalogueError.value,'');assert.equal(h.total.value,0);}finally{h.close();}
+});
+
+test('窄屏网页直接进入分类后仍可在当前集市连续切换，独立手机端保持原搜索流程',async()=>{
+ const rows=[{id:4,name:'图书教材'},{id:5,name:'运动户外'}];
+ const handler=async path=>path==='/categories/tree'?rows:result([{id:9}]);
+ for(const web of [true,false]){
+  const h=searchPage(handler,false,web,{innerWidth:390});
+  try{
+   h.hooks.load({categoryId:'4',categoryName:'图书教材'});
+   await h.hooks.show();
+   assert.equal(h.calls.includes('/categories/tree'),web);
+   assert.equal(h.catalogueCategories.value.length,web?2:0);
+   assert.equal(params(h.calls.find(path=>path.startsWith('/goods?'))).get('categoryId'),'4');
+  }finally{h.close();}
+ }
 });

@@ -59,6 +59,7 @@
   <LoginPrompt v-if="loginOpen" :redirect="loginTarget" :logo="media(sitePresentation.branding.logoUrl)" @close="loginOpen=false" @authenticated="onAuthenticated"/>
 </template>
 <script setup>
+import {photosEnabled} from './photo-motion.mjs';
 import WebStartup from './WebStartup.vue';
 import {claimWebStartup,startupStateEvent} from './startup.mjs';
 import {preparePage,preparePageIntent} from '../lib/page-intent.js';
@@ -89,9 +90,8 @@ import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
 watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
-const motionMedia=window.matchMedia('(prefers-reduced-motion: reduce)');
 const motionKey='campus-web-photo-motion';
-const photoMotion=ref(!motionMedia.matches);
+const photoMotion=ref(true);
 function applyPhotos(enabled){
   photoMotion.value=enabled;
   document.documentElement.dataset.photoMotion=enabled?'on':'off';
@@ -100,14 +100,14 @@ function applyPhotos(enabled){
 function readPhotoPreference(){
   let stored;
   try{stored=localStorage.getItem(motionKey);}catch{ /* Browser storage may be disabled. */ }
-  applyPhotos(stored==='on'||(stored!=='off'&&!motionMedia.matches));
+  applyPhotos(photosEnabled(stored));
 }
 function togglePhotos(){
   applyPhotos(!photoMotion.value);
   try{localStorage.setItem(motionKey,document.documentElement.dataset.photoMotion);}catch{ /* Current page only. */ }
 }
-onMounted(()=>{readPhotoPreference();motionMedia.addEventListener('change',readPhotoPreference);});
-onBeforeUnmount(()=>{motionMedia.removeEventListener('change',readPhotoPreference);delete document.documentElement.dataset.photoMotion;});
+onMounted(readPhotoPreference);
+onBeforeUnmount(()=>{delete document.documentElement.dataset.photoMotion;});
 const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([]),showBackTop=ref(false);
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));

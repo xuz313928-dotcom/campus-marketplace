@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {photoFrame,createPhotoMotion} from '../src/web/photo-motion.mjs';
+import {photosEnabled,photoFrame,createPhotoMotion} from '../src/web/photo-motion.mjs';
 
 const frame=(kind,top,narrow=false)=>photoFrame(kind,top,400,800,narrow,300);
 test('cover opens to the viewport and returns to its original frame on backscroll',()=>{
@@ -73,4 +73,27 @@ test('offscreen lists are skipped and a late observer entry cannot revive a remo
  notify([{target:node,isIntersecting:true}]);motion.render(false);
  assert.equal(count,1);
  motion.dispose();assert.ok(disconnected);
+});
+
+test('first visit enables scroll without a preference, and explicit off survives reload',()=>{
+ assert.equal(photosEnabled(null),true);
+ assert.equal(photosEnabled(undefined),true);
+ assert.equal(photosEnabled('on'),true);
+ assert.equal(photosEnabled('off'),false);
+});
+test('community cover holds at one third while the feed covers it and reverses cleanly',()=>{
+ const banner=top=>photoFrame('banner',top,600,900,false,0);
+ assert.equal(banner(-300).pin,0);
+ assert.equal(banner(-450).pin,150);
+ assert.ok(Math.abs(banner(-450).dim-2.6/6)<1e-8);
+ assert.equal(banner(-880).dim,1);
+ assert.equal(banner(0).pin,0);
+ assert.equal(banner(0).dim,0);
+});
+test('article photos and transaction thumbnails reach native size without clipping controls',()=>{
+ for(const kind of ['article','thumb']){
+  assert.ok(frame(kind,790).zoom<1);
+  assert.equal(frame(kind,200).zoom,1);
+  assert.equal(frame(kind,-400).zoom,1);
+ }
 });

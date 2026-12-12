@@ -1,7 +1,7 @@
 <template>
   <view class="page search-page">
     <view class="catalogue-intro"><EditionTitle class="catalogue-edition" :text="appliedKeyword||!desktopPortal?'Search':'Market'"/><text class="catalogue-title" role="heading" aria-level="1">{{appliedKeyword?'搜索结果':categoryLabel||'闲置集市'}}</text></view>
-    <view v-if="desktopPortal" class="catalogue-categories" aria-label="商品分类">
+    <view v-if="desktopPortal" ref="categoryRail" class="catalogue-categories" aria-label="商品分类">
       <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory()" :class="['catalogue-category',!categoryId&&'is-current']" :aria-pressed="!categoryId" @click="openCategory()"><view class="catalogue-category-all"><uni-icons type="shop" :size="30" color="var(--brand-ink)"/></view><text>全部商品</text></button>
       <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory(entry)" v-for="entry in catalogueCategories" :key="entry.id" :class="['catalogue-category',String(entry.id)===categoryId&&'is-current']" :aria-pressed="String(entry.id)===categoryId" @click="openCategory(entry)"><image v-if="entry.iconUrl||categoryArtwork(entry.name)" :src="media(entry.iconUrl||categoryArtwork(entry.name))" mode="aspectFit"/><view v-else class="catalogue-category-all"><uni-icons type="shop" :size="28" color="var(--brand-muted)"/></view><text>{{entry.name}}</text></button>
     </view>
@@ -61,9 +61,18 @@ import ListPager from '../../components/ListPager.vue';
 import { leafCategories,activeCampaigns,catalogPath } from '../../web/department.mjs';
 import { categoryArtwork } from '../../lib/category-artwork.mjs';
 import { sitePresentation,loadSitePresentation } from '../../lib/site-presentation';
-// The desktop catalogue is only valid on a real desktop viewport. A narrow webview
-// must use the mobile search flow even when it came from the desktop deployment.
-const desktopPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__&&(typeof window==='undefined'||window.innerWidth>=1024);
+// Layout changes at CSS breakpoints. The web catalogue remains available
+// across navigation and resizes, while /mobile/ keeps its search landing.
+const desktopPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+const categoryRail=ref(null);
+function revealCategory(){
+ const el=categoryRail.value?.$el||categoryRail.value;
+ const current=el?.querySelector?.('.catalogue-category.is-current');
+ if(!current)return;
+ if(el.scrollWidth>el.clientWidth)el.scrollLeft=current.offsetLeft-(el.clientWidth-current.offsetWidth)/2;
+ if(el.scrollHeight>el.clientHeight)el.scrollTop=current.offsetTop-(el.clientHeight-current.offsetHeight)/2;
+}
+
 const searchStorage={
  getStorageSync:key=>uni.getStorageSync(key),
  setStorageSync:(key,value)=>uni.setStorageSync(key,value),
@@ -81,6 +90,7 @@ function openCategory(entry){if(pageVisible.value)go(catalogPath(entry));}
 let routeKeyword='',routeCategory='',routeCategoryLabel='';
 onLoad(options=>{if(typeof options.keyword==='string')routeKeyword=options.keyword;if(/^[1-9]\d*$/.test(String(options.categoryId||''))){routeCategory=String(options.categoryId);routeCategoryLabel=String(options.categoryName||'分类商品').slice(0,60);}});
 const categoryId=ref(''),categoryLabel=ref('');
+if(desktopPortal)watch([catalogueCategories,categoryId],revealCategory,{flush:'post'});
 const pageVisible=ref(false),keyword=ref(''),appliedKeyword=ref(''),sort=ref(0),focused=ref(false),inputError=ref(''),history=ref([]);
 const priceSortLabel=computed(()=>sort.value===2?'价格从高到低，切换为从低到高':sort.value===1?'价格从低到高，切换为从高到低':'按价格从低到高排序');
 function sortPrice(){return changeSort(sort.value===1?2:1);}

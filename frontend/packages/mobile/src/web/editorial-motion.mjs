@@ -20,12 +20,13 @@ export function installEditorialMotion(env=window){
    if(cover)root.dataset.coverPassed=cover.getBoundingClientRect().bottom<env.innerHeight*.82?'true':'false';
    else delete root.dataset.coverPassed;
   }
-  photos?.render(root.dataset.photoMotion!=='on');
+  const still = photos ? root.dataset.photoMotion === 'off' : motion.matches;
+  photos?.render(still);
   const chrome=Number.parseFloat(env.getComputedStyle?.(root).getPropertyValue('--reference-chrome'))||0;
   const footer=doc.querySelector('.web-footer[data-photo-footer]');
-  if(footer){const rect=footer.getBoundingClientRect();root.dataset.webFooter=rect.top<=chrome||rect.bottom<=env.innerHeight+1&&rect.top<env.innerHeight?'true':'false';footer.style.setProperty('--footer-shift',(motion.matches?1:footerFrame(rect.top,rect.height,env.innerHeight))+'%');}else delete root.dataset.webFooter;
+  if(footer){const rect=footer.getBoundingClientRect();root.dataset.webFooter=rect.top<=chrome||rect.bottom<=env.innerHeight+1&&rect.top<env.innerHeight?'true':'false';footer.style.setProperty('--footer-shift',(still?1:footerFrame(rect.top,rect.height,env.innerHeight))+'%');}else delete root.dataset.webFooter;
   const hero=doc.querySelector('.editorial-hero-frame .dept-hero');
-  if(hero){const rect=hero.getBoundingClientRect(),p=motion.matches?0:heroFrameProgress(rect.top,rect.height||1);hero.style.setProperty('--hero-inset',p*10+'%');hero.style.setProperty('--hero-bottom-inset',p*13+'%');}
+  if(hero){const rect=hero.getBoundingClientRect(),p=still?0:heroFrameProgress(rect.top,rect.height||1);hero.style.setProperty('--hero-inset',p*10+'%');hero.style.setProperty('--hero-bottom-inset',p*13+'%');}
   for(const scene of doc.querySelectorAll('.editorial-intro-image,.dept-feature-image,.reference-parallax')){
    const rect=scene.getBoundingClientRect();if(rect.bottom<0||rect.top>env.innerHeight)continue;
    scene.style.setProperty('--editorial-shift',(motion.matches?0:(sceneProgress(rect.top,rect.height,env.innerHeight)-.5)*60)+'px');

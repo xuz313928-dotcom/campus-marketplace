@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "0b600e45-e855-4657-a1a0-8cf1a010fb7c",
-  "verifiedAt": "2026-12-12T08:26:05.873Z",
+  "deploymentId": "c5b8b066-9c55-4cad-9fc7-8c18a5371dd8",
+  "verifiedAt": "2026-12-12T08:43:25.158Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 792,
-  "staticAssetBytes": 27917558,
+  "staticAssetFiles": 736,
+  "staticAssetBytes": 27217846,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -6225,6 +6225,21 @@
       0
     ],
     "frontendTestsPassed": 1021,
+    "publicHashChecksPassed": 6,
+    "bindingsPreserved": 12,
+    "workerUnchanged": true
+  },
+  "defaultPhotoMotionWeb": {
+    "versionId": "44d16632-c691-430a-a523-91809ef5cb5a",
+    "previewWidths": [
+      1280,
+      1152,
+      863,
+      390
+    ],
+    "defaultEnabled": true,
+    "manualOptOut": true,
+    "frontendTestsPassed": 1025,
     "publicHashChecksPassed": 6,
     "bindingsPreserved": 12,
     "workerUnchanged": true
