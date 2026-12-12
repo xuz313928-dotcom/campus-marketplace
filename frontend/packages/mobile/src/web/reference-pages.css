@@ -337,10 +337,10 @@ html.campus-web[data-web-page] .web-nav .web-nav-link.is-current .web-link-label
     min-height: 44px !important;
     padding: clamp(8px, 1.4svh, 14px) 0 !important;
   }
-  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"]) .web-header {
+  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"],[data-web-page="mine-index"],[data-web-page="orders-index"],[data-web-page="messages-index"]) .web-header {
     transition: translate .42s var(--reference-expo-out);
   }
-  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"])[data-market-header="away"] .web-header:not(:focus-within):not(:has([aria-expanded=true])) {
+  html.campus-web:is([data-web-page="search-index"],[data-web-page="community-index"],[data-web-page="community-detail"],[data-web-page="goods-detail"],[data-web-page="goods-reviews"],[data-web-page="notifications-detail"],[data-web-page="mine-index"],[data-web-page="orders-index"],[data-web-page="messages-index"])[data-market-header="away"] .web-header:not(:focus-within):not(:has([aria-expanded=true])) {
     translate: 0 -115%;
   }
 }
@@ -355,7 +355,7 @@ html.campus-web[data-web-page] .web-nav .web-nav-link.is-current .web-link-label
     min-width: max-content !important;
     scroll-snap-align: start;
   }
-  html.campus-web[data-web-page="search-index"] .web-header .web-mobile-menu-toggle {
+  html.campus-web:is([data-web-page="search-index"],[data-web-page="mine-index"],[data-web-page="orders-index"],[data-web-page="messages-index"]) .web-header .web-mobile-menu-toggle {
     left: auto !important;
     right: 14px !important;
     top: 14px !important;

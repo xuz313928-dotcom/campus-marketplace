@@ -1,15 +1,10 @@
 <template>
-  <view class="page messages-page">
+  <view class="page messages-page account-sheet account-index">
     <PageHeader title="消息与预约" />
     <view class="hub-switch">
-      <view class="hub-switch-tabs">
+      <view class="hub-switch-tabs" role="group" aria-label="消息分区">
         <button role="button" tabindex="0" :class="['hub-switch-tab',activeSection==='messages'&&'is-selected']" :aria-pressed="activeSection==='messages'" aria-controls="message-conversations" @click="switchSection('messages')" @keydown.enter.space.prevent="switchSection('messages')">私信</button>
         <button role="button" tabindex="0" :class="['hub-switch-tab',activeSection==='reservations'&&'is-selected']" :aria-pressed="activeSection==='reservations'" aria-controls="message-reservations" @click="switchSection('reservations')" @keydown.enter.space.prevent="switchSection('reservations')">预约</button>
-      </view>
-      <view v-if="activeSection==='messages'&&(webPortal||auth.accessToken)" class="hub-actions">
-        <button role="button" tabindex="0" class="hub-notice" aria-label="打开系统通知" @click="go('/pages/notifications/index')" @keydown.enter.prevent="go('/pages/notifications/index')"><uni-icons type="notification" :size="20" color="var(--brand-muted)"/><uni-badge v-if="notificationCount!==null&&notificationCount>0" class="hub-notice-badge" :text="String(notificationCount)" :max-num="99" size="small"/><text class="hub-notice-label">通知</text></button>
-        <button role="button" tabindex="0" :class="['hub-icon',searchVisible&&'is-active']" :disabled="!auth.accessToken" :aria-expanded="!!searchVisible" aria-label="搜索会话" @click="toggleSearch" @keydown.enter.prevent="toggleSearch"><uni-icons type="search" :size="22" color="var(--brand-muted)"/></button>
-        <button role="button" tabindex="0" class="hub-icon" :disabled="!auth.accessToken||loading" aria-label="刷新消息" @click="refresh" @keydown.enter.prevent="refresh"><uni-icons type="refreshempty" :size="21" color="var(--brand-muted)"/></button>
       </view>
     </view>
     <view v-if="!webPortal&&!auth.accessToken" class="hub-login">
@@ -20,11 +15,15 @@
     <template v-else-if="activeSection==='messages'">
     <view id="message-conversations" class="inbox-panel">
       <view class="inbox-toolbar">
-        <view class="inbox-tabs">
+        <view class="inbox-tabs" role="group" aria-label="私信筛选">
           <button role="button" tabindex="0" :class="['inbox-tab', !unreadOnly && 'is-selected']" :aria-pressed="!unreadOnly" @click="unreadOnly=false" @keydown.enter.prevent="unreadOnly=false">全部</button>
           <button role="button" tabindex="0" :class="['inbox-tab', unreadOnly && 'is-selected']" :aria-pressed="unreadOnly" @click="unreadOnly=true" @keydown.enter.prevent="unreadOnly=true">未读</button>
         </view>
-
+        <view class="hub-actions">
+          <button role="button" tabindex="0" class="hub-notice" aria-label="打开系统通知" @click="go('/pages/notifications/index')" @keydown.enter.prevent="go('/pages/notifications/index')"><uni-icons type="notification" :size="20" color="var(--brand-muted)"/><uni-badge v-if="notificationCount!==null&&notificationCount>0" class="hub-notice-badge" :text="String(notificationCount)" :max-num="99" size="small"/><text class="hub-notice-label">通知</text></button>
+          <button role="button" tabindex="0" :class="['hub-icon',searchVisible&&'is-active']" :disabled="!auth.accessToken" :aria-expanded="!!searchVisible" aria-label="搜索会话" @click="toggleSearch" @keydown.enter.prevent="toggleSearch"><uni-icons type="search" :size="22" color="var(--brand-muted)"/></button>
+          <button role="button" tabindex="0" class="hub-icon" :disabled="!auth.accessToken||loading" aria-label="刷新消息" @click="refresh" @keydown.enter.prevent="refresh"><uni-icons type="refreshempty" :size="21" color="var(--brand-muted)"/></button>
+        </view>
       </view>
       <template v-if="auth.accessToken">
         <view v-if="searchVisible" class="inbox-search"><uni-search-bar v-model="searchText" :focus="searchShown" placeholder="搜索已加载的联系人、消息" :radius="10" bg-color="var(--brand-paper)" text-color="var(--brand-ink)" cancel-button="always" cancel-text="取消" :maxlength="100" @cancel="closeSearch" /></view>
@@ -71,6 +70,7 @@
 </template>
 
 <script setup>
+import {revealAccountList} from '../../lib/account-list.mjs';
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {rememberConversationEntry} from '../../lib/conversation-entry.mjs';
@@ -171,7 +171,7 @@ async function refresh(){
 }
 function switchSection(section){
   if((section!=='messages'&&section!=='reservations')||section===activeSection.value)return;
-  activeSection.value=section;searchShown.value=false;
+  revealAccountList();activeSection.value=section;searchShown.value=false;
   syncDesktopFilters('/pages/messages/index',{section:section==='reservations'?'reservations':null});
   uni.hideKeyboard?.();stopSync();pager.cancel();noticeVersion++;noticeLoading.value=false;
   if(active.value&&section==='messages'&&auth.accessToken){startSync();void refresh();}

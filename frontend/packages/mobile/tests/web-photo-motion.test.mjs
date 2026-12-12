@@ -1,6 +1,7 @@
+import {revealAccountList} from '../src/lib/account-list.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {photosEnabled,photoFrame,createPhotoMotion} from '../src/web/photo-motion.mjs';
+import {readPhotoSetting,photosEnabled,photoFrame,createPhotoMotion} from '../src/web/photo-motion.mjs';
 
 const frame=(kind,top,narrow=false)=>photoFrame(kind,top,400,800,narrow,300);
 test('cover opens to the viewport and returns to its original frame on backscroll',()=>{
@@ -96,4 +97,36 @@ test('article photos and transaction thumbnails reach native size without clippi
   assert.equal(frame(kind,200).zoom,1);
   assert.equal(frame(kind,-400).zoom,1);
  }
+});
+
+test('account headings shrink on departure and recover on reverse scroll',()=>{
+ for(const narrow of [true,false]){
+  const title=y=>photoFrame('accountTitle',230-y,70,760,narrow,y).zoom;
+  assert.equal(title(0),1);
+  assert.ok(title(175)<title(35));
+  assert.ok(title(500)>=.72);
+  assert.equal(title(0),1);
+ }
+});
+test('account row media settles at reading size and shrinks back at the edges',()=>{
+ for(const narrow of [true,false]){
+  const row=y=>photoFrame('accountRow',y,130,760,narrow,50).zoom;
+  assert.ok(row(730)<row(620));
+  assert.equal(row(340),1);
+  assert.ok(row(-30)<row(340));
+  assert.equal(row(340),1);
+ }
+});
+
+test('mobile and desktop account effects share the explicit off setting',()=>{
+ assert.equal(readPhotoSetting({}),true);
+ assert.equal(readPhotoSetting({localStorage:{getItem:()=>null}}),true);
+ assert.equal(readPhotoSetting({localStorage:{getItem:()=> 'off'}}),false);
+});
+test('switching sections only repositions a visible list already scrolled past its start',()=>{
+ const visited=[];
+ const list=(top,height)=>({getBoundingClientRect:()=>({top,height}),scrollIntoView:()=>visited.push(top)});
+ const doc={querySelectorAll:()=>[list(-200,0),list(110,500),list(-320,900)]};
+ revealAccountList(doc);
+ assert.deepEqual(visited,[-320]);
 });

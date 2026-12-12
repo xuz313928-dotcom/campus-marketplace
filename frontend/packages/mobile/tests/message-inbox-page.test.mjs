@@ -1,3 +1,4 @@
+import {revealAccountList} from '../src/lib/account-list.mjs';
 import {rememberConversationEntry,takeConversationEntry} from '../src/lib/conversation-entry.mjs';
 import {consumeTabContext,queueTabContext} from '../src/lib/tab-context.mjs';
 import {openDesktopPage} from '../src/lib/desktop-context.mjs';
@@ -18,7 +19,7 @@ const row = (id, extra={}) => ({conversationId:String(id),otherUserId:'2',otherU
 const result = (content, last=true, totalElements=content.length) => ({content,last,totalElements,size:30});
 function page(handler=async path=>path.startsWith('/notifications')?0:result([])) {
   const auth=reactive({accessToken:'token-a',user:{id:1}}),scope=effectScope(),hooks={},calls=[],routes=[],timers=new Map();let timerId=0;
-  const deps={rememberConversationEntry,consumeTabContext,syncDesktopFilters,listenDesktopTabOptions,ref,computed,watch,nextTick,pageAccount,createPageSession,usePagedList,pageInfo,supportEntryPath,...display,auth,
+  const deps={revealAccountList,rememberConversationEntry,consumeTabContext,syncDesktopFilters,listenDesktopTabOptions,ref,computed,watch,nextTick,pageAccount,createPageSession,usePagedList,pageInfo,supportEntryPath,...display,auth,
     request:async(path,...args)=>{calls.push({path,args});return handler(path,...args);},
     go:url=>routes.push({url}),media:value=>value,
     setInterval:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,delay});return id;},clearInterval:id=>timers.delete(id),

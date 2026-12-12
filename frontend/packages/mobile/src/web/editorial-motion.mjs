@@ -1,4 +1,4 @@
-import {createPhotoMotion} from './photo-motion.mjs';
+import {createPhotoMotion,readPhotoSetting} from './photo-motion.mjs';
 import {headerPosition} from './business.mjs';
 // Native-scroll choreography measured from the user's positive.co.jp mirror.
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -9,7 +9,9 @@ export function storyFrame(index,progress,count){const step=clamp(progress)*Math
 export function installEditorialMotion(env=window){
  const doc=env.document,root=doc.documentElement,motion=env.matchMedia('(prefers-reduced-motion: reduce)');
  let previous=0,frame=null,disposed=false;const enhanced=new Set();
- const photos=root.classList?.contains("campus-web") ? createPhotoMotion(env,schedule) : null;
+ const mobile=root.classList?.contains('campus-mobile');
+ const mobilePhotos=mobile && readPhotoSetting(env);
+ const photos=mobile||root.classList?.contains('campus-web') ? createPhotoMotion(env,schedule,mobile) : null;
  function render(){
   frame=null;if(disposed)return;
   root.dataset.webScrolled=env.scrollY>48?'true':'false';
@@ -20,8 +22,8 @@ export function installEditorialMotion(env=window){
    if(cover)root.dataset.coverPassed=cover.getBoundingClientRect().bottom<env.innerHeight*.82?'true':'false';
    else delete root.dataset.coverPassed;
   }
-  const still = photos ? root.dataset.photoMotion === 'off' : motion.matches;
-  photos?.render(still);
+  const still = photos && !mobile ? root.dataset.photoMotion === 'off' : motion.matches;
+  photos?.render(mobile ? !mobilePhotos : still);
   const chrome=Number.parseFloat(env.getComputedStyle?.(root).getPropertyValue('--reference-chrome'))||0;
   const footer=doc.querySelector('.web-footer[data-photo-footer]');
   if(footer){const rect=footer.getBoundingClientRect();root.dataset.webFooter=rect.top<=chrome||rect.bottom<=env.innerHeight+1&&rect.top<env.innerHeight?'true':'false';footer.style.setProperty('--footer-shift',(still?1:footerFrame(rect.top,rect.height,env.innerHeight))+'%');}else delete root.dataset.webFooter;

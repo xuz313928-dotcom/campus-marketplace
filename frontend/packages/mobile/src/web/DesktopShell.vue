@@ -59,7 +59,7 @@
   <LoginPrompt v-if="loginOpen" :redirect="loginTarget" :logo="media(sitePresentation.branding.logoUrl)" @close="loginOpen=false" @authenticated="onAuthenticated"/>
 </template>
 <script setup>
-import {photosEnabled} from './photo-motion.mjs';
+import {motionKey,readPhotoSetting} from './photo-motion.mjs';
 import WebStartup from './WebStartup.vue';
 import {claimWebStartup,startupStateEvent} from './startup.mjs';
 import {preparePage,preparePageIntent} from '../lib/page-intent.js';
@@ -90,7 +90,7 @@ import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
 watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
-const motionKey='campus-web-photo-motion';
+
 const photoMotion=ref(true);
 function applyPhotos(enabled){
   photoMotion.value=enabled;
@@ -98,9 +98,7 @@ function applyPhotos(enabled){
   window.dispatchEvent(new Event('campus-photo-motion'));
 }
 function readPhotoPreference(){
-  let stored;
-  try{stored=localStorage.getItem(motionKey);}catch{ /* Browser storage may be disabled. */ }
-  applyPhotos(photosEnabled(stored));
+  applyPhotos(readPhotoSetting(window));
 }
 function togglePhotos(){
   applyPhotos(!photoMotion.value);

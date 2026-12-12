@@ -1,6 +1,11 @@
 // Keep geometry on stable frames. Only the image layers move, so reversing a
 // scroll or jumping to a restored position yields the same frame.
+const accountScenes = {
+  accountTitle: '.account-sheet > .page-heading',
+  accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
+};
 const scenes = {
+  ...accountScenes,
   cover: '.market-window',
   strip: '.market-opening .showcase',
   print: '.life-print',
@@ -8,15 +13,20 @@ const scenes = {
   feature: '.dept-community-photo, .post-card-media',
   banner: '.community-cover-stage',
   article: '.goods-reading .detail-photo, .notification-goods-photo',
-  thumb: '.reservation-thumb, uni-image.journal-order-image, uni-image.reviews-product-image, .post-goods > uni-image',
+  thumb: '.reservation-thumb:not(.account-sheet *), uni-image.journal-order-image:not(.account-sheet *), uni-image.reviews-product-image, .post-goods > uni-image',
   card: '.goods-card .goods-photo-wrap, .mine-product-cover',
   gallery: '.goods-page .photo-stage, .post-detail .post-gallery'
 };
-const selector = Object.values(scenes).join(', ');
+
 const clamp = x => Math.max(0, Math.min(1, x));
 const units = { zoom: '', width: '', shift: '%', pin: 'px', dim: '' };
 
 // A missing (or unavailable) site preference means scroll effects are on.
+export const motionKey = 'campus-web-photo-motion';
+export function readPhotoSetting(env) {
+  try { return photosEnabled(env.localStorage.getItem(motionKey)); }
+  catch { return true; }
+}
 export function photosEnabled(stored) { return stored !== 'off'; }
 
 export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
@@ -25,6 +35,15 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
   const center = clamp(travel * 2);
   const exit = clamp(-top / height);
   switch (kind) {
+    case 'accountTitle': {
+      const distance = Math.max(1, top + scrollY + height);
+      return { zoom: 1 - (narrow ? .2 : .26) * clamp(scrollY / distance) };
+    }
+    case 'accountRow': {
+      const span = Math.min(viewport * .32, height * 1.65);
+      const reveal = clamp(Math.min(entered, top + height) / Math.max(1, span));
+      return { zoom: .8 + .2 * reveal };
+    }
     case 'cover': {
       const open = clamp(scrollY / Math.max(1, scrollY + top));
       return { width: narrow ? 1 : 1 + open / 15, zoom: 1 + .14 * open + .18 * exit };
@@ -58,7 +77,9 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
   }
 }
 
-export function createPhotoMotion(env, schedule) {
+export function createPhotoMotion(env, schedule, mobile = false) {
+  const targets = mobile ? {...accountScenes, card: '.account-sheet .mine-product-cover', feature: '.account-sheet .post-card-media'} : scenes;
+  const selector = Object.values(targets).join(', ');
   const tracked = new Map();
   const visible = new Set();
   let dirty = true;
@@ -81,7 +102,7 @@ export function createPhotoMotion(env, schedule) {
     for (const node of tracked.keys()) if (!next.has(node)) forget(node);
     for (const node of next) {
       if (tracked.has(node)) continue;
-      tracked.set(node, Object.keys(scenes).find(kind => node.matches(scenes[kind])));
+      tracked.set(node, Object.keys(targets).find(kind => node.matches(targets[kind])));
       if (observer) observer.observe(node);
       else visible.add(node);
     }

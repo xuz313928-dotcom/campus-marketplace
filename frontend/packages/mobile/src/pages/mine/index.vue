@@ -1,5 +1,5 @@
 <template>
-  <view class="page personal-page account-studio" :class="{'is-guest':!auth.accessToken}">
+  <view class="page personal-page account-studio account-sheet" :class="{'is-guest':!auth.accessToken}">
     <PageHeader title="个人中心"/>
     <view class="personal-hero">
       <view class="personal-hero-copy">

@@ -127,7 +127,7 @@ html.campus-web[data-photo-motion="on"] #app .community-cover-stage:has(:focus-v
 html.campus-web[data-photo-motion="on"] .community-cover-stage:has(:focus-visible) .community-hero::after { opacity: 0; }
 
 /* The image, never its button or text, settles as it comes into view. */
-html.campus-web[data-photo-motion="on"] :is(.detail-photo, .notification-goods-photo, .reservation-thumb) > uni-image,
+html.campus-web[data-photo-motion="on"] :is(.detail-photo, .notification-goods-photo, .reservation-thumb:not(.account-sheet *)) > uni-image,
 html.campus-web[data-photo-motion="on"] :is(uni-image.journal-order-image, uni-image.reviews-product-image, .post-goods > uni-image) {
   scale: var(--photo-zoom, 1);
 }

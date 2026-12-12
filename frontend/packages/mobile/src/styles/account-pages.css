@@ -1,0 +1,198 @@
+/* Company/profile and News in the supplied reference: profile links on the
+   right, filters on the left. The heading straddles the paper boundary. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet {
+  --reference-boundary: clamp(240px, 23.89vw, 380px);
+  --reference-title-size: clamp(68px, 7.64vw, 112px);
+  --reference-section-gap: clamp(76px, 8vw, 124px);
+  --rail: clamp(155px, 14vw, 216px);
+  --gutter: clamp(36px, 8vw, 135px);
+  --row-photo: clamp(98px, 9vw, 144px);
+  --pin-top: calc(var(--reference-chrome) + 16px);
+  --reference-page-edge: max(3.125vw, (100% - 1370px) / 2);
+  scroll-margin-top: calc(var(--reference-chrome) + var(--reference-title-size) + 12px);
+  padding-top: var(--reference-section-gap) !important;
+  padding-bottom: max(80px, env(safe-area-inset-bottom)) !important;
+  min-height: calc(100svh - var(--reference-boundary)) !important;
+}
+
+#app .page.account-sheet .edition-letter-mask {padding-bottom: .22em; margin-bottom: -.22em}
+#app .account-sheet .page-heading-edition {font-family:Forum,serif !important; letter-spacing:0; scale: var(--photo-zoom,1); transform-origin: center}
+#app .account-sheet :is(.personal-avatar,.conversation-avatar,.journal-order-image,.reservation-thumb) {
+  scale: var(--photo-zoom,1);
+}
+#app .account-sheet .mine-product-image {scale: var(--photo-zoom,1)}
+html.campus-mobile #app .account-sheet .post-card-media > uni-image {
+  scale: calc(var(--photo-width,1) * var(--photo-zoom,1));
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet
+:is(.hub-switch,.journal-controls,.inbox-panel,.message-reservations,.reservation-inbox,.journal-content) {
+  min-width: 0; width: 100%; box-sizing: border-box;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+}
+#app .account-sheet :is(.journal-tools,.inbox-toolbar,.reservation-mobile-tools) {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 54px; margin: 0 !important; padding: 0 0 10px !important;
+  border-bottom: 1px solid var(--brand-line);
+}
+#app .account-sheet .journal-result-count {padding:0; font-size: 15px; margin: 0; color: var(--brand-muted)}
+#app .account-sheet :is(.journal-header-tools,.hub-actions) {display:flex; align-items:center; gap: 8px}
+#app .account-sheet :is(.hub-icon,.journal-refresh,.hub-notice,.reservation-mobile-refresh) {
+  min-height: 44px; min-width: 44px; justify-content:center;
+}
+#app .account-sheet .reservation-mobile-tools .status-select {min-width:0; flex: 1; max-width:185px}
+#app .account-sheet .reservation-mobile-refresh {margin-left:auto}
+#app .account-sheet .status-select select {
+  background-color:transparent; border-radius:0; border:0; border-bottom:1px solid var(--brand-line);
+  min-height:44px; padding: 8px 5px; color:var(--brand-ink); font-size:15px;
+}
+#app .account-sheet :is(.hub-switch-tabs,.journal-roles,.inbox-tabs) {display:flex; gap:24px; padding:0; background:transparent}
+html:is(.campus-mobile,.campus-web) body #app .account-sheet :is(.hub-switch-tabs,.journal-roles,.inbox-tabs) uni-button {
+  position:relative; margin:0; padding:0 !important; min-width:44px; min-height:46px; display:flex; align-items:center; justify-content:center;
+  border:0; border-radius:0; box-shadow:none; background:transparent !important;
+  font-size:17px !important; font-weight:400; color:var(--brand-muted); line-height:1.5;
+}
+#app .page.account-sheet :is(.hub-switch-tabs,.journal-roles,.inbox-tabs) uni-button::before {content:none}
+html:is(.campus-mobile,.campus-web) body #app .account-sheet :is(.hub-switch-tabs,.journal-roles,.inbox-tabs) uni-button[aria-pressed=true] {
+  color:var(--brand-accent) !important; box-shadow: inset 0 -1px var(--brand-accent);
+}
+#app .account-sheet .inbox-tabs .inbox-tab {font-size:15px !important}
+#app .account-sheet .inbox-tabs {gap:12px}
+
+/* Keep the clickable order surface stable while only its photo moves. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order {
+  display:grid; grid-template-columns:var(--row-photo) minmax(0,1fr) auto;
+  align-items:center; gap:8px 24px; padding:26px 0 !important;
+}
+#app .account-index .journal-order-body,.account-index .journal-order-copy {display:contents}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order-image {
+  grid-area:1 / 1 / 4; width:100% !important; height:auto !important; aspect-ratio: 1.16;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order-heading {
+  grid-area:1 / 2 / 2 / -1; margin:0 !important; color:var(--brand-muted); min-width:0;
+}
+#app .account-index .journal-order-heading > uni-text:first-child {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#app .account-index .journal-order-title {grid-area:2 / 2 / 3 / -1; padding:0}
+#app .account-index .journal-order-date {grid-area:3 / 2; margin:0; font-variant-numeric:tabular-nums}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order-amount {
+  grid-area:3 / 3; margin:0 !important; font-weight:500; font-size:20px !important; overflow-wrap:anywhere;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order-footer {
+  display:flex; position:static; grid-area:4 / 2 / 5 / -1; margin:0 !important;
+}
+
+#app .account-index .journal-order:focus-visible {outline:2px solid var(--brand-accent);outline-offset:2px}
+#app .account-sheet .reservation-card {
+  padding: 22px 0 !important; margin:0; border:0; border-bottom:1px solid var(--brand-line);
+  background:transparent; border-radius:0;
+}
+#app .account-sheet .reservation-thumb {flex:0 0 var(--row-photo) !important; width:var(--row-photo); height:auto; aspect-ratio:1.16; border-radius:0}
+#app .account-sheet .reservation-main {align-items:center; gap:20px}
+#app .account-sheet .reservation-footer {background:transparent !important;margin-left:calc(var(--row-photo) + 20px); padding:0; margin-top:4px; border:0}
+#app .account-sheet .reservation-goods-title {font-size:17px; font-weight:500; overflow-wrap:anywhere}
+#app .account-sheet .reservation-status {flex:none}
+#app .account-sheet .reservation-actions {flex-wrap:wrap}
+#app .account-sheet .reservation-action {border-radius:0; min-height:44px}
+#app .account-sheet .reservation-main {padding-inline:0}
+#app .account-sheet .reservation-title-row {align-items:baseline; gap:8px}
+#app .account-sheet .reservation-copy {min-width:0}
+#app .account-sheet .journal-order-amount {max-width:32vw; text-align:right}
+#app .account-sheet .reservation-meta {font-size:14px; line-height:1.6; overflow-wrap:anywhere}
+#app .account-sheet .conversation-row {gap:20px}
+#app .account-sheet .conversation-avatar {border-radius:0}
+#app .account-sheet .conversation-preview {margin-top:4px}
+#app .account-sheet .conversation-name {font-weight:500}
+
+/* Profile page: identity and publications share a column with service links
+   aligned to their right, like the profile page of the reference. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-hero {
+  padding:0 0 30px !important; margin:0 0 26px !important; background:transparent !important;
+  border:0 !important; border-bottom:1px solid var(--brand-line) !important; border-radius:0;
+}
+#app .page.account-sheet.personal-page .personal-hero-copy {display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:center}
+#app .page.account-sheet.personal-page .personal-avatar {
+  width:clamp(76px,9vw,134px); height:auto; aspect-ratio:1; border-radius:0;
+  color:var(--brand-accent); background:var(--brand-accent-soft); font-size:36px;
+}
+#app .page.account-sheet.personal-page .personal-identity {min-width:0; justify-self:start}
+#app .page.account-sheet.personal-page .personal-credit {grid-area:1 / 2; margin:0; min-height:44px; color:var(--brand-accent-ink)}
+#app .page.account-sheet.personal-page .personal-bio {grid-column:1/-1; overflow-wrap:anywhere}
+#app .page.account-sheet.personal-page .personal-collection {min-width:0; margin:0; border:0}
+#app .account-sheet .mine-goods-grid {gap:32px 20px}
+#app .page.account-sheet :is(.mine-product,.mine-product-cover,.mine-product-image,.post-card-media) {border-radius:0 !important}
+@media (min-width:900px) {
+  html.campus-web[data-web-page] body #app .page.account-sheet {
+    display:grid !important; align-items:start; column-gap:var(--gutter); row-gap:0; align-content:start;
+    grid-template-columns:var(--rail) minmax(0,1fr) !important;
+  }
+  html.campus-web[data-web-page] body #app .page.personal-page.account-sheet {
+    grid-template-columns:minmax(0,1fr) var(--rail) !important;
+    padding-inline: max(5vw, (100% - 1300px) / 2) !important;
+  }
+  html.campus-web[data-web-page] body #app .page.account-sheet.personal-page
+    :is(.personal-hero,.personal-collection,.personal-sync,.personal-trade-overview) {grid-column:1; grid-row:auto}
+  html.campus-web[data-web-page] body #app .page.account-sheet.personal-page .personal-services {grid-column:2; grid-row:1 / span 4}
+  #app .account-sheet :is(.personal-services,.hub-switch,.journal-controls) {
+    position:sticky; top:var(--pin-top); align-self:start;
+    max-height:calc(100svh - var(--pin-top) - 12px); overflow:auto;
+  }
+  #app .account-index :is(.hub-switch,.journal-controls,.hub-switch-tabs,.journal-roles) {
+    display:flex; flex-direction:column; gap:8px; width:100%; align-items:stretch;
+  }
+  html.campus-web[data-web-page] body #app .account-sheet :is(.hub-switch-tabs,.journal-roles) uni-button {
+    width:100%; justify-content:flex-start; text-align:left; min-height:54px;
+    border-bottom:1px solid var(--brand-line); font-size:16px !important;
+  }
+  #app .account-sheet .journal-controls .status-select {width:100%; margin-top:15px}
+  #app .account-sheet .message-reservations,.account-sheet .hub-login {grid-column:2}
+  #app .account-sheet .mine-goods-grid {grid-template-columns: repeat(3,minmax(0,1fr)) !important}
+  #app .account-sheet .personal-service-links uni-button {justify-content:flex-start; text-align:left}
+}
+@media (max-width:899px) {
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet {
+    display:block !important;
+    --reference-boundary:clamp(140px,39vw,222px);
+    --reference-title-size:clamp(46px,14vw,84px);
+    --reference-section-gap:clamp(48px,13vw,78px);
+    --row-photo:clamp(76px,23vw,120px);
+    --reference-page-edge: 4vw;
+    padding-inline: var(--reference-page-edge) !important;
+    --pin-top:var(--reference-chrome);
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index :is(.journal-controls,.hub-switch) {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    position:sticky; top:var(--pin-top); z-index:5; min-height:54px;
+    background:var(--brand-canvas) !important; border-bottom:1px solid var(--brand-line) !important;
+  }
+  #app .account-sheet :is(.journal-roles,.hub-switch-tabs) {gap:18px}
+  #app .account-sheet .journal-controls .status-select {min-width:0; width:112px}
+  #app .account-sheet .journal-controls select {border:0; padding:0; text-align:right}
+  #app .account-sheet :is(.journal-tools,.inbox-toolbar,.reservation-mobile-tools) {min-height:56px; padding:4px 0 !important; gap:8px}
+  #app .account-sheet .hub-actions {gap:0}
+  #app .account-sheet .hub-notice-label {display:none}
+  #app .account-sheet .reservation-mobile-tools .status-select {max-width:none}
+  #app .account-sheet .reservation-mobile-tools select {border:0; padding-left:0}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index .journal-order {
+    gap:4px 14px; padding:18px 0 !important; grid-template-columns:var(--row-photo) minmax(0,1fr) auto;
+  }
+  #app .account-sheet .journal-order .journal-order-date {font-size:13px !important}
+  #app .account-sheet .reservation-main {gap:14px}
+  #app .account-sheet .reservation-footer {margin-left:calc(var(--row-photo) + 14px); flex-wrap:wrap}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page
+    :is(.personal-collection,.personal-sync,.personal-services,.personal-trade-overview) {margin-inline:0 !important}
+  #app .page.account-sheet.personal-page .personal-hero-copy {display:flex; flex-direction:column; align-items:flex-start; gap:6px}
+  #app .page.account-sheet.personal-page .personal-avatar {width:72px; font-size:26px}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-name {font-size:clamp(24px,6.4vw,34px) !important}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-bio {margin:10px 0 0 !important}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-content-tab {font-size:18px !important}
+  #app .account-sheet .personal-collection-nav {gap:16px}
+  #app .account-sheet .mine-goods-grid {gap:24px 12px;grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  html.campus-web[data-web-page] body #app .page.account-sheet .personal-service-links {display:grid !important;grid-template-columns:1fr 1fr;gap:0 16px}
+}
+@media (hover:hover) and (pointer:fine) {
+  #app .account-sheet :is(.mine-product-image,.reservation-thumb uni-image,.journal-order-image > div) {
+    transition:transform .55s var(--reference-expo-out);
+  }
+  #app .account-sheet :is(.mine-product:hover .mine-product-image,.reservation-main:hover .reservation-thumb uni-image,.journal-order:hover .journal-order-image > div) {
+    transform:scale(1.1);
+  }
+}
