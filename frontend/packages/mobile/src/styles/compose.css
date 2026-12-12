@@ -1,0 +1,157 @@
+/* Contact: full-width masthead over a narrower form. Separate the media
+   column from fields so previews never move a focused input on desktop. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) {
+  --compose-gap:clamp(28px,5vw,86px);
+  --compose-top:calc(var(--reference-chrome) + 20px);
+  width:min(93.75%,1390px) !important; max-width:none !important;
+  margin:clamp(40px,calc(21.25vw - var(--reference-chrome)),150px) auto 0 !important;
+  padding:0 0 calc(110px + env(safe-area-inset-bottom)) !important;
+  display:block !important; background:var(--brand-paper) !important;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) .page-heading[data-page-kind="form"] {
+  padding:0 0 clamp(12px,1vw,20px) !important; margin:0 0 clamp(32px,5.6vw,92px) !important;
+  height:auto !important; min-height:0 !important; border-bottom:1px solid var(--brand-line) !important;
+}
+#app .page:is(.listing-editor,.story-editor) .page-heading-edition {
+  scale:var(--photo-zoom,1); transform-origin:left center; font-family:Forum,serif !important;
+}
+#app .page:is(.listing-editor,.story-editor) .edition-letter-mask {padding-bottom:.23em; margin-bottom:-.23em}
+#app .compose-layout {
+  display:grid; grid-template-columns:minmax(0,41fr) minmax(0,53fr);
+  align-items:start; gap:var(--compose-gap); max-width:1180px; width:91%; margin:auto;
+}
+#app .compose-layout > * {min-width:0; box-sizing:border-box}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) .compose-layout
+:is(.photo-card,.information-card,.writing-card,.cover-panel,.video-editor,.publish-settings) {
+  display:block !important; width:100% !important; min-width:0; max-width:none !important;
+  padding:0 !important; margin:0 !important; background:transparent !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important;
+}
+#app .compose-layout .photo-card .section-heading {display:flex; align-items:baseline; justify-content:space-between; margin:0 0 16px; border:0; padding:0}
+#app .compose-layout .photo-count,#app .compose-layout .word-count {font-variant-numeric:tabular-nums; font-size:14px}
+html:is(.campus-web,.campus-mobile) body #app .compose-layout :is(.publish-photos,.photo-strip) {
+  display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:10px !important; width:100%; padding:0 !important; margin:0; overflow:visible;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .compose-layout :is(.publish-photo,.photo-strip .photo,.photo-add,.unified-media-entry,.video-empty) {
+  display:flex !important; box-sizing:border-box; align-items:center; justify-content:center;
+  position:relative; margin:0 !important; padding:0 !important; width:100% !important;
+  border-radius:0 !important; height:auto !important; min-height:0 !important; aspect-ratio:1;
+  overflow:hidden; background:var(--brand-canvas) !important;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .compose-layout :is(.publish-photo:first-child,.photo-strip .photo:first-child,.photo-add:only-child,.unified-media-entry,.video-empty) {
+  grid-column:1/-1; aspect-ratio:1.35; max-height:44svh;
+}
+html:is(.campus-web,.campus-mobile) body #app .compose-layout :is(.photo-preview,.photo-preview > uni-image,.photo-strip .photo > uni-image) {
+  position:absolute !important; inset:0; display:block; margin:0 !important; padding:0 !important; border:0 !important;
+  border-radius:0 !important; width:100% !important; height:100% !important; min-height:0 !important;
+}
+#app .compose-layout :is(.photo-preview,.photo-strip .photo) > uni-image {scale:var(--photo-zoom,1)}
+#app .compose-layout .photo-strip .photo .remove {width:36px; height:36px; padding:0; line-height:36px; font-size:22px; border-radius:0}
+#app .compose-layout .photo-strip .photo .cover {min-height:32px; font-size:13px; padding-inline:8px}
+#app .compose-layout :is(.photo-add,.unified-media-entry,.video-empty) {
+  flex-direction:column; gap:12px; border:1px solid var(--brand-line) !important; cursor:pointer;
+  transition:border-color .25s, color .25s;
+}
+#app .compose-layout :is(.photo-add,.unified-media-entry,.video-empty):is(:hover,:focus-visible) {
+  border-color:var(--brand-accent) !important; color:var(--brand-accent);
+}
+#app .compose-layout .unified-media-icon {background:transparent}
+#app .compose-layout .video-preview {border-radius:0; overflow:hidden}
+#app .compose-layout .video-preview uni-video {width:100%; height:clamp(200px,26vw,360px)}
+#app .compose-layout .cover-picker {margin:12px 0; min-height:44px}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.listing-editor .compose-layout .information-card > .form-field {
+  position:relative; padding:0 0 24px !important; margin:0 0 26px !important;
+  border:0 !important; scroll-margin-top:var(--compose-top);
+}
+#app .compose-layout :is(.form-field,.writing-card)::after {
+  content:""; display:block; position:absolute; inset:auto 0 0; height:1px;
+  background:var(--brand-line); scale:var(--photo-progress,1) 1; transform-origin:left;
+}
+#app .compose-layout .field-heading {display:flex; align-items:center; min-height:30px; margin-bottom:12px}
+#app .compose-layout .writing-card {position:relative}
+#app .compose-layout .writing-card .uni-easyinput__content {border:0 !important; background:transparent !important}
+#app .compose-layout .writing-card .uni-easyinput__content-input {font-size:clamp(20px,2vw,28px) !important; padding-left:0 !important; height:60px}
+#app .compose-layout .writing-card .uni-easyinput__content-textarea {min-height:180px; line-height:1.8; margin:16px 0; padding:0; font-size:16px}
+#app .compose-layout .setting-row {padding-inline:0; min-height:60px}
+#app .compose-layout .uni-easyinput__content:is(:focus-within,.is-focused) {border-color:var(--brand-accent) !important}
+#app .compose-layout .condition-options .checklist-group {display:flex; flex-wrap:wrap; gap:8px}
+#app .compose-layout .condition-options .checklist-box {margin:0; min-height:40px; border-radius:0; box-sizing:border-box}
+#app .page.selling-page .listing-actions {align-items:center; gap:6px}
+html:is(.campus-web,.campus-mobile) body #app .page.selling-page .listing-actions uni-button {
+  margin:0 !important; padding:0 !important; min-height:44px; width:auto !important;
+  background:none !important; border:0 !important; font-size:14px !important; white-space:nowrap;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) :is(.publish-submit,.publish-bottom) uni-button {
+  display:flex !important; justify-content:center; align-items:center; min-height:48px; padding-block:0 !important;
+}
+#app .compose-layout :is(.photo-add:only-child,.unified-media-entry) > :first-child {scale:var(--photo-zoom,1)}
+@media(min-width:768px) {
+  #app .compose-layout .photo-add {min-width:0}
+  #app .page.listing-editor .submit-inner {justify-content:flex-end; gap:20px}
+  #app .page.listing-editor .submit-price {margin-right:auto}
+  #app .compose-layout > :is(.photo-card,.story-media):not(:has(:is(.photo,.publish-photo):nth-child(5),.video-preview)) {
+    position:sticky; top:var(--compose-top);
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) :is(.publish-submit,.publish-bottom) {
+    position:static !important; width:min(91%,1180px) !important; box-sizing:border-box;
+    margin:32px auto 0 !important; padding:20px 0 0 !important; border-top:1px solid var(--brand-line);
+  }
+  #app .compose-layout .writing-card .uni-easyinput__content-textarea {min-height:224px}
+}
+@media(min-width:768px) and (max-width:1023px) {
+  #app .page .compose-layout {width:100%; gap:28px}
+}
+@media(max-width:767px) {
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) {
+    width:calc(100% - 32px) !important; margin-top:clamp(26px,8vw,64px) !important;
+  }
+  #app .compose-layout {width:100%; grid-template-columns:minmax(0,1fr); gap:26px}
+  html.campus-mobile body #app .page:is(.listing-editor,.story-editor) .page-heading[data-page-kind="form"] .page-heading-title {
+    position:absolute !important; width:1px !important; height:1px !important; clip-path:inset(50%) !important; overflow:hidden !important;
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .compose-layout :is(.photo-add:only-child,.unified-media-entry,.video-empty) {aspect-ratio:2; max-height:235px}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.listing-editor,.story-editor) :is(.publish-submit,.publish-bottom) {
+    position:fixed !important; inset:auto 0 0 !important; width:100% !important; z-index:85;
+    box-sizing:border-box; background:var(--brand-paper); padding:10px 16px calc(10px + env(safe-area-inset-bottom)) !important;
+    margin:0 !important; border-top:1px solid var(--brand-line);
+  }
+  #app .page.story-editor:has(textarea:focus,input:focus) .publish-bottom {visibility:hidden}
+  #app .page.listing-editor .submit-inner .publish-button {flex:1; max-width:none; width:auto !important}
+  #app .compose-layout .writing-card .uni-easyinput__content-textarea {min-height:136px}
+}
+
+/* A single image spans the account form, including the longer registration view. */
+html.campus-web .el-dialog.campus-login-dialog {
+  display:grid; grid-template-columns:44% minmax(0,1fr);
+  width:min(880px,94vw) !important; border-radius:0; padding:0;
+  scroll-timeline:--account-scroll block; overscroll-behavior:contain;
+}
+html.campus-web .campus-login-dialog .el-dialog__header {display:contents}
+html.campus-web .campus-login-dialog .el-dialog__headerbtn {z-index:1; background:#fff}
+html.campus-web .campus-login-dialog .login-landscape {
+  grid-area:1/1/4/2; position:relative; overflow:clip; background:var(--brand-canvas);
+}
+.campus-login-dialog .login-landscape img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+html.campus-web .campus-login-dialog :is(.campus-login-brand,.el-dialog__body,.el-dialog__footer) {
+  grid-column:2; padding-inline:clamp(22px,3vw,42px); min-width:0;
+}
+html.campus-web .campus-login-dialog .campus-login-brand {padding-block:32px 24px; padding-right:54px}
+html.campus-web .campus-login-dialog .el-dialog__footer {padding-bottom:30px}
+@keyframes account-picture {from {scale:1} to {scale:1.16}}
+@supports(animation-timeline:scroll()) {
+  html.campus-web[data-photo-motion="on"] .campus-login-dialog .login-landscape img {
+    animation:account-picture linear both; animation-timeline:--account-scroll;
+  }
+}
+@media(max-width:799px) {
+  html.campus-web .el-dialog.campus-login-dialog {width:min(460px,94vw) !important; grid-template-columns:minmax(0,1fr)}
+  html.campus-web .campus-login-dialog :is(.campus-login-brand,.el-dialog__body,.el-dialog__footer) {grid-column:1; padding-inline:clamp(14px,5vw,26px)}
+  html.campus-web .campus-login-dialog .login-landscape {grid-area:1/1; height:clamp(76px,15svh,138px)}
+  html.campus-web .campus-login-dialog .campus-login-brand {padding-block:18px}
+}
+html.campus-mobile body #app .page.auth-page {padding:18px 18px 40px !important; background:var(--brand-paper)}
+#app .auth-page .account-landscape {height:clamp(110px,20svh,240px); overflow:hidden; margin-bottom:20px; background:var(--brand-canvas)}
+#app .auth-page .account-landscape > uni-image {display:block; width:100%; height:100%; scale:var(--photo-width,1)}
+html.campus-mobile body #app .page.auth-page .auth-card {padding:0 !important; border-radius:0; box-shadow:none}
+html.campus-mobile body #app .page.auth-page :is(.captcha-image,.code-button,.auth-submit) {border-radius:0}

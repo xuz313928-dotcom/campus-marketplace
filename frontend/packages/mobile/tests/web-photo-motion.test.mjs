@@ -172,3 +172,14 @@ test('chat motion measures from the nested viewport and releases it when switche
   assert.equal(vars.size,0);
  }
 });
+
+test('composition: cover opens to full size and retreats without cropping the controls',()=>{
+ for (const narrow of [false,true]){
+  const at=top=>frame('composePhoto',top,narrow);
+  assert.ok(at(780).zoom<at(420).zoom);
+  assert.equal(at(120).zoom,1);
+  assert.ok(at(-200).zoom<1);
+  assert.ok(at(-200).width>1);
+  assert.equal(at(120).width,1);
+ }
+});

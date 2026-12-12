@@ -1,6 +1,8 @@
 <template>
  <ElDialog :model-value="true" class="campus-login-dialog" width="420px" align-center append-to-body :title="title" @close="$emit('close')" @opened="focusFirst">
-  <template #header><div class="campus-login-brand"><img :src="logo" alt="" width="32" height="32"/><h2>{{title}}</h2></div></template>
+  <template #header>
+   <div class="login-landscape" aria-hidden="true"><img :src="courtyard" alt=""/></div>
+   <div class="campus-login-brand"><img :src="logo" alt="" width="32" height="32"/><h2>{{title}}</h2></div></template>
   <component :is="'form'" class="campus-login-form" ref="form" name="campus-market-login" method="post" autocomplete="off" @submit.prevent="needs2FA?verifyTwoFactor():submit()">
    <p v-if="error&&error!==codeError" class="campus-login-feedback is-error" role="alert">{{error}}</p>
    <p v-if="success&&success!==codeNotice" class="campus-login-feedback" role="status">{{success}}</p>
@@ -48,6 +50,7 @@ import 'element-plus/es/components/button/style/css.mjs';
 import {ref,computed,onMounted,onBeforeUnmount,nextTick} from 'vue';
 import {ElDialog,ElInput,ElButton} from 'element-plus';
 import './login-prompt.css';
+import courtyard from './assets/campus-courtyard.webp';
 import {auth,request,saveAuth,notify} from '../lib/api';
 import {createAuthForm} from '../lib/auth-controller.mjs';
 const props=defineProps({redirect:{type:String,default:'/pages/home/index'},logo:{type:String,default:'/static/branding/campus.svg'}});

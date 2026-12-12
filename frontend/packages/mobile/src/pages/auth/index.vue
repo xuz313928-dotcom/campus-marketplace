@@ -1,5 +1,10 @@
 <template>
   <view v-if="!webPortal" class="page narrow auth-page" :class="'auth-flow-'+(needs2FA?'verify':mode)">
+    <!-- #ifdef H5 -->
+    <view class="account-landscape" aria-hidden="true">
+      <image src="../../web/assets/campus-courtyard.webp" mode="aspectFill"/>
+    </view>
+    <!-- #endif -->
     <view class="hero auth-hero"><text class="title" role="heading" aria-level="1">{{needs2FA?'两步验证':mode==='reset'?'找回密码':mode==='register'?'创建账号':'登录校园集市'}}</text></view>
     <view class="card auth-card">
       <!-- #ifdef H5 -->

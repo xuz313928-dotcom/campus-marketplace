@@ -11,10 +11,10 @@ const source=parse(readFileSync(new URL('../src/pages/publish/index.vue',import.
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
 function page(overrides={}){
   const auth=reactive({user:{id:'seller-a'},accessToken:'token-a'}), routes=[],notices=[],hooks={},scope=effectScope();
-  const dependencies={ref,computed,watch,nextTick,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onUnload:fn=>hooks.unload=fn,auth,request:async()=>[],uploadImages:async()=>[],media:x=>x,notify:value=>notices.push(value),go:value=>routes.push(value),flattenCategories,listingError,listingIssue,availableTags,selectedTagIds,uni:{pageScrollTo(){},previewImage(){},showActionSheet(options){options.success({tapIndex:1});}},...overrides};
+  const dependencies={ref,computed,watch,nextTick,onLoad:fn=>hooks.load=fn,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onUnload:fn=>hooks.unload=fn,auth,request:async()=>[],uploadImages:async()=>[],media:x=>x,notify:value=>notices.push(value),go:value=>routes.push(value),flattenCategories,listingError,listingIssue,availableTags,selectedTagIds,uni:{pageScrollTo(){},previewImage(){},showActionSheet(options){options.success({tapIndex:1});}},...overrides};
 dependencies.loadCategoryTree=()=>dependencies.request('/categories/tree');
-  const result=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {title,description,price,images,categories,categoryId,condition,conditionOptions,busy,uploading,error,categoryError,categoriesLoading,choose,submit,loadCategories,tags,tagIds,loadTags,tagsError,tagsLoading,setCover,movePhoto,removePhoto,photoActions,invalidField,clearFieldError,focusedField,keyboardHeight,finishEditing,keyboardChanged,editDescription,focusInput,uncertainPublish,confirmRetryPublish,publishedId,checkPublications};')(...Object.values(dependencies)));
-  return {...result,auth,routes,notices,show:()=>hooks.show?.(),hide:()=>hooks.hide?.(),unload:()=>hooks.unload?.(),close:()=>{hooks.unload?.();scope.stop();}};
+  const result=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {editingId,loadEdit,editError,title,description,price,images,categories,categoryId,condition,conditionOptions,busy,uploading,error,categoryError,categoriesLoading,choose,submit,loadCategories,tags,tagIds,loadTags,tagsError,tagsLoading,setCover,movePhoto,removePhoto,photoActions,invalidField,clearFieldError,focusedField,keyboardHeight,finishEditing,keyboardChanged,editDescription,focusInput,uncertainPublish,confirmRetryPublish,publishedId,checkPublications};')(...Object.values(dependencies)));
+  return {...result,auth,routes,notices,load:opts=>hooks.load?.(opts),show:()=>hooks.show?.(),hide:()=>hooks.hide?.(),unload:()=>hooks.unload?.(),close:()=>{hooks.unload?.();scope.stop();}};
 }
 function fill(p){p.title.value='九成新高等数学教材';p.description.value='内页有少量笔记，支持校园当面验货。';p.price.value='12.50';p.images.value=['/uploads/goods/a.jpg'];p.categories.value=[{id:'5',name:'教材'}];p.categoryId.value='5';p.condition.value='LIGHTLY_USED';}
 
@@ -215,4 +215,31 @@ test('发布页隐藏后的失败只保留错误，不关闭其他页面正在�
 test('原生拍照或相册造成临时隐藏，返回不作废同账号已开始的图片上传',async()=>{
   const pending=deferred();const p=page({uploadImages:async(category,count,details,options)=>{await pending.promise;options.onUploaded('/uploads/goods/returned.jpg',1);return ['/uploads/goods/returned.jpg'];}});
   try{p.title.value='原生拍照前填写的标题';const work=p.choose();await new Promise(setImmediate);p.hide();p.show();assert.equal(p.uploading.value,true);pending.resolve();await work;assert.deepEqual(p.images.value,['/uploads/goods/returned.jpg']);assert.equal(p.uploading.value,false);assert.equal(p.focusedField.value,'');assert.equal(p.keyboardHeight.value,0);assert.equal(p.title.value,'原生拍照前填写的标题');}finally{p.close();}
+});
+
+test('edit loads the selected item and saves its revision without posting a new listing',async()=>{
+ const calls=[];
+ const p=page({request:async(path,method,body)=>{
+   calls.push([path,method,body]);
+   return method==='PUT'?17:{id:17,title:'校园实木书架',description:'九成新书架毕业转让，仅限校内自提',price:9.5,condition:'LIKE_NEW',deliveryMethod:'SELF_PICKUP',images:['/uploads/shelf.jpg'],categoryId:5,revision:8};
+ }});
+ p.load({edit:'17'});await p.loadEdit();
+ assert.equal(p.title.value,'校园实木书架');
+ p.categories.value=[{id:5,name:'生活'}];
+ p.price.value='11';
+ await p.submit();
+ assert.deepEqual(calls.map(c=>c.slice(0,2)),[['/goods/17/edit','GET'],['/goods/17/edit','PUT']]);
+ assert.equal(calls[1][2].revision,8);
+ assert.equal(calls[1][2].deliveryMethod,'SELF_PICKUP');
+ assert.equal(calls[1][2].price,11);
+ assert.deepEqual(p.routes,['/pages/goods/detail?id=17']);
+ p.close();
+});
+test('bad edit links and failed draft reads cannot create listings',async()=>{
+ for(const edit of ['0','bad','42']){
+   let saves=0;
+   const p=page({request:async(path,method)=>{if(method!=='GET')saves++;throw Error('不可编辑')}});
+   p.load({edit});await p.loadEdit();fill(p);await p.submit();
+   assert.ok(p.editError.value);assert.equal(saves,0);p.close();
+ }
 });

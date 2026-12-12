@@ -1,12 +1,14 @@
 // Keep geometry on stable frames. Only the image layers move, so reversing a
 // scroll or jumping to a restored position yields the same frame.
 const accountScenes = {
-  accountTitle: ':is(.account-sheet, .purchase-page, .reservation-detail, .selling-page, .recent-page, .saved-page, .profile-edit-page, .trust-page, .updates-page, .aftercare-page, .help-cases-page) .page-heading',
+  accountTitle: ':is(.account-sheet, .purchase-page, .reservation-detail, .selling-page, .recent-page, .saved-page, .profile-edit-page, .trust-page, .updates-page, .aftercare-page, .help-cases-page, .listing-editor, .story-editor) .page-heading',
   chapter: [
+    '.compose-layout .form-field', '.compose-layout .writing-card',
     '.purchase-page .order-card', '.reservation-detail .detail-card', '.profile-edit-page .settings-section',
     '.trust-page :is(.ledger-row, .pending-row, .credit-summary-card)', '.updates-page .notification-card',
     '.aftercare-page .refund-card', '.help-cases-page .card', '.notification-detail-page .article-heading'
   ].join(', '),
+  composePhoto: '.listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
   chatRow: '.chat-scroll .chat-row',
   accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
 };
@@ -44,6 +46,10 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     case 'accountTitle': {
       const distance = Math.max(1, top + scrollY + height);
       return { zoom: 1 - (narrow ? .2 : .26) * clamp(scrollY / distance) };
+    }
+    case 'composePhoto': {
+      const opening = clamp(entered / Math.max(1, narrow ? Math.min(viewport * .52, height) : viewport * .75));
+      return {zoom: .82 + .18 * opening - .14 * exit, width: 1 + .24 * exit};
     }
     case 'chapter': {
       const extent = Math.min(viewport * .42, Math.max(120, height));

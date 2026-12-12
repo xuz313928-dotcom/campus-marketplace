@@ -1,14 +1,17 @@
 <template>
   <view class="page customer-page narrow listing-editor">
-    <PageHeader title="发布闲置"/>
+    <PageHeader :title="editingId?'编辑闲置':'发布闲置'"/>
     <StatePanel v-if="!auth.accessToken" title="登录后发布闲置" action-text="去登录" @action="go('/pages/auth/index')" />
+    <StatePanel v-else-if="editingId && editError" state="error" title="无法编辑商品" :description="editError" action-text="重新读取" @action="loadEdit"/>
+    <StatePanel v-else-if="editingId && revision===null" state="loading" title="正在读取商品"/>
     <template v-else>
       <view v-if="uncertainPublish||error&&!invalidField" id="publish-error" class="submit-error" role="alert"><uni-icons type="info" :size="19" color="var(--brand-accent-ink)" /><view><text>{{uncertainPublish?'上次发布结果尚未确认，请先检查我的发布，避免重复提交。':error}}</text><button v-if="uncertainPublish" class="retry-publish" :disabled="retryConfirming" @click="confirmRetryPublish">已核对未发布，重新提交</button></view></view>
+      <view class="compose-layout">
       <view id="publish-images" :class="['card photo-card',invalidField==='images'&&'has-error']">
         <view class="section-heading"><text class="section-title">商品照片<text class="required-mark">*</text></text><text class="photo-count">{{images.length}} / 9</text></view>
-        <view class="publish-photos">
+        <view class="publish-photos" :class="{ 'has-photos':images.length }">
           <view v-for="(url,index) in images" :key="url" class="publish-photo">
-            <button class="photo-preview" :aria-label="'预览第 '+(index+1)+' 张照片'" @click="preview(url)"><image :src="media(url)" mode="aspectFill" /></button>
+            <button class="photo-preview" :aria-label="'预览第 '+(index+1)+' 张照片'" @click="preview(url)"><image :src="media(url)" :mode="index===0?'aspectFit':'aspectFill'" /></button>
             <text v-if="index===0" class="cover-label">封面</text>
             <button class="photo-menu" :disabled="busy||uploading" :aria-label="'管理第 '+(index+1)+' 张照片'" @click.stop="photoActions(index)"><uni-icons type="more-filled" :size="23" color="var(--brand-paper)" /></button>
           </view>
@@ -55,8 +58,9 @@
         <TagPicker v-model="tagIds" :tags="tags" :loading="tagsLoading" :error="tagsError" :disabled="busy" @retry="loadTags" />
       </view>
       
+      </view>
       <view v-show="!focusedField&&!keyboardHeight" class="publish-submit">
-        <view class="submit-inner"><text v-if="uploading" class="submit-state">{{uploadProgress}}</text><text v-else-if="price&&Number(price)>0" class="submit-price">¥<text>{{price}}</text></text><button class="primary publish-button" :loading="busy" :disabled="busy||uploading||openingPublications||(!uncertainPublish&&(categoriesLoading||!categories.length))" @click="uncertainPublish?checkPublications():submit()">{{busy?'正在发布…':uncertainPublish?'核对我的发布':'发布商品'}}</button></view>
+        <view class="submit-inner"><text v-if="uploading" class="submit-state">{{uploadProgress}}</text><text v-else-if="price&&Number(price)>0" class="submit-price">¥<text>{{price}}</text></text><button class="primary publish-button" :loading="busy" :disabled="busy||uploading||openingPublications||!!editingId&&(tagsLoading||!!tagsError)||(!uncertainPublish&&(categoriesLoading||!categories.length))" @click="uncertainPublish?checkPublications():submit()">{{editingId?(busy?'正在保存…':'保存修改'):busy?'正在发布…':uncertainPublish?'核对我的发布':'发布商品'}}</button></view>
       </view>
     </template>
   </view>
@@ -65,7 +69,7 @@
 import {loadCategoryTree} from '../../lib/category-data.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import { ref, computed, watch, nextTick } from 'vue';
-import { onShow, onHide, onUnload } from '@dcloudio/uni-app';
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app';
 import { auth, request, uploadImages, media, notify, go } from '../../lib/api';
 import { flattenCategories, listingIssue } from '../../lib/form-validation.mjs';
 import StatePanel from '../../components/StatePanel.vue';
@@ -75,6 +79,37 @@ const title=ref(''),description=ref(''),price=ref(''),images=ref([]),categories=
 const uploadProgress=ref('上传中…'),invalidField=ref(''),focusedField=ref(''),keyboardHeight=ref(0),descriptionHelp=ref(false);
 const tags=ref([]),tagIds=ref([]),tagsLoading=ref(false),tagsError=ref('');
 const uncertainPublish=ref(false),retryConfirming=ref(false),openingPublications=ref(false),publishedId=ref('');
+const editingId=ref(''),revision=ref(null),editError=ref(''),editLoading=ref(false);
+const originalDelivery=ref('BOTH');
+onLoad(options=>{
+  if(options?.edit===undefined)return;
+  editingId.value=String(options.edit)||'invalid';
+  uni.setNavigationBarTitle?.({title:'编辑商品'});
+});
+async function loadEdit(){
+  if(!editingId.value || revision.value!==null || editLoading.value || !auth.accessToken)return;
+  if(!/^[1-9]\d*$/.test(editingId.value)){editError.value='商品编号无效';return;}
+  const version=sessionVersion;
+  editLoading.value=true;
+  editError.value='';
+  try{
+    const item=await request('/goods/'+editingId.value+'/edit','GET');
+    if(version!==sessionVersion)return;
+    if(String(item?.id)!==editingId.value || !Number.isSafeInteger(item.revision))throw Error('商品信息已变化，请重新打开');
+    title.value=item.title;
+    description.value=item.description;
+    price.value=String(item.price);
+    images.value=[...(item.images||[])];
+    categoryId.value=item.categoryId;
+    condition.value=item.condition||'';
+    goodsType.value=item.goodsType||'PHYSICAL';
+    virtualDeliveryMode.value=item.virtualDeliveryMode||'SERVICE';
+    originalDelivery.value=['EXPRESS','SELF_PICKUP'].includes(item.deliveryMethod)?item.deliveryMethod:'BOTH';
+    tagIds.value=[...(item.tagIds||[])];
+    revision.value=item.revision;
+  }catch(e){if(version===sessionVersion)editError.value=e.message||'读取失败，请重试';}
+  finally{if(version===sessionVersion)editLoading.value=false;}
+}
 const conditionOptions=[
   {value:'BRAND_NEW',text:'全新'},
   {value:'LIKE_NEW',text:'几乎全新'},
@@ -90,7 +125,7 @@ function selectCategory(event){categoryId.value=categories.value[Number(event.de
 let sessionVersion=0,focusRevision=0,navigationRevision=0,pageVisible=true;
 function resetDraft(){title.value='';description.value='';price.value='';images.value=[];categoryId.value='';condition.value='';goodsType.value='PHYSICAL';virtualDeliveryMode.value='SERVICE';tagIds.value=[];invalidField.value='';focusedField.value='';keyboardHeight.value=0;descriptionHelp.value=false;publishedId.value='';uncertainPublish.value=false;retryConfirming.value=false;openingPublications.value=false;focusRevision++;navigationRevision++;}
 watch([()=>auth.user?.id,()=>!!auth.accessToken],()=>{
-  sessionVersion++;resetDraft();error.value='';categoryError.value='';categories.value=[];
+  sessionVersion++;resetDraft();revision.value=null;editError.value='';editLoading.value=false;error.value='';categoryError.value='';categories.value=[];
   busy.value=false;uploading.value=false;categoriesLoading.value=false;tags.value=[];tagsLoading.value=false;tagsError.value='';
 },{flush:'sync'});
 function resetEditing(){focusRevision++;focusedField.value='';keyboardHeight.value=0;}
@@ -167,19 +202,23 @@ async function confirmRetryPublish(){
     if(pageVisible&&version===sessionVersion&&result.confirm){uncertainPublish.value=false;error.value='';invalidField.value='';}
   }finally{if(version===sessionVersion)retryConfirming.value=false;}
 }
-function completePublish(id){notify('发布成功，已上架');resetDraft();go('/pages/goods/detail?id='+id);}
+function completePublish(id){if(editingId.value){notify('修改已保存');const url='/pages/goods/detail?id='+id;if(uni.redirectTo)uni.redirectTo({url,fail:()=>go(url)});else go(url);return;}notify('发布成功，已上架');resetDraft();go('/pages/goods/detail?id='+id);}
 async function submit(){
   if(!pageVisible||busy.value||uploading.value||!auth.accessToken||uncertainPublish.value||publishedId.value)return;
+  if(editingId.value && (revision.value===null || editError.value || tagsLoading.value || tagsError.value))return;
   const issue=listingIssue({title:title.value,description:description.value,price:price.value,images:images.value,categoryId:selectedCategory.value?.id});
   if(issue){showError(issue.message,issue.field);return;}
   if(goodsType.value==='PHYSICAL'&&!conditionOptions.some(option=>option.value===condition.value)){showError('请按实际情况选择商品成色。','condition');return;}
   finishEditing();const version=sessionVersion;busy.value=true;error.value='';invalidField.value='';
   try{
-    const id=await request('/goods','POST',{title:title.value.trim(),description:description.value.trim(),price:Number(price.value),categoryId:selectedCategory.value.id,images:[...images.value],tagIds:selectedTagIds(tagIds.value,tags.value),condition:goodsType.value==='VIRTUAL'?'VIRTUAL':condition.value,goodsType:goodsType.value,virtualDeliveryMode:goodsType.value==='VIRTUAL'?virtualDeliveryMode.value:null,deliveryMethod:goodsType.value==='VIRTUAL'?'VIRTUAL':'BOTH'});
+    const payload={title:title.value.trim(),description:description.value.trim(),price:Number(price.value),categoryId:selectedCategory.value.id,images:[...images.value],tagIds:selectedTagIds(tagIds.value,tags.value),condition:goodsType.value==='VIRTUAL'?'VIRTUAL':condition.value,goodsType:goodsType.value,virtualDeliveryMode:goodsType.value==='VIRTUAL'?virtualDeliveryMode.value:null,deliveryMethod:goodsType.value==='VIRTUAL'?'VIRTUAL':originalDelivery.value};
+    const id=editingId.value
+      ?await request('/goods/'+editingId.value+'/edit','PUT',{...payload,revision:revision.value})
+      :await request('/goods','POST',payload);
     if(version!==sessionVersion)return;
     if(!['string','number'].includes(typeof id)||!(/^[1-9]\d*$/.test(String(id)))||typeof id==='number'&&!Number.isSafeInteger(id))throw new Error('发布结果暂未确认，请先核对我的发布，避免重复提交。');
     publishedId.value=String(id);if(pageVisible)completePublish(id);
-  }catch(e){if(version===sessionVersion){uncertainPublish.value=/操作可能已提交|发布结果暂未确认/.test(e.message||'');showError(e.message||'发布失败，请稍后重试。');}}finally{if(version===sessionVersion)busy.value=false;}
+  }catch(e){if(version===sessionVersion){uncertainPublish.value=!editingId.value&&/操作可能已提交|发布结果暂未确认/.test(e.message||'');showError(e.message||'发布失败，请稍后重试。');}}finally{if(version===sessionVersion)busy.value=false;}
 }
 async function loadCategories(){
   if(categoriesLoading.value||!auth.accessToken)return;
@@ -201,7 +240,7 @@ async function loadTags(){
   }catch(e){if(version===sessionVersion)tagsError.value=e.message;}
   finally{if(version===sessionVersion)tagsLoading.value=false;}
 }
-onShow(()=>{pageVisible=true;resetEditing();navigationRevision++;openingPublications.value=false;if(publishedId.value){completePublish(publishedId.value);return;}if(auth.accessToken){loadCategories();loadTags();}});
+onShow(()=>{pageVisible=true;resetEditing();navigationRevision++;openingPublications.value=false;if(publishedId.value){completePublish(publishedId.value);return;}if(auth.accessToken){loadCategories();if(editingId.value)void loadEdit().then(()=>{if(pageVisible&&revision.value!==null)loadTags();});else loadTags();}});
 onHide(()=>{pageVisible=false;resetEditing();navigationRevision++;openingPublications.value=false;});
 onUnload(()=>{pageVisible=false;resetEditing();sessionVersion++;navigationRevision++;openingPublications.value=false;retryConfirming.value=false;busy.value=false;uploading.value=false;categoriesLoading.value=false;tagsLoading.value=false;focusedField.value='';keyboardHeight.value=0;});
 </script>

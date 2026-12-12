@@ -37,5 +37,6 @@ export default {
 @import './styles/reference-interiors.css';
 @import './styles/account-pages.css';
 @import './styles/account-details.css';
+@import './styles/compose.css';
 /* #endif */
 </style>

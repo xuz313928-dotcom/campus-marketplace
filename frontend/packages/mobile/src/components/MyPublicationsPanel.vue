@@ -13,7 +13,10 @@
           <view class="mine-product-cover"><image v-if="(item.images?.[0]||item.coverImage)&&!photoErrors.has(item.images?.[0]||item.coverImage)" class="mine-product-image" aria-hidden="true" :alt="item.title" :src="media(item.images?.[0]||item.coverImage)" mode="aspectFill" lazy-load @error="photoErrors.add(item.images?.[0]||item.coverImage)"/><view v-else class="product-placeholder"><uni-icons type="image" size="32" color="var(--brand-muted)"/><text>{{item.images?.[0]||item.coverImage?'图片暂未加载':'暂无图片'}}</text></view><text v-if="!showcase" :class="['product-status',item.status==='APPROVED'&&'status-selling',item.status==='REJECTED'&&'status-rejected']">{{publicationStatus(item.status)}}</text></view>
           <view class="mine-product-body"><text class="mine-product-title">{{item.title}}</text><view class="mine-product-bottom"><view v-if="validPrice(item.price)" class="mine-product-price"><text>¥</text>{{money(item.price)}}</view><text v-else class="price-unavailable">价格暂未提供</text></view></view>
         </button>
-          <button v-if="!showcase&&['APPROVED','OFFLINE'].includes(item.status)" class="availability-action" role="button" tabindex="0" :disabled="managingId!==null||loading||loadingMore" :loading="managingId===item.id" :aria-label="(item.status==='OFFLINE'?'上架':'下架')+item.title" @click="changeAvailability(item)" @keydown.enter.space.prevent="changeAvailability(item)">{{item.status==='OFFLINE'?'重新上架':'下架商品'}}</button>
+          <view v-if="!showcase&&['APPROVED','OFFLINE'].includes(item.status)" class="listing-actions">
+            <button class="edit-listing" role="button" tabindex="0" :disabled="managingId!==null||loading||loadingMore" :aria-label="'编辑商品 '+item.title" @click="editListing(item)" @keydown.enter.space.prevent="editListing(item)">编辑商品</button>
+            <button class="availability-action" role="button" tabindex="0" :disabled="managingId!==null||loading||loadingMore" :loading="managingId===item.id" :aria-label="(item.status==='OFFLINE'?'上架':'下架')+item.title" @click="changeAvailability(item)" @keydown.enter.space.prevent="changeAvailability(item)">{{item.status==='OFFLINE'?'重新上架':'下架商品'}}</button>
+          </view>
         </view>
       </view>
       <ListPager v-if="!showcase&&!loading&&!error&&goods.length" :count="goods.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="loadMore"/>
@@ -41,6 +44,7 @@ function load(){if(!alive||!props.active||!auth.accessToken)return Promise.resol
 function loadMore(){if(!alive||!props.active||!auth.accessToken)return Promise.resolve(false);return publications.more();}
 function publicationStatus(value){return value==='PENDING'?'历史待处理':value==='REJECTED'?'历史未上架':statusText(value);}
 function validPrice(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0;}
+function editListing(item){if(alive&&props.active&&auth.accessToken&&item.id)go('/pages/publish/index?edit='+encodeURIComponent(item.id));}
 function openGoods(item){if(alive&&props.active&&auth.accessToken&&item.id!==null&&item.id!==undefined)go('/pages/goods/detail?id='+encodeURIComponent(item.id));}
 async function changeAvailability(item){
  if(!alive||!props.active||!auth.accessToken||props.showcase||managingId.value!==null||loading.value||loadingMore.value||!['APPROVED','OFFLINE'].includes(item?.status))return;
@@ -60,6 +64,9 @@ watch([()=>props.active,account],([active,currentAccount],previous)=>{
 onBeforeUnmount(()=>{alive=false;activationVersion++;publications.cancel(true);});
 </script>
 <style scoped>
+.listing-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.listing-actions .edit-listing{display:flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:var(--brand-accent);font-size:14px}
+
 .mine-product-entry{min-width:0;display:flex;flex-direction:column}.mine-product-entry>.mine-product{width:100%;flex:1}.publications-panel .availability-action{align-self:flex-end;min-height:44px;padding:8px 14px;margin:4px 0 0;border:1px solid var(--brand-line);border-radius:6px;background:var(--brand-paper);color:var(--brand-ink);font-size:14px}.availability-action:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px}
 .publications-panel{min-width:0}
 .publish-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;margin:4px 2px 7px}

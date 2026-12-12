@@ -23,7 +23,45 @@ export async function catalogRoutes(ctx){const{path,method,db,body,params}=ctx;
  if(path==='/goods/my'&&method==='GET')return goodsList(ctx,true);
  if(path==='/goods/pending'&&method==='GET'){requireAdmin(ctx);params.set('status','PENDING');return goodsList(ctx,false,true);}
  if(path==='/admin/catalog/goods'&&method==='GET'){requireAdmin(ctx);return goodsList(ctx,false,true);}
- if(path==='/goods'&&method==='POST'){const user=requireUser(ctx),title=text(body.title,2,100),description=text(body.description,1,5000),price=Number(body.price),category=await get(db,'category',id(body.categoryId));if(category.state!=='ACTIVE'||parse(category.body).enabled===false)fail(400,'该分类已停用');if(!Number.isFinite(price)||price<0.01||price>1000000)fail(400,'请输入有效的商品价格');if(!Array.isArray(body.images)||body.images.length<1||body.images.length>9||body.images.some(v=>!safeMedia(v)))fail(400,'请上传 1–9 张商品图片');const goodsType=body.goodsType??'PHYSICAL';if(!['PHYSICAL','VIRTUAL'].includes(goodsType))fail(400,'请选择有效的商品类型');const virtualDeliveryMode=goodsType==='VIRTUAL'?text(String(body.virtualDeliveryMode||'SERVICE'),1,40):null;if(goodsType==='VIRTUAL'&&!['SERVICE','DIGITAL_FILE','ACCOUNT_ITEM'].includes(virtualDeliveryMode))fail(400,'请选择有效的虚拟交付方式');const deliveryMethod=goodsType==='VIRTUAL'?'VIRTUAL':body.deliveryMethod??'BOTH';if(goodsType==='PHYSICAL'&&!['EXPRESS','SELF_PICKUP','BOTH'].includes(deliveryMethod))fail(400,'请选择有效的交付方式');const b={description,price:Math.round(price*100)/100,categoryId:category.id,images:body.images,tagIds:[],condition:body.condition||'二手',goodsType,virtualDeliveryMode,deliveryMethod};for(const value of(body.tagIds||[]).slice(0,10)){const tag=await get(db,'tag',id(value));if(parse(tag.body).enabled!==false)b.tagIds.push(tag.id);}const record=await create(db,'goods',b,{ownerId:user.id,title,state:'APPROVED'});await notifyPublished(ctx,record);ctx.execution.waitUntil(import('./extras.mjs').then(({indexGoods})=>indexGoods(ctx,record)));return record.id;}
+ const editMatch=path.match(/^\/goods\/(\d+)\/edit$/);
+ if((path==='/goods'&&method==='POST') || (editMatch&&['GET','PUT'].includes(method))){
+   const user=requireUser(ctx);
+   const existing=editMatch?await get(db,'goods',id(editMatch[1])):null;
+   if(existing){
+     if(existing.owner_id!==user.id)fail(403,'只能编辑自己发布的商品');
+     if(!['APPROVED','OFFLINE'].includes(existing.state))fail(409,'当前商品状态不允许编辑');
+     if(method==='GET')return pick(row(existing),['id','revision','title','description','price','images','categoryId','tagIds','condition','goodsType','deliveryMethod','virtualDeliveryMode']);
+     if(body.revision!==existing.revision)fail(409,'商品已有更新，请重新打开编辑页');
+   }
+   const title=text(body.title,2,100),description=text(body.description,1,5000),price=Number(body.price),category=await get(db,'category',id(body.categoryId));
+   if(category.state!=='ACTIVE'||parse(category.body).enabled===false)fail(400,'该分类已停用');
+   if(!Number.isFinite(price)||price<0.01||price>1000000)fail(400,'请输入有效的商品价格');
+   if(!Array.isArray(body.images)||body.images.length<1||body.images.length>9||body.images.some(v=>!safeMedia(v)))fail(400,'请上传 1–9 张商品图片');
+   const goodsType=body.goodsType??'PHYSICAL';
+   if(!['PHYSICAL','VIRTUAL'].includes(goodsType))fail(400,'请选择有效的商品类型');
+   const virtualDeliveryMode=goodsType==='VIRTUAL'?text(String(body.virtualDeliveryMode||'SERVICE'),1,40):null;
+   if(goodsType==='VIRTUAL'&&!['SERVICE','DIGITAL_FILE','ACCOUNT_ITEM'].includes(virtualDeliveryMode))fail(400,'请选择有效的虚拟交付方式');
+   const deliveryMethod=goodsType==='VIRTUAL'?'VIRTUAL':body.deliveryMethod??'BOTH';
+   if(goodsType==='PHYSICAL'&&!['EXPRESS','SELF_PICKUP','BOTH'].includes(deliveryMethod))fail(400,'请选择有效的交付方式');
+   const b={description,price:Math.round(price*100)/100,categoryId:category.id,images:body.images,tagIds:[],condition:body.condition||'二手',goodsType,virtualDeliveryMode,deliveryMethod};
+   for(const value of(body.tagIds||[]).slice(0,10)){const tag=await get(db,'tag',id(value));
+   if(parse(tag.body).enabled!==false)b.tagIds.push(tag.id);}
+   if(existing){
+     // Keep the original identity, moderation state and transaction snapshots.
+     const result=await run(db,`UPDATE records SET title=?,body=?,revision=revision+1,updated_at=?
+       WHERE kind='goods' AND id=? AND owner_id=? AND revision=? AND deleted_at IS NULL
+         AND state IN ('APPROVED','OFFLINE') AND NOT EXISTS(SELECT 1 FROM trade_locks WHERE goods_id=records.id)`,
+       [title,JSON.stringify({...parse(existing.body),...b}),now(),existing.id,user.id,existing.revision]);
+     if(result.meta.changes!==1)fail(409,'交易中或商品已有更新，请重新打开编辑页');
+     const saved=await get(db,'goods',existing.id);
+     if(saved.state==='APPROVED')ctx.execution.waitUntil(import('./extras.mjs').then(({indexGoods})=>indexGoods(ctx,saved)));
+     return saved.id;
+   }
+   const record=await create(db,'goods',b,{ownerId:user.id,title,state:'APPROVED'});
+   await notifyPublished(ctx,record);
+   ctx.execution.waitUntil(import('./extras.mjs').then(({indexGoods})=>indexGoods(ctx,record)));
+   return record.id;
+ }
  if(path==='/goods/view-history'&&method==='GET'){const user=requireUser(ctx);const records=await all(db,"SELECT r.* FROM views v JOIN records r ON r.id=v.goods_id WHERE v.user_id=? AND r.deleted_at IS NULL ORDER BY v.last_seen DESC LIMIT 50",[user.id]);return goodsDTOs(ctx,records);}
  if(path==='/goods/view-history'&&method==='DELETE'){await run(db,'DELETE FROM views WHERE user_id=?',[requireUser(ctx).id]);return null;}
  const goodsMatch=path.match(/^\/(?:admin\/catalog\/)?goods\/(\d+)(?:\/(detail|view|similar|approve|offline|online))?$/);if(goodsMatch){const r=await goodsAccess(ctx,goodsMatch[1]),action=goodsMatch[2];if(method==='GET'&&!action||method==='GET'&&action==='detail'){await run(db,'INSERT INTO record_stats(record_id,views) VALUES(?,1) ON CONFLICT(record_id) DO UPDATE SET views=views+1',[r.id]);if(ctx.user)await run(db,'INSERT INTO views(user_id,goods_id,last_seen) VALUES(?,?,?) ON CONFLICT(user_id,goods_id) DO UPDATE SET last_seen=excluded.last_seen',[ctx.user.id,r.id,now()]);return goodsDTO(ctx,r);}if(action==='similar'&&method==='GET'){const records=await all(db,"SELECT * FROM records WHERE kind='goods' AND state='APPROVED' AND deleted_at IS NULL AND id<>? ORDER BY CASE WHEN json_extract(body,'$.categoryId')=? THEN 0 ELSE 1 END,created_at DESC LIMIT 8",[r.id,parse(r.body).categoryId]);return goodsDTOs(ctx,records);}if(action==='view'&&method==='POST'){await run(db,'INSERT INTO record_stats(record_id,views) VALUES(?,1) ON CONFLICT(record_id) DO UPDATE SET views=views+1',[r.id]);return null;}if(action==='approve'&&method==='POST'){requireAdmin(ctx);await update(db,r,{...parse(r.body),rejectReason:body.rejectReason||null},body.approved?'APPROVED':'REJECTED');return null;}if(action==='offline'||action==='online'){if(r.owner_id!==requireUser(ctx).id&&!isAdmin(ctx.user))fail(403,'无权管理该商品');if(!['POST','PUT'].includes(method))return undefined;if(await one(db,'SELECT 1 FROM trade_locks WHERE goods_id=?',[r.id]))fail(409,'商品存在进行中的交易');return row(await update(db,r,parse(r.body),action==='online'?'APPROVED':'OFFLINE'));}if(method==='DELETE'){const u=requireUser(ctx);if(r.owner_id!==u.id&&!isAdmin(u))fail(403,'无权删除该商品');if(await one(db,'SELECT 1 FROM trade_locks WHERE goods_id=?',[r.id]))fail(409,'交易进行中，不能删除商品');await softDelete(db,r);return null;}}
