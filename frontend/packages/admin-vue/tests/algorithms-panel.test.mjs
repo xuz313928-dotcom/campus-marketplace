@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {scenarioPassed,calibrationLabel,changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -147,4 +147,13 @@ test('模型失效仍可停用全站开关，状态读取失败时不能盲目�
 test('切换账号后全站开关的迟到响应不能覆盖新会话',async()=>{
  const pending=deferred();const p=panel(async(path,method)=>method==='POST'?pending.promise:path.endsWith('/status')?{mode:'RULE_ONLY',controlledTraining:{enabled:true,siteWideEnabled:false,exposureRevision:0}}:response(path),'model');
  try{await tick();const job=p.changeExposure();p.version.value++;pending.resolve({enabled:true,siteWideEnabled:true,siteWideServing:true});await job;assert.equal(p.controlled.value.siteWideEnabled,false);assert.equal(p.changingExposure.value,false);}finally{p.close()}
+});
+
+test('区分历史场景验收和当前本站样本校准，训练回归失败不得显示通过',async()=>{
+ const v={completed:true,live:{passed:3,failed:0},creditReplay:{passed:1,failed:0},trainingRegression:{passed:2}};
+ const p=panel(async()=>({mode:'RULE_ONLY',controlledTraining:{siteWideServing:true},scenarioVerification:v,trainingReadiness:{available:false}}),'model');
+ try{await tick();assert.equal(p.scenarioPassed.value,true);assert.equal(p.calibrationLabel.value,'积累本站样本中');
+ p.status.value.scenarioVerification.trainingRegression.failed=1;assert.equal(p.scenarioPassed.value,false);
+ p.status.value.mode='VALIDATED_FUSION';assert.equal(p.calibrationLabel.value,'已通过独立验证');
+ }finally{p.close()}
 });

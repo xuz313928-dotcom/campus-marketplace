@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -160,4 +160,42 @@ test('credit titles accept both deployed and shared DTO fields without blank goo
 });
 test('evidence-only credit lists hide the empty score column while zero-valued snapshots remain visible',()=>{
  const p=workbench(async()=>({}));try{p.tab.value='credit';p.rows.value=[{id:1,eventType:'BREACH',evidenceDelta:0,status:'REVOKED'}];assert.equal(p.hasScoreSnapshots.value,false);p.rows.value.push({id:2,scoreBefore:0,scoreAfter:5});assert.equal(p.hasScoreSnapshots.value,true);p.rows.value=[{id:3,scoreBefore:null,scoreAfter:null}];assert.equal(p.hasScoreSnapshots.value,false);}finally{p.close()}
+});
+
+function navigationBrowser(hash=''){
+ const b={location:{hash},history:{pushState(_s,_t,url){b.location.hash=url},replaceState(_s,_t,url){b.location.hash=url}}};
+ return b;
+}
+test('交易入口默认线上，切换预约清空旧订单并按状态查询，历史导航只加载一次',async()=>{
+ const calls=[],b=navigationBrowser(),p=workbench(async path=>{calls.push(path);return {content:[{id:1}],totalElements:1}},undefined,b);
+ try{
+  p.navigate('trades');await Promise.resolve();assert.match(calls[0],/type=ONLINE/);
+  p.query.value='遗留查询';p.drawer.value=true;p.changeTradeType('MEETUP');
+  assert.equal(p.query.value,'');assert.equal(p.drawer.value,false);assert.deepEqual(p.rows.value,[]);
+  await Promise.resolve();p.changeTradeStatus('ACCEPTED');await Promise.resolve();
+  assert.match(calls[2],/type=MEETUP.*status=ACCEPTED/);
+  const previous=b.location.hash;p.navigate('dashboard');b.location.hash=previous;p.syncLocation();
+  assert.equal(calls.length,4);assert.equal(p.tradeType.value,'MEETUP');assert.equal(p.tradeStatus.value,'ACCEPTED');
+  p.changeTradeType('ONLINE');assert.equal(p.tradeStatus.value,'');assert.doesNotMatch(calls.at(-1),/status=/);
+ }finally{p.close()}
+});
+test('信用查询不展示旧用户或迟到的响应，刷新保留已确认用户',async()=>{
+ const b=navigationBrowser(),pending=deferred(),calls=[];
+ const p=workbench(async path=>{calls.push(path);return path.includes('userId=12&')?pending.promise:{account:{id:35},events:{content:[],totalElements:0}}},undefined,b);
+ try{
+  p.openCredit({id:12});p.editCredit('35');pending.resolve({account:{id:12},events:{content:[{id:21}],totalElements:1}});await new Promise(r=>setTimeout(r,0));
+  assert.equal(p.account.value,null);assert.deepEqual(p.rows.value,[]);assert.equal(p.loading.value,false);
+  await p.searchCredit();assert.equal(p.account.value.id,35);assert.equal(b.location.hash,'#/credit?userId=35');
+  p.syncLocation();assert.match(calls.at(-1),/userId=35&/);
+  p.editCredit('0');await p.searchCredit();assert.equal(p.account.value,null);assert.match(p.error.value,/用户编号/);
+ }finally{p.close()}
+});
+test('侧栏分组随页面定位，清除搜索后恢复当前页面分组',()=>{
+ const p=workbench(async()=>({content:[],totalElements:0}));
+ try{
+  p.navigate('trades');assert.ok(p.groupOpen('商品与交易'));p.toggleGroup('模型管理');
+  assert.ok(p.groupOpen('模型管理'));assert.equal(p.groupOpen('商品与交易'),false);
+  p.menuSearch.value='交易';p.menuSearch.value='';assert.ok(p.groupOpen('商品与交易'));
+  p.navigate('risk-training');assert.ok(p.groupOpen('模型管理'));assert.equal(p.groupOpen('商品与交易'),false);
+ }finally{p.close()}
 });

@@ -54,10 +54,10 @@ onMounted(load)
  <el-skeleton v-if="busy&&!data" :rows="10" animated/>
  <div v-else-if="data" class="dashboard" v-loading="busy">
   <section class="overview-cards">
-   <article><div class="metric-label"><span>注册用户</span><span class="metric-icon"><el-icon><User/></el-icon></span></div><strong>{{data.totalUsers}}</strong><small>今日新增 <b>{{data.todayNewUsers}}</b></small></article>
-   <article><div class="metric-label"><span>全部商品</span><span class="metric-icon"><el-icon><Goods/></el-icon></span></div><strong>{{data.totalGoods}}</strong><small>今日发布 <b>{{data.todayNewGoods}}</b></small></article>
-   <article><div class="metric-label"><span>线上订单</span><span class="metric-icon"><el-icon><Tickets/></el-icon></span></div><strong>{{data.totalOrders}}</strong><small>今日新增 <b>{{data.todayNewOrders}}</b></small></article>
-   <article><div class="metric-label"><span>线下预约</span><span class="metric-icon"><el-icon><Calendar/></el-icon></span></div><strong>{{meetupCount??'—'}}</strong><small>{{!canReadTrades?'需交易查看权限':panelErrors.meetups||'包含全部状态'}}</small></article>
+   <article><div class="metric-label"><span>注册用户</span><span class="metric-icon"><el-icon><User/></el-icon></span></div><strong>{{data.totalUsers}}</strong><small>今日新增 <b>{{data.todayNewUsers}}</b></small><button v-if="can('system:user:view')" type="button" class="metric-open" aria-label="查看注册用户" @click="emit('navigate','users')"></button></article>
+   <article><div class="metric-label"><span>全部商品</span><span class="metric-icon"><el-icon><Goods/></el-icon></span></div><strong>{{data.totalGoods}}</strong><small>今日发布 <b>{{data.todayNewGoods}}</b></small><button v-if="can('system:goods:view')" type="button" class="metric-open" aria-label="查看全部商品" @click="emit('navigate','inventory')"></button></article>
+   <article><div class="metric-label"><span>线上订单</span><span class="metric-icon"><el-icon><Tickets/></el-icon></span></div><strong>{{data.totalOrders}}</strong><small>今日新增 <b>{{data.todayNewOrders}}</b></small><button v-if="can('system:order:view')" type="button" class="metric-open" aria-label="查看线上订单" @click="emit('navigate','trades')"></button></article>
+   <article><div class="metric-label"><span>线下预约</span><span class="metric-icon"><el-icon><Calendar/></el-icon></span></div><strong>{{meetupCount??'—'}}</strong><small>{{!canReadTrades?'需交易查看权限':panelErrors.meetups||'包含全部状态'}}</small><button v-if="can('system:order:view')" type="button" class="metric-open" aria-label="查看线下预约" @click="emit('navigate','reservations')"></button></article>
   </section>
   <nav v-if="shortcuts.some(s=>can(s.permission))" class="overview-shortcuts" aria-label="常用操作"><span>常用操作</span><div class="quick-actions"><el-button v-for="s in shortcuts.filter(s=>can(s.permission))" :key="s.key" @click="emit('navigate',s.key)">{{s.name}}</el-button></div></nav>
   <div class="overview-grid">
