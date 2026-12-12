@@ -33,6 +33,20 @@ const intakeSummary=computed(()=>{
  return ['普通用户交易 '+i.ordinary+' 笔',...pending.filter(([count])=>Number(count)>0).map(([count,label])=>label+' '+count+' 笔')].join(' · ')
 })
 const stageNames:Row={COLLECTING:'积累有效结果',ONE_CLASS:'等待另一类结果',VALIDATION_FAILED:'验证未通过，保留原阈值',TESTING:'等待后续独立测试',TEST_FAILED:'独立测试未通过，保留原阈值',VERIFIED:'已通过独立测试'}
+const useIndependent=computed(()=>status.value.mode==='VALIDATED_FUSION'||readiness.value?.available===true)
+const poolSize=computed(()=>useIndependent.value?status.value.trainableSamples:controlled.value?.samples)
+const poolTarget=computed(()=>useIndependent.value?status.value.minimumTrainingSamples:controlled.value?.minimumTrainingSamples)
+const activeId=computed(()=>status.value.mode==='VALIDATED_FUSION'?status.value.activeModelId:controlled.value?.modelId)
+const visibleReport=computed(()=>useIndependent.value?report.value:controlledReport.value)
+const lastResult=computed(()=>useIndependent.value?result.value:controlledResult.value)
+const modelSummary=computed(()=>{
+ if(!runtimeKnown.value)return '状态待确认'
+ if(useIndependent.value)return calibrationLabel.value
+ if(!controlled.value?.available)return controlled.value?.reason||'等待履约样本'
+ const scope=controlled.value?.labelSources?.ordinary?'含受控样本':'受控样本'
+ if(!controlled.value?.enabled)return scope+' · 等待验证通过'
+ return scope+' · 仅用于交易提示，不影响信誉分'
+})
 const changingExposure=ref(false)
 const controlledResult=ref<Row|null>(null)
 const controlled=computed<Row|null>(()=>status.value.controlledTraining||null)
@@ -173,42 +187,52 @@ async function exportData(){
 
 
   <el-card v-if="controlled" shadow="never" class="controlled-model-page">
-   <div class="section-heading"><div><h3>履约风险模型</h3><p>受控样本 · 交易辅助核验</p></div><el-tag :type="controlled.enabled?'success':'info'">{{exposureLabel}}</el-tag></div>
-   <dl class="sample-progress"><div><dt>训练样本</dt><dd>{{controlled.samples}} <small>/ {{controlled.minimumTrainingSamples}}</small></dd></div><div><dt>正常履约</dt><dd>{{controlled.normalSamples}}</dd></div><div><dt>责任成立</dt><dd>{{controlled.riskSamples}}</dd></div><div><dt>运行范围</dt><dd>{{controlled.siteWideServing?'全站用户':controlled.siteWideEnabled?'规则回退':controlled.enabled?'测试账号':'未启用'}}</dd></div></dl>
-   <div class="workflow-actions"><el-button type="primary" :loading="changingExposure" :disabled="!canChangeExposure" @click="changeExposure">{{controlled.siteWideEnabled?'停用全站模型':'启用全站核验'}}</el-button><el-button :loading="training" :disabled="!canTrainControlled||changingExposure" @click="trainControlled">{{controlled.enabled?'重新训练':'训练并验证'}}</el-button></div><p v-if="controlled.siteWideEnabled&&!controlled.enabled">训练依据变化或模型不可用，当前使用交易规则；重新验证通过后恢复模型提示。</p>
-   <p v-if="!controlled.available">{{controlled.reason}}</p>
-   <el-alert v-if="controlledResult" class="training-result" :type="controlledResult.activated?'success':'warning'" :title="controlledResult.reason" :closable="false"/>
-   <el-collapse class="training-details"><el-collapse-item title="查看场景验证结果与运行范围" name="controlled-report"><p>{{controlled.scopeNotice}}</p>
-    <p v-if="controlled.replay?.monitor">训练组外受控交易回放 {{controlled.replay.samples}} 件 · 误报 {{controlled.replay.monitor.fp}} 件 · 漏报 {{controlled.replay.monitor.fn}} 件。仅用于场景检查。</p><p>训练、验证和测试按不同交易账号组划分，各至少10件不同商品，且每组同时包含正常与责任成立场景。</p><template v-if="controlledReport"><p>训练 {{controlledReport.trainSize}} · 验证 {{controlledReport.validationSize}} · 测试 {{controlledReport.testSize}}</p><p v-if="controlledReport.testEvaluated">受控测试精确率 {{percent(controlledReport.testFusion?.precision)}} · 召回率 {{percent(controlledReport.testFusion?.recall)}} · 误报率 {{percent(controlledReport.testFusion?.falsePositiveRate)}}</p><p v-else>验证未通过，本次未评估测试集。</p><p v-if="controlledReport.deploymentGate&&!controlledReport.deploymentGate.passed">{{controlledReport.deploymentGate.failures.join('；')}}</p></template></el-collapse-item></el-collapse>
+   <div class="section-heading">
+    <div><h3>履约风险模型</h3><p>{{modelSummary}}</p></div>
+    <el-tag :type="status.mode==='VALIDATED_FUSION'||controlled.enabled?'success':'info'">{{status.mode==='VALIDATED_FUSION'?'全站运行':exposureLabel}}</el-tag>
+   </div>
+   <dl class="sample-progress">
+    <div><dt>可用样本</dt><dd>{{poolSize}} <small>/ {{poolTarget}}</small></dd></div>
+    <div><dt>正常履约</dt><dd>{{useIndependent?status.sampleCollection?.normalLabels:controlled.normalSamples}}</dd></div>
+    <div><dt>责任成立</dt><dd>{{useIndependent?status.sampleCollection?.riskLabels:controlled.riskSamples}}</dd></div>
+    <div><dt>上线版本</dt><dd>{{activeId?'#'+activeId:'—'}}</dd></div>
+   </dl>
+   <div class="workflow-actions">
+    <el-button type="primary" :loading="training" :disabled="changingExposure||!(useIndependent?canTrain:canTrainControlled)" @click="useIndependent?train():trainControlled()">{{activeId?'重新训练':'训练并验证'}}</el-button>
+    <el-button @click="section='risk'">查看核验记录</el-button>
+   </div>
+   <el-alert v-if="lastResult" class="training-result" :type="lastResult.activated?'success':'warning'" :title="lastResult.activated?'验证通过，新版本已启用':lastResult.reason||'未通过验证，保留原有核验方式'" :closable="false"/>
+   <el-collapse class="training-details">
+    <el-collapse-item title="样本与验证详情" name="report">
+     <template v-if="!useIndependent&&controlled.labelSources">
+      <p>站内受控 {{controlled.labelSources.controlled}} 件 · 隔离流程 {{controlled.labelSources.isolated}} 件 · 普通交易 {{controlled.labelSources.ordinary}} 件</p>
+     </template>
+     <template v-if="visibleReport">
+      <p>最近训练 {{visibleReport.trainSize}} 件 · 验证 {{visibleReport.validationSize}} 件 · 测试 {{visibleReport.testSize}} 件</p>
+      <p v-if="visibleReport.testEvaluated">{{useIndependent?'独立时间测试':'受控场景测试'}} · 精确率 {{percent(visibleReport.testFusion?.precision)}} · 召回率 {{percent(visibleReport.testFusion?.recall)}} · 误报率 {{percent(visibleReport.testFusion?.falsePositiveRate)}}</p>
+      <p v-else>验证未通过，本次未评估测试集。</p>
+      <p v-if="visibleReport.deploymentGate&&!visibleReport.deploymentGate.passed">{{visibleReport.deploymentGate.failures.join('；')}}</p>
+     </template>
+     <p v-if="controlled.replay?.monitor">组外受控回放 {{controlled.replay.samples}} 件 · 误报 {{controlled.replay.monitor.fp}} 件 · 漏报 {{controlled.replay.monitor.fn}} 件</p>
+     <p>{{intakeSummary}}</p>
+     <p v-if="calibration?.monitor">普通用户已核对 {{calibration.observations}} 件 · 误报 {{calibration.monitor.fp}} 件 · 漏报 {{calibration.monitor.fn}} 件 · {{stageNames[calibration.stage]}}</p>
+     <p v-if="exclusions">未计入 {{exclusions}}</p>
+     <el-button v-if="status.mode!=='VALIDATED_FUSION'" :loading="changingExposure" :disabled="!canChangeExposure" @click="changeExposure">{{controlled.siteWideEnabled?'停用全站模型':'启用全站核验'}}</el-button>
+    </el-collapse-item>
+   </el-collapse>
   </el-card>
-  <details v-if="scenarioVerification" class="scenario-verification">
-   <summary>历史场景验收 · {{date(scenarioVerification.checkedAt)}} · {{scenarioPassed?'已通过':'未通过或记录不完整'}}</summary>
+  <details v-if="scenarioVerification||feedbackTraining||report" class="scenario-verification">
+   <summary>历史验收与报告</summary>
+   <p v-if="scenarioVerification">{{date(scenarioVerification.checkedAt)}} · 系统场景{{scenarioPassed?'已通过':'记录不完整或未通过'}}</p>
+   <template v-if="scenarioVerification">
    <dl class="sample-progress"><div><dt>线上检查通过</dt><dd>{{scenarioVerification.live?.passed}}</dd></div><div><dt>线上检查失败</dt><dd>{{scenarioVerification.live?.failed}}</dd></div><div><dt>信誉回放通过</dt><dd>{{scenarioVerification.creditReplay?.passed}}</dd></div><div><dt>训练链路回归</dt><dd>{{scenarioVerification.trainingRegression?.passed}}</dd></div></dl>
    <el-collapse class="training-details"><el-collapse-item title="查看线上交易核验项目" name="live-scenarios"><p v-for="check in scenarioVerification.live?.checks" :key="check.name">{{check.passed?'已通过':'未通过'}} · {{check.name}}</p></el-collapse-item><el-collapse-item title="查看信誉结算与训练链路验证" name="credit-scenarios"><p v-for="check in scenarioVerification.creditReplay?.checks" :key="check.name">{{check.passed?'已通过':'未通过'}} · {{check.name}}</p><p>七天结算与申诉恢复使用当次记录的隔离副本验证。回归通过不代表真实交易预测准确率。</p></el-collapse-item></el-collapse>
-  </details>
-  <el-card shadow="never" class="training-page">
-   <div class="section-heading"><div><h3>本站交易结果</h3><p>{{intakeSummary}}</p></div><el-tag :type="canTrain||calibration?.applied||status.mode==='VALIDATED_FUSION'?'success':'info'">{{calibrationLabel}}</el-tag></div>
-   <dl v-if="intake" class="sample-progress">
-    <div><dt>自动采纳商品</dt><dd>{{status.sampleCollection.automaticOutcomeLabels}}</dd></div>
-    <div><dt>待人工复核</dt><dd>{{intake.manualPending}}</dd></div>
-    <div><dt>正常履约</dt><dd>{{status.sampleCollection.normalLabels}}</dd></div>
-    <div><dt>责任成立</dt><dd>{{status.sampleCollection.riskLabels}}</dd></div>
-   </dl>
-   <div class="workflow-actions"><el-button v-if="canTrain" type="primary" :loading="training" @click="train">训练并评估</el-button><el-button @click="section='risk'">查看核验记录</el-button></div>
-   <el-collapse class="training-details">
-    <el-collapse-item v-if="calibration" title="当前模型的实际预警表现" name="live-calibration">
-     <p>已核对 {{calibration.observations}} 件普通用户商品。{{stageNames[calibration.stage]}}</p>
-     <p v-if="calibration.monitor">误报 {{calibration.monitor.fp}} 件 · 漏报 {{calibration.monitor.fn}} 件 · 误报率 {{percent(calibration.monitor.falsePositiveRate)}}</p>
-     <p>阈值验证 {{calibration.validationSize}} 件 · 后续测试 {{calibration.testSize}} 件。每组至少 {{calibration.minimumPerStage}} 件，需同时有正常和违约结果。验证和测试通过后才可收紧预警。</p>
-    </el-collapse-item>
-    <el-collapse-item :title="'完整重训 · '+(status.trainableSamples??'—')+' / '+(status.minimumTrainingSamples??'—')+' 件商品'" name="conditions">
-     <p>履约或责任裁决经过 7 天观察后计入。争议期间暂停计入，申诉改判自动更新。每 15 分钟检查重训条件。</p>
-     <p>{{readiness?.reason||'正在读取训练条件'}}</p><p v-if="exclusions">未计入：{{exclusions}}</p>
-    </el-collapse-item>
+   </template>
+   <el-collapse v-if="feedbackTraining" class="training-details">
     <el-collapse-item v-if="feedbackTraining" title="查看历史外部训练报告（未启用）" name="external-feedback"><p><a :href="feedbackTraining.sourceUrl" target="_blank" rel="noopener noreferrer">Olist 原始交易数据</a> · {{feedbackTraining.license}}。目标：{{feedbackTraining.target}}。</p><p>训练区间 {{Number(feedbackTraining.trainSamples).toLocaleString()}} 笔；验证 {{Number(feedbackTraining.validationSamples).toLocaleString()}} 笔；测试 {{Number(feedbackTraining.testSamples).toLocaleString()}} 笔。</p><p>测试误报率 {{percent(feedbackTraining.metrics?.test?.student?.falsePositiveRate)}}，精确率 {{percent(feedbackTraining.metrics?.test?.student?.precision)}}，召回率 {{percent(feedbackTraining.metrics?.test?.student?.recall)}}。{{feedbackTraining.reason}}</p></el-collapse-item>
-   </el-collapse><el-alert v-if="result" class="training-result" :type="result.activated?'success':'warning'" :title="result.available?(result.activated?'验证通过，模型已上线':result.reason||'训练完成，未达到上线条件'):result.reason||'本次未生成新模型'" :closable="false" show-icon/>
-  </el-card>
+   </el-collapse>
   <el-card v-if="report" shadow="never"><h3>{{reportHeading}}</h3><el-descriptions :column="1" border><el-descriptions-item label="训练 / 验证 / 测试">{{report.trainSize}} / {{report.validationSize}} / {{report.testSize}}</el-descriptions-item><el-descriptions-item label="训练时间">{{result?.available&&loadErrors[0]?'待刷新确认':date(status.trainedAt)}}</el-descriptions-item></el-descriptions><el-collapse class="training-details"><el-collapse-item title="查看评估详情" name="report"><p>融合系数 {{report.lambda}} · 判定阈值 {{report.threshold}}</p><p v-if="report.testEvaluated===false">验证集没有合格候选，本次未评估独立测试集，模型未启用。</p><el-table v-if="report.testEvaluated!==false" :data="[{name:'仅规则',...report.testRuleOnly},{name:'仅孤立森林',...report.testForestOnly},{name:'融合',...report.testFusion}]"><el-table-column prop="name" label="方案" min-width="130"/><el-table-column v-for="item in [{key:'precision',name:'精确率'},{key:'recall',name:'召回率'},{key:'f1',name:'F1'},{key:'falsePositiveRate',name:'误报率'}]" :key="item.key" :label="item.name" min-width="90"><template #default="{row}">{{number(row[item.key])}}</template></el-table-column></el-table><p v-if="report.deploymentGate">{{report.deploymentGate.passed?'评估达到上线条件':'未达到上线条件：'+report.deploymentGate.failures.join('；')}}</p><p>{{report.creditBrier}}</p></el-collapse-item></el-collapse></el-card>
+  </details>
  </template>
  <el-card v-else-if="section==='rules'" shadow="never"><p>助手回答交易与信誉问题时引用以下规则。</p><el-collapse><el-collapse-item v-for="rule in knowledge" :key="rule.id" :title="rule.title" :name="rule.id"><p>{{rule.text}}</p></el-collapse-item></el-collapse></el-card>
  <el-dialog v-model="reviewOpen" :title="reviewAllowed?'处理核验记录':'查看核验记录'" width="min(720px, 94vw)" :show-close="!saving" :close-on-click-modal="!saving" :close-on-press-escape="!saving" destroy-on-close>

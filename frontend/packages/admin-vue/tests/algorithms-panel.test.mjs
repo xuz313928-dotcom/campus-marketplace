@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {intakeSummary,scenarioPassed,calibrationLabel,changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {poolSize,poolTarget,modelSummary,intakeSummary,scenarioPassed,calibrationLabel,changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -164,5 +164,12 @@ test('后台解释全受控交易、待结算与争议，自动记录不引导�
  p.status.value.sampleCollection={intake:{ordinary:2,controlled:88},outcomeCollection:{observing:1,pendingDecision:1}};
  assert.match(p.intakeSummary.value,/观察期内 1 笔 · 待裁决 1 笔/);
  assert.equal(p.reviewName({automatic:true,reviewLabel:0}),'自动核实正常');assert.equal(p.reviewName({automatic:true,reviewLabel:null}),'未计入');
+ }finally{p.close()}
+});
+
+test('统一训练入口按可用的商品总数显示，不把受控效果称为真实验证',async()=>{
+ const p=panel(async()=>({mode:'RULE_ONLY',controlledTraining:{available:true,enabled:true,samples:120,minimumTrainingSamples:120,labelSources:{ordinary:0}},trainingReadiness:{available:false}}),'model');
+ try{await tick();assert.equal(p.poolSize.value,120);assert.equal(p.poolTarget.value,120);assert.match(p.modelSummary.value,/受控样本/);
+ p.status.value.controlledTraining.labelSources.ordinary=1;assert.match(p.modelSummary.value,/含受控样本/);
  }finally{p.close()}
 });

@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "5a21f062-e4d7-4037-8a51-9cb00e5c49ce",
-  "verifiedAt": "2026-12-12T14:01:10.969Z",
+  "deploymentId": "a843dc7f-e65f-477e-92c2-a1bfd9f70f11",
+  "verifiedAt": "2026-12-12T14:13:28.757Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "42b9d71c97b4a6133230de4c245e070a6674bd87fdddebca080f291199498bc2",
-  "staticAssetFiles": 462,
-  "staticAssetBytes": 23845395,
+  "workerSha256": "050288c40c3b393e9623b64d1263bcc4c8026cbf121fa4ddaca8a17d53561e6d",
+  "staticAssetFiles": 411,
+  "staticAssetBytes": 22740112,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "REPUTATION_WEB_MOBILE_ADMIN_PAGE_CLICK_VERIFIED",
-  "workerBytes": 3118156,
+  "workerBytes": 3120647,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -6390,5 +6390,31 @@
     "minimumThresholdValidation": 24,
     "minimumThresholdTest": 24,
     "minimumFullTraining": 120
+  },
+  "unifiedRiskRelease": {
+    "versionId": "a84d5ee3-e119-4aff-ac7f-7cb32f24bf83",
+    "adminTestsPassed": 279,
+    "workerTestsPassed": 268,
+    "publicHashChecksPassed": 6,
+    "adminAssetChecksPassed": 4,
+    "bindingsPreserved": 12,
+    "modelId": 1268,
+    "scope": "SITE_WIDE",
+    "trainingSource": "CONTROLLED_QA",
+    "sampleCounts": {
+      "siteControlled": 30,
+      "isolatedWorkflow": 90,
+      "ordinary": 0
+    },
+    "trainSize": 72,
+    "validationSize": 24,
+    "testSize": 24,
+    "test": {
+      "tp": 12,
+      "fp": 1,
+      "tn": 11,
+      "fn": 0
+    },
+    "liveScoreVerified": true
   }
 }

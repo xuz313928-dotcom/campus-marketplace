@@ -1,3 +1,4 @@
+import {settle} from '../src/credit.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -83,4 +84,31 @@ test('controlled training cannot use unassigned cohorts or unfinished transactio
  await s.call(2,'/meetups/'+m.id+'/accept');await s.call(3,'/meetups/'+m.id+'/confirm');await s.call(2,'/meetups/'+m.id+'/confirm');
  s.db.db.prepare("UPDATE users SET profile=? WHERE id IN(2,3)").run(JSON.stringify({qaCohort:'existing_acceptance'}));
  const status=await controlledStatus(s.ctx);assert.equal(status.samples,0);assert.equal(status.unassignedSamples,1);assert.equal(status.enabled,false);
+});
+
+test('隔离补充包只进入辅助模型，普通结果合入训练集，撤销后立即失效',async t=>{
+ const s=await setup(t);
+ const item=await s.trade(2,3);
+ await s.call(2,'/meetups/'+item.id+'/accept');await s.call(3,'/meetups/'+item.id+'/confirm');await s.call(2,'/meetups/'+item.id+'/confirm');
+ const [sample]=(await outcomeDataset(s.ctx,true)).rows;
+ const {snapshot,...source}=sample;
+ const base=1000000000000;
+ const row={...source,id:base+1,goodsId:base+2,tradeId:base+3,sellerId:base+4,requesterId:base+5,controlledCohort:'workflow_v1_train'};
+ const put=rows=>s.db.db.prepare("INSERT OR REPLACE INTO settings(key,value,updated_at) VALUES('riskControlledWorkflow',?,?)").run(JSON.stringify({scope:'CONTROLLED_WORKFLOW_V1',rows}),new Date().toISOString());
+ put([row,row,{...row,goodsId:base+6,id:base+7,datasetOrigin:'CAMPUS_REVIEW'}]);
+ const status=await controlledStatus(s.ctx);
+ assert.equal(status.samples,2);assert.equal(status.minimumTrainingSamples,120);assert.equal(status.available,false);
+ assert.equal(status.labelSources.isolated,1);
+ assert.equal((await loadRiskDataset(s.ctx)).length,0);
+ const trade=await s.trade(11,12);
+ await s.call(11,'/meetups/'+trade.id+'/accept');await s.call(12,'/meetups/'+trade.id+'/confirm');await s.call(11,'/meetups/'+trade.id+'/confirm');
+ const RealDate=globalThis.Date,clock=Date.now()+8*86400000;
+ try{
+  globalThis.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}};
+  await settle(s.db,20);
+  const mixed=await controlledStatus(s.ctx);
+  assert.equal(mixed.samples,3);assert.equal(mixed.partitions.train,3);assert.equal(mixed.labelSources.ordinary,1);
+  await s.call(12,'/meetups/'+trade.id+'/cases',{description:'Isolated review withdraws the ordinary outcome'});
+  assert.equal((await controlledStatus(s.ctx)).samples,2);
+ }finally{globalThis.Date=RealDate;}
 });
