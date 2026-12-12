@@ -2,7 +2,7 @@
   <WebStartup v-if="startupOpen" ref="startup" :logo="media(sitePresentation.branding.logoUrl)" :site-name="sitePresentation.branding.siteName" @reveal="releaseStartup" @complete="completeStartup"/>
   <div v-if="routePending" class="web-route-pending" role="status"><span class="web-sr-only">正在打开页面</span></div>
   <a class="web-skip-link" href="#app" @click.prevent="focusContent">跳到主要内容</a>
-  <header @keydown.esc="menuOpen=false;searchOpen=false" class="web-header" :class="{'web-header--brand':experience==='auth'}">
+  <header @keydown.esc="searchOpen=false" class="web-header" :class="{'web-header--brand':experience==='auth'}">
     <div class="web-utility"><div><span>同学之间的闲置集市</span><nav aria-label="网站服务"><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/credit/index" @click.prevent="navigate('/pages/credit/index',true)">我的信用</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav></div></div>
     <div class="web-header-main">
       <a class="web-brand" href="#/" @click.prevent="navigate('/pages/home/index')" aria-label="校园集市首页">
@@ -24,16 +24,21 @@
       <a v-if="experience==='auth'" class="web-auth-home" href="#/" @click.prevent="navigate('/pages/home/index')">返回集市 </a>
       <ElButton v-else-if="!auth.accessToken" text class="web-login" @click="navigate('/pages/auth/index')">登录 / 注册</ElButton>
     </div>
-    <div class="web-nav-wrap" @focusout="menuFocusOut" @keydown.esc="closeCategories"><nav class="web-nav" aria-label="网站主导航">
+    <div class="web-nav-wrap" @focusout="menuFocusOut"><nav class="web-nav" aria-label="网站主导航">
       <a v-for="link in webLinks" :key="link.path" :href="'#'+link.path" :class="['web-nav-link',section===link.section&&'is-current']" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)"><span class="web-link-label"><span>{{link.label}}</span><span aria-hidden="true">{{link.label}}</span></span></a>
       <span class="web-nav-divider" aria-hidden="true"/>
-      <button class="web-categories-trigger" :aria-expanded="menuOpen" aria-controls="web-category-menu" role="button" tabindex="0" @keydown.enter.space.prevent="menuOpen=!menuOpen" @click="menuOpen=!menuOpen"><span>全部分类</span><span class="category-toggle-mark" aria-hidden="true"/></button>
+      <button class="web-categories-trigger" :aria-expanded="menuOpen" aria-controls="web-category-menu" role="button" tabindex="0"
+        @pointerenter="categories.enter($event.pointerType)" @pointerleave="categories.leave($event.pointerType)"
+        @keydown.enter.space.prevent="categories.activate()" @keydown.down.prevent="focusCategories" @click="categories.activate()">
+        <span class="web-link-label"><span>全部分类</span><span aria-hidden="true">全部分类</span></span>
+      </button>
       <a class="web-nav-support" href="#/pages/assistant/index" :aria-current="section==='help'?'page':undefined" @click.prevent="navigate('/pages/assistant/index')"><span class="web-link-label">助手与客服</span></a>
     </nav>
-    <div v-show="menuOpen" id="web-category-menu" class="web-category-menu">
+    <div v-show="menuOpen" id="web-category-menu" class="web-category-menu"
+      @pointerenter="categories.enter($event.pointerType)" @pointerleave="categories.leave($event.pointerType)">
       <div class="web-category-menu-inner">
         <div class="category-directory-intro">
-          <h2 id="category-directory-title">全部分类</h2>
+          <h2 id="category-directory-title" aria-label="全部分类">Categories</h2>
           <a href="#/pages/search/index" @click.prevent="navigate(catalogPath())">浏览全部商品</a>
         </div>
         <nav v-if="navigationCategories.length" class="web-category-menu-grid" aria-labelledby="category-directory-title">
@@ -120,6 +125,7 @@ import {markMarketEntry} from '../lib/home-navigation.mjs';
 const MessageWelcome=defineAsyncComponent(()=>import('./MessageWelcome.vue'));
 const LoginPrompt=defineAsyncComponent(()=>import('./LoginPrompt.vue'));
 import {loginPromptEvent,loginPromptTarget} from '../lib/login-prompt.mjs';
+import {createCategoryMenu} from './category-menu.mjs';
 import {catalogPath,leafCategories} from './department.mjs';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
@@ -144,19 +150,33 @@ const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([])
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));
 async function loadNavigation(){try{navigationCategories.value=leafCategories(await loadCategoryTree());}catch{navigationCategories.value=[];}}
+const categories=createCategoryMenu(menuOpen);
+const categorySelector='.web-categories-trigger, #web-category-menu';
+function focusCategories(){
+ if(!menuOpen.value)categories.activate();
+ nextTick(()=>document.querySelector('#web-category-menu a')?.focus());
+}
 function closeCategories(event){
- if(menuOpen.value)event.currentTarget.querySelector('.web-categories-trigger')?.focus();
- menuOpen.value=false;
+ if(event.key!=='Escape')return;
+ if(event.target.closest('#web-category-menu'))document.querySelector('.web-categories-trigger')?.focus();
+ categories.close();
 }
 function dismissCategories(event){
- if(!event.target.closest('.web-nav-wrap'))menuOpen.value=false;
+ if(!event.target.closest(categorySelector))categories.close();
 }
-watch(menuOpen,open=>{
- if(open)document.addEventListener('pointerdown',dismissCategories);
- else document.removeEventListener('pointerdown',dismissCategories);
+watch(menuOpen,(open,_,onCleanup)=>{
+ if(!open)return;
+ document.addEventListener('pointerdown',dismissCategories);
+ document.addEventListener('keydown',closeCategories);
+ onCleanup(()=>{
+  document.removeEventListener('pointerdown',dismissCategories);
+  document.removeEventListener('keydown',closeCategories);
+ });
 });
-onBeforeUnmount(()=>document.removeEventListener('pointerdown',dismissCategories));
-function menuFocusOut(event){if(!event.currentTarget.contains(event.relatedTarget))menuOpen.value=false;}
+onBeforeUnmount(categories.close);
+function menuFocusOut(event){
+ if(!event.relatedTarget?.closest(categorySelector))categories.close();
+}
 const keyword=ref(''),route=ref(webRoute(window.location.hash,pagesConfig.pages));
 const currentTarget=ref(webTarget(window.location.hash));
 const section=computed(()=>webSection(route.value.path));
@@ -173,9 +193,9 @@ const startup=ref(null),startupOpen=ref(claimWebStartup(route.value.path));
 if(startupOpen.value){document.documentElement.dataset.webStartup='playing';window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));}
 function releaseStartup(){if(document.documentElement.dataset.webStartup==='playing'){delete document.documentElement.dataset.webStartup;window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:false}}));}}
 function completeStartup(){startupOpen.value=false;releaseStartup();}
-watch(()=>route.value.path,path=>{if(startupOpen.value&&path!=='/pages/home/index')startup.value?.finish('navigation');});
+watch(()=>route.value.path,path=>{categories.close();if(startupOpen.value&&path!=='/pages/home/index')startup.value?.finish('navigation');});
 function openLogin(target=currentTarget.value){
- menuOpen.value=false;mobileMenuOpen.value=false;
+ categories.close();mobileMenuOpen.value=false;
  loginTarget.value=target;if(startupOpen.value)return;loginOpen.value=true;
 }
 function handleLoginRequest(event){
@@ -220,7 +240,7 @@ function navigate(path,privatePage=false,replace=false){
   const loginDestination=loginPromptTarget(loginPath,currentTarget.value);
   if(loginDestination!==null){if(auth.accessToken)navigate(loginDestination,false,replace);else openLogin(loginDestination);return;}
   if(navigationBusy)return;
-  menuOpen.value=false;
+  categories.close();
   mobileMenuOpen.value=false;
   const target=webRoute('#'+path,pagesConfig.pages);
   if(!target.known)return;
