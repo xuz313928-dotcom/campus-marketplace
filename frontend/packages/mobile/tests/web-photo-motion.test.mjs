@@ -294,3 +294,13 @@ test('a fast jump above Campus Life re-arms its reveal even if the last frame wa
  assert.equal(shown,false);
  motion.dispose();
 });
+
+test('Campus Life follows in both directions after entry, independent of the image reveal',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../src/web/photo-motion.css',import.meta.url),'utf8');
+ const surface=css.match(/\.life-print\[data-print-shown\] > \.scroll-image-surface\s*\{([^}]+)\}/)?.[1]||'';
+ assert.match(surface,/transition: transform 1s var\(--reference-expo-out/);
+ assert.match(css,/translate3d\(0, var\(--photo-shift, 0%\), 0\)/);
+ const positions=[600,400,200,100,200,400,600].map(y=>frame('print',y).shift);
+ assert.deepEqual(positions.map(Math.round),[40,20,0,-10,0,20,40]);
+});

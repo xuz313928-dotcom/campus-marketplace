@@ -33,7 +33,12 @@ html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
 }
 @media screen {
   html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
-    translate: 0 var(--photo-shift, 0%);
+    transform: translate3d(0, var(--photo-shift, 0%), 0);
+  }
+  /* The Business reference eases scroll for one second. Retarget only the
+     picture frame from its current position, leaving native scrolling intact. */
+  html.campus-web[data-photo-motion="on"] .life-print[data-print-shown] > .scroll-image-surface {
+    transition: transform 1s var(--reference-expo-out, cubic-bezier(.19,1,.22,1));
   }
   html.campus-web[data-photo-motion="on"] .life-print img {
     clip-path: inset(0 0 100% 0);
