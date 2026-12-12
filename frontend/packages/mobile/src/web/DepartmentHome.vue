@@ -256,7 +256,7 @@ html.campus-web .department-home>.dept-catalog :deep(.goods-card.is-compact .goo
 }
 .campus-films .dept-community-link{
  display:inline-flex;align-items:center;min-height:42px;color:inherit;text-decoration:none;
- font:500 clamp(14px,1vw,18px)/1.5 var(--reference-body);border-bottom:1px solid currentColor;
+ font:500 clamp(14px,1vw,18px)/1.5 var(--reference-body);
 }
 .campus-films .dept-community-grid{gap:2vw}
 .campus-films .dept-community-card{border:0;border-radius:0;background:transparent}
