@@ -3,7 +3,7 @@
   <nav v-if="!webPortal" class="mobile-editorial-tools" aria-label="集市工具"><button type="button" role="button" aria-label="打开商品搜索" :disabled="navigationBusy" @click="emit('search')"><ElIcon><Search/></ElIcon></button><button type="button" role="button" aria-label="发布闲置" :disabled="navigationBusy" @click="emit('publish')"><ElIcon><Plus/></ElIcon></button></nav>
   <MarketOpening v-if="webPortal" :scenes="scenes" :target="target" :art="art" :categories="categories" :marketing="showMarketing"
    @browse="scrollCatalog" @category="chooseCategory" @campaign="openCampaign" @private="privateGo">
-   <ShowcaseCarousel v-if="showMarketing" :slides="showcases" :active="active" :fallback="campusArtwork" @open="openCampaign"/>
+   <ShowcaseCarousel impact v-if="showMarketing" :slides="showcases" :active="active" :fallback="campusArtwork" @open="openCampaign"/>
   </MarketOpening>
   <div ref="filmFrame" v-if="slides.length" class="editorial-hero-frame">
   <section v-if="slides.length" class="dept-hero" :class="{'has-movie':!!slides[index]?.videoUrl}" aria-label="校园集市宣传" @focusin="pauseForKeyboard" @focusout="leaveHero" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
@@ -110,7 +110,11 @@ const keyboardFocused=ref(false);
 const index=ref(0),paused=ref(false),reduced=ref(false),wide=ref(false),hidden=ref(false),videoError=ref(false);
 let timer,motion,viewport;
 const target=slide=>campaignTarget(slide?.linkUrl,pages.pages);
-const scenes=computed(()=>marketScenes([...features.value,...showcases.value,communityCampaign.value,serviceCampaign.value].filter(Boolean),target));
+const scenes=computed(()=>{
+ // Preserve the feature order but prefer the showcase artwork for shared destinations.
+ const ordered=features.value.map(feature=>showcases.value.find(slide=>target(slide)===target(feature)&&(slide.desktopImageUrl||slide.imageUrl))||feature);
+ return marketScenes([...ordered,...showcases.value,communityCampaign.value,serviceCampaign.value].filter(Boolean),target);
+});
 const listView=ref(false),filmFrame=ref(null),filmVisible=ref(!webPortal);
 let filmObserver,lastProduct=null;
 watch(filmFrame,frame=>{

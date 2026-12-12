@@ -36,8 +36,10 @@
      <div class="scroll-image-surface"><img :src="art(scene)" loading="lazy" alt=""/></div>
     </div>
    </section>
-   <nav v-if="scenes.length" class="market-panels" aria-label="探索专题" v-scroll-reveal="{key:'market-scenes'}">
-    <a v-for="(scene,i) in scenes" :key="scene.id" :href="'#'+target(scene)" @click.prevent="emit('campaign',scene)">
+   <nav v-if="scenes.length" class="market-panels" aria-label="探索专题" :style="{'--open-weight':Math.max(1,(scenes.length-1)*1.88)}" v-scroll-reveal="{key:'market-scenes'}">
+    <a v-for="(scene,i) in scenes" :key="scene.id" :href="'#'+target(scene)" :class="{'is-open':i===activePanel}"
+     :aria-label="scene.overline||scene.title" @pointerenter="hoverPanel(i,$event)" @focus="focusPanel(i,$event)"
+     @click.prevent="choosePanel(i,scene)">
      <img :src="art(scene)" alt="" loading="lazy"/>
      <div class="panel-caption">
       <span>0{{i+1}}.</span>
@@ -50,15 +52,27 @@
  </section>
 </template>
 <script setup>
-import {ref} from 'vue';
+import {ref,computed} from 'vue';
 import EditionTitle from '../components/EditionTitle.vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import {go} from '../lib/api';
 import courtyard from './assets/campus-courtyard.webp';
 import alternative from './assets/campus-campaign.webp';
-defineProps({categories:Array,scenes:Array,art:Function,target:Function,marketing:Boolean});
+const props=defineProps({categories:Array,scenes:Array,art:Function,target:Function,marketing:Boolean});
 const emit=defineEmits(['browse','category','campaign','private']);
 const ready=ref(false);
+const chosen=ref(0);
+const activePanel=computed(()=>chosen.value<props.scenes.length?chosen.value:0);
+function hoverPanel(index,event){
+ if(event.pointerType==='mouse'&&window.matchMedia('(min-width:900px)').matches)chosen.value=index;
+}
+function focusPanel(index,event){
+ if(event.currentTarget.matches(':focus-visible'))chosen.value=index;
+}
+function choosePanel(index,scene){
+ if(index!==activePanel.value){chosen.value=index;return;}
+ emit('campaign',scene);
+}
 function fallback(event){
  if(!ready.value)event.target.src=alternative;
  ready.value=true;

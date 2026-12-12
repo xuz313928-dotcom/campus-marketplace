@@ -48,19 +48,6 @@ html.campus-web[data-photo-motion="on"] .post-card-media > uni-image {
   scale: calc(var(--photo-width, 1) * var(--photo-zoom, 1));
 }
 
-/* On a narrow screen scroll brings the next topic over the previous one.
-   Keyboard navigation always gets a plain list of unobscured links. */
-@media (max-width: 899px) {
-  html.campus-web[data-photo-motion="on"] .market-panels > a {
-    min-height: clamp(210px, 84vw, 60svh);
-    scroll-margin-top: 80px;
-  }
-  html.campus-web[data-photo-motion="on"] .market-panels:not(:has(:focus-visible)) > a {
-    position: sticky;
-    top: 72px;
-  }
-}
-
 /* Keep the skip link offscreen unless it has keyboard focus, even when
    a browser style disables transforms. */
 html.campus-web .web-skip-link:not(:focus-visible) { clip-path: inset(100%); pointer-events: none; }

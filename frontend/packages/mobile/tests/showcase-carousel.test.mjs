@@ -257,3 +257,39 @@ test('悬停、隐藏、离屏、按住、键盘焦点及卸载同时取消RAF�
   assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);h.runTimers(5000);staleRaf(5000);staleTimer();assert.equal(h.rail.scrollLeft,0);assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
  }finally{h.close();}}
 });
+
+test('精选计时后移到下一张，悬停暂停，翻页可跨越首尾',async()=>{
+ const h=setup({impact:true});
+ try{
+  await h.ready;h.visible(true);h.frame(0);
+  const first=h.rail.scrollLeft;
+  for(let i=1;i<=50;i++)h.frame(i*16);
+  assert.notEqual(h.rail.scrollLeft,first);
+  h.dispatch('onPointerenter');
+  const paused=h.rail.scrollLeft;
+  h.frame(1100);assert.equal(h.rail.scrollLeft,paused);
+  h.dispatch('onPointerleave');h.frame(1200);
+  for(let i=1;i<=248;i++)h.frame(1200+i*16);
+  const counter=()=>find(h.view(),'impact-index').children;
+  assert.equal(counter(),'2');
+  find(h.view(),'impact-prev').props.onClick();
+  assert.equal(counter(),'1');
+  find(h.view(),'impact-prev').props.onClick();
+  assert.equal(counter(),'3');
+  find(h.view(),'impact-next').props.onClick();
+  assert.equal(counter(),'1');
+ }finally{h.close();}
+});
+
+test('减少动态效果时精选保持缓慢移动，鼠标悬停仍能停止',async()=>{
+ const h=setup({impact:true},{reduced:true});
+ try{
+  await h.ready;h.visible(true);h.frame(0);
+  const start=h.rail.scrollLeft;
+  for(let i=1;i<=50;i++)h.frame(i*16);
+  const drift=h.rail.scrollLeft-start;
+  assert.ok(drift>0&&drift<15);
+  h.dispatch('onPointerenter');h.frame(1100);
+  assert.equal(h.rail.scrollLeft,start+drift);
+ }finally{h.close();}
+});

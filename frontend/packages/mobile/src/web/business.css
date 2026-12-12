@@ -63,19 +63,30 @@ html.campus-web #app .market-opening :is(.impact-map,.life-wheel)[data-scroll-st
 .impact-copy a:hover{color:var(--accent)}
 /* Full-bleed continuous strip, aligned with the reference's 775 x 517 cards. */
 html.campus-web #app .market-opening .showcase{
- display:flex;flex-direction:column-reverse;padding:11.11vw 0 10vw;margin:0;width:100%;max-width:none;
- background:linear-gradient(180deg,var(--accent) 0%,#770014 100%);color:white;overflow:hidden
+ display:flex;flex-direction:column-reverse;padding:9vw 0 10vw;margin:0;width:100%;max-width:none;
+ background:linear-gradient(180deg,var(--accent) 0%,#770014 100%);color:white;overflow:hidden;
+ --slide-width:53.82vw;--slide-gap:3.47vw;--slide-inset:2.78vw
 }
-html.campus-web #app .market-opening .showcase-rail{gap:3.47vw;padding:0;width:100%;scroll-padding:0}
-html.campus-web #app .market-opening .showcase-card{flex:0 0 53.82vw;height:35.9vw;min-height:320px;border-radius:0}
-html.campus-web #app .market-opening .showcase-heading{padding:2.5vw 3.125vw 0;margin:0}
-html.campus-web #app .market-opening .showcase-heading h2{font:400 16px/1.6 var(--reference-body);color:white}
-.market-opening .showcase-heading h2:after{content:'';display:inline-block;width:64px;height:1px;margin:0 0 5px 16px;background:#fff9}
-html.campus-web #app .market-opening .showcase-card-copy{padding:2.78vw}
-html.campus-web #app .market-opening .showcase-card-copy h3{font:500 clamp(23px,1.94vw,38px)/1.5 var(--reference-body);letter-spacing:.04em}
-.market-opening .showcase-card-cta{border-bottom:1px solid;padding-bottom:6px}
-.market-opening .showcase-card-image,.market-panels img{transition:transform .65s cubic-bezier(.165,.84,.44,1)}
-@media(hover:hover) and (pointer:fine){.market-opening .showcase-card:hover img{transform:scale(1.12)}}
+html.campus-web #app .market-opening .showcase-rail{gap:var(--slide-gap);padding:0 calc((100% - var(--slide-width)) / 2);width:100%;box-sizing:border-box;scroll-padding:0;overflow-anchor:none}
+html.campus-web #app .market-opening .showcase-card{flex:0 0 var(--slide-width);height:35.9vw;min-height:330px;border-radius:0;color:white}
+html.campus-web #app .market-opening .showcase-card-image{width:126%;max-width:none;margin-left:-13%;translate:var(--pan,0%) 0;transition:transform .65s var(--ease)}
+html.campus-web #app .market-opening .showcase-card-copy{
+ padding:var(--slide-inset);color:white;background:linear-gradient(165deg,#0006,transparent 42%),linear-gradient(18deg,#000c,#0003 65%,#0001)
+}
+.market-opening .impact-folio{position:absolute;z-index:1;pointer-events:none;left:calc(var(--slide-inset) - .5em);top:var(--slide-inset);font-size:13px;line-height:1.4}
+.impact-folio span{display:block;padding-left:6px;font:400 clamp(28px,2.5vw,48px)/1.1 Forum,serif}
+html.campus-web #app .market-opening .showcase-card-kicker{font-size:14px;line-height:1.5;border:1px solid #fff7;padding:2px 7px;margin:0 0 12px}
+html.campus-web #app .market-opening .showcase-card-copy h3{max-width:100%;font:500 clamp(22px,1.94vw,38px)/1.5 var(--reference-body);letter-spacing:.04em}
+html.campus-web #app .market-opening .showcase-card-description{margin-top:3px;line-height:1.6;font-size:clamp(16px,1.55vw,28px)}
+.market-opening .showcase-card-cta{border-bottom:1px solid;padding-bottom:6px;margin-top:18px}
+.market-opening .impact-toolbar{display:flex;align-items:center;gap:9px;padding:2vw 3.125vw 0;font-size:14px;font-variant-numeric:tabular-nums}
+.impact-timer{width:54px;height:2px;background:#ffffff50}
+.impact-timer span{display:block;width:100%;height:100%;background:white;transform-origin:left;transform:scaleX(var(--elapsed,0))}
+html.campus-web #app .market-opening .impact-toolbar uni-button{margin:0;padding:0 12px;border:1px solid #ffffff70;color:#fff;background:none;font-size:13px;line-height:36px;border-radius:2px;cursor:pointer}
+html.campus-web #app .market-opening .impact-toolbar .impact-prev{margin-left:auto}
+html.campus-web #app .market-opening .impact-toolbar uni-button:is(:hover,:focus-visible){background:white;color:var(--brand-accent)}
+@media(hover:hover) and (pointer:fine){.market-opening .showcase-card:hover img{transform:scale(1.1)}}
+
 .market-life{position:relative;min-height:59.25vw;grid-template-columns:34% 45%;isolation:isolate}
 .life-copy{align-self:start;margin-top:15vw}
 .life-copy h2{font:400 4.1vw/1 var(--display);color:var(--accent);white-space:nowrap}
@@ -96,20 +107,25 @@ html.campus-web #app .market-opening .showcase-card-copy h3{font:500 clamp(23px,
 .print-1{left:-10%;top:4%}
 .print-2{right:-10%;top:3%}
 .market-panels{display:flex;width:100%;height:50vw;min-height:450px;gap:1px;background:#fff}
-.market-panels a{position:relative;flex:1;min-width:0;overflow:hidden;color:#fff;background:#262626;transition:flex-grow .7s cubic-bezier(.65,0,.35,1)}
+.market-panels a{
+ position:relative;flex:1 1 0;min-width:0;overflow:hidden;color:#fff;background:#262626;
+ transition:flex-grow .7s cubic-bezier(.215,.61,.355,1);
+}
 .market-panels img,.market-panels a:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.market-panels a:after{content:'';background:linear-gradient(#0002,#0004 45%,#000c)}
-.panel-caption{position:absolute;bottom:2.7vw;left:2vw;z-index:1;white-space:nowrap}
+.market-panels a:after{content:'';background:linear-gradient(180deg,#0000 28%,#0003 56%,#000b)}
+.market-panels .is-open{flex-grow:var(--open-weight)}
+.market-panels a:focus-visible{outline:3px solid white;outline-offset:-5px}
+.panel-caption{position:absolute;bottom:2.7vw;left:2.1vw;z-index:1;width:48vw;clip-path:inset(0 100% 0 0);opacity:0;transition:clip-path .35s,opacity .18s}
+.is-open .panel-caption{opacity:1;clip-path:inset(0);transition:clip-path .75s .12s var(--ease),opacity .35s .1s}
 .panel-caption>span{font-size:14px}
-.panel-caption h3{font-size:clamp(16px,1.56vw,32px);margin-top:10px;font-weight:500}
+.panel-caption h3{font-size:clamp(21px,2vw,36px);margin-top:10px;font-weight:500}
 .panel-more{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .55s var(--ease),opacity .4s}
 .panel-more>div{overflow:hidden;font-size:15px}
-.panel-more p{padding:16px 0}
-.panel-more span{display:inline-block;padding:14px 0 6px;border-bottom:1px solid}
-@media(min-width:900px){
- .market-panels a:is(:hover,:focus-visible){flex-grow:3.8}
- .market-panels a:is(:hover,:focus-visible) .panel-more{grid-template-rows:1fr;opacity:1;transition-delay:.24s}
- .market-panels:has(a:is(:hover,:focus-visible)) a:not(:hover,:focus-visible) h3{opacity:0}
+.panel-more p{padding:16px 0 6px;line-height:1.7}
+.panel-more span{display:inline-block;padding:10px 0 6px;border-bottom:1px solid}
+.market-panels a.is-open:is(:hover,:focus-visible) .panel-more{grid-template-rows:1fr;opacity:1;transition-delay:.24s}
+@media(max-width:899px),(hover:none){
+ .market-panels a.is-open .panel-more{grid-template-rows:1fr;opacity:1}
 }
 /* Place the configured film after the goods, and keep its controls in the frame. */
 html.campus-web #app .department-home>.editorial-hero-frame{order:5;background:#fff;margin:0 0 6vw}
@@ -144,8 +160,8 @@ html.campus-web[data-web-page="home-index"] .web-search-toggle{color:var(--brand
 html.campus-web[data-web-page="home-index"] .web-mobile-menu-toggle>span{display:flex;width:100%;justify-content:space-between;align-items:center}
 html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font-weight:600}
 @media(min-width:900px){
- html.campus-web[data-web-page="home-index"][data-market-header="away"] .web-header:not(:focus-within):not(:has([aria-expanded=true])){translate:0 -115%}
- html.campus-web[data-web-page="home-index"][data-market-header="compact"] .web-header:not(:focus-within):not(:has([aria-expanded=true])) .web-header-main{display:none!important}
+ html.campus-web[data-web-page="home-index"][data-market-header="away"] .web-header:not(:has(:focus-visible)):not(:has([aria-expanded=true])){translate:0 -115%}
+ html.campus-web[data-web-page="home-index"][data-market-header="compact"] .web-header:not(:has(:focus-visible)):not(:has([aria-expanded=true])) .web-header-main{display:none!important}
  html.campus-web[data-web-page="home-index"][data-market-header="compact"] .web-nav-wrap{padding:8px 0!important}
 }
 @media(max-width:899px){
@@ -157,7 +173,7 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  }
  html.campus-web[data-web-page="home-index"][data-cover-passed=true] .web-mobile-menu-toggle :is(.menu-word,.menu-dots){font-size:15px!important}
 
- html.campus-web #app .market-opening .showcase-heading h2{font-size:16px!important}
+
  html.campus-web #app .market-opening .showcase-card-copy h3{max-width:none}
  html.campus-web #app .page .page-heading-edition.is-long{font-size:10.75vw!important}
  .market-cover h1{font-size:13.5vw;top:-.62em}
@@ -167,11 +183,9 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  .impact-copy{width:100%}
  .impact-copy h2{font-size:clamp(19px,5.2vw,32px)}
  .impact-map a{font-size:clamp(13px,3.25vw,23px)}
- html.campus-web #app .market-opening .showcase{padding:25vw 0 23vw!important}
- html.campus-web #app .market-opening .showcase-rail{gap:5vw}
- html.campus-web #app .market-opening .showcase-card{flex-basis:76.5vw;height:100vw}
- html.campus-web #app .market-opening .showcase-card-copy{padding:6vw}
- html.campus-web #app .market-opening .showcase-heading{padding:6vw 4vw 0}
+ html.campus-web #app .market-opening .showcase{--slide-width:76.5vw;--slide-gap:5vw;--slide-inset:5vw;padding:17vw 0!important}
+ html.campus-web #app .market-opening .showcase-card{height:100vw;min-height:360px}
+ .market-opening .impact-toolbar{padding:6vw 4vw 0}
  .market-life{padding:36vw 0 44vw}
  .life-copy{margin:0}
  .life-copy h2{font-size:11vw}
@@ -181,7 +195,12 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  .print-1{top:3%}
  .print-2{top:6%}
  .market-panels{flex-direction:column;height:auto}
- .market-panels a{flex:auto;min-height:max(112px,30vw)}
+ .market-panels a{flex:none;height:clamp(58px,14vw,94px);transition:height .7s var(--ease)}
+ .market-panels a.is-open{height:clamp(275px,80vw,64svh)}
+ .panel-caption{width:85%}
+ .market-panels a:not(.is-open) .panel-caption{opacity:1;clip-path:none;display:flex;align-items:center;gap:14px;bottom:50%;transform:translateY(50%)}
+ .market-panels a:not(.is-open) .panel-caption h3{margin:0;font-size:16px}
+ .market-panels a:not(.is-open) .panel-more{display:none}
  .panel-caption{bottom:6vw;left:6vw}
  .panel-caption h3{font-size:clamp(18px,5vw,32px)}
  html.campus-web #app #web-catalog.list-view .goods-copy{align-items:flex-start!important;flex-direction:column!important;gap:8px}
@@ -189,12 +208,12 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  html.campus-web #app .department-home .dept-catalog-tools>*{flex:none}
  html.campus-web #app .department-home .editorial-hero-frame .dept-hero{height:80svh!important}
  html.campus-web[data-web-page="home-index"] .web-header .web-brand{top:15px!important}
- html.campus-web[data-web-page="home-index"][data-market-header=away] .web-header:not(:focus-within):not(:has([aria-expanded=true])){background:transparent!important;pointer-events:none}
- html.campus-web[data-web-page="home-index"][data-market-header=away] .web-header:not(:focus-within):not(:has([aria-expanded=true])) :is(.web-brand,.web-search-toggle){opacity:0;pointer-events:none}
+ html.campus-web[data-web-page="home-index"][data-market-header=away] .web-header:not(:has(:focus-visible)):not(:has([aria-expanded=true])){background:transparent!important;pointer-events:none}
+ html.campus-web[data-web-page="home-index"][data-market-header=away] .web-header:not(:has(:focus-visible)):not(:has([aria-expanded=true])) :is(.web-brand,.web-search-toggle){opacity:0;pointer-events:none}
  html.campus-web[data-web-page="home-index"] .web-mobile-menu-toggle{pointer-events:auto;background:#fff!important;color:var(--brand-ink)!important}
 }
 @media(prefers-reduced-motion:reduce){
- html.campus-web[data-web-page="home-index"] .web-header,.market-opening *,.market-opening :before{transition:none!important;animation:none!important}
+ html.campus-web[data-web-page="home-index"] .web-header,.market-opening :where(*:not(.market-panels a)),.market-opening :before{transition:none!important;animation:none!important}
  html.campus-web #app .market-opening nav a,.market-opening .impact-map span{translate:none!important;clip-path:none!important;opacity:1!important}
  .impact-map span{transform:none!important}
 }

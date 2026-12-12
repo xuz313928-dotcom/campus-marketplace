@@ -1,9 +1,15 @@
 <template>
  <section v-if="slides.length" v-scroll-reveal="{key:'home-showcase',replay:true}" class="showcase" aria-label="本期精选">
-  <header class="showcase-heading"><h2>本期精选</h2></header>
+  <div v-if="impact && slides.length>1" class="impact-toolbar">
+   <span class="impact-index">{{current+1}}</span><span class="impact-timer" aria-hidden="true"><span ref="progress"/></span><span>{{slides.length}}</span>
+   <button type="button" class="impact-prev" aria-label="上一张精选" role="button" tabindex="0" @keydown.enter.space.prevent="turn(-1)" @click="turn(-1)">上一张</button>
+   <button type="button" class="impact-next" aria-label="下一张精选" role="button" tabindex="0" @keydown.enter.space.prevent="turn(1)" @click="turn(1)">下一张</button>
+  </div>
+  <header v-else-if="!impact" class="showcase-heading"><h2>本期精选</h2></header>
   <div ref="viewport" class="showcase-rail" :class="{'is-dragging':dragging,'is-single':slides.length===1}" role="group" tabindex="0" aria-label="精选专题，可左右滚动浏览" @touchstart.passive="touchChanged" @touchend.passive="touchChanged" @touchcancel.passive="touchChanged" @pointerenter="enterRail" @pointerdown="startGesture" @pointermove="trackGesture" @pointerup="endGesture" @pointercancel="endGesture" @lostpointercapture="endGesture" @pointerleave="leaveGesture" @focusin="refreshFocus" @focusout="focusLeft" @scroll="scrolled" @click.capture="guardClick" @dragstart.prevent @wheel="scrollWithWheel" @keydown="scrollWithKeys">
-   <article v-for="entry in entries" :key="(entry.clone?'clone:':'original:')+entry.slide.id" :data-showcase-copy="entry.clone?'clone':'original'" :aria-hidden="entry.clone?'true':undefined" :class="['showcase-card',entry.clone&&'showcase-card-clone',entry.slide.textTone==='DARK'&&'dark-copy']">
+   <article v-for="(entry,i) in entries" :key="(entry.clone?'clone:':'original:')+entry.slide.id" :data-showcase-copy="entry.clone?'clone':'original'" :aria-hidden="entry.clone?'true':undefined" :class="['showcase-card',entry.clone&&'showcase-card-clone',entry.slide.textTone==='DARK'&&'dark-copy']">
     <img :key="entry.slide.desktopImageUrl||entry.slide.imageUrl" class="showcase-card-image" draggable="false" v-lazy-source="media(entry.slide.desktopImageUrl||entry.slide.imageUrl)" :alt="entry.clone?'':entry.slide.title" loading="lazy" decoding="async" @error="imageFailed"/>
+    <div v-if="impact && entry.slide.textTone!=='NONE'" class="impact-folio" aria-hidden="true">（本期精选）<span>{{String(i%slides.length+1).padStart(2,'0')}}</span></div>
     <div v-if="entry.slide.textTone!=='NONE'" class="showcase-card-copy"><p v-if="entry.slide.overline" class="showcase-card-kicker">{{entry.slide.overline}}</p><h3>{{entry.slide.title}}</h3><p v-if="entry.slide.description" class="showcase-card-description">{{entry.slide.description}}</p><span v-if="target(entry.slide)" class="showcase-card-cta">{{entry.slide.buttonText||'探索更多'}}</span></div>
     <a v-if="!entry.clone&&target(entry.slide)" class="showcase-card-link" draggable="false" :href="'#'+target(entry.slide)" :aria-label="entry.slide.title" @click.prevent="openSlide(entry.slide,$event)"/>
     <div v-else-if="entry.clone&&target(entry.slide)" class="showcase-card-link showcase-clone-link" @click="openSlide(entry.slide,$event)"/>
@@ -18,13 +24,63 @@ import {media} from '../lib/api';
 import {campaignTarget} from '../lib/campaign.mjs';
 import {advanceShowcase} from '../lib/showcase-motion.mjs';
 import pages from '../pages.json';
-const props=defineProps({slides:{type:Array,default:()=>[]},active:Boolean,fallback:String}),emit=defineEmits(['open']);
+const props=defineProps({slides:{type:Array,default:()=>[]},active:Boolean,impact:Boolean,fallback:String}),emit=defineEmits(['open']);
 const viewport=ref(null),dragging=ref(false);
 const entries=computed(()=>{const originals=props.slides.map(slide=>({slide,clone:false}));return props.slides.length>1?[...originals,...props.slides.map(slide=>({slide,clone:true}))]:originals;});
 const target=slide=>campaignTarget(slide.linkUrl,pages.pages);
 let gesture=null,swiped=false,mounted=false,disposed=false,frameId=null,fallbackTimer=null,frameToken=0,lastFrame=null,position=0,lastWritten=null,cycle=0,originalEnd=0,syncPosition=true,touches=0;
 let intersection=null,resize=null,motion=null,inView=false,reduced=false,hovered=false,keyboardFocus=false,pointerFocus=false,quietUntil=0,resumeTimer=null;
 const pointers=new Set(),now=()=>window.performance.now();
+// Keep the leading and trailing cards visible as the two copies exchange places.
+const current=ref(0),progress=ref(null);
+let step=0,elapsed=0,start=0,cards=[];
+function paintImpact(left){
+ if(!step)return;
+ const index=left/step;
+ current.value=Math.round(index)%props.slides.length;
+ for(let i=0;i<cards.length;i++){
+  const offset=Math.max(-1,Math.min(1,index-i));
+  cards[i].style?.setProperty('--pan',offset*10+'%');
+ }
+}
+function resetImpact(){
+ elapsed=0;
+ start=viewport.value?.scrollLeft||0;
+ progress.value?.style?.setProperty('--elapsed','0');
+ paintImpact(start);
+}
+function wrapImpact(left){
+ if(left<step*.5)return left+cycle;
+ if(left>cycle+step*.5)return left-cycle;
+ return left;
+}
+function advanceImpact(ms){
+ elapsed+=Math.min(ms,80);
+ const wait=3500,move=1200;
+ const p=Math.min(1,elapsed/wait);
+ const t=Math.max(0,Math.min(1,(elapsed-wait)/move));
+ const ease=t<.5?16*t**5:1-(-2*t+2)**5/2;
+ const drift=Math.min(reduced?48:96,step*.16);
+ const destination=(Math.round(start/step)+1)*step;
+ const from=start+drift*p;
+ position=wrapImpact(from+(destination-from)*ease);
+ progress.value?.style?.setProperty('--elapsed',String(p));
+ paintImpact(position);
+ if(t===1){start=position;elapsed=0;}
+}
+function turn(direction){
+ const rail=viewport.value;
+ if(!step||!rail)return;
+ pauseForInput();
+ const from=Math.round(rail.scrollLeft/step);
+ const to=(from+direction+props.slides.length)%props.slides.length;
+ const target=(to===0&&direction>0?props.slides.length:to)*step;
+ const origin=target-direction*step;
+ if(Math.abs(origin-rail.scrollLeft)>step)rail.scrollLeft=origin;
+ if(rail.scrollTo)rail.scrollTo({left:target,behavior:reduced?'instant':'smooth'});
+ else rail.scrollLeft=target;
+ resetImpact();
+}
 function cancelFrameWork(){
  frameToken++;
  if(frameId!==null)window.cancelAnimationFrame(frameId);
@@ -49,16 +105,30 @@ function updateAuto(){
 function advance(timestamp){
  if(!canMove()){updateAuto();return;}
  timestamp=lastFrame===null?timestamp:Math.max(lastFrame,timestamp);
- if(lastFrame!==null){position=advanceShowcase(position,timestamp-lastFrame,cycle,reduced?48:64);viewport.value.scrollLeft=position;lastWritten=viewport.value.scrollLeft;}
+ if(lastFrame!==null){
+  if(props.impact)advanceImpact(timestamp-lastFrame);
+  else position=advanceShowcase(position,timestamp-lastFrame,cycle,reduced?48:64);
+  viewport.value.scrollLeft=position;
+  lastWritten=viewport.value.scrollLeft;
+ }
  lastFrame=timestamp;queueFrame();
 }
-function pauseForInput(){quietUntil=now()+1200;syncPosition=true;lastWritten=null;updateAuto();}
+function pauseForInput(){if(props.impact)resetImpact();quietUntil=now()+1200;syncPosition=true;lastWritten=null;updateAuto();}
 function measure(){
  const rail=viewport.value,first=rail?.querySelector('[data-showcase-copy="original"]'),copy=rail?.querySelector('[data-showcase-copy="clone"]');
  const last=rail?[...rail.querySelectorAll('[data-showcase-copy="original"]')].at(-1):null;
  originalEnd=first&&last?Math.max(0,last.getBoundingClientRect().right-first.getBoundingClientRect().left-rail.clientWidth):0;
  const distance=first&&copy?copy.getBoundingClientRect().left-first.getBoundingClientRect().left:0;
  cycle=props.slides.length>1&&distance>0&&rail.scrollWidth-rail.clientWidth>=distance-.5?distance:0;
+ if(props.impact&&rail){
+  cards=[...rail.querySelectorAll('.showcase-card')];
+  step=cycle/props.slides.length;
+  if(step){
+   rail.scrollLeft=(current.value%props.slides.length)*step||cycle;
+   lastWritten=rail.scrollLeft;
+  }
+  resetImpact();
+ }
  syncPosition=true;stopFrames();updateAuto();
 }
 function bindRail(rail){
@@ -134,6 +204,9 @@ function scrollWithWheel(event){
 function scrollWithKeys(event){
  if(event.altKey||event.ctrlKey||event.metaKey)return;
  const rail=viewport.value;if(!rail)return;
+ if(props.impact&&step&&['ArrowLeft','ArrowRight'].includes(event.key)){
+  event.preventDefault();turn(event.key==='ArrowLeft'?-1:1);return;
+ }
  const next=event.key==='ArrowLeft'?rail.scrollLeft-120:event.key==='ArrowRight'?rail.scrollLeft+120:event.key==='Home'?0:event.key==='End'?originalEnd:null;
  if(next===null)return;pointerFocus=false;pauseForInput();refreshFocus();event.preventDefault();rail.scrollLeft=Math.max(0,Math.min(originalEnd,next));
 }
