@@ -6,7 +6,7 @@
         <view class="risk-entry-title"><text>交易核验</text><text v-if="result" class="risk-entry-result">{{assessmentTitle(result)}}</text></view>
         
       </view>
-      <uni-icons type="right" size="16" color="var(--brand-muted)" />
+
     </button>
     <AssistantEntry v-if="showAssistant" :goods-id="goodsId" compact class="risk-assistant-entry" @open="closePopup" />
 

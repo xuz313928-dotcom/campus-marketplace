@@ -1,7 +1,7 @@
 <template>
   <view class="page reviews-page">
     <PageHeader title="交易评价"/>
-    <view v-if="webPortal" class="reviews-navigation"><button class="reviews-back" role="button" tabindex="0" aria-label="返回商品详情" @click="back" @keydown.enter.space.prevent="back"><uni-icons type="left" size="18" color="currentColor"/><text>返回</text></button></view>
+    <view v-if="webPortal" class="reviews-navigation"><button class="reviews-back" role="button" tabindex="0" aria-label="返回商品详情" @click="back" @keydown.enter.space.prevent="back"><text>返回</text></button></view>
     <StatePanel v-if="loading&&!goods" state="loading" title="正在加载商品评价"/>
     <StatePanel v-else-if="error" state="error" title="暂时无法查看商品评价" :description="error" action-text="重新加载" @action="loadGoods"/>
     <template v-if="goods&&!error">
@@ -9,7 +9,7 @@
         <image v-if="cover&&!coverFailed" class="reviews-product-image" :src="media(cover)" mode="aspectFit" @error="coverFailed=true"/>
         <view v-else class="reviews-product-image image-fallback"><uni-icons type="shop" size="25" color="var(--brand-muted)"/></view>
         <view class="reviews-product-copy"><text class="reviews-product-name">{{goods.title}}</text><text class="reviews-product-price">¥{{money(goods.price)}}</text></view>
-        <view class="reviews-product-link"><text>查看商品</text><uni-icons type="right" size="16" color="currentColor"/></view>
+        <view class="reviews-product-link"><text>查看商品</text></view>
       </button>
       <GoodsReviews :goods-id="goodsId" :active="pageVisible" :refresh-key="refreshKey"/>
     </template>

@@ -34,7 +34,7 @@
         <view class="catalogue-order-controls" role="group" aria-label="商品排序">
           <button :class="['catalogue-order-button',sort===0&&'is-active']" :aria-pressed="sort===0" role="button" tabindex="0" @click="changeSort(0)" @keydown.enter.space.prevent="changeSort(0)">最新</button>
           <button :class="['catalogue-order-button',sort!==0&&'is-active']" :aria-pressed="sort!==0" :aria-label="priceSortLabel" role="button" tabindex="0" @click="sortPrice" @keydown.enter.space.prevent="sortPrice">
-            <text>价格</text><view class="catalogue-order-direction" aria-hidden="true"><uni-icons type="top" :size="10" :color="sort===1?'var(--brand-ink)':'var(--brand-subtle)'"/><uni-icons type="bottom" :size="10" :color="sort===2?'var(--brand-ink)':'var(--brand-subtle)'"/></view>
+            <text>{{sort===1?'价格：低到高':sort===2?'价格：高到低':'价格'}}</text>
           </button>
         </view>
       </view>

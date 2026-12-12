@@ -2,7 +2,7 @@
   <button :class="['assistant-entry',compact&&'is-compact']" hover-class="assistant-hover" @click="open">
     <view class="assistant-symbol"><uni-icons type="chatbubble" :size="compact?20:22" color="var(--brand-ink)" /></view>
     <view class="assistant-copy"><text class="assistant-title">交易助手</text></view>
-    <uni-icons type="right" size="16" color="var(--brand-muted)" />
+
   </button>
 </template>
 <script setup>

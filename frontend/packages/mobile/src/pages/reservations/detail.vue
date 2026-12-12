@@ -1,6 +1,6 @@
 <template>
   <view class="page reservation-detail" :class="{ 'has-trade-bar': hasTradeAction }">
-    <view class="detail-toolbar"><button class="reservation-back quiet-button" role="button" tabindex="0" aria-label="返回预约列表" @keydown.enter.prevent="go('/pages/messages/index?section=reservations')" @keydown.space.prevent="go('/pages/messages/index?section=reservations')" @click="go('/pages/messages/index?section=reservations')"><uni-icons type="left" size="18" color="var(--brand-muted)"/><text>预约</text></button><text class="reservation-reference">#{{ id || '—' }}</text><button class="quiet-button" role="button" tabindex="0" aria-label="刷新预约" :disabled="busy || loading" @keydown.enter.prevent="load" @keydown.space.prevent="load" @click="load"><uni-icons type="refreshempty" size="18" color="var(--brand-muted)"/><text>刷新</text></button></view>
+    <view class="detail-toolbar"><button class="reservation-back quiet-button" role="button" tabindex="0" aria-label="返回预约列表" @keydown.enter.prevent="go('/pages/messages/index?section=reservations')" @keydown.space.prevent="go('/pages/messages/index?section=reservations')" @click="go('/pages/messages/index?section=reservations')"><text>预约</text></button><text class="reservation-reference">#{{ id || '—' }}</text><button class="quiet-button" role="button" tabindex="0" aria-label="刷新预约" :disabled="busy || loading" @keydown.enter.prevent="load" @keydown.space.prevent="load" @click="load"><uni-icons type="refreshempty" size="18" color="var(--brand-muted)"/><text>刷新</text></button></view>
     <view v-if="needsSync" class="inline-notice sync-notice" role="status">正在核对上次操作结果，请稍候</view>
     <StatePanel v-if="loading" state="loading" title="正在同步预约" />
     <StatePanel v-else-if="error" state="error" title="预约加载失败" :description="error" action-text="重新加载" @action="load"/>
@@ -20,7 +20,7 @@
         <view class="meeting-location-actions"><button v-if="hasNavigation" class="location-navigate-button" :disabled="busy||loading||locationBusy" :loading="locationAction==='navigate'" @click="navigateMeetup"><uni-icons type="paperplane" size="17" color="var(--brand-ink)"/><text>导航到见面地点</text></button><button class="location-copy-button" :disabled="busy||loading||locationBusy||!locationText" :loading="locationAction==='copy'" @click="copyMeetupPlace"><uni-icons type="link" size="16" color="var(--brand-muted)"/><text>复制地点</text></button></view>
         <view v-if="locationError" class="error location-error" role="alert">{{locationError}}</view>
         <view v-if="item.expireAt && item.status === 'PENDING_SELLER'" class="deadline"><uni-icons type="info" size="15" color="var(--brand-accent-ink)"/><text>卖家需在 {{ time(item.expireAt) }} 前接受</text></view>
-        <button class="goods-link" @click="go('/pages/goods/detail?id=' + item.goodsId)"><view class="goods-icon"><uni-icons type="shop" size="22" color="var(--brand-muted)"/></view><view class="goods-copy"><text class="goods-name">{{ item.title }}</text><text class="goods-amount">线下结算 <text>¥{{ money(item.price) }}</text></text></view><uni-icons type="right" size="15" color="var(--brand-muted)"/></button>
+        <button class="goods-link" @click="go('/pages/goods/detail?id=' + item.goodsId)"><view class="goods-icon"><uni-icons type="shop" size="22" color="var(--brand-muted)"/></view><view class="goods-copy"><text class="goods-name">{{ item.title }}</text><text class="goods-amount">线下结算 <text>¥{{ money(item.price) }}</text></text></view></button>
       </view>
 
       <view v-if="finished" class="detail-card review-card">
@@ -34,7 +34,7 @@
       </view>
 
       <view v-if="finished" class="detail-card credit-card">
-        <view class="section-heading"><text>履约信用</text><button class="quiet-button" @click="go('/pages/credit/index')">我的信用<uni-icons type="right" size="13" color="var(--brand-muted)"/></button></view>
+        <view class="section-heading"><text>履约信用</text><button class="quiet-button" @click="go('/pages/credit/index')">我的信用</button></view>
         <text class="credit-message">{{ creditMessage }}</text><view v-if="item.creditEligibleAt" class="credit-deadline"><uni-icons type="calendar" size="16" color="var(--brand-accent-ink)"/><text>观察期截止 {{ time(item.creditEligibleAt) }}</text></view>
       </view>
 
@@ -52,7 +52,7 @@
         
         <view v-if="actionArea === 'trade' && actionError" class="error action-error">{{ actionError }}</view>
         <view v-if="has('reject') || has('cancel') || has('requestCancel')" class="cancel-section">
-          <button class="details-toggle cancel-toggle" :disabled="busy" @click="toggleCancel"><text>{{ has('reject') ? '无法赴约？处理预约' : '计划有变？取消预约' }}</text><uni-icons :type="cancelOpen ? 'up' : 'down'" size="14" color="var(--brand-muted)"/></button>
+          <button class="details-toggle cancel-toggle" :disabled="busy" @click="toggleCancel"><text>{{ has('reject') ? '无法赴约？处理预约' : '计划有变？取消预约' }}</text></button>
           <view v-if="cancelOpen" class="cancel-form"><text class="form-label">{{ has('reject') ? '拒绝' : '取消' }}原因 <text>选填</text></text><uni-easyinput v-model="reason" :cursor-spacing="32" :adjust-position="true" @focus="focusField('reason')" @blur="blurField('reason')" :maxlength="200" :disabled="busy" primary-color="var(--brand-accent)" placeholder="原因（选填）"/><button class="secondary-button wide-button" :disabled="busy" :loading="operation === 'reject' || operation === 'cancel'" @click="cancelReservation">{{ has('reject') ? '拒绝预约' : has('requestCancel') ? '申请协商取消' : '取消预约' }}</button></view>
         </view>
       </view>
@@ -61,7 +61,7 @@
       <view class="detail-card assistant-card"><SupportEntry :reservation-id="item.id" compact/></view>
       <view class="reservation-history">
       <view class="detail-card case-card">
-        <view class="case-toolbar"><button class="details-toggle" @click="toggleCases"><view><text class="section-title">争议与证据</text><text class="section-description">{{ item.cases?.length ? item.cases.length + ' 条记录' : '' }}{{ item.pendingCaseCount > 0 ? ' · ' + item.pendingCaseCount + ' 起待处理' : '' }}</text></view><uni-icons :type="casesOpen || caseOpen ? 'up' : 'down'" size="15" color="var(--brand-muted)"/></button><button v-if="has('report')" class="quiet-button case-open-button" :disabled="busy" @click="toggleCaseForm">{{ caseOpen ? '收起表单' : '提交争议' }}</button></view>
+        <view class="case-toolbar"><button class="details-toggle" @click="toggleCases"><view><text class="section-title">争议与证据</text><text class="section-description">{{ item.cases?.length ? item.cases.length + ' 条记录' : '' }}{{ item.pendingCaseCount > 0 ? ' · ' + item.pendingCaseCount + ' 起待处理' : '' }}</text></view></button><button v-if="has('report')" class="quiet-button case-open-button" :disabled="busy" @click="toggleCaseForm">{{ caseOpen ? '收起表单' : '提交争议' }}</button></view>
         <view v-if="casesOpen || caseOpen" class="case-details">
           <text v-if="!item.cases?.length && !caseOpen" class="field-note">暂无争议记录</text>
           <view v-if="caseOpen && has('report')" class="case-form"><text class="form-label">发生了什么？</text><uni-easyinput v-model="caseDescription" :cursor-spacing="32" :adjust-position="true" @focus="focusField('caseDescription')" @blur="blurField('caseDescription')" type="textarea" :maxlength="1000" :disabled="busy" primary-color="var(--brand-accent)" placeholder="问题经过和诉求"/><view class="thumbs"><view v-for="(url, index) in evidence" :key="url" class="evidence-item"><ProtectedImage class="thumb" :src="url"/><button class="remove-image" :disabled="busy" @click="evidence.splice(index, 1)">移除</button></view></view><view v-if="actionArea === 'case' && actionError" class="error action-error">{{ actionError }}</view><view class="form-actions"><button class="secondary-button" :disabled="busy || evidence.length >= 6" :loading="operation === 'upload'" @click="addEvidence"><uni-icons type="camera" size="17" color="var(--brand-muted)"/>上传凭证 {{ evidence.length }}/6</button><button class="primary-button" :disabled="busy" :loading="operation === 'case'" @click="submitCase">提交平台处理</button></view><text class="field-note"></text></view>
@@ -69,7 +69,7 @@
           <view v-if="actionArea === 'appeal' && actionError" class="error action-error">{{ actionError }}</view>
         </view>
       </view>
-      <view class="detail-card records-card"><button class="details-toggle" @click="recordsOpen = !recordsOpen"><view><text class="section-title">交易记录</text></view><view class="record-count"><text>{{ item.events?.length || 0 }}</text><uni-icons :type="recordsOpen ? 'up' : 'down'" size="15" color="var(--brand-muted)"/></view></button><view v-if="recordsOpen" class="records-content"><view v-if="item.events?.length" class="timeline"><view v-for="(event, index) in item.events" :key="index" v-scroll-reveal="{key:'reservation-event:'+id+':'+index,replay:true,stagger:true}" class="timeline-item"><text class="safe-text">{{ event.note }}</text><text class="event-time">{{ time(event.createdAt) }}</text></view></view><text v-else class="field-note">暂无交易记录</text></view></view>
+      <view class="detail-card records-card"><button class="details-toggle" @click="recordsOpen = !recordsOpen"><view><text class="section-title">交易记录</text></view><view class="record-count"><text>{{ item.events?.length || 0 }}</text></view></button><view v-if="recordsOpen" class="records-content"><view v-if="item.events?.length" class="timeline"><view v-for="(event, index) in item.events" :key="index" v-scroll-reveal="{key:'reservation-event:'+id+':'+index,replay:true,stagger:true}" class="timeline-item"><text class="safe-text">{{ event.note }}</text><text class="event-time">{{ time(event.createdAt) }}</text></view></view><text v-else class="field-note">暂无交易记录</text></view></view>
       </view>
         </view>
       </view>

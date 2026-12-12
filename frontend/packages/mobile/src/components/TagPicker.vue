@@ -1,6 +1,6 @@
 <template>
   <view v-if="loading||error||options.length" class="tag-picker">
-    <button role="button" tabindex="0" class="tag-heading tag-toggle" :aria-expanded="expanded" :disabled="disabled" @click="expanded=!expanded" @keydown.enter.space.prevent="!disabled&&(expanded=!expanded)"><text>{{title}}<text class="tag-optional">（选填）</text></text><view class="tag-toggle-state"><text v-if="modelValue.length" class="tag-count">已选 {{modelValue.length}}</text><uni-icons :type="expanded?'up':'down'" :size="16" color="var(--brand-muted)"/></view></button>
+    <button role="button" tabindex="0" class="tag-heading tag-toggle" :aria-expanded="expanded" :disabled="disabled" @click="expanded=!expanded" @keydown.enter.space.prevent="!disabled&&(expanded=!expanded)"><text>{{title}}<text class="tag-optional">（选填）</text></text><view class="tag-toggle-state"><text v-if="modelValue.length" class="tag-count">已选 {{modelValue.length}}</text></view></button>
     
     <view v-if="loading&&expanded" class="tag-state"><uni-load-more status="loading" :show-text="false" /></view>
     <view v-else-if="error" class="tag-state"><text>{{error}}</text><button class="text-button" @click="$emit('retry')">重新加载</button></view>

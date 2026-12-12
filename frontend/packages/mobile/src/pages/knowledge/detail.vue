@@ -7,7 +7,7 @@
       <ArticleHeading :title="document.title" category="平台资料" :date="document.updatedAt?'更新于 '+time(document.updatedAt):''" :motion-key="id"/>
       
       <view class="document-body"><view v-for="chunk in visibleChunks" :key="chunk.chunkNo" v-scroll-reveal="{key:'document:'+id+':'+chunk.chunkNo}" class="document-chunk"><text v-if="chunk.pageNumber" class="chunk-label">第 {{chunk.pageNumber}} 页</text><text class="chunk-text" selectable>{{withoutPageMetadata(chunk.text)}}</text></view></view>
-      <button v-if="hasMore" class="more-chunks" @click="more">继续阅读<uni-icons type="bottom" :size="14" color="var(--brand-muted)"/></button>
+      <button v-if="hasMore" class="more-chunks" @click="more">继续阅读</button>
       
     </template>
   </view>

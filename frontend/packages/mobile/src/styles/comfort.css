@@ -45,3 +45,13 @@ html .page .uni-easyinput .uni-easyinput__content.is-focused{border-color:var(--
 html .page .uni-easyinput .uni-easyinput__content.is-input-error-border{border-color:var(--brand-danger)!important}
 html .page :is(.notification-tabs,.history-filters) .segmented-control{width:max-content;max-width:100%;justify-content:flex-start;gap:24px}
 html .page :is(.notification-tabs,.history-filters) .segmented-control__item{flex:0 0 auto;min-width:56px;min-height:44px;padding-inline:0}
+
+/* Prefer text actions over directional ornaments, including generated library controls. */
+html:is(.campus-web,.campus-mobile) .uni-collapse-item__title-arrow{display:none!important}
+html:is(.campus-web,.campus-mobile) #app select{appearance:none;-webkit-appearance:none;background-image:none;padding-right:14px}
+html.campus-mobile .uni-page-head-hd>.uni-page-head-btn:first-child>svg{display:none!important}
+html.campus-mobile .uni-page-head-hd>.uni-page-head-btn:first-child:has(>svg){min-width:44px;justify-content:center}
+html.campus-mobile .uni-page-head-hd>.uni-page-head-btn:first-child:has(>svg)::after{content:"返回";font-size:14px;color:var(--brand-ink)}
+html:is(.campus-web,.campus-mobile) #app .chat-page .back-button{font-size:14px}
+html:is(.campus-web,.campus-mobile) #app .assistant-page .send-button{min-width:48px;width:auto;padding:0 10px;font-size:14px}
+html:is(.campus-web,.campus-mobile) #app .assistant-page .send-button[disabled]{color:var(--brand-muted)}

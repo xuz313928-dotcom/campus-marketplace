@@ -37,7 +37,7 @@
         <view class="feed-sorts">
           <button role="button" tabindex="0" :class="['feed-sort', sort===0 && 'is-active']" aria-label="按最新排序" :aria-pressed="sort===0" @click="setSort(0)" @keydown.enter.space.prevent="setSort(0)">最新</button>
           <button role="button" tabindex="0" :class="['feed-sort', sort!==0 && 'is-active']" :aria-label="sort===2?'价格从高到低':sort===1?'价格从低到高':'按价格排序'" :aria-pressed="sort!==0" @click="setSort(sort===1?2:1)" @keydown.enter.space.prevent="setSort(sort===1?2:1)">
-            <text>价格</text><uni-icons :type="sort===2?'arrow-down':'arrow-up'" :size="12" color="currentColor" />
+            <text>{{sort===1?'价格：低到高':sort===2?'价格：高到低':'价格'}}</text>
           </button>
           <button role="button" tabindex="0" :class="['filter-toggle', hasAppliedFilters && 'filter-applied']" aria-label="筛选商品" :aria-expanded="filtersOpen" @click="openFilters" @keydown.enter.space.prevent="openFilters"><uni-icons type="settings" :size="19" color="currentColor"/><view v-if="hasAppliedFilters" class="filter-dot" /></button>
         </view>
@@ -54,7 +54,7 @@
       <view v-if="goods.length" class="goods-grid">
         <GoodsCard v-for="item in goods" :key="item.id" data-page="/pages/goods/detail" :goods="item" :viewer-id="auth.accessToken ? auth.user?.id : ''" @select="openPage('/pages/goods/detail?id='+$event.id)" />
       </view>
-      <button role="button" tabindex="0" v-if="hasMore" class="load-more-button" :loading="loading" :disabled="loading" @click="loadMore" @keydown.enter.space.prevent="!loading&&loadMore()">{{loading?'加载中':'加载更多'}}<uni-icons v-if="!loading" type="arrow-down" :size="14" color="var(--brand-muted)"/></button>
+      <button role="button" tabindex="0" v-if="hasMore" class="load-more-button" :loading="loading" :disabled="loading" @click="loadMore" @keydown.enter.space.prevent="!loading&&loadMore()">{{loading?'加载中':'加载更多'}}</button>
     </view>
 
     <uni-popup ref="filterPopup" class="market-filter-popup" type="bottom" background-color="transparent" :safe-area="false" @change="filterVisibilityChanged">

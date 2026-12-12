@@ -16,7 +16,7 @@
         <view class="refund-amount"><text>申请金额</text><view><text>¥</text>{{money(entry.amount)}}</view></view>
         
         <view v-if="entry.lastError" class="refund-error" role="status">{{entry.lastError}}</view>
-        <view class="refund-footer"><text>{{time(entry.createdAt)}}</text><button @click="openOrder(entry)">查看订单<uni-icons type="right" size="12" color="var(--brand-muted)"/></button></view>
+        <view class="refund-footer"><text>{{time(entry.createdAt)}}</text><button @click="openOrder(entry)">查看订单</button></view>
       </view>
       <ListPager :count="items.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="refunds.more"/>
     </template>

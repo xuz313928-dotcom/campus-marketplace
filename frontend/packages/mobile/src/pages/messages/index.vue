@@ -37,7 +37,7 @@
           <view class="empty-symbol"><uni-icons type="chatbubble" :size="34" color="var(--brand-accent-ink)" /><view class="empty-dot" /></view>
           <text class="empty-title">暂无私信</text>
           
-          <button role="button" tabindex="0" class="browse-button" @click="go('/pages/home/index')" @keydown.enter.prevent="go('/pages/home/index')">去逛集市<uni-icons type="right" :size="13" color="var(--brand-ink)" /></button>
+          <button role="button" tabindex="0" class="browse-button" @click="go('/pages/home/index')" @keydown.enter.prevent="go('/pages/home/index')">去逛集市</button>
         </view>
         <view v-else-if="loaded && !visibleItems.length" class="filtered-empty">
           <uni-icons :type="searchText.trim()?'search':'chatbubble'" :size="29" color="var(--brand-muted)" />
@@ -53,11 +53,11 @@
             <view class="conversation-body">
               <view class="conversation-heading"><text class="conversation-name">{{conversationName(entry)}}</text><text v-if="messageTime(entry.lastMessageTime, displayNow)" class="conversation-time">{{messageTime(entry.lastMessageTime, displayNow)}}</text></view>
               <view class="conversation-bottom"><text class="conversation-preview">{{messagePreview(entry)}}</text></view>
-            </view><view class="conversation-open" aria-hidden="true"><uni-icons type="right" :size="18" color="var(--brand-muted)"/></view>
+            </view>
           </button>
         </view>
         <view v-if="moreError" class="more-error" role="alert">{{moreError}}</view>
-        <button role="button" tabindex="0" v-if="hasMore && !loading" class="load-more" :disabled="loadingMore" @click="loadMore" @keydown.enter.prevent="loadMore">{{loadingMore?'正在加载…':moreError?'重新加载更多':filterActive?'加载更多会话继续查找':'加载更多会话'}}<uni-icons v-if="!loadingMore" type="bottom" :size="12" color="var(--brand-muted)" /></button>
+        <button role="button" tabindex="0" v-if="hasMore && !loading" class="load-more" :disabled="loadingMore" @click="loadMore" @keydown.enter.prevent="loadMore">{{loadingMore?'正在加载…':moreError?'重新加载更多':filterActive?'加载更多会话继续查找':'加载更多会话'}}</button>
 
       </template>
       <view v-else class="inbox-state guest-state"><StatePanel title="登录后查看私信" icon="chatbubble" action-text="去登录" @action="go('/pages/auth/index')" /></view>

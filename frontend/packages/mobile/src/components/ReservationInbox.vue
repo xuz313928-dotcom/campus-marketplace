@@ -45,7 +45,7 @@
               <text class="reservation-next">{{reservationListNextStep(item)}}</text>
             </template>
           </view>
-          <uni-icons type="right" :size="15" color="var(--brand-muted)" />
+
         </button>
         <view class="reservation-footer">
           <view class="reservation-price"><text v-if="!compact">约定金额</text><text v-if="price(item)!==null">¥{{price(item)}}</text><text v-else>待确认</text></view>

@@ -1,6 +1,6 @@
 <template>
   <view class="page customer-page meetups-page">
-    <PageHeader title="线下预约"><template #actions><button class="online-link" @click="go(auth.accessToken?'/pages/orders/index':'/pages/auth/index')">线上订单<uni-icons type="right" size="11" color="var(--brand-muted)"/></button><button class="refresh-button" :disabled="loading||!auth.accessToken" :aria-label="loading?'正在刷新预约':'刷新预约'" @click="load"><uni-icons type="refreshempty" size="20" color="var(--brand-ink)"/></button></template></PageHeader>
+    <PageHeader title="线下预约"><template #actions><button class="online-link" @click="go(auth.accessToken?'/pages/orders/index':'/pages/auth/index')">线上订单</button><button class="refresh-button" :disabled="loading||!auth.accessToken" :aria-label="loading?'正在刷新预约':'刷新预约'" @click="load"><uni-icons type="refreshempty" size="20" color="var(--brand-ink)"/></button></template></PageHeader>
     <view class="reservation-controls">
       <view v-if="auth.accessToken" class="role-tabs" aria-label="交易身份"><button v-for="(label,index) in roleLabels" :key="label" :class="['role-tab',roleIndex===index&&'is-selected']" :aria-pressed="roleIndex===index" @click="changeRole({currentIndex:index})">{{label}}</button></view>
       <StatusSelect v-if="auth.accessToken" :model-value="activeFilter" :options="filters" label="筛选预约状态" @change="changeFilter"/>
@@ -24,7 +24,7 @@
           </button>
           <view class="meeting-details">
             <view class="meeting-row"><uni-icons type="calendar" size="14" color="var(--brand-muted)"/><text class="meeting-label">{{isClosed(item)?'原定时间':'见面时间'}}</text><text class="meeting-value meeting-time">{{time(item.meetupTime)}}</text></view>
-            <view class="meeting-row place-row"><uni-icons type="location" size="14" color="var(--brand-muted)"/><text class="meeting-label">见面地点</text><text :class="['meeting-value',!expandedPlaces[item.id]&&'place-collapsed']">{{item.meetupPlace||'见面地点待确认'}}</text><button v-if="String(item.meetupPlace||'').length>22" class="expand-place" :aria-expanded="!!expandedPlaces[item.id]" @click="togglePlace(item)">{{expandedPlaces[item.id]?'收起':'展开'}}<uni-icons :type="expandedPlaces[item.id]?'up':'down'" size="10" color="var(--brand-muted)"/></button></view>
+            <view class="meeting-row place-row"><uni-icons type="location" size="14" color="var(--brand-muted)"/><text class="meeting-label">见面地点</text><text :class="['meeting-value',!expandedPlaces[item.id]&&'place-collapsed']">{{item.meetupPlace||'见面地点待确认'}}</text><button v-if="String(item.meetupPlace||'').length>22" class="expand-place" :aria-expanded="!!expandedPlaces[item.id]" @click="togglePlace(item)">{{expandedPlaces[item.id]?'收起':'展开'}}</button></view>
           </view>
           <view class="reservation-footer"><view v-if="reservationNeedsAction(item)" :class="['next-step','next-step-active']"><view class="step-dot"/><text>{{reservationListNextStep(item)}}</text></view><view class="card-actions"><button v-if="canContact(item)" class="contact-button" :disabled="navigating" @click="contact(item)"><uni-icons type="chatbubble" size="14" color="var(--brand-muted)"/><text>联系对方</text></button><button :class="['detail-button',reservationNeedsAction(item)&&'action-needed']" :disabled="navigating" @click="openReservation(item)">{{reservationActionLabel(item)}}</button></view></view>
         </view>

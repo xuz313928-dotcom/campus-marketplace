@@ -38,7 +38,7 @@
     <component :is="'button'" v-if="mode==='reset'" class="campus-login-link campus-login-back" type="button" :disabled="busy||sending" @click="changeFlow('login')">返回账号登录</component>
    </template>
   </component>
-  <template #footer><component :is="'button'" class="campus-login-skip" type="button" @click="$emit('close')">暂不登录，先逛逛 <span aria-hidden="true">→</span></component></template>
+  <template #footer><component :is="'button'" class="campus-login-skip" type="button" @click="$emit('close')">暂不登录，先逛逛 </component></template>
  </ElDialog>
 </template>
 <script setup>

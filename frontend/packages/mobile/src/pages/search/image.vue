@@ -19,7 +19,7 @@
       <view class="image-results-grid"><GoodsCard compact v-for="item in goods" :key="item.id" :goods="item" :viewer-id="auth.accessToken?auth.user?.id:''" @select="go('/pages/goods/detail?id='+$event.id)"/></view>
     </view>
     
-    <button class="text-search-link" @click="go('/pages/search/index')">文字搜索 <uni-icons type="right" :size="12" color="var(--brand-muted)"/></button>
+    <button class="text-search-link" @click="go('/pages/search/index')">文字搜索 </button>
   </view>
 </template>
 <script setup>

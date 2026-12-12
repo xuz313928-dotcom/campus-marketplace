@@ -4,7 +4,7 @@
   <select :value="modelValue" :aria-label="label" :disabled="disabled" @change="change($event.target.value)"><option v-for="option in options" :key="option.value" :value="option.value">{{option.label}}</option></select>
   <!-- #endif -->
   <!-- #ifndef H5 -->
-  <picker :range="options" range-key="label" :value="selectedIndex" :disabled="disabled" @change="change(options[Number($event.detail.value)].value)"><view class="status-select-label">{{options[selectedIndex]?.label||label}}<uni-icons type="bottom" :size="15"/></view></picker>
+  <picker :range="options" range-key="label" :value="selectedIndex" :disabled="disabled" @change="change(options[Number($event.detail.value)].value)"><view class="status-select-label">{{options[selectedIndex]?.label||label}}</view></picker>
   <!-- #endif -->
  </view>
 </template>

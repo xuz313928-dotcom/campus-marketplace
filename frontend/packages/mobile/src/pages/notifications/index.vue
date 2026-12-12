@@ -13,7 +13,7 @@
       <StatePanel v-if="loading&&!items.length" state="loading" title="正在同步通知" />
       <StatePanel v-else-if="!items.length&&!error" :title="filterIndex===1?'未读通知已看完':'这里还没有通知'"  />
       <view v-for="item in items" :key="item.id" :class="['notification-card',item.status==='UNREAD'&&'is-unread']">
-        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" :aria-label="'查看通知：'+item.title" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><view class="notification-title-row"><text class="notification-title">{{item.title}}</text><uni-icons type="right" :size="16" color="var(--brand-muted)"/></view><text class="notification-preview">{{item.content}}</text></button>
+        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" :aria-label="'查看通知：'+item.title" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><view class="notification-title-row"><text class="notification-title">{{item.title}}</text></view><text class="notification-preview">{{item.content}}</text></button>
       </view>
       <button v-if="hasMore" class="secondary full" :loading="loading" :disabled="loading||busy" @click="load(false)">加载更多</button>
     </template>

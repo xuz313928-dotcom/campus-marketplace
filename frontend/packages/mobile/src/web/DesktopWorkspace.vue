@@ -1,11 +1,11 @@
 <template>
  <aside v-if="layout==='community'" class="web-community-rail" aria-label="社区快捷入口">
   <div class="web-creator-card">
-   <div class="web-creator-identity"><ElAvatar :size="42" :src="avatar">{{name.slice(0,1)}}</ElAvatar><div><strong>{{auth.accessToken?name:'校园社区'}}</strong><ElButton text @click="open(auth.accessToken?'/pages/mine/index':'/pages/auth/index')">{{auth.accessToken?'个人主页':'登录后参与讨论'}}<ElIcon><ArrowRight/></ElIcon></ElButton></div></div>
+   <div class="web-creator-identity"><ElAvatar :size="42" :src="avatar">{{name.slice(0,1)}}</ElAvatar><div><strong>{{auth.accessToken?name:'校园社区'}}</strong><ElButton text @click="open(auth.accessToken?'/pages/mine/index':'/pages/auth/index')">{{auth.accessToken?'个人主页':'登录后参与讨论'}}</ElButton></div></div>
    <div class="web-creator-actions"><ElButton :icon="Picture" @click="open('/pages/community/publish?type=image',true)">发图文</ElButton><ElButton :icon="VideoCamera" @click="open('/pages/community/publish?type=video',true)">发视频</ElButton></div>
   </div>
-  <nav class="web-community-links" aria-label="我的社区"><a href="#/pages/community/index?mine=1" @click.prevent="open('/pages/community/index?mine=1',true)"><ElIcon><EditPen/></ElIcon>我的动态<ElIcon class="link-arrow"><ArrowRight/></ElIcon></a><a href="#/pages/community/index?collected=1" @click.prevent="open('/pages/community/index?collected=1',true)"><ElIcon><Star/></ElIcon>收藏的动态<ElIcon class="link-arrow"><ArrowRight/></ElIcon></a><a href="#/pages/mine/publications" @click.prevent="open('/pages/mine/publications',true)"><ElIcon><Shop/></ElIcon>管理我的商品<ElIcon class="link-arrow"><ArrowRight/></ElIcon></a></nav>
-  <a class="web-community-market" href="#/" @click.prevent="open('/pages/home/index')"><span>校园闲置</span><strong>去集市，发现好物</strong><ElIcon><ArrowRight/></ElIcon></a>
+  <nav class="web-community-links" aria-label="我的社区"><a href="#/pages/community/index?mine=1" @click.prevent="open('/pages/community/index?mine=1',true)"><ElIcon><EditPen/></ElIcon>我的动态</a><a href="#/pages/community/index?collected=1" @click.prevent="open('/pages/community/index?collected=1',true)"><ElIcon><Star/></ElIcon>收藏的动态</a><a href="#/pages/mine/publications" @click.prevent="open('/pages/mine/publications',true)"><ElIcon><Shop/></ElIcon>管理我的商品</a></nav>
+  <a class="web-community-market" href="#/" @click.prevent="open('/pages/home/index')"><span>校园闲置</span><strong>去集市，发现好物</strong></a>
  </aside>
  <aside v-else-if="layout==='inbox'" class="web-inbox-rail" aria-label="消息中心">
   <div class="web-inbox-heading"><ElIcon><ChatDotRound/></ElIcon><strong>消息中心</strong></div>
@@ -28,7 +28,7 @@
 <script setup>
 import {computed} from 'vue';
 import {ElAvatar,ElButton,ElIcon} from 'element-plus';
-import {ArrowRight,Picture,VideoCamera,EditPen,Shop,Star,ShoppingCart,Calendar,Refresh,User,View,Medal,Setting,ChatDotRound,Bell,Warning} from '@element-plus/icons-vue';
+import {Picture,VideoCamera,EditPen,Shop,Star,ShoppingCart,Calendar,Refresh,User,View,Medal,Setting,ChatDotRound,Bell,Warning} from '@element-plus/icons-vue';
 import {auth,media} from '../lib/api';
 import {inboxLinks,ordersLinks,accountWorkspaceGroups,workspaceLinkActive} from './navigation.mjs';
 defineProps({layout:String,current:String});

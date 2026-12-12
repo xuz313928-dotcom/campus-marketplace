@@ -1,11 +1,11 @@
 <template>
  <view v-if="sources.length" class="assistant-sources">
-  <button class="sources-toggle" role="button" tabindex="0" :aria-expanded="open" @keydown.enter.space.prevent="open=!open" @click="open=!open"><uni-icons type="link" :size="15" color="var(--brand-muted)"/><text>参考依据 · {{sources.length}}</text><uni-icons :type="open?'top':'bottom'" :size="12" color="var(--brand-muted)"/></button>
+  <button class="sources-toggle" role="button" tabindex="0" :aria-expanded="open" @keydown.enter.space.prevent="open=!open" @click="open=!open"><uni-icons type="link" :size="15" color="var(--brand-muted)"/><text>参考依据 · {{sources.length}}</text></button>
   <view v-if="open" class="sources-list">
    <text v-if="uncertainties.length" class="sources-caution">{{uncertainties.join('；')}}</text>
    <view v-for="source in shown" :key="source.key" class="source-item">
-    <button class="source-title" role="button" tabindex="0" :aria-expanded="active===source.key" @keydown.enter.space.prevent="active=active===source.key?'':source.key" @click="active=active===source.key?'':source.key"><text>{{source.title}}</text><uni-icons :type="active===source.key?'top':'bottom'" :size="12" color="var(--brand-muted)"/></button>
-    <view v-if="active===source.key" class="source-detail"><text v-if="source.documentTitle!==source.title" class="source-document">{{source.documentTitle}}</text><text class="source-text" selectable>{{source.text}}</text><button v-if="source.path" class="source-link" @click="$emit('open',source.path)">{{assistantCitationLabel(source)}} ›</button></view>
+    <button class="source-title" role="button" tabindex="0" :aria-expanded="active===source.key" @keydown.enter.space.prevent="active=active===source.key?'':source.key" @click="active=active===source.key?'':source.key"><text>{{source.title}}</text></button>
+    <view v-if="active===source.key" class="source-detail"><text v-if="source.documentTitle!==source.title" class="source-document">{{source.documentTitle}}</text><text class="source-text" selectable>{{source.text}}</text><button v-if="source.path" class="source-link" @click="$emit('open',source.path)">{{assistantCitationLabel(source)}} </button></view>
    </view>
    <button v-if="sources.length>3" class="sources-more" role="button" tabindex="0" @keydown.enter.space.prevent="all=!all" @click="all=!all">{{all?'收起更多来源':'查看其余 '+(sources.length-3)+' 条来源'}}</button>
   </view>

@@ -1,6 +1,6 @@
 <template>
   <view class="page notification-detail-page">
-    <view class="notification-navigation"><button class="notification-back" @click="back" aria-label="返回系统通知"><uni-icons type="left" :size="17" color="currentColor"/><text>系统通知</text></button></view>
+    <view class="notification-navigation"><button class="notification-back" @click="back" aria-label="返回系统通知"><text>系统通知</text></button></view>
     <StatePanel v-if="!auth.accessToken" title="登录后查看通知" action-text="去登录" @action="login"/>
     <StatePanel v-else-if="loading" state="loading" title="正在读取通知"/>
     <StatePanel v-else-if="error" state="error" title="这条通知暂时无法查看" :description="error" action-text="重新读取" @action="load"/>
@@ -23,13 +23,13 @@
               <text class="notification-goods-title">{{goods.title}}</text>
               <view class="notification-goods-price-row"><text v-if="goodsPrice" class="notification-goods-price">¥{{goodsPrice}}</text><text v-else class="notification-price-unavailable">价格暂未提供</text><text v-if="goodsStatus" class="notification-goods-status">{{goodsStatus}}</text></view>
               <view v-if="goodsAttributes.length" class="notification-goods-attributes"><view v-for="attribute in goodsAttributes" :key="attribute.label"><text>{{attribute.label}}</text><text>{{attribute.value}}</text></view></view>
-              <button class="notification-related notification-full-goods" @click="openTarget"><text>查看完整商品</text><uni-icons type="right" :size="17" color="currentColor"/></button>
+              <button class="notification-related notification-full-goods" @click="openTarget"><text>查看完整商品</text></button>
             </view>
           </view>
           <view class="notification-goods-description"><text class="notification-description-heading">商品描述</text><text class="notification-description-body" selectable>{{goods.description||'卖家还没有补充描述。'}}</text></view>
         </template>
       </section>
-      <view v-if="target&&!target.startsWith('/pages/goods/')" class="notification-article-footer"><button class="notification-related" @click="openTarget"><text>{{notificationActionLabel(notice)}}</text><uni-icons type="right" :size="17" color="currentColor"/></button></view>
+      <view v-if="target&&!target.startsWith('/pages/goods/')" class="notification-article-footer"><button class="notification-related" @click="openTarget"><text>{{notificationActionLabel(notice)}}</text></button></view>
     </article>
   </view>
 </template>

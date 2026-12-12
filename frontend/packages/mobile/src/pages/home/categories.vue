@@ -8,7 +8,7 @@
     >
       <view class="category-picture category-all-picture"><uni-icons type="shop" :size="23" color="currentColor" /></view>
       <text class="category-name">全部商品</text>
-      <uni-icons :type="selectedId?'right':'checkmarkempty'" :size="18" color="currentColor" />
+      <uni-icons v-if="!selectedId" type="checkmarkempty" :size="18" color="currentColor" />
     </button>
 
     <StatePanel v-if="loading" state="loading" title="正在加载分类" compact />

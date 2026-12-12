@@ -1,7 +1,7 @@
 <template>
   <view ref="detailRoot" class="page with-actions goods-page">
     <view v-if="webPortal" class="detail-navigation">
-      <button class="market-link" role="button" tabindex="0" aria-label="返回上一页" @click="back" @keydown.enter.space.prevent="back"><uni-icons type="left" size="18" color="currentColor"/><text>返回</text></button>
+      <button class="market-link" role="button" tabindex="0" aria-label="返回上一页" @click="back" @keydown.enter.space.prevent="back"><text>返回</text></button>
     </view>
     <StatePanel v-if="loading && !goods" state="loading" title="正在加载宝贝" />
     <StatePanel v-if="error" state="error" title="商品暂时加载失败" :description="error" action-text="重新加载" @action="load" />
@@ -79,7 +79,7 @@
         <text class="form-label">见面地点</text><uni-easyinput primary-color="var(--brand-accent)" :model-value="place" prefix-icon="location" :disabled="busy" :maxlength="80" placeholder="例如：图书馆正门" @update:modelValue="editMeetupPlace"/>
         <MeetupLocationPicker :key="locationPickerKey" :model-value="meetupLocation" :disabled="busy" @update:modelValue="locationPickerHandlers.update" @native-picking="locationPickerHandlers.native"/>
         
-        <text class="form-label">见面时间</text><view class="date-pickers"><picker mode="date" :disabled="busy" :value="date" :start="today" @change="date=$event.detail.value"><view class="picker-field"><uni-icons type="calendar" size="18" color="var(--brand-muted)"/><text>{{date||'选择日期'}}</text><uni-icons type="down" size="12" color="var(--brand-muted)"/></view></picker><picker mode="time" :disabled="busy" :value="clock" @change="clock=$event.detail.value"><view class="picker-field"><uni-icons type="flag" size="17" color="var(--brand-muted)"/><text>{{clock||'选择时间'}}</text><uni-icons type="down" size="12" color="var(--brand-muted)"/></view></picker></view>
+        <text class="form-label">见面时间</text><view class="date-pickers"><picker mode="date" :disabled="busy" :value="date" :start="today" @change="date=$event.detail.value"><view class="picker-field"><uni-icons type="calendar" size="18" color="var(--brand-muted)"/><text>{{date||'选择日期'}}</text></view></picker><picker mode="time" :disabled="busy" :value="clock" @change="clock=$event.detail.value"><view class="picker-field"><uni-icons type="flag" size="17" color="var(--brand-muted)"/><text>{{clock||'选择时间'}}</text></view></picker></view>
         
         <view v-if="actionError" class="error mt">{{actionError}}</view><view class="form-actions"><button class="reserve-cancel-button" :disabled="busy" @click="closeReserve">再想想</button><button class="reserve-submit-button" :loading="busy" :disabled="busy||loading||!!error||!sellerId" @click="reserve">发送预约</button></view>
       </view>

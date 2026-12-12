@@ -17,7 +17,7 @@
     <div v-if="slide.textTone!=='NONE'" class="dept-hero-copy"><p v-if="slide.overline">{{slide.overline}}</p><h1>{{slide.title}}</h1><a v-if="target(slide)" :href="'#'+target(slide)" :tabindex="n===index?0:-1" @click.prevent="openCampaign(slide)">{{slide.buttonText||'去逛逛'}} </a></div>
     <a v-else-if="target(slide)&&!slide.videoUrl" class="dept-poster-target" :href="'#'+target(slide)" :aria-label="slide.title" :tabindex="n===index?0:-1" @click.prevent="openCampaign(slide)"/>
    </article>
-   <div v-if="slides.length>1" class="dept-hero-controls" @keydown.stop><div class="dept-dots"><button v-for="(slide,n) in slides" :key="slide.id" :class="{selected:n===index}" :aria-label="'查看宣传 '+(n+1)" :aria-pressed="n===index" @click="index=n"><span/></button></div><div class="dept-hero-arrows"><button v-if="slides.length>1" aria-label="上一张宣传" @click="move(-1)">←</button><span>{{String(index+1).padStart(2,'0')}} / {{String(slides.length).padStart(2,'0')}}</span><button v-if="slides.length>1" aria-label="下一张宣传" @click="move(1)">→</button><button v-if="!slides[index]?.videoUrl" :aria-label="paused?'继续播放宣传':'暂停宣传播放'" :aria-pressed="paused" @click="paused=!paused">{{paused?'▷':'Ⅱ'}}</button></div></div>
+   <div v-if="slides.length>1" class="dept-hero-controls" @keydown.stop><div class="dept-dots"><button v-for="(slide,n) in slides" :key="slide.id" :class="{selected:n===index}" :aria-label="'查看宣传 '+(n+1)" :aria-pressed="n===index" @click="index=n"><span/></button></div><div class="dept-hero-arrows"><button v-if="slides.length>1" aria-label="上一张宣传" @click="move(-1)">上张</button><span>{{String(index+1).padStart(2,'0')}} / {{String(slides.length).padStart(2,'0')}}</span><button v-if="slides.length>1" aria-label="下一张宣传" @click="move(1)">下张</button><button v-if="!slides[index]?.videoUrl" :aria-label="paused?'继续播放宣传':'暂停宣传播放'" :aria-pressed="paused" @click="paused=!paused">{{paused?'▷':'Ⅱ'}}</button></div></div>
   </section>
   </div>
   <section v-if="showMarketing" class="editorial-intro" aria-label="让闲置继续发光">
@@ -35,7 +35,7 @@
      <div class="dept-sort" role="group" aria-label="商品排序">
       <button role="button" tabindex="0" :class="{'is-selected':sort===0}" :aria-pressed="sort===0" @click="emit('sort',0)" @keydown.enter.space.prevent="emit('sort',0)">最新</button>
       <button role="button" tabindex="0" :class="{'is-selected':sort!==0}" :aria-pressed="sort!==0" :aria-label="priceSortLabel" @click="sortPrice" @keydown.enter.space.prevent="sortPrice">
-       价格<ElIcon aria-hidden="true"><Bottom v-if="sort===2"/><Top v-else/></ElIcon>
+       {{sort===1?'价格：低到高':sort===2?'价格：高到低':'价格'}}
       </button>
      </div>
      <button role="button" tabindex="0" class="dept-filter" :class="{'is-filtered':hasFilters}" :aria-label="hasFilters?'筛选商品，已应用筛选':'筛选商品'" aria-haspopup="dialog" @click="emit('filters')" @keydown.enter.space.prevent="emit('filters')"><ElIcon aria-hidden="true"><Operation/></ElIcon>筛选</button>
@@ -52,13 +52,13 @@
   <section v-if="features.length&&showMarketing" class="dept-editorials" aria-label="学习与生活专题">
    <header v-scroll-reveal="{key:'home-editorial-heading',replay:true}" class="dept-editorial-heading"><span class="editorial-section-label">Everyday Stories</span><h2>发现你的日常好物</h2></header>
    <div class="editorial-stories" :style="{'--story-count':features.length}"><div class="editorial-story-stage">
-    <a v-for="(feature,n) in features" :key="feature.id" class="dept-feature" :style="{'--story-order':n}" :href="target(feature)?'#'+target(feature):undefined" @click.prevent="openCampaign(feature)"><div class="dept-feature-copy"><span class="editorial-story-number">{{String(n+1).padStart(2,'0')}} / {{String(features.length).padStart(2,'0')}}</span><div><p v-if="feature.overline">{{feature.overline}}</p><h2>{{feature.title}}</h2><p v-if="feature.description">{{feature.description}}</p></div><span class="editorial-link">{{feature.buttonText||'发现更多'}}<span aria-hidden="true">→</span></span></div><div class="dept-feature-image"><img :src="art(feature)" decoding="async" :alt="feature.title" loading="lazy" @error="fallbackImage"/></div></a>
+    <a v-for="(feature,n) in features" :key="feature.id" class="dept-feature" :style="{'--story-order':n}" :href="target(feature)?'#'+target(feature):undefined" @click.prevent="openCampaign(feature)"><div class="dept-feature-copy"><span class="editorial-story-number">{{String(n+1).padStart(2,'0')}} / {{String(features.length).padStart(2,'0')}}</span><div><p v-if="feature.overline">{{feature.overline}}</p><h2>{{feature.title}}</h2><p v-if="feature.description">{{feature.description}}</p></div><span class="editorial-link">{{feature.buttonText||'发现更多'}}</span></div><div class="dept-feature-image"><img :src="art(feature)" decoding="async" :alt="feature.title" loading="lazy" @error="fallbackImage"/></div></a>
    </div></div>
   </section>
   <section v-if="videos.length" v-scroll-reveal="{key:'home-community',replay:true}" class="dept-community" aria-label="校园视频">
    <div class="dept-section-heading">
     <h2>校园视频</h2>
-    <a class="dept-community-link" href="#/pages/community/index" @click.prevent="go('/pages/community/index')">更多动态<ElIcon aria-hidden="true"><ArrowRight/></ElIcon></a>
+    <a class="dept-community-link" href="#/pages/community/index" @click.prevent="go('/pages/community/index')">更多动态</a>
    </div>
    <div class="dept-community-grid" :class="{'is-single':videos.length===1}" :style="{'--community-columns':Math.min(videos.length,3)}">
     <a v-for="post in videos.slice(0,3)" :key="post.id" class="dept-community-card" :href="'#'+videoPath(post)" @click.prevent="go(videoPath(post))">
@@ -79,7 +79,7 @@ import 'element-plus/es/components/icon/style/css.mjs';
 import 'element-plus/es/components/skeleton/style/css.mjs';
 import {ref,computed,watch,onMounted,onBeforeUnmount,nextTick} from 'vue';
 import {ElButton,ElIcon,ElSkeleton,ElSkeletonItem} from 'element-plus';
-import {ArrowRight,Bottom,Operation,Shop,Top,Search,Plus} from '@element-plus/icons-vue';
+import {Operation,Shop,Search,Plus} from '@element-plus/icons-vue';
 import {auth,media,go} from '../lib/api';
 import {sitePresentation,loadSitePresentation} from '../lib/site-presentation';
 import {campaignTarget} from '../lib/campaign.mjs';

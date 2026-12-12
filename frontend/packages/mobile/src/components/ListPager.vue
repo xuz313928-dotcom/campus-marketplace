@@ -2,7 +2,7 @@
   <view v-if="hasMore||loading||error" class="list-pager">
     
     <text v-if="error" class="pager-error">{{ error }}</text>
-    <button v-if="hasMore||error" class="pager-button" :disabled="loading" @click="$emit('more')"><uni-load-more v-if="loading" status="loading" :show-text="false" icon-type="circle" /><text>{{ loading ? '正在加载' : error ? '重试加载更多' : '加载更多' }}</text><uni-icons v-if="!loading" type="bottom" :size="14" color="var(--brand-muted)"/></button>
+    <button v-if="hasMore||error" class="pager-button" :disabled="loading" @click="$emit('more')"><uni-load-more v-if="loading" status="loading" :show-text="false" icon-type="circle" /><text>{{ loading ? '正在加载' : error ? '重试加载更多' : '加载更多' }}</text></button>
   </view>
 </template>
 <script setup>

@@ -1,6 +1,6 @@
 <template>
   <view :class="['goods-reviews',compact&&'is-compact']">
-    <button v-if="compact" class="review-heading review-heading-link" role="button" tabindex="0" aria-label="查看全部交易评价" @click="openReviews" @keydown.enter.space.prevent="openReviews"><view><text class="review-title">交易评价</text><text v-if="summary" class="review-count">({{ summary.totalCount }})</text></view><view class="review-all"><text>查看全部</text><uni-icons type="right" size="16" color="currentColor"/></view></button>
+    <button v-if="compact" class="review-heading review-heading-link" role="button" tabindex="0" aria-label="查看全部交易评价" @click="openReviews" @keydown.enter.space.prevent="openReviews"><view><text class="review-title">交易评价</text><text v-if="summary" class="review-count">({{ summary.totalCount }})</text></view><view class="review-all"><text>查看全部</text></view></button>
     <view v-else class="review-heading"><view><text class="review-title" role="heading" aria-level="1">商品评价</text><text v-if="summary" class="review-count">{{ summary.totalCount }} 条</text></view><text v-if="summary?.averageRating!=null" class="review-average">{{ Number(summary.averageRating).toFixed(1) }} <text>/ 5 分</text></text></view>
     
     <view v-if="!compact&&summary?.totalCount" class="review-sources"><text>线上购买 {{ summary.onlineCount }}</text><text>线下见面 {{ summary.meetupCount }}</text></view>
@@ -14,7 +14,7 @@
     <text v-if="opportunitiesError" class="review-error" role="alert">{{ opportunitiesError }}</text>
     <button v-for="entry in opportunities" :key="entry.source+':'+entry.id" class="transaction-entry" @click="openTransaction(entry)">
       <view class="transaction-copy"><text>{{ entry.source==='ONLINE'?'线上订单':'线下预约' }} · {{ entry.role==='SELLER'?'我卖出的':'我买到的' }}</text><text class="entry-note">{{ statusText(entry.status) }}<template v-if="entry.canReview && entry.reviewDeadline"> · {{ time(entry.reviewDeadline) }} 前可评价</template></text></view>
-      <text :class="['transaction-action',{'can-review':entry.canReview}]">{{ entry.canReview?'去评价':entry.hasReviewed?'查看评价':'查看交易' }}</text><uni-icons type="right" size="13" color="var(--brand-muted)"/>
+      <text :class="['transaction-action',{'can-review':entry.canReview}]">{{ entry.canReview?'去评价':entry.hasReviewed?'查看评价':'查看交易' }}</text>
     </button>
     <StatePanel v-if="loading && !rows.length" compact state="loading" title="正在加载公开评价"/>
     <StatePanel v-else-if="error && !rows.length" compact state="error" title="评价暂时加载失败" :description="error" action-text="重新加载" @action="reload"/>

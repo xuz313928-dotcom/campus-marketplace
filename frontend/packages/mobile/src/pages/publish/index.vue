@@ -24,7 +24,7 @@
           <text v-if="invalidField==='title'" class="field-error" role="alert">{{error}}</text>
         </view>
         <view id="publish-description" class="form-field description-field">
-          <view class="field-heading"><text class="field-label">详细介绍<text class="required-mark">*</text></text><button v-if="focusedField==='description'" class="editing-done" @click="finishEditing">完成</button><button v-else class="description-help" :aria-expanded="descriptionHelp" @click="descriptionHelp=!descriptionHelp">{{descriptionHelp?'收起提示':'怎么写'}}<uni-icons :type="descriptionHelp?'up':'down'" :size="12" color="var(--brand-muted)" /></button></view>
+          <view class="field-heading"><text class="field-label">详细介绍<text class="required-mark">*</text></text><button v-if="focusedField==='description'" class="editing-done" @click="finishEditing">完成</button><button v-else class="description-help" :aria-expanded="descriptionHelp" @click="descriptionHelp=!descriptionHelp">{{descriptionHelp?'收起提示':'怎么写'}}</button></view>
           <view v-if="descriptionHelp" class="description-guidance">成色、使用情况、瑕疵和配件。</view>
           <uni-easyinput v-model="description" type="textarea" :maxlength="2000" :disabled="busy" :focus="focusedField==='description'" :error-message="invalidField==='description'" :cursor-spacing="18" placeholder="说说使用情况、瑕疵和配件，至少 10 个字" primary-color="var(--brand-accent)" @focus="focusInput('description')" @blur="blurField('description')" @keyboardheightchange="keyboardChanged" @input="clearFieldError('description')" />
           <view class="description-footer"><text v-if="invalidField==='description'" class="field-error" role="alert">{{error}}</text><text class="character-count">{{description.length}} / 2000</text></view>
@@ -43,7 +43,7 @@
           <view class="field-heading"><text class="field-label">商品分类<text class="required-mark">*</text></text></view>
           <StatePanel v-if="categoryError" state="error" title="分类加载失败" :description="categoryError" action-text="重新加载" compact @action="loadCategories" />
           <picker :range="categories" range-key="name" :value="categoryIndex" :disabled="busy||categoriesLoading||!categories.length" @change="selectCategory" @click="finishEditing">
-            <view class="category-select"><text :class="!selectedCategory&&'muted'">{{categoriesLoading?'正在加载分类…':selectedCategory?.name||'选择商品分类'}}</text><uni-icons type="right" :size="17" color="var(--brand-muted)" /></view>
+            <view class="category-select"><text :class="!selectedCategory&&'muted'">{{categoriesLoading?'正在加载分类…':selectedCategory?.name||'选择商品分类'}}</text></view>
           </picker>
           <text v-if="invalidField==='category'" class="field-error" role="alert">{{error}}</text>
         </view>

@@ -1,6 +1,6 @@
 <template>
  <view class="page post-detail">
-  <view class="post-toolbar"><button role="button" tabindex="0" @click="backToCollection" @keydown.enter.space.prevent="backToCollection"><uni-icons type="left" :size="17" color="var(--brand-ink)"/><text>{{fromMyWorks?'我的动态':'校园动态'}}</text></button></view>
+  <view class="post-toolbar"><button role="button" tabindex="0" @click="backToCollection" @keydown.enter.space.prevent="backToCollection"><text>{{fromMyWorks?'我的动态':'校园动态'}}</text></button></view>
   <StatePanel v-if="loading&&!post" state="loading" title="正在打开动态"/>
   <StatePanel v-if="error" state="error" title="动态暂时无法加载" :description="error" action-text="重试" @action="load"/>
   <view v-if="post" class="post-layout" :class="{'has-media':post.videoUrl||post.images?.length}">
@@ -26,7 +26,7 @@
     <image v-if="linkedGoods?.coverImage" :src="media(linkedGoods.coverImage)" mode="aspectFill"/>
     <view v-else class="post-goods-placeholder"><uni-icons type="shop" :size="21" color="var(--brand-muted)"/></view>
     <view class="post-goods-copy"><text>{{linkedGoods?.title||'关联商品'}}</text><text>{{linkedGoods?'¥'+money(linkedGoods.price)+' · '+statusText(linkedGoods.status):'查看商品'}}</text></view>
-    <uni-icons type="right" :size="16" color="var(--brand-muted)"/>
+
    </button>
    <view v-if="post.status!=='APPROVED'" v-scroll-reveal="{key:'post-status:'+id,replay:true}" class="review-note"><text>{{postStatus(post.status)}}</text><text v-if="post.status==='REJECTED'&&post.rejectReason">{{post.rejectReason}}</text></view>
    <view class="post-content"><text class="post-body">{{post.content}}</text><text v-if="webPortal" class="post-stats">{{post.viewCount||0}} 次浏览</text></view>

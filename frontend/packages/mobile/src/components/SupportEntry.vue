@@ -1,4 +1,4 @@
-<template><button :class="['support-entry',compact&&'is-compact']" @click="open"><view class="support-entry-icon"><uni-icons type="headphones" size="22" color="var(--brand-accent-ink)"/></view><view class="support-entry-copy"><text class="support-entry-title">助手与客服</text></view><uni-icons type="right" size="15" color="var(--brand-muted)"/></button></template>
+<template><button :class="['support-entry',compact&&'is-compact']" @click="open"><view class="support-entry-icon"><uni-icons type="headphones" size="22" color="var(--brand-accent-ink)"/></view><view class="support-entry-copy"><text class="support-entry-title">助手与客服</text></view></button></template>
 <script setup>
 import { requireAuth,go } from '../lib/api';
 import { supportEntryPath } from '../lib/support-client.mjs';

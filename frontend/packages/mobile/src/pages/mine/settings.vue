@@ -9,7 +9,7 @@
         <button class="avatar-row" :disabled="busy" aria-label="更换头像" @click="chooseAvatar">
           <view class="avatar-preview" aria-hidden="true"><image v-if="avatar&&!avatarFailed" :src="media(avatar)" mode="aspectFill" @error="avatarFailed=true"/><text v-else class="avatar-initial">{{avatarInitial}}</text></view>
           <view class="row-copy"><text class="field-title">头像</text><text v-if="!uploading&&avatarFailed" class="field-caption">头像加载失败，可重新选择</text><text v-else-if="!uploading&&avatar!==baseline.avatar" class="field-caption">保存资料后更新</text></view>
-          <text class="avatar-change">{{uploading?'上传中':'更换'}}</text><uni-icons type="right" :size="12" color="var(--brand-muted)"/>
+          <text class="avatar-change">{{uploading?'上传中':'更换'}}</text>
         </button>
         <view class="form-field"><view class="field-heading"><text>昵称</text><text>{{nickname.length}} / 20</text></view><uni-easyinput primary-color="var(--brand-accent)" v-model="nickname" :disabled="busy" :maxlength="20" placeholder="取一个方便大家称呼的昵称" :input-border="false"/></view>
         <view class="form-field bio-field"><view class="field-heading"><text>个人简介</text><text>{{bio.length}} / 200</text></view><uni-easyinput primary-color="var(--brand-accent)" v-model="bio" type="textarea" :disabled="busy" :maxlength="200" placeholder="介绍一下自己，或说说你的交易习惯" :input-border="false"/></view>
@@ -26,7 +26,7 @@
         
       </view>
       <view class="settings-section password-section">
-        <button class="password-toggle" :disabled="busy" @click="togglePassword"><view><uni-icons type="locked" :size="19" color="var(--brand-ink)"/><text>修改登录密码</text></view><uni-icons :type="passwordOpen?'up':'right'" :size="13" color="var(--brand-muted)"/></button>
+        <button class="password-toggle" :disabled="busy" @click="togglePassword"><view><uni-icons type="locked" :size="19" color="var(--brand-ink)"/><text>修改登录密码</text></view></button>
         <view v-if="passwordOpen" class="password-form">
           
           <view class="form-field"><text class="field-title">当前密码</text><uni-easyinput primary-color="var(--brand-accent)" v-model="oldPassword" type="password" :disabled="busy" :maxlength="128" placeholder="输入当前登录密码" :input-border="false"/></view>

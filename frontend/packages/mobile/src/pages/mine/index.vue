@@ -5,10 +5,10 @@
       <view class="personal-hero-copy">
         <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
           <view class="personal-avatar"><image v-if="auth.accessToken&&avatarSource&&!avatarFailed" :src="avatarSource" mode="aspectFill" @error="avatarFailed=true"/><text v-else>{{auth.accessToken?displayName.slice(0,1).toUpperCase():'你'}}</text></view>
-          <view class="personal-identity-copy"><text class="personal-eyebrow">{{auth.accessToken?'资料与设置 ›':'欢迎来到校园集市'}}</text><text class="personal-name" role="heading" aria-level="1">{{displayName}}</text></view>
+          <view class="personal-identity-copy"><text class="personal-eyebrow">{{auth.accessToken?'资料与设置 ':'欢迎来到校园集市'}}</text><text class="personal-name" role="heading" aria-level="1">{{displayName}}</text></view>
         </button>
         <text v-if="auth.accessToken&&profile.bio" class="personal-bio">{{profile.bio}}</text>
-        <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text><uni-icons type="right" size="12" color="currentColor"/></button>
+        <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text></button>
       </view>
     </view>
     <view v-if="profileError||creditError" class="personal-sync" role="status"><text>{{profileError||creditError}}</text><button role="button" tabindex="0" :disabled="loading" @click="load" @keydown.enter.space.prevent="load">重新加载</button></view>
@@ -18,7 +18,7 @@
           <button id="personal-goods-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='goods'" aria-controls="personal-content" :class="{'is-active':collectionTab==='goods'}" @click="showCollection('goods')" @keydown.enter.space.prevent="showCollection('goods')">我的闲置</button>
           <button id="personal-works-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='works'" aria-controls="personal-content" :class="{'is-active':collectionTab==='works'}" @click="showCollection('works')" @keydown.enter.space.prevent="showCollection('works')">我的动态</button>
         </view>
-        <button role="button" tabindex="0" class="personal-manage" @click="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')" @keydown.enter.space.prevent="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')">{{collectionTab==='goods'?'管理发布':'发布动态'}}<uni-icons :type="collectionTab==='goods'?'right':'plusempty'" size="16" color="currentColor"/></button>
+        <button role="button" tabindex="0" class="personal-manage" @click="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')" @keydown.enter.space.prevent="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')">{{collectionTab==='goods'?'管理发布':'发布动态'}}<uni-icons v-if="collectionTab!=='goods'" type="plusempty" size="16" color="currentColor"/></button>
       </view>
       <view id="personal-content" role="tabpanel" :aria-labelledby="collectionTab==='goods'?'personal-goods-tab':'personal-works-tab'">
         <MyPublicationsPanel v-if="collectionTab==='goods'" :active="pageVisible" showcase/>
@@ -26,11 +26,11 @@
       </view>
     </view>
     <view class="personal-trade-overview">
-      <view class="personal-section-heading"><h2>我的交易</h2><button role="button" tabindex="0" @click="openPage('/pages/orders/index')" @keydown.enter.space.prevent="openPage('/pages/orders/index')">全部订单<uni-icons type="right" size="15" color="currentColor"/></button></view>
+      <view class="personal-section-heading"><h2>我的交易</h2><button role="button" tabindex="0" @click="openPage('/pages/orders/index')" @keydown.enter.space.prevent="openPage('/pages/orders/index')">全部订单</button></view>
       <view class="personal-order-shortcuts"><button role="button" tabindex="0" v-for="entry in orderShortcuts" :key="entry.status" @click="openPage('/pages/orders/index?role=buyer&status='+entry.status)" @keydown.enter.space.prevent="openPage('/pages/orders/index?role=buyer&status='+entry.status)"><uni-icons :type="entry.icon" size="25" color="currentColor"/><text>{{entry.label}}</text></button></view>
-      <view class="personal-trade-links"><button role="button" tabindex="0" v-for="entry in tradeLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}<uni-icons type="right" size="15" color="currentColor"/></button></view>
+      <view class="personal-trade-links"><button role="button" tabindex="0" v-for="entry in tradeLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view>
     </view>
-    <view v-if="auth.accessToken" class="personal-services"><h2>常用服务</h2><view class="personal-service-links"><button role="button" tabindex="0" @click="openPage('/pages/mine/favorites')" @keydown.enter.space.prevent="openPage('/pages/mine/favorites')">我的收藏<uni-icons type="right" size="15" color="currentColor"/></button><button role="button" tabindex="0" v-for="entry in serviceLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}<uni-icons type="right" size="15" color="currentColor"/></button></view><button v-if="!webPortal" role="button" tabindex="0" class="mobile-account-logout" :disabled="logoutBusy" @click="logout" @keydown.enter.space.prevent="logout">退出登录</button></view>
+    <view v-if="auth.accessToken" class="personal-services"><h2>常用服务</h2><view class="personal-service-links"><button role="button" tabindex="0" @click="openPage('/pages/mine/favorites')" @keydown.enter.space.prevent="openPage('/pages/mine/favorites')">我的收藏</button><button role="button" tabindex="0" v-for="entry in serviceLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view><button v-if="!webPortal" role="button" tabindex="0" class="mobile-account-logout" :disabled="logoutBusy" @click="logout" @keydown.enter.space.prevent="logout">退出登录</button></view>
   </view>
 </template>
 <script setup>

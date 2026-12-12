@@ -44,7 +44,7 @@ html.campus-web[data-web-page] #app .search-page .catalogue-intro{grid-column:1/
 html.campus-web[data-web-page] #app .search-page .catalogue-title{font:400 16px/1.6 var(--reference-body)!important;letter-spacing:.06em!important;color:var(--brand-ink)!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-categories{grid-column:1;grid-row:2;position:sticky;top:160px;align-self:start;display:flex!important;flex-direction:column;gap:0;width:100%;padding:0!important;margin:0!important;overflow:visible;border:0!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-category{position:relative;display:flex;flex-direction:row;justify-content:space-between;min-height:54px!important;width:100%;padding:14px 0!important;gap:12px;border:0;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;background:transparent!important;color:var(--brand-muted);font-size:14px!important}
-html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:"→";position:static;background:none!important;width:auto;height:auto;font-size:16px}
+html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:none;position:static;background:none!important;width:auto;height:auto;font-size:16px}
 html.campus-web[data-web-page] #app .search-page .catalogue-category:is(.is-current,:hover){color:var(--brand-accent)!important;border-bottom-color:var(--brand-accent)!important}
 html.campus-web[data-web-page] #app .search-page .catalogue-category>uni-image,html.campus-web[data-web-page] #app .search-page .catalogue-category-all{display:none!important}
 html.campus-web[data-web-page] #app .search-page .search-results{grid-column:2;grid-row:2;margin:0;padding:0;background:transparent!important}
@@ -316,3 +316,5 @@ html.campus-web[data-web-page] #app .page-heading-edition,html.campus-web[data-w
 html.campus-web .web-footer .web-footer-wordmark{display:flex;align-items:center;gap:12px;text-align:left;font-family:var(--reference-body)}
 .web-footer-wordmark img{width:44px;height:44px;object-fit:contain;flex:none}.web-footer-brand-copy{display:flex;flex-direction:column;gap:5px}.web-footer-brand-copy strong{font-size:24px;font-weight:750;line-height:1.25;letter-spacing:.04em}.web-footer-brand-copy small{font-size:11px;line-height:1.4;font-weight:500;text-transform:uppercase;letter-spacing:.14em}
 @media(max-width:899px){html.campus-web[data-web-page] .web-brand{top:15px;gap:8px}html.campus-web[data-web-page] .web-brand-logo{width:38px;height:38px}html.campus-web[data-web-page] .web-brand-cn{font-size:20px}html.campus-web[data-web-page] .web-brand-en{font-size:9px!important;letter-spacing:.1em!important}}
+
+html.campus-web .web-backtop .backtop-label{font-size:14px;font-weight:500;line-height:1.2}
