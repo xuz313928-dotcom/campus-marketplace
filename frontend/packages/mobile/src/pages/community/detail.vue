@@ -4,10 +4,19 @@
   <StatePanel v-if="loading&&!post" state="loading" title="正在打开动态"/>
   <StatePanel v-if="error" state="error" title="动态暂时无法加载" :description="error" action-text="重试" @action="load"/>
   <view v-if="post" class="post-layout" :class="{'has-media':post.videoUrl||post.images?.length}">
+   <view class="post-heading">
+   <view class="post-author">
+    <image v-if="post.authorAvatar" :src="media(post.authorAvatar)" mode="aspectFill"/>
+    <view v-else class="author-avatar">{{(post.authorName||'同学').slice(0,1)}}</view>
+    <view v-scroll-reveal="{key:'post-author:'+id,replay:true}" class="author-copy"><text>{{post.authorName||'校园同学'}}</text><text>{{time(post.createdAt)}}{{post.campusName?' · '+post.campusName:''}}</text></view>
+    <button v-if="isOwner" :disabled="removing" @click="remove">删除</button><button v-else @click="contact">聊一聊</button>
+   </view>
+    <text v-scroll-reveal="{key:'post-title:'+id,replay:true}" class="post-title" role="heading" aria-level="1">{{cleanDisplayTitle(post.title)}}</text>
+   </view>
    <view v-if="post.videoUrl||post.images?.length" class="post-media">
     <view v-if="post.videoUrl" class="detail-video" :style="{'--post-video-ratio':videoRatio}"><video id="community-video" :src="media(post.videoUrl)" :poster="post.images?.[0]?media(post.images[0]):''" controls :autoplay="autoplay" :muted="videoMuted" :playsinline="true" webkit-playsinline object-fit="contain" @loadedmetadata="videoMetadata" @error="mediaError='视频暂时无法播放，请刷新重试或使用支持 MP4 的浏览器'"/><button class="detail-video-sound" role="button" tabindex="0" :aria-label="videoMuted?'开启视频声音':'关闭视频声音'" :aria-pressed="!videoMuted" @click.stop="videoMuted=!videoMuted" @keydown.enter.prevent.stop="videoMuted=!videoMuted" @keydown.space.prevent.stop="videoMuted=!videoMuted"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path v-if="videoMuted" d="m16 9 5 6m0-6-5 6"/><template v-else><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></template></svg></span></button></view>
-    <view v-else class="post-gallery" :style="{'--post-photo-ratio':photoRatio}">
-     <swiper :current="photoIndex" :circular="post.images.length>1" @change="photoIndex=$event.detail.current"><swiper-item v-for="(url,index) in post.images" :key="url"><image :src="media(url)" :aria-label="cleanDisplayTitle(post.title)+'，第'+(index+1)+'张图片'" mode="aspectFit" @click="preview(url)" @load="photoLoaded(index,$event)" @error="mediaError='部分图片加载失败，可以刷新后重试'"/></swiper-item></swiper>
+    <view v-else v-scroll-reveal="{key:'post-gallery:'+id,kind:'image',intro:true}" class="post-gallery" :style="{'--post-photo-ratio':photoRatio}">
+     <view class="scroll-image-surface"><swiper :current="photoIndex" :circular="post.images.length>1" @change="photoIndex=$event.detail.current"><swiper-item v-for="(url,index) in post.images" :key="url"><image :src="media(url)" :aria-label="cleanDisplayTitle(post.title)+'，第'+(index+1)+'张图片'" mode="aspectFit" @click="preview(url)" @load="photoLoaded(index,$event)" @error="mediaError='部分图片加载失败，可以刷新后重试'"/></swiper-item></swiper></view>
      <GalleryNavigation :index="photoIndex" :count="post.images.length" @change="photoIndex=$event"/>
      <text v-if="post.images.length>1" class="photo-count">{{photoIndex+1}} / {{post.images.length}}</text>
     </view>
@@ -19,14 +28,8 @@
     <view class="post-goods-copy"><text>{{linkedGoods?.title||'关联商品'}}</text><text>{{linkedGoods?'¥'+money(linkedGoods.price)+' · '+statusText(linkedGoods.status):'查看商品'}}</text></view>
     <uni-icons type="right" :size="16" color="var(--brand-muted)"/>
    </button>
-   <view class="post-author">
-    <image v-if="post.authorAvatar" :src="media(post.authorAvatar)" mode="aspectFill"/>
-    <view v-else class="author-avatar">{{(post.authorName||'同学').slice(0,1)}}</view>
-    <view v-scroll-reveal="{key:'post-author:'+id,replay:true}" class="author-copy"><text>{{post.authorName||'校园同学'}}</text><text>{{time(post.createdAt)}}{{post.campusName?' · '+post.campusName:''}}</text></view>
-    <button v-if="isOwner" :disabled="removing" @click="remove">删除</button><button v-else @click="contact">聊一聊</button>
-   </view>
    <view v-if="post.status!=='APPROVED'" v-scroll-reveal="{key:'post-status:'+id,replay:true}" class="review-note"><text>{{postStatus(post.status)}}</text><text v-if="post.status==='REJECTED'&&post.rejectReason">{{post.rejectReason}}</text></view>
-   <view class="post-content"><text v-scroll-reveal="{key:'post-title:'+id,replay:true}" class="post-title" role="heading" aria-level="1">{{cleanDisplayTitle(post.title)}}</text><text class="post-body">{{post.content}}</text><text v-if="webPortal" class="post-stats">{{post.viewCount||0}} 次浏览</text></view>
+   <view class="post-content"><text class="post-body">{{post.content}}</text><text v-if="webPortal" class="post-stats">{{post.viewCount||0}} 次浏览</text></view>
    <view id="post-comments" class="comments">
     <view class="comments-heading"><text>评论</text><text>{{post.replyCount||0}}</text></view>
     <text v-if="commentError" class="media-error">{{commentError}}</text>

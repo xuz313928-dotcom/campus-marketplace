@@ -8,14 +8,14 @@
     <template v-if="goods">
       <view id="goods-overview" class="detail-columns">
         <view class="photo-column" :style="{'--photo-ratio':photoRatio}">
-          <view v-scroll-reveal="{key:'goods-photo:'+id,replay:true}" class="photo-stage">
-            <swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
+          <view v-scroll-reveal="{key:'goods-photo:'+id,kind:'image',intro:true}" class="photo-stage">
+            <view class="scroll-image-surface"><swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
               <swiper-item v-for="(url,index) in images" :key="url">
                 <image v-if="!failedPhotos[url]" :src="media(url)" mode="aspectFit" :aria-label="'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
                 <view v-else class="image-empty"><uni-icons type="image" size="42" color="var(--brand-muted)"/><text>图片暂时加载失败</text><button class="image-retry" @click="failedPhotos[url]=false">重新加载</button></view>
               </swiper-item>
             </swiper>
-            <view v-else class="goods-hero image-empty"><uni-icons type="image" size="44" color="var(--brand-muted)"/><text>卖家暂未上传图片</text></view>
+            <view v-else class="goods-hero image-empty"><uni-icons type="image" size="44" color="var(--brand-muted)"/><text>卖家暂未上传图片</text></view></view>
             <GalleryNavigation :index="photoIndex" :count="images.length" @change="photoIndex=$event"/>
           </view>
           <view v-if="images.length>1" class="photo-footer">

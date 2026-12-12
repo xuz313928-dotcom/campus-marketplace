@@ -109,7 +109,7 @@ html.campus-web[data-web-page] #app .community-page .community-feed{padding:0!im
 html.campus-web[data-web-page] #app .community-page .community-feed-heading>uni-text[role=heading]{display:none}
 html.campus-web[data-web-page] #app .community-page .forum-post{border-radius:0!important;box-shadow:none;border-bottom:1px solid var(--brand-line)}
 html.campus-web[data-web-page] #app .page:is(.notification-detail-page,.reading-page,.post-detail){max-width:900px!important}
-html.campus-web[data-web-page] #app .page :is(.document-title,.notification-article h1,.post-title){font-family:var(--reference-display)!important;font-weight:400!important;font-size:38px!important;line-height:1.5!important}
+html.campus-web[data-web-page] #app .page :is(.document-title,.notification-article h1){font-family:var(--reference-display)!important;font-weight:400!important;font-size:38px!important;line-height:1.5!important}
 html.campus-web[data-web-page] #app .page :is(.document-body,.notification-body,.post-content){font-size:17px;line-height:1.9}
 html.campus-web[data-web-page] #app .page.goods-detail .goods-title{font-family:var(--reference-display)!important;font-weight:400!important;font-size:clamp(32px,3.4vw,48px)!important;line-height:1.4!important}
 html.campus-web[data-web-page] #app .page .goods-overview{border:0;border-radius:0}

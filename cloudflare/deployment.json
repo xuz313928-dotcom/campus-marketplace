@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "53dd36eb-c555-476a-b1e5-40413b2c13a1",
-  "verifiedAt": "2026-12-11T22:07:43.698Z",
+  "deploymentId": "7168d8c1-abc3-4ae6-a3c5-81ea9d51a9e2",
+  "verifiedAt": "2026-12-12T06:53:30.035Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 748,
-  "staticAssetBytes": 25626612,
+  "staticAssetFiles": 738,
+  "staticAssetBytes": 25764238,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -99,8 +99,8 @@
   "studentFrontendRegressionTestsPassed": 996,
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
-  "currentBuildStaticAssetFiles": 351,
-  "currentBuildStaticAssetBytes": 16006385,
+  "currentBuildStaticAssetFiles": 353,
+  "currentBuildStaticAssetBytes": 16046295,
   "retainedVersionAssets": 408,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 408,
+  "retainedAssetFiles": 385,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "3b302e4b-48c6-473e-a33f-b27af4876287",
+  "versionId": "1a4dbc96-f0a5-4eda-8388-14345f7944e8",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -585,7 +585,7 @@
     "bindingsPreserved": 12,
     "secretBindingsPreserved": 5
   },
-  "frontendTestsPassed": 942,
+  "frontendTestsPassed": 1013,
   "brandTheme": {
     "reference": "https://www.depop.com/",
     "source": "frontend/shared/brand.css",
@@ -6102,5 +6102,38 @@
     "backToTopVerified": true,
     "reducedMotionVerified": true,
     "businessSubmissions": false
+  },
+  "referenceInteriorFollowup": {
+    "status": "DEPLOYED_AND_BROWSER_VERIFIED",
+    "deploymentId": "7168d8c1-abc3-4ae6-a3c5-81ea9d51a9e2",
+    "versionId": "1a4dbc96-f0a5-4eda-8388-14345f7944e8",
+    "frontendTestsPassed": 1013,
+    "threeFrontendsBuilt": true,
+    "adminTypecheckPassed": true,
+    "publicHashChecksPassed": 6,
+    "workerUnchanged": true,
+    "bindingsPreserved": 12,
+    "liveWebWidths": [
+      1280,
+      390
+    ],
+    "independentH5Width": 390,
+    "reference": "User mirror News article and Contact; Business inner-surface image reveal",
+    "pageGroups": [
+      "goods/reviews",
+      "community/detail/publish",
+      "mine/settings/publications/favorites/history",
+      "orders/detail",
+      "messages/reservations",
+      "refunds/disputes",
+      "notifications/detail",
+      "credit",
+      "assistant/history"
+    ],
+    "mobileFormAndCommentMenuOcclusionFixed": true,
+    "notificationReadingWidthFixed": true,
+    "profileNegativeMarginFixed": true,
+    "businessSubmissions": false,
+    "adminUiChanged": false
   }
 }

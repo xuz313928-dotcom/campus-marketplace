@@ -1,0 +1,121 @@
+/* Reference News/Contact reading proportions, adapted to real marketplace tasks. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.notification-detail-page,.reading-page,.post-detail){box-sizing:border-box;width:93.75%;max-width:none!important;margin:calc(19.75vw - var(--reference-chrome)) auto 100px!important;padding:0!important;background:#fff!important;min-height:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-navigation,.post-toolbar){margin:0 0 38px!important;padding:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading{margin:0 0 44px}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-meta{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin-bottom:22px;color:var(--brand-muted);font-size:14px;line-height:1.6}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-category{color:var(--brand-accent)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-title{display:block;color:var(--brand-ink);font:500 clamp(28px,3vw,42px)/1.6 var(--brand-font-family,system-ui);letter-spacing:0;overflow-wrap:anywhere}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-article,.document-body){padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-article-body{display:block;box-sizing:border-box;width:min(900px,76.5vw);margin:0 auto 60px!important;padding:0!important;font-size:16px!important;line-height:1.9!important;white-space:pre-wrap;overflow-wrap:anywhere}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-goods,.notification-article-footer,.document-body,.more-chunks){box-sizing:border-box;width:min(900px,76.5vw)!important;max-width:100%;margin-left:auto!important;margin-right:auto!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-goods{padding:40px 0!important;border-radius:0!important;background:transparent!important;border:0!important;border-top:1px solid var(--brand-line)!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-goods-photo{border-radius:0!important;aspect-ratio:1;height:auto!important;background:var(--brand-canvas)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-goods-image,.notification-goods-overview){border-radius:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-goods-title{font:400 26px/1.6 var(--reference-display)!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-goods-description,.notification-description-body,.document-chunk,.chunk-text){font-size:16px!important;line-height:1.9!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .document-chunk{padding:0!important;margin:0 0 40px!important;border:0!important;border-radius:0!important;background:transparent!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .chunk-label{font-size:14px!important;margin-bottom:12px;color:var(--brand-muted)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-related,.more-chunks){min-height:48px!important;border-radius:0!important;font-size:16px!important}
+
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-article{width:100%!important;max-width:none!important;margin:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-media{position:static!important}
+
+/* Genuine photos keep their complete image, while the reveal clips an inner surface only. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"]:has(>.scroll-image-surface){position:relative;clip-path:none!important;opacity:1!important;translate:none!important;transition:none!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"]>.scroll-image-surface{position:absolute;inset:0;overflow:hidden}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"][data-scroll-state="pending"]>.scroll-image-surface{clip-path:inset(1% 45% 102% 45%)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"][data-scroll-state="entering"]>.scroll-image-surface{clip-path:inset(0);transition:clip-path 2s var(--reference-expo-in-out)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .photo-stage{height:auto!important;aspect-ratio:1;min-height:0!important;max-height:none!important;border-radius:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .photo-stage :is(.goods-hero,swiper,uni-swiper){height:100%!important;min-height:0!important;max-height:none!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .photo-stage .image-empty{height:100%!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page :is(.goods-fact-label,.goods-fact-value,.goods-meta,.credit-score,.seller-credit){font-size:14px!important;line-height:1.6}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page :is(.purchase-action-button,.reserve-action-button,.unavailable-action-button){border-radius:0!important;min-height:48px!important;font-size:16px!important;line-height:1.5!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .tool-button{min-width:48px;min-height:48px;font-size:14px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page :is(.detail-photos,.goods-description){font-size:16px!important;line-height:1.9!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .detail-photo{border-radius:0!important}
+
+/* Dynamic details follow the reference article: author/title, image, then body and replies. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout{display:block!important;width:100%!important;max-width:none!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-heading{margin-bottom:44px}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-author{padding:0!important;margin:0 0 24px;gap:12px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-author :is(button,uni-button){border-radius:0!important;min-height:44px!important;font-size:14px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .author-copy text{font-size:14px!important;line-height:1.7}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-title{font:500 clamp(28px,3vw,42px)/1.6 var(--brand-font-family,system-ui)!important;letter-spacing:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail :is(.post-media,.post-content,.post-goods,.comments){box-sizing:border-box;width:min(900px,76.5vw)!important;max-width:100%;margin-left:auto!important;margin-right:auto!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail :is(.post-gallery,.detail-video,video,uni-video){border-radius:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-gallery{height:auto!important;aspect-ratio:var(--post-photo-ratio,1.5);max-height:80svh;overflow:hidden}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-gallery :is(swiper,uni-swiper){height:100%!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-content{padding:40px 0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-body{margin:0!important;font-size:16px!important;line-height:1.9!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail :is(.post-stats,.reply-time,.empty-comments){font-size:14px!important;line-height:1.7}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-actions{box-sizing:border-box;font-size:14px!important}
+
+/* Compact records keep readable text and one clear detail target. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order{position:relative;min-height:0!important;padding:24px 0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-heading{font-size:14px!important;font-weight:400!important;margin-bottom:12px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-image{width:88px!important;height:88px!important;border-radius:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-copy{padding-right:140px}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-title{font-size:17px!important;font-weight:500!important;line-height:1.6!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-date{font-size:14px!important;line-height:1.6!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-amount{font-size:22px!important;margin-top:6px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-footer{position:absolute;right:0;bottom:24px;margin:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page :is(.notification-meta,.notification-summary,.notification-preview,.notification-read-error,.refund-time,.case-time,.conversation-time,.conversation-preview){font-size:14px!important;line-height:1.7!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .notification-title{font-size:18px!important;line-height:1.6!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .messages-page .inbox-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:320px;padding:32px 0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .messages-page .empty-title{font-size:22px!important;margin:16px 0 24px!important}
+
+/* The personal page uses the same quiet identity/content hierarchy, without a decorative banner. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-hero{padding:40px 24px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-identity-copy{min-width:0;flex:1}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-name{white-space:normal!important;overflow-wrap:anywhere;line-height:1.45!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-bio{font-size:15px!important;line-height:1.8!important;margin-top:20px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-eyebrow{font-size:14px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-content-tab{font-size:22px!important;font-weight:400!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-collection .state-panel{min-height:0!important;padding:32px 0!important;margin:0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page :is(.personal-manage,.personal-credit,.personal-service-links,.personal-trade-links){font-size:15px!important}
+
+/* Credit remains evidence-first; the summary and ledger form two quiet columns on desktop. */
+@media(min-width:1000px){html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page{display:grid!important;grid-template-columns:320px minmax(0,1fr);gap:36px 64px;max-width:1180px!important;width:93.75%!important;margin:80px auto!important;padding:0!important}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-toolbar{grid-column:1/-1}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-summary-card{grid-column:1;grid-row:2;display:block!important;align-self:start;margin:0!important;padding:32px 24px!important}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-content{grid-column:2;grid-row:2/span 3;min-width:0}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-footer{grid-column:2}}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-summary-score-value{font-size:88px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page :is(.pending-channel,.pending-bottom,.pending-state,.ledger-sub,.ledger-state,.credit-summary-score-label,.credit-summary-grade,.credit-summary-score-unit,.credit-summary-metrics,.credit-rules-link){font-size:14px!important;line-height:1.7!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page :is(.pending-title,.ledger-top,.record-tab){font-size:16px!important;line-height:1.6!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .pending-row{padding:20px 0!important;border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--brand-line)!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .pending-image{width:64px!important;height:64px!important;border-radius:0!important}
+
+/* A form or fixed conversation action must not compete with the floating browsing menu. */
+@media(max-width:899px){
+ html.campus-web:has(#app .page-heading[data-page-kind="form"]) .web-mobile-menu-toggle,html.campus-web[data-web-page="community-detail"] .web-mobile-menu-toggle{left:auto!important;right:14px!important;top:15px!important;bottom:auto!important;transform:none!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important;font-size:16px!important}
+ html.campus-web:has(#app .page-heading[data-page-kind="form"]) .web-mobile-menu-toggle .menu-word,html.campus-web[data-web-page="community-detail"] .web-mobile-menu-toggle .menu-word{display:none}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.notification-detail-page,.reading-page,.post-detail){width:92.5vw!important;margin-top:32px!important;margin-bottom:64px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading{margin-bottom:30px}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-title,html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-title{font-size:26px!important;line-height:1.6!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-navigation,.post-toolbar){margin-bottom:28px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-meta{font-size:14px;margin-bottom:16px}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-article-body,.notification-goods,.notification-article-footer,.document-body,.more-chunks){width:100%!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail :is(.post-media,.post-content,.post-goods,.comments){width:100%!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-heading{margin-bottom:28px}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-content{padding:28px 0!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-actions{padding-bottom:env(safe-area-inset-bottom)!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order{padding:20px 0!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-image{width:76px!important;height:76px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-copy{padding-right:0}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-title{padding-right:8px;font-size:16px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-footer{position:static;margin-top:8px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-footer .journal-order-action{min-height:32px;font-size:14px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-hero{padding:36px 6vw!important;margin:0 0 36px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-name{font-size:28px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-collection{padding-top:0!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-content-tab{font-size:20px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:has(.page-heading[data-page-kind="form"]) :is(.uni-easyinput__content,.uni-easyinput__content-textarea){border-radius:0!important;background:var(--brand-canvas)!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:has(.page-heading[data-page-kind="form"]) :is(input,textarea){font-size:16px!important;line-height:1.7!important}
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page .assistant-topbar{padding:16px 24px!important;border-radius:0!important;border-bottom:1px solid var(--brand-line)}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page .identity-name{font-size:20px!important;font-weight:400!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page .assistant-header-action{font-size:14px!important;border-radius:0!important;min-height:44px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page.is-general-start .greeting-avatar{display:none}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page.is-general-start .greeting-bubble{padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page.is-general-start .greeting-turn{display:block;padding:40px 0!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page .greeting-text{font:400 28px/1.6 var(--reference-display)!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page .starter-replies button{min-height:44px!important;border-radius:0!important;font-size:15px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.assistant-page :is(.composer,.send-button){border-radius:0!important}
+@media(prefers-reduced-motion:reduce){html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"][data-scroll-state]>.scroll-image-surface{clip-path:none!important;transition:none!important}}

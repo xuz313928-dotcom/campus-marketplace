@@ -5,12 +5,11 @@
     <StatePanel v-else-if="loading" state="loading" title="正在读取通知"/>
     <StatePanel v-else-if="error" state="error" title="这条通知暂时无法查看" :description="error" action-text="重新读取" @action="load"/>
     <article v-else-if="notice" class="notification-article">
-      <view class="notification-article-meta"><text class="notification-category">{{notificationCategory(notice)}}</text><text>{{time(notice.createdAt)}}</text></view>
-      <text class="notification-article-title" role="heading" aria-level="1">{{notice.title}}</text>
+      <ArticleHeading :title="notice.title" :category="notificationCategory(notice)" :date="time(notice.createdAt)" :motion-key="notice.id"/>
       <text class="notification-article-body" selectable>{{notice.content}}</text>
       <view v-if="readError" class="notification-read-error" role="alert"><text>{{readError}}</text><button :disabled="marking" :loading="marking" @click="markRead">重试标记已读</button></view>
       <!-- Message context + item information: https://www.ebay.com/help/account/account-getting-started/account-messages?id=4194 -->
-      <section v-if="goodsTarget" class="notification-goods" aria-label="关联商品">
+      <section v-if="goodsTarget" v-scroll-reveal="{key:'notification-goods:'+notice.id}" class="notification-goods" aria-label="关联商品">
         <text class="notification-goods-heading" role="heading" aria-level="2">关联商品</text>
         <StatePanel v-if="goodsLoading" compact state="loading" title="正在读取商品"/>
         <StatePanel v-else-if="goodsError" compact state="error" title="商品暂时无法查看" :description="goodsError" action-text="重新读取商品" @action="loadGoods"/>
@@ -35,6 +34,8 @@
   </view>
 </template>
 <script setup>
+import ArticleHeading from '../../components/ArticleHeading.vue';
+import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import {ref,computed,watch,onBeforeUnmount} from 'vue';
 import {onLoad,onShow,onHide} from '@dcloudio/uni-app';
 import {auth,request,go,time,money,media,statusText} from '../../lib/api';
