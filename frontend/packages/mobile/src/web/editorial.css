@@ -77,10 +77,6 @@ html.campus-web[data-web-page="home-index"] .page.home-page .department-home .de
  html.campus-web[data-web-page] .web-nav-wrap{height:44px!important;min-height:44px!important}
  html.campus-web[data-web-page] .web-nav{height:44px!important;min-height:44px!important}
 
- html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-header{background:transparent!important;border-color:#ffffff33;color:#fff}
- html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-header :is(.web-brand,.web-login,.web-account,.web-categories-trigger,.web-nav a,.web-nav-support,.web-mobile-menu-toggle){color:#fff!important}
- html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-header .web-publish{color:#fff!important;border-color:#ffffff88!important}
- html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-search{background:#fffffff2!important}
 }
 @media(hover:hover) and (pointer:fine){
  html.campus-web .web-nav-link:hover .web-link-label{transform:translateY(-2px)}

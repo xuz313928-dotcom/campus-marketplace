@@ -1,3 +1,4 @@
+import {headerPosition} from './business.mjs';
 // Native-scroll choreography measured from the user's positive.co.jp mirror.
 const clamp=value=>Math.max(0,Math.min(1,value));
 export function sceneProgress(top,height,viewport){return clamp((viewport-top)/(viewport+height));}
@@ -6,10 +7,17 @@ export function footerFrame(top,height,viewport){const progress=clamp((viewport-
 export function storyFrame(index,progress,count){const step=clamp(progress)*Math.max(0,count-1);return {y:index<step?Math.max(-25,(index-step)*25):Math.min(100,(index-step)*100),scale:1+Math.max(0,Math.min(1,index-step))*.8};}
 export function installEditorialMotion(env=window){
  const doc=env.document,root=doc.documentElement,motion=env.matchMedia('(prefers-reduced-motion: reduce)');
- let frame=null,disposed=false;const enhanced=new Set();
+ let previous=0,frame=null,disposed=false;const enhanced=new Set();
  function render(){
   frame=null;if(disposed)return;
   root.dataset.webScrolled=env.scrollY>48?'true':'false';
+  if(root.classList?.contains('campus-web')){
+   root.dataset.marketHeader=headerPosition(previous,env.scrollY,root.dataset.marketHeader||'full');
+   if(Math.abs(previous-env.scrollY)>4)previous=env.scrollY;
+   const cover=doc.querySelector('.market-cover');
+   if(cover)root.dataset.coverPassed=cover.getBoundingClientRect().bottom<env.innerHeight*.82?'true':'false';
+   else delete root.dataset.coverPassed;
+  }
   const chrome=Number.parseFloat(env.getComputedStyle?.(root).getPropertyValue('--reference-chrome'))||0;
   const footer=doc.querySelector('.web-footer[data-photo-footer]');
   if(footer){const rect=footer.getBoundingClientRect();root.dataset.webFooter=rect.top<=chrome||rect.bottom<=env.innerHeight+1&&rect.top<env.innerHeight?'true':'false';footer.style.setProperty('--footer-shift',(motion.matches?1:footerFrame(rect.top,rect.height,env.innerHeight))+'%');}else delete root.dataset.webFooter;
@@ -31,5 +39,5 @@ export function installEditorialMotion(env=window){
  env.addEventListener('hashchange',schedule);env.addEventListener('campus-web-context',schedule);motion.addEventListener('change',schedule);
  const observer=new env.MutationObserver(schedule);observer.observe(doc.getElementById('app'),{childList:true,subtree:true});
  schedule();
- return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();for(const event of ['scroll','resize','hashchange','campus-web-context'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);for(const scene of enhanced){delete scene.dataset.scene;for(const panel of scene.querySelectorAll('.dept-feature')){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}}doc.querySelector('.web-footer[data-photo-footer]')?.style.removeProperty('--footer-shift');delete root.dataset.webFooter;delete root.dataset.webScrolled;};
+ return ()=>{disposed=true;if(frame!==null)env.cancelAnimationFrame(frame);observer.disconnect();for(const event of ['scroll','resize','hashchange','campus-web-context'])env.removeEventListener(event,schedule);motion.removeEventListener('change',schedule);for(const scene of enhanced){delete scene.dataset.scene;for(const panel of scene.querySelectorAll('.dept-feature')){panel.inert=false;panel.style.removeProperty('--story-y');panel.style.removeProperty('--story-scale');}}doc.querySelector('.web-footer[data-photo-footer]')?.style.removeProperty('--footer-shift');delete root.dataset.webFooter;delete root.dataset.coverPassed;delete root.dataset.marketHeader;delete root.dataset.webScrolled;};
 }

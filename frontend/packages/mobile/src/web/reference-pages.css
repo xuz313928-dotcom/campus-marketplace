@@ -24,8 +24,6 @@ html.campus-web[data-web-page] .web-search .el-input__inner{height:44px;font-siz
 html.campus-web[data-web-page] .web-search .web-search-submit{height:44px;background:var(--brand-accent);font-size:15px}
 html.campus-web[data-web-page] .web-search .web-image-search{height:44px;width:44px;color:var(--brand-muted)}
 html.campus-web[data-web-page] .web-breadcrumb{top:148px;left:var(--editorial-edge);font-size:14px}
-html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-header{background:transparent!important}
-html.campus-web[data-web-page="home-index"][data-web-scrolled="false"] .web-search-toggle{color:#fff}
 html.campus-web[data-web-page="home-index"] .page.home-page .department-home>.showcase{background:var(--brand-canvas)}
 html.campus-web[data-web-page="home-index"] .page.home-page .department-home .dept-feature-image{border-radius:0!important}
 html.campus-web[data-web-page] #app :where(.page:not(.home-page):not(.assistant-page):not(.chat-page)){max-width:1360px!important;width:calc(100% - 80px)!important;margin:64px auto 96px!important;padding:0!important;background:#fff!important}
@@ -249,15 +247,13 @@ html.campus-web .web-mobile-menu-categories>div{display:block}
  html.campus-web[data-web-page] #app .page.search-page{display:block!important}
  html.campus-web[data-web-page] #app .search-page .catalogue-categories{position:static!important;display:flex!important;flex-direction:row!important;gap:22px!important;width:100%!important;overflow-x:auto!important;scrollbar-width:none;white-space:nowrap;margin:0 0 50px!important;padding:0!important}
  html.campus-web[data-web-page] #app .search-page .catalogue-category{flex:0 0 auto;width:auto!important;gap:12px;min-height:44px!important;padding:8px 0!important}
- html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:'↓'}
+ html.campus-web[data-web-page] #app .search-page .catalogue-category:after{content:none}
  html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  html.campus-web[data-web-page] #app .goods-page .detail-columns{display:block!important}
  html.campus-web[data-web-page] #app .goods-page .goods-hero{height:100vw!important;min-height:0!important}
  html.campus-web[data-web-page] #app .goods-page .information-column{position:static!important;padding:28px 0!important}
  html.campus-web[data-web-page] #app .goods-page .goods-reading{width:100%!important;margin-top:40px!important}
  html.campus-web[data-web-page='home-index'] body{padding-top:0!important}
- html.campus-web[data-web-page='home-index'][data-web-scrolled='false'] .web-header{background:transparent!important}
- html.campus-web[data-web-page='home-index'][data-web-scrolled='false'] .web-header .web-brand{color:#fff!important}
  html.campus-web .web-mobile-menu.el-drawer{width:100vw!important}
  .reference-menu-layout{grid-template-columns:1fr 1fr;gap:30px}.reference-menu-photo{display:none}
  html.campus-web .web-mobile-menu-links a{font-size:22px!important;min-height:44px;padding:12px 0}
@@ -312,7 +308,7 @@ html.campus-web[data-web-page] .web-brand{top:18px;gap:10px;color:var(--brand-in
 html.campus-web[data-web-page] .web-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 html.campus-web[data-web-page] .web-brand-cn{display:block!important;order:0;font:750 23px/1.2 var(--reference-body);letter-spacing:.04em;color:inherit}
 html.campus-web[data-web-page] .web-brand-en{order:1;font:600 10px/1.2 var(--reference-body)!important;letter-spacing:.14em!important;text-transform:uppercase;color:inherit}
-html.campus-web[data-web-page] #app .page-heading-edition,html.campus-web[data-web-page] #app .catalogue-edition{font-weight:600!important;letter-spacing:-.045em;color:var(--brand-ink)!important}
+html.campus-web[data-web-page] #app .page-heading-edition,html.campus-web[data-web-page] #app .catalogue-edition{font-family:Forum,serif!important;font-weight:400!important;letter-spacing:0;color:var(--brand-accent)!important}
 html.campus-web .web-footer .web-footer-wordmark{display:flex;align-items:center;gap:12px;text-align:left;font-family:var(--reference-body)}
 .web-footer-wordmark img{width:44px;height:44px;object-fit:contain;flex:none}.web-footer-brand-copy{display:flex;flex-direction:column;gap:5px}.web-footer-brand-copy strong{font-size:24px;font-weight:750;line-height:1.25;letter-spacing:.04em}.web-footer-brand-copy small{font-size:11px;line-height:1.4;font-weight:500;text-transform:uppercase;letter-spacing:.14em}
 @media(max-width:899px){html.campus-web[data-web-page] .web-brand{top:15px;gap:8px}html.campus-web[data-web-page] .web-brand-logo{width:38px;height:38px}html.campus-web[data-web-page] .web-brand-cn{font-size:20px}html.campus-web[data-web-page] .web-brand-en{font-size:9px!important;letter-spacing:.1em!important}}

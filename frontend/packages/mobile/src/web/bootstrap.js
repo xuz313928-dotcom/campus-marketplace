@@ -21,6 +21,7 @@ import './catalogue.css';
 import './personal-home.css';
 import './editorial.css';
 import './reference-pages.css';
+import './business.css';
 import {installEditorialMotion} from './editorial-motion.mjs';
 export function mountWebShell(){
   if(document.getElementById('campus-desktop-shell'))return;
