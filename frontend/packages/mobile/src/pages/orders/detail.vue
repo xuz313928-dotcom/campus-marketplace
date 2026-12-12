@@ -1,18 +1,35 @@
 <template>
   <view :class="['page customer-page narrow purchase-page',hasFooterAction&&'has-action-bar']">
-    <PageHeader title="订单详情"><template #actions><button class="detail-back" @click="go('/pages/orders/index?role='+(isBuyer?'buyer':'seller'))">返回订单</button></template></PageHeader>
+    <PageHeader :title="paying?'订单支付':'订单详情'"><template #actions><button class="detail-back" @click="go('/pages/orders/index?role='+(isBuyer?'buyer':'seller'))">返回订单</button></template></PageHeader>
     <view v-if="needsSync" class="inline-notice" role="status">正在核对上次操作结果，请稍候</view>
     <StatePanel v-if="error" state="error" title="订单加载失败" :description="error" action-text="重新加载" @action="load"/>
     <StatePanel v-if="loading&&!order" state="loading" title="正在加载订单"/>
     <view v-if="actionError" class="action-error"><uni-icons type="info" size="17" color="var(--brand-accent-ink)"/><text>{{actionError}}</text></view>
     <template v-if="order">
       <view class="trade-spread">
-      <view class="order-state">
+      <view class="order-state" :class="{'is-payment':paying}">
         <view class="state-topline"><text>{{isBuyer?'我买到的':'我卖出的'}}</text><button class="quiet-button refresh-button" :disabled="loading||busy" @click="load"><uni-icons type="refreshempty" size="17" color="var(--brand-muted)"/><text>{{loading?'更新中':'刷新'}}</text></button></view>
         <view class="state-title"><uni-icons :type="statusIcon" size="25" color="var(--brand-ink)"/><text>{{statusText(order.status)}}</text></view>
-        <text v-if="!['CANCELLED','COMPLETED','REVIEWED','REFUNDED'].includes(order.status)" class="state-guidance">{{guidance}}</text>
-        <view v-if="order.paymentExpireAt&&order.status==='PENDING_PAYMENT'" class="payment-deadline"><uni-icons type="calendar" size="14" color="var(--brand-accent-ink)"/><text>付款截止 {{time(order.paymentExpireAt)}}</text></view>
+        <text v-if="!['CANCELLED','COMPLETED','REVIEWED','REFUNDED'].includes(order.status)" class="state-guidance" v-show="!paying">{{guidance}}</text>
+        <view v-if="order.paymentExpireAt&&order.status==='PENDING_PAYMENT'" class="payment-deadline"><uni-icons type="calendar" size="14" color="var(--brand-accent-ink)"/><text>付款截止（北京时间）{{tradeTime(order.paymentExpireAt)}}</text></view>
         <view v-if="progressIndex>=0" class="trade-progress"><view v-for="(label,index) in progressLabels" :key="label" :class="['progress-item',index<=progressIndex&&'done',index===progressIndex&&'current']"><view class="progress-line"/><view class="progress-dot"><uni-icons v-if="index<progressIndex" type="checkmarkempty" size="12" color="var(--brand-ink)"/><text v-else>{{index+1}}</text></view><text>{{label}}</text></view></view>
+        <view v-if="paying" class="payment-summary">
+          <view class="amount-due"><text>应付金额</text><text>¥{{money(order.actualAmount)}}</text></view>
+          <text v-if="paymentAvailabilityError||!paymentAvailability?.available" role="status" class="payment-availability">{{paymentAvailabilityError||paymentAvailability?.message||'正在检查支付服务…'}}</text>
+          <view v-else class="checkout-help">
+            <text>使用沙箱余额，不扣真实资金</text>
+            <button class="quiet-button" :aria-expanded="showHelp" @click="showHelp=!showHelp">付款帮助</button>
+          </view>
+          <text v-if="showHelp&&paymentAvailability?.available" class="payment-hint">在支付宝页面选择「登录账户付款」，使用沙箱买家账号。扫码请用支付宝沙箱客户端。</text>
+          <view class="payment-commit" :class="{'is-editing':!!editingField}">
+            <text class="compact-total">¥{{money(order.actualAmount)}}</text>
+            <button class="main-button footer-primary" :loading="busy" :disabled="busy||loading||!!error||!paymentAvailability?.available" @click="pay">{{paymentAvailability?.available?'支付宝沙箱付款':paymentAvailability||paymentAvailabilityError?'支付暂不可用':'检查支付…'}}</button>
+          </view>
+          <view class="payment-options">
+            <button v-if="paymentReturned||order.paymentMethod==='ALIPAY'" class="quiet-button" :disabled="busy||loading||!!error" :loading="busy" @click="checkPayment">查询付款结果</button>
+            <button class="quiet-button" :disabled="busy||loading||!!error" @click="cancelOrder">取消订单</button>
+          </view>
+        </view>
       </view>
 
       <view class="trade-body">
@@ -20,13 +37,13 @@
         <view class="party-row"><view class="party-name"><uni-icons :type="isBuyer?'shop':'person'" size="19" color="var(--brand-ink)"/><text>{{isBuyer?(order.sellerUsername||'卖家'):(order.buyerUsername||'买家')}}</text></view><button class="contact-button" :disabled="busy||loading" @click="contact"><uni-icons type="chatbubble" size="16" color="var(--brand-muted)"/><text>联系{{isBuyer?'卖家':'买家'}}</text></button></view>
         <button class="product-link" :disabled="busy||loading" @click="go('/pages/goods/detail?id='+order.goodsId)">
           <image v-if="order.goodsImage&&!imageFailed" class="goods-image" :src="media(order.goodsImage)" mode="aspectFill" @error="imageFailed=true"/><view v-else class="goods-image image-placeholder"><uni-icons type="image" size="29" color="var(--brand-muted)"/></view>
-          <view class="goods-copy"><text class="goods-title">{{order.goodsTitle}}</text><text class="goods-method">{{deliveryLabel}}</text><view class="goods-price"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view></view>
+          <view class="goods-copy"><text class="goods-title">{{order.goodsTitle}}</text><text class="goods-method">{{deliveryLabel}}</text><view v-if="!paying" class="goods-price"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view></view>
         </button>
       </view>
 
       <view v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="order-card edit-fields">
-        <view class="section-heading"><view class="section-title"><uni-icons type="location" size="19" color="var(--brand-ink)"/><text>收货信息</text></view></view>
-        <view v-if="order.goodsType==='VIRTUAL'" class="virtual-choice"><text class="virtual-choice-title">交付备注</text><uni-easyinput primary-color="var(--brand-accent)" v-model="note" type="textarea" :maxlength="500" :disabled="busy||loading||!!error" placeholder="给卖家的交付备注（选填）"/></view>
+        <view class="section-heading"><view class="section-title"><uni-icons type="location" size="19" color="var(--brand-ink)"/><text>{{order.goodsType==='VIRTUAL'?'虚拟交付':'收货信息'}}</text></view></view>
+        <view v-if="order.goodsType==='VIRTUAL'" class="virtual-choice"><uni-easyinput primary-color="var(--brand-accent)" v-model="note" type="textarea" :maxlength="500" :disabled="busy||loading||!!error" placeholder="给卖家的交付备注（选填）"/></view>
         <template v-else>
         <view class="address-fields"><view class="form-field"><text class="field-label">收货人</text><uni-easyinput primary-color="var(--brand-accent)" v-model="receiverName" :cursor-spacing="32" :adjust-position="true" @focus="focusField('receiverName')" @blur="blurField('receiverName')" :disabled="busy||loading||!!error" :maxlength="50" prefix-icon="person" placeholder="填写收货人姓名"/></view><view class="form-field"><text class="field-label">联系电话</text><uni-easyinput primary-color="var(--brand-accent)" v-model="receiverPhone" :cursor-spacing="32" :adjust-position="true" @focus="focusField('receiverPhone')" @blur="blurField('receiverPhone')" :disabled="busy||loading||!!error" type="tel" :maxlength="20" prefix-icon="phone" placeholder="填写手机号码"/></view></view>
         <text class="field-label">详细地址</text><uni-easyinput primary-color="var(--brand-accent)" v-model="receiverAddress" :cursor-spacing="32" :adjust-position="true" @focus="focusField('receiverAddress')" @blur="blurField('receiverAddress')" :disabled="busy||loading||!!error" type="textarea" :maxlength="255" placeholder="省市区、学校、楼栋及门牌"/>
@@ -34,13 +51,7 @@
         </template>
       </view>
 
-      <view v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="order-card payment-card">
-        <view class="section-heading"><view class="section-title"><uni-icons type="wallet" size="19" color="var(--brand-ink)"/><text>支付宝沙箱付款</text></view><text class="sandbox-badge">测试余额</text></view>
-        <text v-if="paymentAvailabilityError||!paymentAvailability?.available" class="payment-availability">{{paymentAvailabilityError||paymentAvailability?.message||'正在检查支付服务…'}}</text>
-        <view v-if="paymentAvailability?.available" class="sandbox-payment-help"><text class="sandbox-payment-title">沙箱支付，不扣真实资金</text><uni-collapse :show-animation="false"><uni-collapse-item title="付款帮助" :border="false"><view class="payment-help-details"><view>电脑端选择“登录账户付款”，使用沙箱买家账号。</view><view>扫码付款：仅使用官方支付宝沙箱客户端。</view></view></uni-collapse-item></uni-collapse></view>
-        <button v-if="paymentReturned||order.paymentMethod==='ALIPAY'" class="query-payment-button" :disabled="busy||loading||!!error" :loading="busy" @click="checkPayment"><uni-icons type="refreshempty" size="17" color="var(--brand-ink)"/><text>查询付款结果</text></button>
-        <view class="cancel-row"><button class="quiet-button" :disabled="busy||loading||!!error" @click="cancelOrder">取消订单</button></view>
-      </view>
+
 
       <view v-else-if="order.deliveryMethod!=='VIRTUAL'" class="order-card edit-fields">
         <view class="section-heading"><view class="section-title"><uni-icons type="location" size="19" color="var(--brand-ink)"/><text>交付信息</text></view></view>
@@ -61,7 +72,7 @@
         <text v-if="order.status==='DELIVERED'" class="section-note">交付后无异议满 7 天自动确认</text>
         <view v-if="order.sellerDeliveryNote" class="virtual-delivery-note"><text class="field-label">卖家交付说明</text><text>{{order.sellerDeliveryNote}}</text></view>
         <view v-if="!isBuyer&&order.status==='PAID'" class="virtual-seller-form"><text class="field-label">交付说明</text><uni-easyinput primary-color="var(--brand-accent)" v-model="virtualDeliveryNote" type="textarea" :maxlength="1000" :disabled="busy||loading||!!error" placeholder="填写服务内容、交付方式或账号道具说明"/><button class="main-button full-button" :disabled="busy||loading||!!error||!virtualDeliveryNote.trim()||order.completionBlocked" :loading="busy" @click="virtualDeliver">确认已交付</button></view>
-        <view v-else-if="order.status==='DELIVERED'" class="inline-notice">{{order.autoReceiptAt?'预计 '+time(order.autoReceiptAt)+' 自动确认收货。':'等待买家确认收货。'}}</view>
+        <view v-else-if="order.status==='DELIVERED'" class="inline-notice">{{order.autoReceiptAt?'预计 '+tradeTime(order.autoReceiptAt)+' 自动确认收货。':'等待买家确认收货。'}}</view>
         
       </view>
 
@@ -72,44 +83,45 @@
         <template v-else-if="logistics">
           <view class="logistics-summary"><view><text class="carrier-name">{{logisticsCompanyName}}</text><text v-if="logistics.trackingNumber" class="tracking-number">{{logistics.trackingNumber}}</text></view><text v-if="logistics.status" class="tracking-status">{{logisticsStatusText(logistics.status)}}</text></view>
           <text v-if="logistics.trackingMessage" :class="['tracking-message',logistics.trackingAvailable===false&&'tracking-unavailable']">{{logistics.trackingMessage}}</text><text v-else-if="logistics.trackingAvailable===false" class="tracking-message tracking-unavailable">暂无物流轨迹，可凭运单号查询。</text>
-          <view v-if="logistics.currentLocation||logistics.estimatedDeliveryTime||logistics.actualDeliveryTime" class="tracking-facts"><text v-if="logistics.currentLocation">当前位置：{{logistics.currentLocation}}</text><text v-if="logistics.estimatedDeliveryTime">预计送达：{{time(logistics.estimatedDeliveryTime)}}</text><text v-if="logistics.actualDeliveryTime">实际送达：{{time(logistics.actualDeliveryTime)}}</text></view>
-          <uni-collapse v-if="logistics.trackRecords?.length" :show-animation="false"><uni-collapse-item title="查看物流轨迹" :border="false"><view class="tracking-list"><view v-for="(entry,index) in logistics.trackRecords" :key="String(entry.time)+'-'+index" v-scroll-reveal="{key:'tracking:'+orderNo+':'+index,replay:true,stagger:true}" class="tracking-record"><view class="tracking-point"/><view><text class="tracking-description">{{entry.statusDesc}}</text><text v-if="entry.location" class="tracking-location">{{entry.location}}</text><text v-if="entry.time" class="tracking-time">{{time(entry.time)}}</text></view></view></view></uni-collapse-item></uni-collapse><text v-else class="no-tracks">暂无已保存的物流轨迹</text>
+          <view v-if="logistics.currentLocation||logistics.estimatedDeliveryTime||logistics.actualDeliveryTime" class="tracking-facts"><text v-if="logistics.currentLocation">当前位置：{{logistics.currentLocation}}</text><text v-if="logistics.estimatedDeliveryTime">预计送达：{{tradeTime(logistics.estimatedDeliveryTime)}}</text><text v-if="logistics.actualDeliveryTime">实际送达：{{tradeTime(logistics.actualDeliveryTime)}}</text></view>
+          <uni-collapse v-if="logistics.trackRecords?.length" :show-animation="false"><uni-collapse-item title="查看物流轨迹" :border="false"><view class="tracking-list"><view v-for="(entry,index) in logistics.trackRecords" :key="String(entry.time)+'-'+index" v-scroll-reveal="{key:'tracking:'+orderNo+':'+index,replay:true,stagger:true}" class="tracking-record"><view class="tracking-point"/><view><text class="tracking-description">{{entry.statusDesc}}</text><text v-if="entry.location" class="tracking-location">{{entry.location}}</text><text v-if="entry.time" class="tracking-time">{{tradeTime(entry.time)}}</text></view></view></view></uni-collapse-item></uni-collapse><text v-else class="no-tracks">暂无已保存的物流轨迹</text>
         </template>
       </view>
 
       <view v-if="['COMPLETED','REVIEWED'].includes(order.status)" class="order-card review-section">
         <view class="section-heading"><view class="section-title"><uni-icons type="star" size="19" color="var(--brand-ink)"/><text>交易评价</text></view></view>
         
-        <ReviewComposer v-if="canReviewReservation(order)" v-model:rating="rating" v-model:content="reviewContent" :disabled="busy||loading||!!error" :submitting="reviewSubmitting" :require-content="true" :target-label="isBuyer?'卖家':'买家'" :deadline-text="order.reviewDeadline?'请在 '+time(order.reviewDeadline)+' 前提交。':''" :error="reviewError" @submit="review"/>
+        <ReviewComposer v-if="canReviewReservation(order)" v-model:rating="rating" v-model:content="reviewContent" :disabled="busy||loading||!!error" :submitting="reviewSubmitting" :require-content="true" :target-label="isBuyer?'卖家':'买家'" :deadline-text="order.reviewDeadline?'请在 '+tradeTime(order.reviewDeadline)+' 前提交。':''" :error="reviewError" @submit="review"/>
         <view v-else class="inline-notice review-notice">{{reviewUnavailableText(order)}}</view>
         <view v-for="entry in order.reviews||[]" :key="entry.id" v-scroll-reveal="{key:'order-review:'+entry.id,replay:true,stagger:true}" class="published-review"><view class="published-review-heading"><text>{{entry.reviewerRole==='SELLER'?'卖家评价':'买家评价'}}</text><uni-rate :value="entry.rating||0" readonly :size="16" :margin="2" active-color="var(--brand-accent-ink)"/></view><text class="review-content">{{entry.content}}</text></view>
       </view>
 
       <view v-if="order.creditInfo&&order.completedAt" v-scroll-reveal="{key:'order-credit:'+orderNo,replay:true}" class="order-card credit-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="medal" size="19" color="var(--brand-ink)"/><text>履约信用</text></view><button class="quiet-button" @click="go('/pages/credit/index')">查看信用</button></view>
-        <view class="credit-message">{{creditMessage(order.creditInfo.creditStatus)}}</view><text v-if="order.creditInfo.creditEligibleAt&&order.creditInfo.creditStatus!=='REVOKED'" class="credit-date">观察期至 {{time(order.creditInfo.creditEligibleAt)}}</text><text v-if="order.creditInfo.creditRuleText" class="credit-rule">{{order.creditInfo.creditRuleText}}</text>
+        <view class="credit-message">{{creditMessage(order.creditInfo.creditStatus)}}</view><text v-if="order.creditInfo.creditEligibleAt&&order.creditInfo.creditStatus!=='REVOKED'" class="credit-date">观察期至 {{tradeTime(order.creditInfo.creditEligibleAt)}}</text><text v-if="order.creditInfo.creditRuleText" class="credit-rule">{{order.creditInfo.creditRuleText}}</text>
       </view>
 
       <view v-if="!['PENDING_PAYMENT','CANCELLED'].includes(order.status)" class="order-card service-card">
         <view class="section-heading"><view class="section-title"><uni-icons type="help" size="19" color="var(--brand-ink)"/><text>售后与帮助</text></view></view>
         <button class="service-link" :disabled="busy" @click="go('/pages/disputes/index?orderId='+order.id)"><view><text>交易纠纷与证据</text></view></button>
         <template v-if="canApplyRefund">
-          <button class="service-link refund-toggle" :disabled="busy||loading||!!error" @click="toggleRefund"><view><text>退款与售后</text></view><view class="service-action"><text>{{refundOpen?'收起':'申请退款'}}</text></view></button>
-          <view v-if="refundOpen" class="refund-form edit-fields"><text class="field-label">退款原因与诉求</text><uni-easyinput primary-color="var(--brand-accent)" v-model="refundReason" :cursor-spacing="32" :adjust-position="true" @focus="focusField('refundReason')" @blur="blurField('refundReason')" type="textarea" :disabled="busy||loading||!!error" :maxlength="255" placeholder="退款原因和诉求"/><text class="input-count">{{refundReason.length}} / 255</text><view class="evidence-grid"><view v-for="(url,index) in evidence" :key="url" class="evidence-item"><ProtectedImage class="evidence-image" :src="url"/><button class="remove-evidence" :disabled="busy||loading||!!error" @click="evidence.splice(index,1)"><uni-icons type="closeempty" size="13" color="var(--brand-accent-ink)"/><text>移除</text></button></view></view><view class="refund-actions"><button class="outline-button" :disabled="busy||loading||!!error||evidence.length>=6" @click="addEvidence"><uni-icons type="camera" size="17" color="var(--brand-muted)"/><text>上传凭证</text></button><button class="main-button" :disabled="busy||loading||!!error" :loading="busy" @click="refund">提交申请</button></view></view>
+          <button :aria-expanded="refundOpen" class="service-link refund-toggle" :disabled="busy||loading||!!error" @click="toggleRefund"><view><text>退款与售后</text></view><view class="service-action"><text>{{refundOpen?'收起':'申请退款'}}</text></view></button>
+          <view v-if="refundOpen" class="refund-form edit-fields"><view class="amount-due"><text>申请退款</text><text>¥{{money(order.actualAmount)}}</text></view><text class="field-label">退款原因与诉求</text><uni-easyinput primary-color="var(--brand-accent)" v-model="refundReason" :cursor-spacing="32" :adjust-position="true" @focus="focusField('refundReason')" @blur="blurField('refundReason')" type="textarea" :disabled="busy||loading||!!error" :maxlength="255" placeholder="说明退款原因，至少 5 个字"/><text class="input-count">{{refundReason.length}} / 255</text><view class="evidence-grid"><view v-for="(url,index) in evidence" :key="url" class="evidence-item"><ProtectedImage class="evidence-image" :src="url"/><button :aria-label="'移除凭证 '+(index+1)" class="remove-evidence" :disabled="busy||loading||!!error" @click="evidence.splice(index,1)"><uni-icons type="closeempty" size="13" color="var(--brand-accent-ink)"/><text>移除</text></button></view></view><view class="refund-actions"><button class="outline-button" :disabled="busy||loading||!!error||evidence.length>=6" @click="addEvidence"><uni-icons type="camera" size="17" color="var(--brand-muted)"/><text>上传凭证</text></button><button class="main-button" :disabled="busy||loading||!!error" :loading="busy" @click="refund">提交申请</button></view></view>
         </template>
-        <button v-if="refundProgress||['REFUNDING','REFUNDED'].includes(order.status)" class="service-link" :disabled="busy" @click="go('/pages/refunds/index')"><view><text>{{refundProgress||(order.status==='REFUNDED'?'退款已完成':'售后处理中')}}</text></view></button>
+        <button v-if="refundProgress||['REFUNDING','REFUNDED'].includes(order.status)" class="service-link" :disabled="busy" @click="go('/pages/refunds/index?orderNo='+encodeURIComponent(order.orderNo))"><view><text>{{refundProgress||(order.status==='REFUNDED'?'退款已完成':'售后处理中')}}</text></view></button>
       </view>
 
-      <view class="order-card order-meta"><uni-collapse :show-animation="false"><uni-collapse-item title="订单信息" :border="false"><view class="order-meta-content"><view class="meta-row"><text>订单号</text><text>{{order.orderNo}}</text></view><view class="meta-row"><text>创建时间</text><text>{{time(order.createdAt)}}</text></view><view v-if="order.paymentTime" class="meta-row"><text>付款时间</text><text>{{time(order.paymentTime)}}</text></view><view v-if="order.receiptConfirmedAt" class="meta-row"><text>确认收货</text><text>{{time(order.receiptConfirmedAt)}}</text></view><view v-if="order.completedAt" class="meta-row"><text>完成时间</text><text>{{time(order.completedAt)}}</text></view><view class="meta-row"><text>订单金额</text><text>¥{{money(order.actualAmount)}}</text></view></view></uni-collapse-item></uni-collapse></view>
+      <view class="order-card order-meta"><uni-collapse :show-animation="false"><uni-collapse-item title="订单信息" :border="false"><view class="order-meta-content"><view class="meta-row"><text>订单号</text><text>{{order.orderNo}}</text></view><view class="meta-row"><text>创建时间</text><text>{{tradeTime(order.createdAt)}}</text></view><view v-if="order.paymentTime" class="meta-row"><text>付款时间</text><text>{{tradeTime(order.paymentTime)}}</text></view><view v-if="order.receiptConfirmedAt" class="meta-row"><text>确认收货</text><text>{{tradeTime(order.receiptConfirmedAt)}}</text></view><view v-if="order.completedAt" class="meta-row"><text>完成时间</text><text>{{tradeTime(order.completedAt)}}</text></view><view class="meta-row"><text>订单金额</text><text>¥{{money(order.actualAmount)}}</text></view></view></uni-collapse-item></uni-collapse></view>
       <view class="order-card assistant-card"><SupportEntry :order-no="orderNo" compact/></view>
 
       </view>
       </view>
-      <view v-if="footerVisible" class="order-action-bar"><view class="action-bar-inner"><view v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="footer-amount"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view><button v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="main-button footer-primary" :loading="busy" :disabled="busy||loading||!!error||!paymentAvailability?.available" @click="pay">{{paymentAvailability?.available?'支付宝沙箱付款':paymentAvailability||paymentAvailabilityError?'支付暂不可用':'检查支付…'}}</button><button v-else class="main-button footer-primary" :disabled="busy||loading||!!error" :loading="busy" @click="receive">确认已收到商品</button></view></view>
+      <view v-if="footerVisible&&!paying" class="order-action-bar"><view class="action-bar-inner"><button class="main-button footer-primary" :disabled="busy||loading||!!error" :loading="busy" @click="receive">确认已收到商品</button></view></view>
     </template>
   </view>
 </template>
 <script setup>
+import {tradeTime} from '../../lib/trade-time.mjs';
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import SupportEntry from '../../components/SupportEntry.vue';
@@ -131,6 +143,8 @@ const orderNo=ref(''),order=ref(null),loading=ref(false),busy=ref(false),error=r
 });
 const deliveryLabel=computed(()=>order.value?.goodsType==='VIRTUAL'||order.value?.deliveryMethod==='VIRTUAL'?'虚拟交付':({SELF_PICKUP:'当面交付',EXPRESS:'快递寄送'})[order.value?.status==='PENDING_PAYMENT'?deliveryMethod.value:order.value?.deliveryMethod]||'待选择交付方式');
 const refundProgress=computed(()=>({APPLIED:'退款审核中',PENDING:'退款审核中',APPROVED:'退款已同意',PROCESSING:'退款处理中',EXECUTING:'退款处理中',FAILED:'退款待平台核对',REFUNDED:'退款已完成',REJECTED:'退款未通过',CANCELLED:'退款已取消'})[order.value?.latestRefund?.status]||'');
+const paying=computed(()=>isBuyer.value&&order.value?.status==='PENDING_PAYMENT');
+const showHelp=ref(false);
 const canApplyRefund=computed(()=>isBuyer.value&&['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status)&&(!order.value?.latestRefund||['REJECTED','CANCELLED'].includes(order.value.latestRefund.status)));
 const editingField=ref('');
 const hasFooterAction=computed(()=>!!order.value&&((isBuyer.value&&order.value.status==='PENDING_PAYMENT')||canConfirmOnline(order.value,isBuyer.value)));
@@ -145,7 +159,7 @@ function dismissEditor(fields){
 function toggleRefund(){if(!canApplyRefund.value)return;refundOpen.value=!refundOpen.value;if(!refundOpen.value)dismissEditor(['refundReason']);}
 const showLogistics=computed(()=>order.value?.deliveryMethod==='EXPRESS'&&['SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status));
 watch(()=>order.value?.goodsImage,()=>{imageFailed.value=false;});
-watch(()=>order.value?.orderNo,()=>{virtualDeliveryNote.value='';});
+watch(()=>order.value?.orderNo,()=>{virtualDeliveryNote.value='';showHelp.value=false;});
 watch(()=>[order.value?.goodsType,order.value?.status],()=>{if(order.value?.goodsType==='VIRTUAL'&&order.value.status==='PENDING_PAYMENT')deliveryMethod.value='VIRTUAL';});
 const logisticsCompanyName=computed(()=>companies.find(item=>item.value===logistics.value?.logisticsCompany)?.name||logistics.value?.logisticsCompany||'快递公司未提供');
 const progressLabels=['付款','发货','收货','完成'];
@@ -332,7 +346,7 @@ async function refund(){
  if(!canApplyRefund.value){showActionError('已有退款申请，请查看售后进度');return;}
  if(busy.value||loading.value||error.value||!order.value||!isBuyer.value||!['PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value.status))return;
  const reason=refundReason.value.trim(),images=[...evidence.value];
- if(!reason){showActionError('请填写退款原因');return;}
+ if(reason.length<5){showActionError('退款原因至少填写 5 个字');return;}
  if(reason.length>255){showActionError('退款原因不能超过 255 字');return;}
  const success=await perform(context=>request('/orders/'+encodeURIComponent(context.orderNo)+'/refunds'+query({reason}),'POST',{images,note:reason}),'退款申请已提交');
  if(success){refundOpen.value=false;dismissEditor(['refundReason']);refundReason.value='';evidence.value=[];}

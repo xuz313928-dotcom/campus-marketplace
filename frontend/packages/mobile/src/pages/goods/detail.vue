@@ -87,6 +87,10 @@
       <view id="goods-similar" class="similar-section"><SimilarGoods :goods-id="id" :active="pageVisible" :refresh-key="reviewRefresh"/></view>
       <view v-if="!sellerId" class="notice seller-missing">卖家信息暂未返回，请刷新商品后再发起交易。</view>
       </view>
+      <!-- #ifdef H5 -->
+      <OrderConfirmation ref="checkout" :image="images[0]?media(images[0]):''" :seller="sellerName"
+        :title="displayTitle" :amount="money(goods.price)" :virtual="goods.goodsType==='VIRTUAL'"/>
+      <!-- #endif -->
     </template>
   </view>
 </template>
@@ -98,6 +102,9 @@ import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue';
 import { onLoad, onShow, onHide } from '@dcloudio/uni-app';
 import StatePanel from '../../components/StatePanel.vue';
 import GalleryNavigation from '../../components/GalleryNavigation.vue';
+// #ifdef H5
+import OrderConfirmation from '../../components/OrderConfirmation.vue';
+// #endif
 import RiskAdvisory from '../../components/RiskAdvisory.vue';
 import MeetupLocationPicker from '../../components/MeetupLocationPicker.vue';
 import GoodsReviews from '../../components/GoodsReviews.vue';
@@ -111,6 +118,7 @@ function back(){
   else go('/pages/search/index');
 }
 const id=ref(''), goods=ref(null), sellerCredit=ref(null), loading=ref(false), busy=ref(false), favoriteBusy=ref(false), error=ref(''), actionError=ref(''), favorited=ref(false), reserveOpen=ref(false), place=ref(''), date=ref(''), clock=ref('');
+const checkout=ref(null);
 const pageVisible=ref(false),reviewRefresh=ref(0);
 const meetupLocation=ref(null),locationPickerVersion=ref(0),nativeLocationPicking=ref(false);
 const locationPickerKey=computed(()=>String(pageAccount(auth)||'guest')+'|'+id.value+'|'+locationPickerVersion.value);
@@ -160,6 +168,7 @@ function scrollToSection(selector){
 const session=createPageSession(()=>pageAccount(auth)||'guest');
 let loadVersion=0;
 function resetAccount(){
+  checkout.value?.close?.();
   locationPickerVersion.value++;nativeLocationPicking.value=false;meetupLocation.value=null;
   session.invalidate();loadVersion++;goods.value=null;sellerCredit.value=null;
   loading.value=false;busy.value=false;favoriteBusy.value=false;error.value='';actionError.value='';
@@ -229,7 +238,7 @@ async function buy(){
   if(!sellerId.value||isOwner.value||!requireAuth()||busy.value||loading.value||error.value||goods.value.status!=='APPROVED')return;
   const task=operation();busy.value=true;actionError.value='';
   try{
-    const accepted=await confirm('创建线上订单','约定金额 ¥'+money(goods.value.price)+'。创建后填写收货信息，通过支付宝付款。若计划见面验货，请选择预约见面。');
+    const accepted=await (checkout.value?.open()??confirm('创建线上订单','约定金额 ¥'+money(goods.value.price)+'。创建后填写收货信息，通过支付宝付款。若计划见面验货，请选择预约见面。'));
     if(!accepted||!task.current())return;
     const orderNo=await request('/orders','POST',{goodsId:String(task.goodsId)});
     if(task.current())go('/pages/orders/detail?orderNo='+orderNo);
@@ -238,7 +247,7 @@ async function buy(){
 }
 onLoad(options=>{const next=options.id||'';if(next!==id.value)resetAccount();id.value=next;});
 onShow(()=>{pageVisible.value=true;reviewRefresh.value++;return load();});
-onHide(()=>{pageVisible.value=false;session.invalidate();loadVersion++;loading.value=false;busy.value=false;favoriteBusy.value=false;if(!nativeLocationPicking.value)locationPickerVersion.value++;});
+onHide(()=>{checkout.value?.close?.();pageVisible.value=false;session.invalidate();loadVersion++;loading.value=false;busy.value=false;favoriteBusy.value=false;if(!nativeLocationPicking.value)locationPickerVersion.value++;});
 onBeforeUnmount(()=>{pageVisible.value=false;session.invalidate();loadVersion++;locationPickerVersion.value++;nativeLocationPicking.value=false;});
 </script>
 <style scoped>

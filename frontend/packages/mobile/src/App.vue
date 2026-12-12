@@ -38,5 +38,6 @@ export default {
 @import './styles/account-pages.css';
 @import './styles/account-details.css';
 @import './styles/compose.css';
+@import './styles/checkout.css';
 /* #endif */
 </style>

@@ -12,7 +12,7 @@ const response=(rows=[],extra={})=>({content:rows,totalElements:rows.length,size
 const pending=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject};};
 function page(request=async path=>path.includes('?')?response():caseRow(),options={}) {
  const auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},messages=[],scope=vue.effectScope();
- const value=scope.run(()=>vm.runInNewContext(source+';({items,selected,appeals,arbitrationText,description,appealReason,busy,loading,detailLoading,error,actionError,load,select,backToList,create,addEvidence,escalate,appeal,cases:typeof cases===\'undefined\'?null:cases})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({items,selected,appeals,arbitrationText,disputeType,description,appealReason,busy,loading,detailLoading,error,actionError,load,select,backToList,create,addEvidence,escalate,appeal,cases:typeof cases===\'undefined\'?null:cases})',{
   ...vue,auth,request,usePagedList,createPageSession,pageAccount,requireAuth:()=>!!auth.accessToken,
   query:params=>'?'+new URLSearchParams(Object.entries(params).filter(([,value])=>value!==''&&value!=null)),
   notify:message=>messages.push(message),time:String,uploadImages:options.uploadImages||(async()=>[]),
@@ -52,7 +52,7 @@ test('详情只读取当前案件的本人申诉，退款回执状态如实展�
 });
 test('提交成功保留服务端案件编号，读取详情并刷新本订单列表',async()=>{
  const calls=[];const h=page(async(path,method,body)=>{calls.push([path,method,body]);if(method==='POST')return 6;if(path==='/disputes/6')return caseRow(6);return response();});
- try{h.description.value='本次收到的商品与描述不同，屏幕有明显破损，已提供交易记录。';await h.create();assert.equal(calls[0][0],'/disputes');assert.equal(calls[0][2].orderId,'11');assert.equal(h.selected.value.id,6);assert.equal(h.description.value,'');assert.equal(h.messages.length,1);assert.equal(h.busy.value,false);}finally{h.close();}
+ try{h.disputeType.value='QUALITY_ISSUE';h.description.value='本次收到的商品与描述不同，屏幕有明显破损，已提供交易记录。';await h.create();assert.equal(calls[0][0],'/disputes');assert.equal(calls[0][2].orderId,'11');assert.equal(calls[0][2].disputeType,'QUALITY_ISSUE');assert.equal(h.selected.value.id,6);assert.equal(h.description.value,'');assert.equal(h.messages.length,1);assert.equal(h.busy.value,false);}finally{h.close();}
 });
 test('申诉记录读取失败时保留案件，禁止重复提交申诉',async()=>{
  let posts=0;const h=page(async(path,method)=>{if(method==='POST'){posts++;return 7;}if(path.startsWith('/appeals/my?'))throw Error('申诉暂不可读');return {...caseRow(),status:'COMPLETED'};});

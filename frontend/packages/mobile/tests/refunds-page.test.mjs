@@ -16,7 +16,7 @@ function page(request=async()=>response()) {
   ...vue,auth,request,usePagedList,pageAccount,requireAuth:()=>!!auth.accessToken,
   query:params=>'?'+new URLSearchParams(Object.entries(params).filter(([,value])=>value!==''&&value!=null)),
   go:path=>routes.push(path),money:String,time:String,
-  onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onBeforeUnmount:fn=>hooks.unmount=fn
+  onLoad:fn=>hooks.load=fn,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onBeforeUnmount:fn=>hooks.unmount=fn
  }));
  return{...value,auth,hooks,routes,close:()=>scope.stop()};
 }
@@ -51,4 +51,16 @@ test('售后只跳转当前记录的订单号，并编码路由参数',()=>{
 test('退款原因可展开全文、再次收起，切换账号或离页后清掉展开状态',async()=>{
  const full='完整原因'.repeat(40)+'\n原始换行保留';const h=page(async()=>response([{...row(),reason:full}]));
  try{await h.load();h.toggleReason('RFD1');assert.deepEqual(Array.from(h.expandedReasons.value),['RFD1']);assert.equal(h.items.value[0].reason,full);h.toggleReason('RFD1');assert.equal(h.expandedReasons.value.length,0);h.toggleReason('不存在');assert.equal(h.expandedReasons.value.length,0);h.toggleReason('RFD1');h.hooks.hide();assert.equal(h.expandedReasons.value.length,0);await h.load();h.toggleReason('RFD1');h.auth.user={id:2};assert.equal(h.expandedReasons.value.length,0);}finally{h.close();}
+});
+
+test('从订单进入售后时只查询该订单，可以清空筛选',async()=>{
+ const paths=[],h=page(async path=>{paths.push(path);return response()});
+ try{
+  h.hooks.load({orderNo:'ORD1'});
+  await h.load();
+  assert.equal(new URL(paths[0],'https://local.test').searchParams.get('keyword'),'ORD1');
+  assert.equal(h.keyword.value,'ORD1');
+  h.keyword.value='';await h.search();
+  assert.equal(paths[1].includes('keyword='),false);
+ }finally{h.close()}
 });

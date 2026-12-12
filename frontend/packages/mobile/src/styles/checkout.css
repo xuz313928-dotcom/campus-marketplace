@@ -1,0 +1,137 @@
+/* Contact's form columns and News's ruled, date-led records. */
+html:has(dialog.checkout-dialog[open]) {overflow:hidden}
+dialog.checkout-dialog {
+  position:fixed; inset:0; padding:0; margin:auto; border:0; width:min(92vw,920px);
+  max-height:calc(100dvh - 36px); max-width:none; overflow:auto; overscroll-behavior:contain;
+  color:var(--brand-ink); background:var(--brand-paper); scroll-timeline:--checkout block;
+}
+dialog.checkout-dialog::backdrop {background:rgb(20 20 20 / .52)}
+.checkout-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.checkout-photo {position:relative; overflow:hidden; background:var(--brand-canvas)}
+dialog.checkout-dialog .checkout-photo uni-image {position:absolute; inset:0; width:100%; height:100%}
+.checkout-summary {padding:clamp(26px,3.4vw,58px); min-width:0; overflow-wrap:anywhere}
+.checkout-summary:only-child {grid-column:1/-1}
+.checkout-edition {display:block; font:400 clamp(44px,5vw,76px)/1.1 Forum,serif; letter-spacing:-.03em}
+#checkout-heading,.checkout-seller,.checkout-note {display:block; font-size:15px; line-height:1.7; color:var(--brand-muted)}
+.checkout-name {font-size:clamp(19px,1.7vw,26px); font-weight:600; line-height:1.5; margin:25px 0 6px; padding-top:20px; border-top:1px solid var(--brand-line)}
+.checkout-total,#app .page .amount-due {
+  display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap;
+  gap:6px 16px; color:var(--brand-ink); font-size:15px; font-weight:400; line-height:1.4;
+}
+.checkout-total {margin:24px 0 10px}
+.checkout-total > :last-child,#app .page .amount-due > :last-child {font-size:clamp(24px,2vw,34px); font-weight:600; font-variant-numeric:tabular-nums}
+.checkout-actions {display:grid; grid-template-columns:1fr 1.3fr; gap:12px; margin-top:30px}
+dialog.checkout-dialog .checkout-actions .checkout-action {
+  display:flex; align-items:center; justify-content:center; height:50px; padding:0; margin:0;
+  border:1px solid var(--brand-line); background:var(--brand-paper); color:var(--brand-ink);
+  font-size:16px; font-weight:500; cursor:pointer; border-radius:0;
+}
+dialog.checkout-dialog .checkout-actions .checkout-action:last-child {background:var(--brand-accent); border-color:transparent; color:white}
+dialog.checkout-dialog .checkout-actions .checkout-action:hover {border-color:var(--brand-ink)}
+@keyframes checkout-in {from {opacity:0; transform:translateY(15px)}}
+@keyframes checkout-image {from {scale:.84} to {scale:1}}
+html[data-photo-motion="on"] .checkout-dialog[open] .checkout-summary {animation:checkout-in .38s ease-out both}
+html[data-photo-motion="on"] .checkout-dialog[open] .checkout-photo uni-image {animation:checkout-image .65s cubic-bezier(.2,.7,.28,1) both}
+@supports(animation-timeline:scroll()) {
+  html[data-photo-motion="on"] .checkout-dialog[open] .checkout-photo {animation:checkout-image linear reverse both; animation-timeline:--checkout}
+}
+#app .purchase-page .payment-summary {position:relative; border-top:1px solid var(--brand-line); padding-top:16px; margin-top:20px}
+#app .purchase-page .payment-summary :is(.checkout-help,.payment-options) {display:flex; align-items:center; flex-wrap:wrap; gap:0 8px; justify-content:space-between; font-size:14px}
+#app .purchase-page .payment-summary .payment-options {margin-top:6px}
+#app .purchase-page .payment-summary .quiet-button {min-height:44px; padding:0; border:none; margin:0; background:none; font-size:14px}
+#app .purchase-page .payment-summary .quiet-button:hover {color:var(--brand-accent)}
+#app .purchase-page .payment-hint {display:block; margin-bottom:10px; line-height:1.7; font-size:14px}
+#app .purchase-page .payment-commit {margin-top:10px}
+#app .purchase-page .payment-commit .compact-total {display:none}
+html.campus-web body #app .purchase-page .payment-commit .footer-primary {
+  display:flex; align-items:center; justify-content:center; margin:0; border-radius:0 !important;
+  min-height:50px; width:100%; max-width:none; color:#fff; background:var(--brand-accent) !important;
+}
+#app .purchase-page .is-payment .state-title {margin:5px 0}
+#app .purchase-page .refund-form .amount-due {margin:10px 0 24px}
+#app .purchase-page .refund-form .refund-actions {gap:10px; flex-wrap:wrap}
+#app .purchase-page .refund-form .refund-actions uni-button {min-height:46px; flex:1 0 120px}
+#app .purchase-page .refund-form .evidence-item {overflow:hidden}
+#app .page :is(.evidence-card,.evidence-item) .protected-image-content {scale:var(--photo-zoom,1)}
+#app .page .trade-spread .edit-fields .uni-easyinput__content {border-radius:0 !important}
+html.campus-web[data-web-page] body #app .page:is(.aftercare-page,.help-cases-page) {
+  width:min(93.75%,1440px) !important; margin-inline:auto !important; max-width:none !important;
+}
+html.campus-web[data-web-page] body #app .page:is(.aftercare-page,.help-cases-page) > :is(.refund-spread,.case-spread,.case-row,.case-create) {
+  width:min(92%,1190px) !important; max-width:none !important; margin-inline:auto !important;
+}
+#app .page :is(.refund-spread,.case-spread) {display:grid; gap:clamp(32px,6vw,95px); grid-template-columns:minmax(270px,30%) minmax(0,1fr); align-items:start}
+#app .page :is(.refund-results,.case-main,.case-summary) {min-width:0}
+html.campus-web[data-web-page] body #app .page.aftercare-page .refund-spread .refund-controls {
+  position:sticky; top:calc(var(--reference-chrome) + 24px); display:grid; gap:16px; align-content:start;
+  grid-template-columns:minmax(0,1fr); background:transparent !important; margin:0 !important; padding:24px 0 0 !important; border-top:1px solid var(--brand-line); border-radius:0 !important;
+}
+#app .page .refund-spread .refund-search {padding-inline:0; margin:0; min-width:0; width:100%}
+#app .page .refund-spread .refund-search .uni-searchbar {padding:0; min-width:0}
+#app .page .refund-spread .refund-search .uni-searchbar__box {height:44px; border:1px solid var(--brand-line); border-radius:0 !important; justify-content:flex-start}
+#app .page .refund-spread .clear-refunds {justify-self:start; margin:0; padding:0; color:var(--brand-accent); font-size:15px; background:none}
+#app .page .linked-order,#app .page .case-id {display:block; font-size:14px; color:var(--brand-muted); line-height:1.65; margin-top:12px; overflow-wrap:anywhere}
+#app .page .refund-results .refund-footer {gap:22px; flex-wrap:wrap; padding:0; border:0}
+#app .page .refund-results .refund-footer > uni-text {margin-right:auto}
+#app .page .refund-results .refund-footer uni-button {margin:0; padding:0; border:0; border-bottom:1px solid currentColor; color:var(--brand-ink); border-radius:0; min-height:44px}
+#app .page .refund-results .refund-footer uni-button:hover {color:var(--brand-accent)}
+#app .page .refund-results .amount-due {margin-top:16px}
+#app .page .refund-results .refund-reason {font-size:16px; font-weight:400; line-height:1.7}
+#app .page .refund-results .refund-number {overflow-wrap:anywhere; white-space:normal}
+#app .page .case-row {cursor:pointer}
+#app .page .case-row .subtitle {display:block; scale:var(--photo-zoom,1); transform-origin:left center}
+#app .page .case-row:is(:hover,:focus-visible) .subtitle {color:var(--brand-accent)}
+#app .page .case-row .case-preview {font-size:16px; line-height:1.7; margin-block:10px}
+#app .page .case-row .case-footer {display:flex; gap:16px; justify-content:space-between; align-items:center; margin-top:18px; border:none; padding:0}
+#app .page .case-row .case-footer .row {flex-shrink:0; color:var(--brand-accent); font-size:15px}
+#app .page .case-title {display:block; font-size:clamp(23px,2.3vw,36px); line-height:1.4; margin-top:22px; font-weight:500}
+#app .page .case-result {display:block; font-size:20px; font-weight:500; margin:22px 0 12px; line-height:1.6}
+#app .page .case-main .safe-text {font-size:16px; line-height:1.9; white-space:pre-wrap}
+#app .page .case-spread .section-title {margin-bottom:14px}
+#app .page .case-spread .safe-text + .section-title {margin-top:32px}
+#app .page .case-tabs {display:flex; gap:32px; margin:0}
+#app .page .case-tabs uni-button {padding:0; margin:0; font-size:17px; min-height:54px; background:none; border:0; border-bottom:2px solid transparent; border-radius:0}
+#app .page .case-tabs uni-button.current {color:var(--brand-accent); border-bottom-color:currentColor}
+#app .page .case-tabs + .card::before {background:var(--brand-line)}
+#app .page .case-proof .evidence-card {display:grid; grid-template-columns:minmax(100px,30%) 1fr; gap:16px; padding:16px 0; background:none; align-items:center}
+#app .page .case-proof .thumb {grid-row:span 2; width:100%; height:auto; aspect-ratio:1; overflow:hidden}
+#app .page.help-cases-page .case-create {display:grid; grid-template-columns:minmax(0,1fr); gap:8px}
+@media(min-width:961px) {
+  #app .page.help-cases-page .case-create {grid-template-columns:minmax(270px,30%) minmax(0,1fr); gap:6vw}
+  #app .page.help-cases-page .case-create .primary {max-width:260px; margin-left:auto; margin-right:0}
+}
+html.campus-web[data-web-page="orders-detail"]:has(.refund-form) .web-backtop {display:none}
+@media(max-width:999px) {
+  html.campus-web[data-web-page="orders-detail"]:has(.payment-commit) .web-backtop {display:none}
+}
+#app .page.help-cases-page .label {display:block; font-size:16px; margin:22px 0 10px}
+#app .page.help-cases-page .primary {min-height:48px; display:flex; align-items:center; justify-content:center}
+#app .page.help-cases-page .case-summary .caption {line-height:1.8; overflow-wrap:anywhere}
+@media(min-width:1000px) and (min-height:700px) {
+ html.campus-web[data-web-page] body #app .page.help-cases-page .case-summary.card {position:sticky; top:calc(var(--reference-chrome) + 18px)}
+}
+@media(max-height:760px) {
+ #app .trade-spread .order-state.is-payment {position:static}
+}
+@media(max-width:960px) {
+ html.campus-web[data-web-page] body #app .page:is(.aftercare-page,.help-cases-page) > :is(.refund-spread,.case-spread,.case-row,.case-create) {width:100% !important}
+ #app .page :is(.case-spread,.refund-spread) {grid-template-columns:minmax(0,1fr); gap:12px}
+ html.campus-web[data-web-page] body #app .page.aftercare-page .refund-spread .refund-controls {position:static; padding:0 0 18px !important; border:0}
+}
+@media(max-width:700px) {
+ .checkout-grid {grid-template-columns:minmax(0,1fr)}
+ .checkout-photo {height:clamp(120px,25dvh,245px)}
+ .checkout-summary {padding:20px}
+ .checkout-name {margin-top:14px; padding-top:14px}
+ .checkout-total,.checkout-actions {margin-top:14px}
+}
+@media(max-width:999px) {
+ #app .page .payment-commit.is-editing {visibility:hidden}
+ #app .page .payment-commit {
+   position:fixed; inset:auto 0 0; z-index:91; background:var(--brand-paper); padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+   display:flex; align-items:center; justify-content:space-between; gap:15px; border-top:1px solid var(--brand-line);
+ }
+ #app .page.purchase-page .payment-commit .compact-total {display:block; font-size:20px; font-weight:600}
+ html.campus-web body #app .purchase-page .payment-commit .footer-primary {width:auto; flex:0 1 220px; font-size:15px}
+ #app .page.purchase-page:has(.payment-commit) {padding-bottom:calc(98px + env(safe-area-inset-bottom)) !important}
+}

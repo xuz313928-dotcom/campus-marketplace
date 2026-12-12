@@ -20,7 +20,7 @@
       <template v-else>
         <view class="journal-order" v-for="item in items" :key="item.orderNo" v-scroll-reveal="{key:'order:'+item.orderNo,replay:true,stagger:true}" role="link" tabindex="0" :aria-label="'订单 '+item.goodsTitle+'，'+orderActionLabel(item,role)" @click="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.enter.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)" @keydown.space.prevent="go('/pages/orders/detail?orderNo='+item.orderNo)">
           <view class="journal-order-heading"><text>{{role==='buyer'?(item.sellerUsername||'卖家'):(item.buyerUsername||'买家')}}</text><StatusPill :text="orderStatusLabel(item)||statusText(item.status)" :tone="statusTone(item.status)"/></view>
-          <view class="journal-order-body"><image v-if="item.goodsImage" class="journal-order-image" :src="media(item.goodsImage)" :alt="item.goodsTitle" aria-hidden="true" mode="aspectFill"/><view v-else class="journal-order-image journal-no-photo"><uni-icons type="image" :size="30" color="var(--brand-muted)"/></view><view class="journal-order-copy"><text class="journal-order-title">{{item.goodsTitle}}</text><text class="journal-order-date">{{time(item.createdAt)}}</text><text class="journal-order-amount">¥{{money(item.actualAmount)}}</text></view></view>
+          <view class="journal-order-body"><image v-if="item.goodsImage" class="journal-order-image" :src="media(item.goodsImage)" :alt="item.goodsTitle" aria-hidden="true" mode="aspectFill"/><view v-else class="journal-order-image journal-no-photo"><uni-icons type="image" :size="30" color="var(--brand-muted)"/></view><view class="journal-order-copy"><text class="journal-order-title">{{item.goodsTitle}}</text><text class="journal-order-date">{{tradeTime(item.createdAt)}}</text><text class="journal-order-amount">¥{{money(item.actualAmount)}}</text></view></view>
           <view v-if="!['查看订单','查看详情'].includes(orderActionLabel(item,role))" class="journal-order-footer" aria-hidden="true"><text :class="['journal-order-action',{'journal-pay':item.status==='PENDING_PAYMENT'&&role==='buyer'}]">{{orderActionLabel(item,role)}}</text></view>
         </view>
         <ListPager v-if="hasMore||loadingMore||moreError" :count="items.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="orders.more"/>
@@ -29,6 +29,7 @@
   </view>
 </template>
 <script setup>
+import {tradeTime} from '../../lib/trade-time.mjs';
 import PageHeader from '../../components/PageHeader.vue';
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import {revealAccountList} from '../../lib/account-list.mjs';

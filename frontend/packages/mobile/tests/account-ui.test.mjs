@@ -417,3 +417,12 @@ test('个人中心我的动态原地切换，返回保留栏目，换账号同�
  h.hooks.hide();await h.hooks.show();assert.equal(h.collectionTab.value,'works');
  h.auth.user={id:2};assert.equal(h.collectionTab.value,'goods');
 });
+
+test('确认订单只能在明确提交后创建，取消不请求接口',async()=>{
+ const calls=[];
+ const h=page('goods/detail.vue',{request:async(...args)=>{calls.push(args);return 'ORD1'}},'buy,id,goods,checkout');
+ h.id.value='36';h.goods.value={status:'APPROVED',seller:{id:9},price:12};
+ h.checkout.value={open:async()=>false};await h.buy();assert.equal(calls.length,0);
+ h.checkout.value={open:async()=>true};await h.buy();assert.equal(calls.length,1);
+ assert.equal(calls[0][0],'/orders');assert.equal(calls[0][2].goodsId,'36');
+});

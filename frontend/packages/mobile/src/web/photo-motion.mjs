@@ -3,12 +3,12 @@
 const accountScenes = {
   accountTitle: ':is(.account-sheet, .purchase-page, .reservation-detail, .selling-page, .recent-page, .saved-page, .profile-edit-page, .trust-page, .updates-page, .aftercare-page, .help-cases-page, .listing-editor, .story-editor) .page-heading',
   chapter: [
-    '.compose-layout .form-field', '.compose-layout .writing-card',
+    '.case-main .case-facts', '.case-main .case-appeal', '.compose-layout .form-field', '.compose-layout .writing-card',
     '.purchase-page .order-card', '.reservation-detail .detail-card', '.profile-edit-page .settings-section',
     '.trust-page :is(.ledger-row, .pending-row, .credit-summary-card)', '.updates-page .notification-card',
     '.aftercare-page .refund-card', '.help-cases-page .card', '.notification-detail-page .article-heading'
   ].join(', '),
-  composePhoto: '.listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
+  composePhoto: '.case-proof .evidence-card, .refund-form .evidence-item, .listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
   chatRow: '.chat-scroll .chat-row',
   accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
 };
