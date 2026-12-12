@@ -1,6 +1,7 @@
 import {one,parse,create,setting,saveSetting,now,fail} from './db.mjs';
 import {outcomeDataset} from './risk-outcomes.mjs';
 import {FEATURES,prepareDataset,trainPartition,deploymentGate,score,ruleResult,riskDecision,ruleAssessment} from './risk-model.mjs';
+import {CALIBRATION_STAGE_SIZE,liveCalibration,controlledReplay} from './risk-calibration.mjs';
 const PARTITIONS=['train','validation','test'];
 const signature=r=>[r.id,r.label,r.reviewedAt,r.controlledPartition,r.controlledCohort];
 async function dataset(ctx){
@@ -14,7 +15,7 @@ async function dataset(ctx){
  else if(dependent){code='DEPENDENT_CONTROLLED_GROUPS';reason='训练、验证和测试不能共用交易账号';}
  else if(PARTITIONS.some(p=>new Set(parts[p].map(r=>r.label)).size<2)){code='MISSING_CLASSES';reason='每个受控账号组都需正常履约和责任成立场景';}
  const readiness={available:code==='READY',code,reason,samples:data.length,minimumTrainingSamples:30,scope:'CONTROLLED_QA',validationScope:'DISJOINT_CONTROLLED_ACTORS',sampleFiltering:prepared.sampleFiltering};
- return{prepared,readiness,split:{train:parts.train,valid:parts.validation,test:parts.test,metadata:{policy:'DISJOINT_CONTROLLED_ACTORS_V1',train:parts.train.length,validation:parts.validation.length,test:parts.test.length}},unassignedSamples:outcomes.rows.length-assigned.length,collection:outcomes.collection};
+ return{replay:outcomes.rows.filter(r=>!r.controlledPartition),prepared,readiness,split:{train:parts.train,valid:parts.validation,test:parts.test,metadata:{policy:'DISJOINT_CONTROLLED_ACTORS_V1',train:parts.train.length,validation:parts.validation.length,test:parts.test.length}},unassignedSamples:outcomes.rows.length-assigned.length,collection:outcomes.collection};
 }
 async function currentModel(ctx,data){
  const selected=await setting(ctx.db,'riskControlledActive');if(!selected?.modelId)return null;
@@ -24,10 +25,20 @@ async function currentModel(ctx,data){
  if(!b.model?.forest?.trees?.length||JSON.stringify(b.model.featureSchema)!==JSON.stringify(FEATURES))return null;
  return record;
 }
-export async function controlledStatus(ctx){
+function frozenModel(active){
+ const b=parse(active.body);
+ return {id:active.id,trainedAt:b.trainedAt,threshold:b.model.threshold};
+}
+async function calibrate(ctx,active,prepared){
+ const data=prepared??prepareDataset((await outcomeDataset(ctx)).rows);
+ return liveCalibration(data.data,frozenModel(active));
+}
+export async function controlledStatus(ctx,prepared){
  const exposure=await setting(ctx.db,'riskControlledExposure');
  const d=await dataset(ctx),active=await currentModel(ctx,d.prepared.data),latest=await one(ctx.db,"SELECT * FROM records WHERE kind='controlled_risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1");
- return{...d.readiness,siteWideEnabled:exposure?.enabled===true,siteWideServing:exposure?.enabled===true&&!!active,exposureRevision:exposure?.revision||0,servingScope:exposure?.enabled===true?'SITE_WIDE':'CONTROLLED_ACCOUNTS',trainingSource:'CONTROLLED_QA',mode:active?'CONTROLLED_FUSION':'RULE_ONLY',enabled:!!active,modelId:active?.id||null,trainedAt:active?parse(active.body).trainedAt:null,normalSamples:d.prepared.data.filter(r=>r.label===0).length,riskSamples:d.prepared.data.filter(r=>r.label===1).length,unassignedSamples:d.unassignedSamples,partitions:d.split.metadata,report:latest?parse(latest.body).report:null,scopeNotice:exposure?.enabled===true?'受控样本训练，已接入全站辅助核验；真实交易效果继续校准，信誉按实际履约与裁决结算。':'受控样本训练，当前服务测试账号；可在验证通过后启用全站辅助核验。'};
+ const calibration=active&&exposure?.enabled===true?await calibrate(ctx,active,prepared):null;
+ const replay=active?controlledReplay(prepareDataset(d.replay,Date.now(),true).data,frozenModel(active)):null;
+ return{calibration,replay,...d.readiness,siteWideEnabled:exposure?.enabled===true,siteWideServing:exposure?.enabled===true&&!!active,exposureRevision:exposure?.revision||0,servingScope:exposure?.enabled===true?'SITE_WIDE':'CONTROLLED_ACCOUNTS',trainingSource:'CONTROLLED_QA',mode:active?'CONTROLLED_FUSION':'RULE_ONLY',enabled:!!active,modelId:active?.id||null,trainedAt:active?parse(active.body).trainedAt:null,normalSamples:d.prepared.data.filter(r=>r.label===0).length,riskSamples:d.prepared.data.filter(r=>r.label===1).length,unassignedSamples:d.unassignedSamples,partitions:d.split.metadata,report:latest?parse(latest.body).report:null,scopeNotice:exposure?.enabled===true?'受控样本训练，已接入全站辅助核验；真实交易效果继续校准，信誉按实际履约与裁决结算。':'受控样本训练，当前服务测试账号；可在验证通过后启用全站辅助核验。'};
 }
 export async function trainControlled(ctx){
  const d=await dataset(ctx),result=trainPartition(d.prepared,d.readiness,d.split);
@@ -44,10 +55,13 @@ export async function maintainControlled(ctx){
  const last=await setting(ctx.db,'riskControlledTraining');if(last?.fingerprint===JSON.stringify(d.prepared.data.map(signature)))return{skipped:true,scope:'CONTROLLED_QA'};
  return trainControlled(ctx);
 }
-export async function scoreControlled(ctx,features){
+export async function scoreControlled(ctx,features,ordinary=false){
  const d=await dataset(ctx),active=await currentModel(ctx,d.prepared.data);if(!active)return null;
  const b=parse(active.body),m=b.model,v=FEATURES.map(k=>typeof features[k]==='number'&&Number.isFinite(features[k])?features[k]:NaN),anomaly=score(m.forest,v),rule=ruleResult(v,m.ruleProfile),riskScore=m.lambda*rule.score+(1-m.lambda)*anomaly;
- return{modelId:active.id,scope:'CONTROLLED_QA',mode:'CONTROLLED_FUSION',modelReady:true,riskScore,ruleScore:rule.score,anomalyScore:anomaly,isolationScore:anomaly,lambda:m.lambda,threshold:m.threshold,ruleHits:rule.hits,missingFeatures:rule.missing,...riskDecision(features,riskScore,m.threshold),calibration:'受控账号组验证，未作为真实用户独立效果；风险提示不直接改变信誉。'};
+ // Only read a second dataset when there are enough non-QA snapshots for both stages.
+ const calibration=ordinary&&d.collection.testExcluded>=2*CALIBRATION_STAGE_SIZE?await calibrate(ctx,active):null;
+ const threshold=calibration?.applied?calibration.threshold:m.threshold;
+ return{thresholdCalibrated:calibration?.applied===true,modelId:active.id,scope:'CONTROLLED_QA',mode:'CONTROLLED_FUSION',modelReady:true,riskScore,ruleScore:rule.score,anomalyScore:anomaly,isolationScore:anomaly,lambda:m.lambda,threshold,ruleHits:rule.hits,missingFeatures:rule.missing,...riskDecision(features,riskScore,threshold),calibration:'受控账号组验证，未作为真实用户独立效果；风险提示不直接改变信誉。'};
 }
 
 export async function setControlledExposure(ctx){
@@ -60,7 +74,7 @@ export async function setControlledExposure(ctx){
 export async function scoreForAudience(ctx,features,controlledActor){
  const exposure=await setting(ctx.db,'riskControlledExposure');
  if(!controlledActor&&exposure?.enabled!==true)return null;
- const result=await scoreControlled(ctx,features);if(!result)return null;
+ const result=await scoreControlled(ctx,features,!controlledActor);if(!result)return null;
  if(result.insufficientEvidence&&!result.ruleHits.length){const baseline=ruleAssessment(features);Object.assign(result,{riskLevel:'INSUFFICIENT_DATA',assessmentStatus:'VERIFY_DETAILS',assessmentSummary:baseline.assessmentSummary,nextActions:baseline.nextActions,evidenceLimited:true});}
- return{...result,trainingSource:'CONTROLLED_QA',servingScope:exposure?.enabled===true?'SITE_WIDE':'CONTROLLED_ACCOUNTS',calibration:'受控样本训练的辅助预测，真实交易效果继续校准；信誉按实际履约与裁决结算。'};
+ return{...result,trainingSource:'CONTROLLED_QA',servingScope:exposure?.enabled===true?'SITE_WIDE':'CONTROLLED_ACCOUNTS',calibration:result.thresholdCalibrated?'受控模型已通过本站真实结果阈值验证，仅作辅助核验。':'受控样本训练的辅助预测，真实交易效果继续校准；信誉按实际履约与裁决结算。'};
 }

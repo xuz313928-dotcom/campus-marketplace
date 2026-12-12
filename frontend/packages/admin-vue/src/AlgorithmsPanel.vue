@@ -14,8 +14,25 @@ const report=computed<Row|null>(()=>result.value?.available&&result.value.report
 const reportHeading=computed(()=>result.value?.available&&result.value.report?'本次训练结果':result.value?'最近已保存报告（本次未生成新模型）':'最近已保存报告')
 const readiness=computed<Row|null>(()=>status.value.trainingReadiness||null)
 const runtimeKnown=computed(()=>!loadErrors.value[0]&&['RULE_ONLY','VALIDATED_FUSION'].includes(status.value.mode))
-const calibrationLabel=computed(()=>!runtimeKnown.value?'状态待确认':status.value.mode==='VALIDATED_FUSION'?'已通过独立验证':readiness.value?.available?'可以训练':readiness.value?'积累本站样本中':'状态待确认')
-const runtimeSummary=computed(()=>!runtimeKnown.value?'请读取最新状态，确认本站核验模式与复核进度。':status.value.mode==='VALIDATED_FUSION'?'当前使用经过独立验证的规则与孤立森林融合核验。':readiness.value?.available?'真实交易规则已用于风险提示；独立样本已满足训练条件，可进入本站模型训练。':'真实交易规则运行中；成熟履约与责任裁决自动积累样本，满足条件后自动训练验证。')
+const intake=computed<Row|undefined>(()=>status.value.sampleCollection?.intake)
+const queue=computed<Row>(()=>status.value.sampleCollection?.outcomeCollection||{})
+const calibration=computed<Row|null>(()=>status.value.mode==='VALIDATED_FUSION'?null:controlled.value?.calibration||null)
+const calibrationLabel=computed(()=>{
+ if(!runtimeKnown.value)return '状态待确认'
+ if(status.value.mode==='VALIDATED_FUSION')return '已通过独立验证'
+ if(calibration.value?.applied)return '已校准阈值'
+ if(readiness.value?.available)return '可以训练'
+ if(intake.value?.ordinary===0&&!status.value.trainableSamples)return '等待普通用户交易'
+ return readiness.value?'积累本站样本中':'状态待确认'
+})
+const intakeSummary=computed(()=>{
+ const i=intake.value,q=queue.value
+ if(!runtimeKnown.value||!i)return ''
+ if(!i.ordinary)return i.controlled?'现有 '+i.controlled+' 笔交易均涉及受控账号。普通用户完成交易后，系统自动跟踪履约结果。':'暂无交易。下单或预约时自动记录核验结果。'
+ const pending=[[q.observing,'观察期内'],[q.pendingDecision,'待裁决'],[q.unfinished,'未完成或待结算'],[q.sandboxOrders,'沙箱支付'],[q.refundedWithoutResponsibility,'无责退款'],[i.unlinked,'缺少关联快照'],[q.invalidLink,'快照无效']]
+ return ['普通用户交易 '+i.ordinary+' 笔',...pending.filter(([count])=>Number(count)>0).map(([count,label])=>label+' '+count+' 笔')].join(' · ')
+})
+const stageNames:Row={COLLECTING:'积累有效结果',ONE_CLASS:'等待另一类结果',VALIDATION_FAILED:'验证未通过，保留原阈值',TESTING:'等待后续独立测试',TEST_FAILED:'独立测试未通过，保留原阈值',VERIFIED:'已通过独立测试'}
 const changingExposure=ref(false)
 const controlledResult=ref<Row|null>(null)
 const controlled=computed<Row|null>(()=>status.value.controlledTraining||null)
@@ -49,7 +66,7 @@ function modeName(value:unknown){return value==='RULE_ONLY'?'仅规则':value===
 function snapshotScore(row:Row){const value=parsed(row.resultJson);return value.riskScore??value.fusedScore??null}
 function snapshotFeatures(row:Row):Row {const value=row.features??parsed(row.resultJson).features;return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
 function reviewState(row:Row){if(row.reviewState==='INVALID'||row.reviewLabel!=null&&![0,1].includes(row.reviewLabel))return 'INVALID';return row.reviewState==='REVIEWED'||[0,1].includes(row.reviewLabel)?'REVIEWED':'PENDING'}
-function reviewName(row:Row){const state=reviewState(row);return state==='INVALID'?'历史标签无效':state==='PENDING'?'待复核':row.reviewLabel===1?'已核实风险':row.reviewLabel===0?'已核实正常':'历史标签无效'}
+function reviewName(row:Row){const state=reviewState(row);if(row.automatic)return row.reviewLabel===1?'自动核实风险':row.reviewLabel===0?'自动核实正常':'未计入';if(state==='PENDING'&&row.canReview===false)return '仅供查看';return state==='INVALID'?'历史标签无效':state==='PENDING'?'待复核':row.reviewLabel===1?'已核实风险':row.reviewLabel===0?'已核实正常':'历史标签无效'}
 function reviewRestriction(row:Row){return row.reviewBlockReason||(reviewState(row)==='INVALID'?'历史标签无法识别，仅供查看，不参与训练':row.canReview!==true?'当前快照暂不能登记独立标签，请先核对发起人、特征版本与真实证据':'')}
 function evidenceName(row:Row){return ({COMPLETE:'特征完整',PARTIAL:'部分特征缺失',MISSING:'缺少特征依据',INCOMPATIBLE:'历史特征不兼容'} as Row)[row.evidenceStatus]||'证据状态未读取'}
 function missingNames(row:Row){const keys=Array.isArray(row.missingFeatures)?row.missingFeatures:Object.keys(featureNames).filter(key=>snapshotFeatures(row)[key]==null);return keys.map((key:string)=>featureNames[key]||key).join('、')}
@@ -129,11 +146,11 @@ async function exportData(){
  <el-alert v-if="error&&!reviewOpen" type="error" :title="error" :closable="false" show-icon/>
  <div v-if="Object.keys(loadErrors).length" class="refresh-errors"><el-alert v-for="(message,key) in loadErrors" :key="key" type="warning" :title="message" :closable="false" show-icon/><el-button :loading="busy" @click="load">重新读取</el-button></div>
  <el-card v-if="section==='risk'" shadow="never" class="review-page">
-  <div class="section-heading review-heading"><div class="review-counts"><span>待处理 <strong>{{status.pendingSnapshots??'—'}}</strong></span><span>已处理 <strong>{{status.reviewedSnapshots??'—'}}</strong></span></div><div class="compact-actions"><el-tag :type="runtimeKnown?'success':'info'">{{runtimeKnown?'核验服务已启用':'服务状态待确认'}}</el-tag><el-button v-if="Number(status.trainableSamples)>0" :loading="exporting" @click="exportData">导出复核结果</el-button></div></div>
+  <div class="section-heading review-heading"><div class="review-counts"><span>待人工复核 <strong>{{intake?.manualPending??status.pendingSnapshots??'—'}}</strong></span><span>有效商品 <strong>{{status.trainableSamples??'—'}}</strong></span></div><div class="compact-actions"><el-tag :type="runtimeKnown?'success':'info'">{{runtimeKnown?'核验服务已启用':'服务状态待确认'}}</el-tag><el-button v-if="Number(status.trainableSamples)>0" :loading="exporting" @click="exportData">导出复核结果</el-button></div></div>
   <div class="snapshot-list" v-loading="busy">
    <p v-if="!busy&&!rows.length" class="compact-empty">暂无核验记录</p>
    <article v-for="row in rows" :key="row.id" class="snapshot-card">
-    <div class="snapshot-content"><h4><a v-if="goodsUrl(row)" :href="goodsUrl(row)" target="_blank" rel="noopener noreferrer">{{row.goodsTitle||'商品 #'+row.goodsId}}</a><span v-else>{{row.goodsTitle||'商品 #'+row.goodsId}}</span></h4><p class="snapshot-date">{{date(row.observedAt)}} · {{row.sellerDisplayName||'卖家未记录'}}</p><div class="snapshot-tags"><el-tag :type="reviewState(row)==='INVALID'?'danger':reviewState(row)==='PENDING'?'info':row.reviewLabel===1?'warning':'success'" size="small">{{reviewState(row)==='PENDING'?'待处理':reviewName(row)}}</el-tag><el-tag v-if="['HIGH','MEDIUM'].includes(parsed(row.resultJson).riskLevel)" type="warning" size="small">{{riskName(row)}}</el-tag><span class="goods-state">{{goodsState(row)}}</span></div><p v-if="row.canReview!==true" class="snapshot-evidence">{{reviewState(row)==='PENDING'?'仅可查看历史记录':'已保留处理结果'}}</p></div>
+    <div class="snapshot-content"><h4><a v-if="goodsUrl(row)" :href="goodsUrl(row)" target="_blank" rel="noopener noreferrer">{{row.goodsTitle||'商品 #'+row.goodsId}}</a><span v-else>{{row.goodsTitle||'商品 #'+row.goodsId}}</span></h4><p class="snapshot-date">{{date(row.observedAt)}} · {{row.sellerDisplayName||'卖家未记录'}}</p><div class="snapshot-tags"><el-tag :type="reviewState(row)==='INVALID'?'danger':reviewState(row)==='PENDING'?'info':row.reviewLabel===1?'warning':'success'" size="small">{{reviewName(row)}}</el-tag><el-tag v-if="['HIGH','MEDIUM'].includes(parsed(row.resultJson).riskLevel)" type="warning" size="small">{{riskName(row)}}</el-tag><span class="goods-state">{{goodsState(row)}}</span></div><p v-if="row.canReview!==true&&!row.automatic" class="snapshot-evidence">{{reviewState(row)==='PENDING'?'仅可查看历史记录':'已保留处理结果'}}</p></div>
     <div class="snapshot-action"><el-button :type="row.canReview===true?'primary':'default'" :disabled="saving" @click="review(row)">{{row.canReview===true&&reviewState(row)==='PENDING'?'处理':'查看'}}</el-button></div>
    </article>
   </div>
@@ -161,16 +178,33 @@ async function exportData(){
    <div class="workflow-actions"><el-button type="primary" :loading="changingExposure" :disabled="!canChangeExposure" @click="changeExposure">{{controlled.siteWideEnabled?'停用全站模型':'启用全站核验'}}</el-button><el-button :loading="training" :disabled="!canTrainControlled||changingExposure" @click="trainControlled">{{controlled.enabled?'重新训练':'训练并验证'}}</el-button></div><p v-if="controlled.siteWideEnabled&&!controlled.enabled">训练依据变化或模型不可用，当前使用交易规则；重新验证通过后恢复模型提示。</p>
    <p v-if="!controlled.available">{{controlled.reason}}</p>
    <el-alert v-if="controlledResult" class="training-result" :type="controlledResult.activated?'success':'warning'" :title="controlledResult.reason" :closable="false"/>
-   <el-collapse class="training-details"><el-collapse-item title="查看场景验证结果与运行范围" name="controlled-report"><p>{{controlled.scopeNotice}}</p><p>训练、验证和测试按不同交易账号组划分，各至少10件不同商品，且每组同时包含正常与责任成立场景。</p><template v-if="controlledReport"><p>训练 {{controlledReport.trainSize}} · 验证 {{controlledReport.validationSize}} · 测试 {{controlledReport.testSize}}</p><p v-if="controlledReport.testEvaluated">受控测试精确率 {{percent(controlledReport.testFusion?.precision)}} · 召回率 {{percent(controlledReport.testFusion?.recall)}} · 误报率 {{percent(controlledReport.testFusion?.falsePositiveRate)}}</p><p v-else>验证未通过，本次未评估测试集。</p><p v-if="controlledReport.deploymentGate&&!controlledReport.deploymentGate.passed">{{controlledReport.deploymentGate.failures.join('；')}}</p></template></el-collapse-item></el-collapse>
+   <el-collapse class="training-details"><el-collapse-item title="查看场景验证结果与运行范围" name="controlled-report"><p>{{controlled.scopeNotice}}</p>
+    <p v-if="controlled.replay?.monitor">训练组外受控交易回放 {{controlled.replay.samples}} 件 · 误报 {{controlled.replay.monitor.fp}} 件 · 漏报 {{controlled.replay.monitor.fn}} 件。仅用于场景检查。</p><p>训练、验证和测试按不同交易账号组划分，各至少10件不同商品，且每组同时包含正常与责任成立场景。</p><template v-if="controlledReport"><p>训练 {{controlledReport.trainSize}} · 验证 {{controlledReport.validationSize}} · 测试 {{controlledReport.testSize}}</p><p v-if="controlledReport.testEvaluated">受控测试精确率 {{percent(controlledReport.testFusion?.precision)}} · 召回率 {{percent(controlledReport.testFusion?.recall)}} · 误报率 {{percent(controlledReport.testFusion?.falsePositiveRate)}}</p><p v-else>验证未通过，本次未评估测试集。</p><p v-if="controlledReport.deploymentGate&&!controlledReport.deploymentGate.passed">{{controlledReport.deploymentGate.failures.join('；')}}</p></template></el-collapse-item></el-collapse>
   </el-card>
   <details v-if="scenarioVerification" class="scenario-verification">
    <summary>历史场景验收 · {{date(scenarioVerification.checkedAt)}} · {{scenarioPassed?'已通过':'未通过或记录不完整'}}</summary>
    <dl class="sample-progress"><div><dt>线上检查通过</dt><dd>{{scenarioVerification.live?.passed}}</dd></div><div><dt>线上检查失败</dt><dd>{{scenarioVerification.live?.failed}}</dd></div><div><dt>信誉回放通过</dt><dd>{{scenarioVerification.creditReplay?.passed}}</dd></div><div><dt>训练链路回归</dt><dd>{{scenarioVerification.trainingRegression?.passed}}</dd></div></dl>
    <el-collapse class="training-details"><el-collapse-item title="查看线上交易核验项目" name="live-scenarios"><p v-for="check in scenarioVerification.live?.checks" :key="check.name">{{check.passed?'已通过':'未通过'}} · {{check.name}}</p></el-collapse-item><el-collapse-item title="查看信誉结算与训练链路验证" name="credit-scenarios"><p v-for="check in scenarioVerification.creditReplay?.checks" :key="check.name">{{check.passed?'已通过':'未通过'}} · {{check.name}}</p><p>七天结算与申诉恢复使用当次记录的隔离副本验证。回归通过不代表真实交易预测准确率。</p></el-collapse-item></el-collapse>
   </details>
-  <el-card shadow="never" class="training-page"><div class="section-heading"><div><h3>本站真实交易校准</h3><p>有效样本 {{status.trainableSamples??'—'}} / {{status.minimumTrainingSamples??'—'}} 件商品</p></div><el-tag :type="canTrain||calibrationLabel==='已通过独立验证'?'success':'info'">{{calibrationLabel}}</el-tag></div>
+  <el-card shadow="never" class="training-page">
+   <div class="section-heading"><div><h3>本站交易结果</h3><p>{{intakeSummary}}</p></div><el-tag :type="canTrain||calibration?.applied||status.mode==='VALIDATED_FUSION'?'success':'info'">{{calibrationLabel}}</el-tag></div>
+   <dl v-if="intake" class="sample-progress">
+    <div><dt>自动采纳商品</dt><dd>{{status.sampleCollection.automaticOutcomeLabels}}</dd></div>
+    <div><dt>待人工复核</dt><dd>{{intake.manualPending}}</dd></div>
+    <div><dt>正常履约</dt><dd>{{status.sampleCollection.normalLabels}}</dd></div>
+    <div><dt>责任成立</dt><dd>{{status.sampleCollection.riskLabels}}</dd></div>
+   </dl>
    <div class="workflow-actions"><el-button v-if="canTrain" type="primary" :loading="training" @click="train">训练并评估</el-button><el-button @click="section='risk'">查看核验记录</el-button></div>
-   <el-collapse class="training-details"><el-collapse-item title="查看真实交易校准进度" name="conditions"><p>本站交易结果自动生成 {{status.sampleCollection?.automaticOutcomeLabels??'—'}} 件。每15分钟检查新样本，验证通过后启用模型。</p><dl v-if="status.sampleCollection" class="sample-progress"><div><dt>可复核商品</dt><dd>{{status.sampleCollection.reviewableGoods}}</dd></div><div><dt>已核实正常</dt><dd>{{status.sampleCollection.normalLabels}}</dd></div><div><dt>已核实风险</dt><dd>{{status.sampleCollection.riskLabels}}</dd></div><div><dt>仍需有效样本</dt><dd>{{status.sampleCollection.remainingGoods}}</dd></div></dl><p>{{readiness?.reason||'正在读取训练条件'}}</p><p v-if="exclusions">未计入：{{exclusions}}</p><p>{{runtimeSummary}}</p><p>仅在验证集选择满足误报等约束的参数；验证未通过时，不评估测试集，也不启用模型。</p></el-collapse-item>
+   <el-collapse class="training-details">
+    <el-collapse-item v-if="calibration" title="当前模型的实际预警表现" name="live-calibration">
+     <p>已核对 {{calibration.observations}} 件普通用户商品。{{stageNames[calibration.stage]}}</p>
+     <p v-if="calibration.monitor">误报 {{calibration.monitor.fp}} 件 · 漏报 {{calibration.monitor.fn}} 件 · 误报率 {{percent(calibration.monitor.falsePositiveRate)}}</p>
+     <p>阈值验证 {{calibration.validationSize}} 件 · 后续测试 {{calibration.testSize}} 件。每组至少 {{calibration.minimumPerStage}} 件，需同时有正常和违约结果。验证和测试通过后才可收紧预警。</p>
+    </el-collapse-item>
+    <el-collapse-item :title="'完整重训 · '+(status.trainableSamples??'—')+' / '+(status.minimumTrainingSamples??'—')+' 件商品'" name="conditions">
+     <p>履约或责任裁决经过 7 天观察后计入。争议期间暂停计入，申诉改判自动更新。每 15 分钟检查重训条件。</p>
+     <p>{{readiness?.reason||'正在读取训练条件'}}</p><p v-if="exclusions">未计入：{{exclusions}}</p>
+    </el-collapse-item>
     <el-collapse-item v-if="feedbackTraining" title="查看历史外部训练报告（未启用）" name="external-feedback"><p><a :href="feedbackTraining.sourceUrl" target="_blank" rel="noopener noreferrer">Olist 原始交易数据</a> · {{feedbackTraining.license}}。目标：{{feedbackTraining.target}}。</p><p>训练区间 {{Number(feedbackTraining.trainSamples).toLocaleString()}} 笔；验证 {{Number(feedbackTraining.validationSamples).toLocaleString()}} 笔；测试 {{Number(feedbackTraining.testSamples).toLocaleString()}} 笔。</p><p>测试误报率 {{percent(feedbackTraining.metrics?.test?.student?.falsePositiveRate)}}，精确率 {{percent(feedbackTraining.metrics?.test?.student?.precision)}}，召回率 {{percent(feedbackTraining.metrics?.test?.student?.recall)}}。{{feedbackTraining.reason}}</p></el-collapse-item>
    </el-collapse><el-alert v-if="result" class="training-result" :type="result.activated?'success':'warning'" :title="result.available?(result.activated?'验证通过，模型已上线':result.reason||'训练完成，未达到上线条件'):result.reason||'本次未生成新模型'" :closable="false" show-icon/>
   </el-card>

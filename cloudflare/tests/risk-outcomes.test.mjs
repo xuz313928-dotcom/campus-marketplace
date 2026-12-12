@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {SQLiteD1} from './sqlite-d1.mjs';
+import {riskRoutes} from '../src/risk.mjs';
 import {commerceRoutes} from '../src/commerce.mjs';
 import {adminRoutes} from '../src/admin.mjs';
 import {create,parse,DAY} from '../src/db.mjs';
@@ -104,4 +105,27 @@ test('actual-outcome loader feeds training; a changed decision invalidates the t
  await s.call('/meetups/'+s.trade.id+'/cases',{description:'Isolated newly opened dispute invalidates prior normal training outcome',attachments:[]});
  assert.equal(await activeModel(s.ctx),null);
  assert.equal(prepareDataset(await loadRiskDataset(s.ctx)).data.length,120);
+});
+
+test('后台区分普通交易与受控交易，自动标签和争议同步，不再要求人工重复复核',async t=>{
+ const s=await scenario(t);
+ const get=path=>riskRoutes({...s.ctx,user:{id:1,roles:['ADMIN']},path:'/admin/algorithms/'+path,method:'GET'});
+ const summary=async()=> (await get('status')).sampleCollection;
+ const first=async()=> (await get('assessments')).content[0];
+ await s.finish();
+ assert.deepEqual((await summary()).intake,{total:1,ordinary:1,controlled:0,unlinked:0,manualPending:0});
+ assert.equal((await summary()).outcomeCollection.observing,1);
+ s.advance(8);await settle(s.db,20);
+ assert.equal((await first()).reviewLabel,0);assert.equal((await first()).automatic,true);
+ assert.equal((await summary()).automaticOutcomeLabels,1);
+ await s.call('/meetups/'+s.trade.id+'/cases',{description:'Isolated test of disputed trade and live status'});
+ assert.equal((await first()).reviewLabel,null);
+ assert.equal((await summary()).outcomeCollection.pendingDecision,1);
+ s.db.db.prepare('UPDATE users SET profile=? WHERE id=2').run(JSON.stringify({qaCohort:'ISOLATED_CONTROLLED'}));
+ assert.equal((await summary()).intake.controlled,1);assert.equal((await summary()).outcomeCollection.linkedSnapshots,0);
+});
+test('沙箱付款即使账户未标记，也不能冒充普通用户履约证据',async t=>{
+ const s=await scenario(t);await s.finish();s.advance(8);await settle(s.db,20);
+ s.db.db.prepare("UPDATE records SET kind='order', body=json_set(body,'$.paymentVerified',json('true'),'$.paymentSandbox',json('true')) WHERE id=?").run(s.trade.id);
+ assert.equal((await loadRiskDataset(s.ctx)).length,0);
 });

@@ -35,10 +35,14 @@ export async function createAssessedTrade(ctx,kind,body,goods,state){
  ]);
  return one(ctx.db,"SELECT * FROM records WHERE kind=? AND json_extract(body,'$.riskSnapshotKey')=?",[kind,captureKey]);
 }
-async function collectionStatus(ctx,prepared){
+async function collectionStatus(ctx,prepared,outcome){
  const records=await all(ctx.db,"SELECT * FROM records WHERE kind='risk' AND deleted_at IS NULL AND COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'");
  const pending=records.filter(r=>parse(r.body).independentLabel==null),reviewable=pending.filter(r=>reviewPolicy(r,parse(r.body),ctx.user.id).canReview);
- const outcome=await outcomeDataset(ctx);return{outcomeCollection:outcome.collection,automaticOutcomeLabels:prepared.data.filter(r=>r.labelSource==='TRADE_OUTCOME_V1').length,snapshots:records.length,uniqueGoods:new Set(records.map(r=>r.goods_id).filter(validId)).size,reviewableGoods:new Set(reviewable.map(r=>r.goods_id)).size,readOnlySnapshots:pending.length-reviewable.length,normalLabels:prepared.data.filter(r=>r.label===0).length,riskLabels:prepared.data.filter(r=>r.label===1).length,remainingGoods:Math.max(0,120-prepared.data.length),automaticCapture:true};
+ const totals=await one(ctx.db,`SELECT COUNT(*) total,COUNT(CASE WHEN ${realTrade('t')} THEN 1 END) ordinary
+  FROM records t WHERE t.kind IN ('meetup','order') AND t.deleted_at IS NULL`);
+ const intake={total:totals.total,ordinary:totals.ordinary,controlled:totals.total-totals.ordinary,
+  unlinked:Math.max(0,totals.ordinary-outcome.collection.linkedSnapshots),manualPending:reviewable.length};
+ return{intake,outcomeCollection:outcome.collection,automaticOutcomeLabels:prepared.data.filter(r=>r.labelSource==='TRADE_OUTCOME_V1').length,snapshots:records.length,uniqueGoods:new Set(records.map(r=>r.goods_id).filter(validId)).size,reviewableGoods:new Set(reviewable.map(r=>r.goods_id)).size,readOnlySnapshots:pending.length-reviewable.length,normalLabels:prepared.data.filter(r=>r.label===0).length,riskLabels:prepared.data.filter(r=>r.label===1).length,remainingGoods:Math.max(0,120-prepared.data.length),automaticCapture:true};
 }
 async function reviewEvidence(ctx,record){
  const trades=await all(ctx.db,"SELECT * FROM records WHERE kind IN ('order','meetup') AND goods_id=? AND deleted_at IS NULL ORDER BY id",[record.goods_id]);
@@ -93,12 +97,17 @@ async function assessmentList(ctx){
   goodsIds.length?all(ctx.db,"SELECT id,title,state,deleted_at FROM records WHERE kind='goods' AND id IN ("+marks(goodsIds)+')',goodsIds):[],
   userIds.length?all(ctx.db,"SELECT id,COALESCE(NULLIF(trim(json_extract(profile,'$.nickname')),''),username) displayName FROM users WHERE id IN ("+marks(userIds)+')',userIds):[],
  ]);
+ const automatic=new Map();
+ if(records.some(r=>parse(r.body).collectionSource==='TRADE_CREATED')){
+  for(const outcome of (await outcomeDataset(ctx)).rows)automatic.set(outcome.id,outcome);
+ }
  const goodsById=new Map(goods.map(r=>[r.id,r])),usersById=new Map(users.map(r=>[r.id,r.displayName]));
  return{...page,content:records.map(record=>{
   const b=parse(record.body),goods=goodsById.get(record.goods_id),evidence=snapshotEvidence(b),policy=reviewPolicy(record,b,ctx.user.id),rawLabel=b.independentLabel;
-  const reviewLabel=['RISK','HIGH',1].includes(rawLabel)?1:['NORMAL','LOW',0].includes(rawLabel)?0:null;
+  const auto=automatic.get(record.id);
+  const reviewLabel=auto?.label??(['RISK','HIGH',1].includes(rawLabel)?1:['NORMAL','LOW',0].includes(rawLabel)?0:null);
   const goodsAvailability=!goods?'NOT_FOUND':goods.deleted_at?'DELETED':['APPROVED','LOCKED','SOLD'].includes(goods.state)?'AVAILABLE':'OFFLINE';
-  return{...row(record),observedAt:b.asOf||b.observedAt||null,resultJson:JSON.stringify(b),reviewLabel,reviewState:rawLabel==null?'PENDING':reviewLabel==null?'INVALID':'REVIEWED',reviewReason:b.reviewNote||null,...evidence,goodsTitle:goods?.title||record.title||null,goodsStatus:goods?.state||null,goodsAvailability,sellerDisplayName:usersById.get(record.owner_id)||null,requesterDisplayName:usersById.get(record.peer_id||b.requesterId)||null,canReview:policy.canReview,reviewBlockReason:policy.reviewBlockReason};
+  return{...row(record),observedAt:b.asOf||b.observedAt||null,resultJson:JSON.stringify(b),reviewLabel,automatic:b.collectionSource==='TRADE_CREATED',reviewState:auto?'REVIEWED':rawLabel==null?'PENDING':reviewLabel==null?'INVALID':'REVIEWED',reviewReason:auto?.reviewReason||b.reviewNote||null,...evidence,goodsTitle:goods?.title||record.title||null,goodsStatus:goods?.state||null,goodsAvailability,sellerDisplayName:usersById.get(record.owner_id)||null,requesterDisplayName:usersById.get(record.peer_id||b.requesterId)||null,canReview:policy.canReview,reviewBlockReason:policy.reviewBlockReason};
  })};
 }
 export async function riskRoutes(ctx){
@@ -107,10 +116,10 @@ export async function riskRoutes(ctx){
  if(match&&['GET','POST'].includes(method)){requireUser(ctx);return assess(ctx,id(match[1]),method==='POST');}
  if(path==='/admin/algorithms/status'&&method==='GET'){
   requireAdmin(ctx);
-  const prepared=prepareDataset(await loadRiskDataset(ctx)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
+  const outcome=await outcomeDataset(ctx),prepared=prepareDataset(await loadRiskDataset(ctx,outcome)),trainingReadiness=datasetReadiness(prepared),model=await activeModel(ctx),trained=model?parse(model.body):null;
   const last=await one(db,"SELECT * FROM records WHERE kind='risk_model' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1"),latestTraining=last?{id:last.id,status:last.state,...parse(last.body),activated:model?.id===last.id}:null;
   const counts=await one(db,"SELECT COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'),0) assessmentCount,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NULL),0) pendingSnapshots,COALESCE(SUM(COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA' AND json_extract(body,'$.independentLabel') IS NOT NULL),0) reviewedSnapshots,COALESCE(SUM(json_extract(body,'$.datasetOrigin')='CONTROLLED_QA'),0) testSnapshots FROM records WHERE kind='risk' AND deleted_at IS NULL");
-  return{controlledTraining:await controlledStatus(ctx),scenarioVerification:scenarioVerificationStatus(),feedbackPretraining:feedbackResearchStatus(),externalLinkModel:urlRiskStatus(),labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared),automaticOutcomeCollection:true,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
+  return{controlledTraining:await controlledStatus(ctx,prepared),scenarioVerification:scenarioVerificationStatus(),feedbackPretraining:feedbackResearchStatus(),externalLinkModel:urlRiskStatus(),labelledSnapshots:prepared.sampleFiltering.rawLabelled,trainableSamples:trainingReadiness.samples,sampleFiltering:prepared.sampleFiltering,trainingReadiness,sampleCollection:await collectionStatus(ctx,prepared,outcome),automaticOutcomeCollection:true,minimumTrainingSamples:120,halfLifeDays:60,halfLifeCalibration:'六十天半衰期；参数尚未完成独立履约样本校准',assistant:await(await import('./ai.mjs')).modelStatus(ctx),mode:model?'VALIDATED_FUSION':'RULE_ONLY',riskMode:model?'VALIDATED_FUSION':'RULE_ONLY',modelReady:!!model,trained:!!model,trainedAt:trained?.trainedAt,report:trained?.report||null,latestTraining,independentLabels:trainingReadiness.samples,...counts,calibrationStatus:model?'HELD_OUT_TESTED':trainingReadiness.code,message:model?'真实独立标签训练已完成，当前使用验证过的融合模型':trainingReadiness.reason};
  }
  if(path==='/admin/algorithms/link-risk/samples'&&method==='GET'){requireAdmin(ctx);return urlRiskProof();}
  if(path==='/admin/algorithms/assessments'&&method==='GET'){

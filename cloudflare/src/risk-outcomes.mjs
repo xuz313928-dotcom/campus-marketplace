@@ -17,12 +17,14 @@ export async function outcomeDataset(ctx,controlled=false){
  const byTrade=new Map(),byEvent=new Map();
  for(const d of decisions){const b=parse(d.body),key=Number(b.tradeId);if(!byTrade.has(key))byTrade.set(key,[]);byTrade.get(key).push({...d,body:b});}
  for(const e of events){if(!byEvent.has(e.trade_id))byEvent.set(e.trade_id,[]);byEvent.get(e.trade_id).push(e);}
- const collection={linkedSnapshots:records.length,normal:0,risk:0,observing:0,pendingDecision:0,refundedWithoutResponsibility:0,unfinished:0,testExcluded:0,invalidLink:0};
+ const collection={linkedSnapshots:0,normal:0,risk:0,observing:0,pendingDecision:0,refundedWithoutResponsibility:0,unfinished:0,testExcluded:0,sandboxOrders:0,invalidLink:0};
  const rows=[];
  for(const r of records){
   const b=parse(r.body),trade=parse(r.trade_body),observed=time(b.asOf),created=time(r.trade_created);
   const isControlled=!!r.controlled_actor||b.datasetOrigin==='CONTROLLED_QA';
   if(isControlled!==controlled){collection.testExcluded++;continue;}
+  collection.linkedSnapshots++;
+  if(!controlled&&r.trade_kind==='order'&&trade.paymentSandbox===true){collection.sandboxOrders++;continue;}
   if(b.dataQualityStatus==='CONTAMINATED_QA'||!b.captureKey||!Number.isFinite(observed)||!Number.isFinite(created)||observed>created||r.owner_id===r.peer_id){collection.invalidLink++;continue;}
   const ds=byTrade.get(r.trade_id)||[],es=(byEvent.get(r.trade_id)||[]).filter(e=>e.user_id===r.owner_id);
   if(ds.some(d=>['case','dispute'].includes(d.kind)&&['PENDING','ESCALATED','PROCESSING'].includes(d.state)||d.kind==='appeal'&&d.state==='PENDING'||d.kind==='refund'&&['PENDING','APPROVED','EXECUTING'].includes(d.state))){collection.pendingDecision++;continue;}

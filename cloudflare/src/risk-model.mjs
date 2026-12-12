@@ -79,7 +79,7 @@ export function datasetReadiness(prepared,minimum=120){
  const {data,sampleFiltering}=prepared;minimum=Math.max(120,minimum);
  const split=temporalSplit(data,minimum),{train,valid,test,metadata}=split;
  const result=(available,code,reason)=>({available,samples:data.length,minimumTrainingSamples:minimum,code,reason,sampleFiltering,temporalSplit:metadata});
- if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`本站成熟履约结果与独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签；继续仅规则模式。`);
+ if(data.length<minimum)return result(false,'INSUFFICIENT_LABELS',`本站成熟履约结果与独立复核样本不足，至少需要${minimum}件不同商品的有效独立标签才能重新训练。`);
  if(train.length<metadata.minimumSizes.train||valid.length<metadata.minimumSizes.validation||test.length<metadata.minimumSizes.test){
   if(split.overlappingBoundaries)return result(false,'TEMPORAL_OVERLAP','移除跨时间边界的同刻快照后，独立时间分区样本不足。');
   if(train.length<metadata.minimumSizes.train&&metadata.purgedTraining)return result(false,'LATE_TRAINING_LABELS','已移除验证时尚不可用的训练标签，训练区间样本仍不足。');
@@ -150,12 +150,14 @@ export async function activeModel(ctx){
   return count.n===b.treeCount?record:null;
  }catch{return null;}
 }
-export async function loadRiskDataset(ctx){
+export async function loadRiskDataset(ctx,observed){
  const records=await all(ctx.db,"SELECT r.*,EXISTS(SELECT 1 FROM users qa WHERE qa.id IN(r.owner_id,r.peer_id,CAST(json_extract(r.body,'$.reviewedBy') AS INTEGER)) AND json_extract(qa.profile,'$.qaCohort') IS NOT NULL) controlledActor FROM records r WHERE r.kind='risk' AND r.deleted_at IS NULL AND json_extract(r.body,'$.independentLabel') IS NOT NULL ORDER BY r.created_at,r.id");
- const linked=await all(ctx.db,"SELECT DISTINCT goods_id FROM records WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.collectionSource')='TRADE_CREATED'");
+ const linked=await all(ctx.db,`SELECT DISTINCT goods_id FROM records r WHERE kind='risk' AND deleted_at IS NULL AND json_extract(body,'$.collectionSource')='TRADE_CREATED'
+  AND COALESCE(json_extract(body,'$.datasetOrigin'),'CAMPUS_REVIEW')<>'CONTROLLED_QA'
+  AND NOT EXISTS(SELECT 1 FROM users qa WHERE qa.id IN(r.owner_id,r.peer_id) AND json_extract(qa.profile,'$.qaCohort') IS NOT NULL)`);
  const linkedGoods=new Set(linked.map(r=>r.goods_id));
  const manual=records.filter(r=>parse(r.body).collectionSource!=='TRADE_CREATED'&&!linkedGoods.has(r.goods_id)).map(r=>{const b=parse(r.body);return{id:r.id,goodsId:r.goods_id,sellerId:r.owner_id,requesterId:r.peer_id||b.requesterId,reviewerId:b.reviewedBy,observedAt:b.asOf,reviewedAt:b.reviewedAt,label:['RISK','HIGH',1].includes(b.independentLabel)?1:['NORMAL','LOW',0].includes(b.independentLabel)?0:null,features:b.features,featureSchemaVersion:b.featureSchemaVersion,reviewReason:b.reviewNote,datasetOrigin:r.controlledActor?'CONTROLLED_QA':b.datasetOrigin,snapshot:b};});
- const outcomes=await outcomeDataset(ctx);return[...manual,...outcomes.rows];
+ const outcomes=observed??await outcomeDataset(ctx);return[...manual,...outcomes.rows];
 }
 export async function trainRisk(ctx){
  const data=ctx.riskDataset||await loadRiskDataset(ctx),result=trainDataset(data);

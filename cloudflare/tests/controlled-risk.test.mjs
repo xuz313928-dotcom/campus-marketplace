@@ -45,8 +45,16 @@ test('controlled outcomes train across disjoint actors and serve global advisory
  const realTrade=await s.trade(11,12);const preTrade=s.db.db.prepare("SELECT body FROM records WHERE kind='risk' AND goods_id=?").get(realTrade.goodsId);assert.equal(parse(preTrade.body).datasetOrigin,'CAMPUS_REVIEW');assert.equal(parse(preTrade.body).servingScope,'SITE_WIDE');
  await s.call(11,'/meetups/'+realTrade.id+'/accept');await s.call(12,'/meetups/'+realTrade.id+'/confirm');await s.call(11,'/meetups/'+realTrade.id+'/confirm');
  const realCase=await s.call(12,'/meetups/'+realTrade.id+'/cases',{description:'Isolated real-audience-path responsibility scenario',attachments:[]});await s.call(1,'/admin/meetups/cases/'+realCase.id+'/decide',{decision:'UPHELD',penaltyType:'MISMATCH',responsibleUserId:11,reason:'Isolated ordinary-account ledger decision'},adminRoutes);
+ // Only the test clock advances. The stored production-style snapshot stays unchanged.
+ const clock=Date.now;
+ try{
+  Date.now=()=>clock()+8*86400000;
+  const live=(await controlledStatus(s.ctx)).calibration;
+  assert.equal(live.observations,1);assert.equal(live.monitor.fn,1);assert.equal(live.applied,false);
+ }finally{Date.now=clock;}
  const penalized=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(penalized.features.breachRate30d,1);assert.ok(penalized.features.creditProbability<.5);assert.equal(penalized.assessmentStatus,'REVIEW_SIGNALS');assert.notEqual(penalized.evidenceLimited,true);
  await s.call(11,'/meetups/cases/'+realCase.id+'/appeal',{reason:'Isolated ordinary-account appeal'});await s.call(1,'/admin/meetups/cases/'+realCase.id+'/appeal-review',{result:'OVERTURNED',note:'Isolated appeal restores actual ledger'},adminRoutes);
+ assert.equal((await controlledStatus(s.ctx)).calibration.observations,0);
  const restored=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(restored.features.breachRate30d,0);assert.equal(restored.features.creditProbability,.5);assert.equal(restored.modelId,result.modelId);
 
  await assert.rejects(()=>riskRoutes({...s.ctx,user:{id:2,roles:['USER']},path:'/admin/algorithms/controlled/train',method:'POST',body:{}}),e=>e.status===403);
