@@ -1,12 +1,15 @@
 <template>
   <view class="page reservation-detail" :class="{ 'has-trade-bar': hasTradeAction }">
-    <view class="detail-toolbar"><button class="reservation-back quiet-button" role="button" tabindex="0" aria-label="返回预约列表" @keydown.enter.prevent="go('/pages/messages/index?section=reservations')" @keydown.space.prevent="go('/pages/messages/index?section=reservations')" @click="go('/pages/messages/index?section=reservations')"><text>预约</text></button><text class="reservation-reference">#{{ id || '—' }}</text><button class="quiet-button" role="button" tabindex="0" aria-label="刷新预约" :disabled="busy || loading" @keydown.enter.prevent="load" @keydown.space.prevent="load" @click="load"><uni-icons type="refreshempty" size="18" color="var(--brand-muted)"/><text>刷新</text></button></view>
+    <PageHeader title="预约详情"><template #actions>
+      <view class="detail-toolbar"><button class="reservation-back quiet-button" role="button" tabindex="0" aria-label="返回预约列表" @keydown.enter.prevent="go('/pages/messages/index?section=reservations')" @keydown.space.prevent="go('/pages/messages/index?section=reservations')" @click="go('/pages/messages/index?section=reservations')"><text>预约</text></button><text class="reservation-reference">#{{ id || '—' }}</text><button class="quiet-button" role="button" tabindex="0" aria-label="刷新预约" :disabled="busy || loading" @keydown.enter.prevent="load" @keydown.space.prevent="load" @click="load"><uni-icons type="refreshempty" size="18" color="var(--brand-muted)"/><text>刷新</text></button></view>
+    </template></PageHeader>
     <view v-if="needsSync" class="inline-notice sync-notice" role="status">正在核对上次操作结果，请稍候</view>
     <StatePanel v-if="loading" state="loading" title="正在同步预约" />
     <StatePanel v-else-if="error" state="error" title="预约加载失败" :description="error" action-text="重新加载" @action="load"/>
     <template v-else-if="item">
+      <view class="trade-spread">
       <view class="status-panel" :class="{ 'status-closed': progress.closed }">
-        <view class="status-heading"><view class="status-icon"><uni-icons :type="progress.closed ? 'closeempty' : finished ? 'checkmarkempty' : 'calendar'" :size="24" color="var(--brand-ink)"/></view><view class="status-copy"><text class="status-title" role="heading" aria-level="1">{{ item.statusLabel || statusText(item.status) }}</text><text v-if="!finished&&!progress.closed" class="next-step">{{ nextStep }}</text></view></view>
+        <view class="status-heading"><view class="status-icon"><uni-icons :type="progress.closed ? 'closeempty' : finished ? 'checkmarkempty' : 'calendar'" :size="24" color="var(--brand-ink)"/></view><view class="status-copy"><text class="status-title" role="heading" aria-level="2">{{ item.statusLabel || statusText(item.status) }}</text><text v-if="!finished&&!progress.closed" class="next-step">{{ nextStep }}</text></view></view>
         <view class="status-meta"><text>{{ item.viewerRole === 'SELLER' ? '我是卖家' : item.viewerRole === 'BUYER' ? '我是买家' : '交易查看' }}</text></view>
         <view class="progress-steps"><uni-steps :options="progress.options" :active="progress.active" :active-icon="progress.closed ? 'closeempty' : 'checkbox-filled'" :active-color="progress.closed ? 'var(--brand-muted)' : 'var(--brand-ink)'" deactive-color="var(--brand-muted)"/></view>
       </view>
@@ -20,7 +23,7 @@
         <view class="meeting-location-actions"><button v-if="hasNavigation" class="location-navigate-button" :disabled="busy||loading||locationBusy" :loading="locationAction==='navigate'" @click="navigateMeetup"><uni-icons type="paperplane" size="17" color="var(--brand-ink)"/><text>导航到见面地点</text></button><button class="location-copy-button" :disabled="busy||loading||locationBusy||!locationText" :loading="locationAction==='copy'" @click="copyMeetupPlace"><uni-icons type="link" size="16" color="var(--brand-muted)"/><text>复制地点</text></button></view>
         <view v-if="locationError" class="error location-error" role="alert">{{locationError}}</view>
         <view v-if="item.expireAt && item.status === 'PENDING_SELLER'" class="deadline"><uni-icons type="info" size="15" color="var(--brand-accent-ink)"/><text>卖家需在 {{ time(item.expireAt) }} 前接受</text></view>
-        <button class="goods-link" @click="go('/pages/goods/detail?id=' + item.goodsId)"><view class="goods-icon"><uni-icons type="shop" size="22" color="var(--brand-muted)"/></view><view class="goods-copy"><text class="goods-name">{{ item.title }}</text><text class="goods-amount">线下结算 <text>¥{{ money(item.price) }}</text></text></view></button>
+        <button class="goods-link" @click="go('/pages/goods/detail?id=' + item.goodsId)"><image v-if="item.goodsCoverImage && failedCover !== item.goodsCoverImage" class="meeting-cover" :src="media(item.goodsCoverImage)" mode="aspectFill" @error="failedCover=item.goodsCoverImage"/><view v-else class="goods-icon"><uni-icons type="shop" size="22" color="var(--brand-muted)"/></view><view class="goods-copy"><text class="goods-name">{{ item.title }}</text><text class="goods-amount">线下结算 <text>¥{{ money(item.price) }}</text></text></view></button>
       </view>
 
       <view v-if="finished" class="detail-card review-card">
@@ -73,6 +76,7 @@
       </view>
         </view>
       </view>
+      </view>
     </template>
   </view>
 </template>
@@ -81,13 +85,14 @@ import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import SupportEntry from '../../components/SupportEntry.vue';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { onLoad, onShow, onHide } from '@dcloudio/uni-app';
+import PageHeader from '../../components/PageHeader.vue';
 import ProtectedImage from '../../components/ProtectedImage.vue';
 import ReviewComposer from '../../components/ReviewComposer.vue';
 import StatePanel from '../../components/StatePanel.vue';
 import StatusPill from '../../components/StatusPill.vue';
 import { reservationGuidance, reservationDisputeNotice, creditMessage as describeCredit, canReviewReservation } from '../../lib/transaction.mjs';
 import { reservationProgress, reservationNextStep, isFinishedReservation, normalizeReviewTags, buildReservationReview, reviewUnavailableText, reservationReviewRole, reservationCaseStatus, canRequestCaseAppeal } from '../../lib/reservation-ui.mjs';
-import { auth, request, requireAuth, go, money, time, statusText, confirm, notify, uploadImages } from '../../lib/api';
+import { auth, request, requireAuth, go, media, money, time, statusText, confirm, notify, uploadImages } from '../../lib/api';
 import { pageAccount, createPageSession } from '../../lib/page-session.mjs';
 import { navigateToMeetup, navigationAvailable } from '../../lib/meetup-location.mjs';
 
@@ -95,6 +100,7 @@ const evidenceLabels = { VALID: '证据已采纳', INVALID: '证据未采纳', D
 const appealLabels = { PENDING: '待复核', OVERTURNED: '已改判', MAINTAINED: '维持原裁决' };
 const suggestedTags = ['守时守约', '描述真实', '沟通顺畅', '交易顺利'];
 
+const failedCover = ref('');
 const id = ref(''), item = ref(null), loading = ref(false), operation = ref(''), error = ref('');
 const actionError = ref(''), actionArea = ref(''), reason = ref(''), cancelOpen = ref(false);
 const stars = ref(5), tags = ref(''), content = ref(''), caseOpen = ref(false), caseDescription = ref(''), evidence = ref([]), appealId = ref(''), appealReason = ref('');
@@ -341,6 +347,7 @@ onHide(() => {
 onBeforeUnmount(() => { session.invalidate(); loadVersion++;clearLocationInteraction(); });
 </script>
 <style scoped>
+.meeting-cover{flex:none;width:80px;height:80px}
 .meeting-address{display:block;margin-top:5px;font-size:14px;line-height:1.6;color:var(--brand-muted);overflow-wrap:anywhere}
 .meeting-location-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px 46px}
 .reservation-detail .location-navigate-button,.reservation-detail .location-copy-button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;line-height:1.5}

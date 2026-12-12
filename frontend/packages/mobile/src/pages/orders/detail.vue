@@ -6,6 +6,7 @@
     <StatePanel v-if="loading&&!order" state="loading" title="正在加载订单"/>
     <view v-if="actionError" class="action-error"><uni-icons type="info" size="17" color="var(--brand-accent-ink)"/><text>{{actionError}}</text></view>
     <template v-if="order">
+      <view class="trade-spread">
       <view class="order-state">
         <view class="state-topline"><text>{{isBuyer?'我买到的':'我卖出的'}}</text><button class="quiet-button refresh-button" :disabled="loading||busy" @click="load"><uni-icons type="refreshempty" size="17" color="var(--brand-muted)"/><text>{{loading?'更新中':'刷新'}}</text></button></view>
         <view class="state-title"><uni-icons :type="statusIcon" size="25" color="var(--brand-ink)"/><text>{{statusText(order.status)}}</text></view>
@@ -14,6 +15,7 @@
         <view v-if="progressIndex>=0" class="trade-progress"><view v-for="(label,index) in progressLabels" :key="label" :class="['progress-item',index<=progressIndex&&'done',index===progressIndex&&'current']"><view class="progress-line"/><view class="progress-dot"><uni-icons v-if="index<progressIndex" type="checkmarkempty" size="12" color="var(--brand-ink)"/><text v-else>{{index+1}}</text></view><text>{{label}}</text></view></view>
       </view>
 
+      <view class="trade-body">
       <view v-scroll-reveal="{key:'order-product:'+orderNo,replay:true}" class="order-card product-card">
         <view class="party-row"><view class="party-name"><uni-icons :type="isBuyer?'shop':'person'" size="19" color="var(--brand-ink)"/><text>{{isBuyer?(order.sellerUsername||'卖家'):(order.buyerUsername||'买家')}}</text></view><button class="contact-button" :disabled="busy||loading" @click="contact"><uni-icons type="chatbubble" size="16" color="var(--brand-muted)"/><text>联系{{isBuyer?'卖家':'买家'}}</text></button></view>
         <button class="product-link" :disabled="busy||loading" @click="go('/pages/goods/detail?id='+order.goodsId)">
@@ -101,6 +103,8 @@
       <view class="order-card order-meta"><uni-collapse :show-animation="false"><uni-collapse-item title="订单信息" :border="false"><view class="order-meta-content"><view class="meta-row"><text>订单号</text><text>{{order.orderNo}}</text></view><view class="meta-row"><text>创建时间</text><text>{{time(order.createdAt)}}</text></view><view v-if="order.paymentTime" class="meta-row"><text>付款时间</text><text>{{time(order.paymentTime)}}</text></view><view v-if="order.receiptConfirmedAt" class="meta-row"><text>确认收货</text><text>{{time(order.receiptConfirmedAt)}}</text></view><view v-if="order.completedAt" class="meta-row"><text>完成时间</text><text>{{time(order.completedAt)}}</text></view><view class="meta-row"><text>订单金额</text><text>¥{{money(order.actualAmount)}}</text></view></view></uni-collapse-item></uni-collapse></view>
       <view class="order-card assistant-card"><SupportEntry :order-no="orderNo" compact/></view>
 
+      </view>
+      </view>
       <view v-if="footerVisible" class="order-action-bar"><view class="action-bar-inner"><view v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="footer-amount"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view><button v-if="isBuyer&&order.status==='PENDING_PAYMENT'" class="main-button footer-primary" :loading="busy" :disabled="busy||loading||!!error||!paymentAvailability?.available" @click="pay">{{paymentAvailability?.available?'支付宝沙箱付款':paymentAvailability||paymentAvailabilityError?'支付暂不可用':'检查支付…'}}</button><button v-else class="main-button footer-primary" :disabled="busy||loading||!!error" :loading="busy" @click="receive">确认已收到商品</button></view></view>
     </template>
   </view>

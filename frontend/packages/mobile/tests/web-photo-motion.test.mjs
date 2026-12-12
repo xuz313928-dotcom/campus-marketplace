@@ -130,3 +130,45 @@ test('switching sections only repositions a visible list already scrolled past i
  revealAccountList(doc);
  assert.deepEqual(visited,[-320]);
 });
+
+test('detail photos and chapter rules follow scroll in both directions',()=>{
+ for(const narrow of [false,true]){
+  const at=y=>frame('chapter',y,narrow);
+  assert.equal(at(800).progress,0);
+  assert.equal(at(200).progress,1);
+  assert.ok(at(700).zoom<at(200).zoom);
+  assert.ok(at(-350).zoom<at(200).zoom);
+  assert.ok(at(700).progress>0 && at(700).progress<1);
+ }
+});
+test('chat photos follow the visible chat window, preserving the message layout',()=>{
+ const at=top=>photoFrame('chatRow',top,100,360,true,0);
+ assert.equal(at(120).zoom,1);
+ assert.ok(at(-85).zoom<1);
+ assert.ok(at(320).zoom<1);
+});
+
+test('chat motion measures from the nested viewport and releases it when switched off',()=>{
+ for(const mobile of [false,true]){
+  let active=false, top=540;
+  const chat={
+   addEventListener(name,listener,options){active=name==='scroll' && options.capture && options.passive;},
+   removeEventListener(name,listener,capture){if(name==='scroll' && capture) active=false;},
+   getBoundingClientRect:()=>({top:200,height:360})
+  };
+  const vars=new Map();
+  const node={matches:s=>s.includes('.chat-row'),getBoundingClientRect:()=>({top,height:100}),
+   style:{setProperty:(k,v)=>vars.set(k,v),removeProperty:k=>vars.delete(k)}};
+  const motion=createPhotoMotion({document:{querySelectorAll:()=>[node],querySelector:()=>chat},
+   innerHeight:810,innerWidth:mobile?390:1200,scrollY:0},()=>{},mobile);
+  motion.render(false);
+  assert.equal(active,true);
+  assert.ok(Number(vars.get('--photo-zoom'))<1);
+  top=325;
+  motion.render(false);
+  assert.equal(vars.get('--photo-zoom'),'1');
+  motion.render(true);
+  assert.equal(active,false);
+  assert.equal(vars.size,0);
+ }
+});

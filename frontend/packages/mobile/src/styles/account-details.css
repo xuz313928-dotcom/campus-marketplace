@@ -1,0 +1,200 @@
+/* The supplied News detail and Contact layouts use a wide masthead,
+   an inset reading column and a fine rule between sections. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app
+.page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page,.selling-page,.recent-page,.saved-page,.updates-page,.aftercare-page,.help-cases-page) {
+  --reference-title-size: clamp(50px,7.64vw,108px);
+  --reference-boundary: clamp(148px,23.89vw,356px);
+  --reference-section-gap: clamp(82px,9vw,128px);
+  --reference-page-edge: max(3.125vw,(100% - 1320px)/2);
+  --inner-edge: clamp(16px,3.125vw,56px);
+  --chapter-gap: clamp(24px,3.25vw,48px);
+}
+#app :is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page,.selling-page,.recent-page,.saved-page,.updates-page,.aftercare-page,.help-cases-page) .page-heading-edition {
+  font-family: Forum, serif !important;
+  scale: var(--photo-zoom,1);
+  transform-origin: left center;
+}
+#app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page,.selling-page,.recent-page,.saved-page,.updates-page,.aftercare-page,.help-cases-page) .page-heading .edition-letter-mask {padding-bottom:.22em; margin-bottom:-.22em}
+#app .page .page-heading[data-page-kind="index"] .page-heading-edition {transform-origin:center}
+
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page) {
+  width:100% !important; max-width:1410px !important; box-sizing:border-box;
+  margin:0 auto !important; padding:clamp(26px,4vw,68px) var(--inner-edge) calc(106px + env(safe-area-inset-bottom)) !important;
+  background:var(--brand-paper) !important;
+}
+html:is(.campus-web,.campus-mobile) body #app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page) .page-heading {
+  height:auto !important; min-height:0 !important; position:static !important; display:flex !important; align-items:center !important; justify-content:space-between;
+  min-width:0; gap:12px; flex-wrap:wrap; padding:0 0 22px !important;
+  margin:0 0 var(--chapter-gap) !important; border-bottom:1px solid var(--brand-line) !important;
+}
+html:is(.campus-web,.campus-mobile) body #app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page) .page-heading-edition {
+  font-size:clamp(40px,5.5vw,84px) !important; color:var(--brand-accent) !important; line-height:1 !important;
+}
+#app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page) .page-heading-copy {
+  display:flex; align-items:baseline; justify-content:flex-start !important; flex-wrap:wrap; gap:8px 18px; overflow:visible;
+}
+#app .page:is(.purchase-page,.reservation-detail,.trust-page) .page-heading-title {margin-inline:0 !important}
+#app .page.reservation-detail .detail-toolbar {display:flex; align-items:center; margin:0; padding:0; gap:12px}
+#app .page.reservation-detail .detail-toolbar .quiet-button {min-height:44px; margin:0}
+#app .trade-spread {width:100%; max-width:1200px; margin:auto}
+#app .trade-spread :is(.trade-body,.reservation-layout,.reservation-main,.reservation-actions) {min-width:0}
+html:is(.campus-web,.campus-mobile) body #app .trade-spread .reservation-layout {display:block !important}
+html:is(.campus-web,.campus-mobile) body #app .trade-spread :is(.order-state,.status-panel) {
+  box-sizing:border-box; width:100%; min-width:0; margin:0 !important; padding:0 0 var(--chapter-gap) !important;
+  background:transparent !important; border:0 !important; border-radius:0 !important;
+}
+#app .trade-spread :is(.status-title,.state-title,.state-title > uni-text) {
+  font-size:clamp(26px,2.5vw,42px) !important; line-height:1.36; font-weight:500;
+}
+#app .trade-spread :is(.status-heading,.state-title) {margin:10px 0 14px}
+#app .trade-spread :is(.trade-progress,.progress-steps) {margin:22px 0 0; width:100%}
+#app .trade-spread .progress-item.current .progress-dot {background:var(--brand-accent); color:white}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .trade-spread :is(.order-card,.detail-card),
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page :is(.settings-section,.notification-card,.refund-card),
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.help-cases-page .card {
+  box-sizing:border-box; position:relative; width:100%; min-width:0; margin:0 !important;
+  padding:var(--chapter-gap) 0 !important; background:transparent !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; overflow-wrap:anywhere;
+}
+#app .trade-spread :is(.order-card,.detail-card)::before,
+#app .page :is(.settings-section,.notification-card,.refund-card)::before,
+#app .page.help-cases-page .card::before {
+  content:""; position:absolute; inset:0 0 auto; height:1px; background:var(--brand-line);
+  pointer-events:none; transform-origin:left; scale:var(--photo-progress,1) 1;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .trade-spread :is(.goods-link,.product-link) {
+  display:grid !important; grid-template-columns: minmax(86px,31%) minmax(0,1fr);
+  align-items:center; gap:clamp(14px,2vw,32px); text-align:left;
+  padding:0 !important; background:transparent !important; margin:20px 0 0; width:100%; border:0;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .trade-spread :is(.goods-image,.meeting-cover,.goods-icon) {
+  width:100% !important; height:auto !important; aspect-ratio:1.1; border-radius:0 !important;
+  scale:var(--photo-zoom,1); background-color:var(--brand-canvas);
+}
+#app .trade-spread .goods-copy {min-width:0; overflow-wrap:anywhere}
+#app .trade-spread :is(.goods-title,.goods-name) {font-size:clamp(17px,1.55vw,24px) !important; line-height:1.5; font-weight:500}
+#app .trade-spread .goods-price {flex-wrap:wrap; gap:5px}
+#app .trade-spread .meeting-time {font-variant-numeric:tabular-nums}
+#app .trade-spread .meeting-location-actions {flex-wrap:wrap}
+
+@media(min-width:1000px) {
+  #app .page.trust-page .credit-summary-card {position:sticky; top:calc(var(--reference-chrome) + 26px)}
+  #app .trade-spread {display:grid; grid-template-columns:minmax(325px,33%) minmax(0,1fr); gap:7vw; align-items:start}
+  #app .trade-spread :is(.order-state,.status-panel) {position:sticky; top:calc(var(--reference-chrome) + 26px)}
+  #app .trade-spread .trade-body > .product-card:first-child,
+  #app .trade-spread .reservation-main > .meeting-card:first-child {--chapter-gap:16px}
+  #app .trade-spread :is(.product-card,.meeting-card)::before {display:none}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.profile-edit-page > .settings-section:not(.password-section) {
+    display:grid !important; grid-template-columns:minmax(150px,24%) minmax(0,1fr); gap:0 5%;
+    width:min(100%,1000px) !important; margin:0 auto !important; padding:var(--chapter-gap) 0 !important;
+  }
+  #app .profile-edit-page .settings-section:not(.password-section) > :not(.section-heading) {
+    grid-column:2; min-width:0;
+  }
+  #app .profile-edit-page .settings-section > .section-heading {
+    grid-area:1 / 1; align-self:start; margin:0; border:0 !important;
+  }
+  #app .profile-edit-page .account-row {gap:20px; overflow-wrap:anywhere}
+}
+#app .page.profile-edit-page .avatar-preview,
+#app .page.trust-page :is(.pending-image,.credit-summary-score-value),
+#app .notification-detail-page .article-heading > :last-child {scale:var(--photo-zoom,1); transform-origin:left center}
+#app .page.profile-edit-page .avatar-preview {width:68px !important; height:68px !important; flex:0 0 68px !important; border-radius:50%}
+#app .page.profile-edit-page .page-heading + .settings-section::before {display:none}
+#app .page.profile-edit-page .settings-section .section-heading {font-size:21px; font-weight:500}
+#app .page.trust-page .credit-content {width:100%; max-width:900px; margin:0 auto; box-sizing:border-box}
+#app .page.trust-page .ledger-row .ledger-symbol {scale:var(--photo-zoom,1)}
+#app .page.trust-page .credit-summary-score-value {display:inline-block}
+
+/* Lists use the News heading at the paper boundary. Reserve space for tools
+   on small screens even when a page has no items yet. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.selling-page,.recent-page,.saved-page,.updates-page,.aftercare-page,.help-cases-page) {
+  padding-top:var(--reference-section-gap) !important;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.updates-page,.aftercare-page,.help-cases-page) > :not(.page-heading,.uni-popup,.state-panel) {
+  max-width:920px; margin-inline:auto !important;
+}
+#app .page:is(.updates-page,.aftercare-page,.help-cases-page) :is(.notification-title,.refund-amount,.subtitle) {
+  font-size:clamp(18px,1.55vw,24px) !important; font-weight:500; line-height:1.48;
+}
+#app .page.updates-page .notification-open {padding:0; border:0; text-align:left}
+#app .page.updates-page .notification-meta {color:var(--brand-muted); margin-bottom:10px}
+#app .page.updates-page .notification-tabs {gap:26px; border-bottom:1px solid var(--brand-line)}
+html:is(.campus-web,.campus-mobile) body #app .page:is(.selling-page,.saved-page,.recent-page)
+:is(.mine-goods-grid,.favorite-grid,.history-grid) {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:clamp(36px,5vw,68px) clamp(14px,2.25vw,36px) !important;
+}
+/* This component also serves native clients with a padding-bottom square.
+   Use one sizing mechanism on H5 so the photo fits its grid track. */
+#app .selling-page .mine-product-cover {
+  width:100%; height:auto !important; padding-bottom:0 !important;
+  aspect-ratio:1.08; border-radius:0 !important; overflow:hidden;
+}
+html.campus-mobile #app :is(.selling-page,.recent-page,.saved-page,.notification-detail-page)
+:is(.mine-product-image,.goods-photo,.notification-goods-photo > uni-image) {scale:var(--photo-zoom,1)}
+
+/* The conversation is its own scrollport. Only pictures move. */
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.chat-page,.assistant-page) {
+  --dialogue-edge:max(16px,calc((100% - 914px) / 2));
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.chat-page,.assistant-page)
+:is(.chat-heading,.assistant-topbar) {
+  padding-inline:var(--dialogue-edge) !important; min-height:64px !important;
+  border-bottom:1px solid var(--brand-line); box-sizing:border-box; background:var(--brand-paper);
+}
+#app .chat-page .chat-heading .peer-name,#app .assistant-page .assistant-topbar .identity-name {
+  font-size:clamp(16px,1.45vw,22px) !important; font-weight:500;
+}
+#app .chat-page .chat-heading .peer-avatar {background:var(--brand-accent); color:white; border-radius:50%}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.chat-page .chat-body {
+  width:100%; box-sizing:border-box; max-width:946px; margin:auto; padding:16px !important;
+}
+#app .chat-page .chat-time {display:flex; align-items:center; justify-content:center; gap:16px; font-variant-numeric:tabular-nums}
+#app .chat-page .chat-time::before,#app .chat-page .chat-time::after {content:""; width:8%; height:1px; background:var(--brand-line)}
+#app .chat-page .chat-row :is(.chat-avatar,.chat-image,.message-product uni-image) {scale:var(--photo-zoom,1)}
+#app .chat-page .chat-avatar {border-radius:50%}
+#app .chat-page .chat-bubble {box-shadow:none; border-radius:2px 14px 14px}
+#app .chat-page .chat-bubble.self {border-radius:14px 2px 14px 14px}
+#app .chat-page .message-stack {min-width:0; overflow-wrap:anywhere}
+#app .chat-page .chat-bubble .message-text {font-size:16px; line-height:1.68; overflow-wrap:anywhere}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.chat-page .composer-wrap {
+  width:min(100%,946px) !important; margin-inline:auto !important; padding-inline:16px !important; box-sizing:border-box;
+}
+#app .page.chat-page .chat-composer:focus-within {border-color:var(--brand-accent)}
+@media(max-width:899px) {
+  html:is(.campus-web,.campus-mobile) body #app .page:is(.selling-page,.saved-page,.recent-page)
+  :is(.mine-goods-grid,.favorite-grid,.history-grid) {grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  html:is(.campus-web,.campus-mobile) body #app .page:is(.selling-page,.saved-page,.recent-page,.updates-page,.aftercare-page,.help-cases-page) {
+    --reference-title-size:clamp(44px,12vw,76px);
+    --reference-section-gap:clamp(92px,12vw,118px);
+  }
+}
+@media(max-width:620px) {
+  html:is(.campus-web,.campus-mobile) body #app .page:is(.selling-page,.saved-page,.recent-page)
+  :is(.mine-goods-grid,.favorite-grid,.history-grid) {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  html:is(.campus-web,.campus-mobile) body #app .page:is(.purchase-page,.reservation-detail,.trust-page,.profile-edit-page) .page-heading {
+    margin-bottom:18px !important; padding-bottom:14px !important;
+  }
+  html:is(.campus-web,.campus-mobile) body #app .page.profile-edit-page > .settings-section:not(.password-section) {
+    padding:18px 0 !important; margin:0 !important;
+  }
+  #app .page.reservation-detail .page-heading-actions {flex:1 0 100%; margin:0}
+  #app .page.reservation-detail .detail-toolbar {width:100%}
+  #app .page.reservation-detail .reservation-reference {margin-right:auto}
+  #app .page:is(.chat-page,.assistant-page) :is(.chat-heading,.assistant-topbar) {gap:6px}
+  #app .page.chat-page .chat-heading .back-button {margin-left:-10px}
+}
+
+/* Keep facts readable on first paint and when the tab resumes mid-scroll. */
+#app .trade-spread :is(.product-card,.meeting-card,.credit-card)[data-scroll-state],
+#app .page:is(.trust-page,.help-cases-page,.aftercare-page,.updates-page) :is(.credit-summary-score,.card,.notification-card,.refund-card)[data-scroll-state] {
+  opacity:1 !important; translate:none !important;
+}
+html:is(.campus-web,.campus-mobile) body #app .page.chat-page .composer-input .uni-textarea-wrapper {
+  box-sizing:border-box; min-height:42px;
+}
+#app .page.chat-page .composer-input .uni-textarea-placeholder {
+  line-height:42px; padding-inline:10px; box-sizing:border-box;
+}

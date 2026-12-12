@@ -1,7 +1,13 @@
 // Keep geometry on stable frames. Only the image layers move, so reversing a
 // scroll or jumping to a restored position yields the same frame.
 const accountScenes = {
-  accountTitle: '.account-sheet > .page-heading',
+  accountTitle: ':is(.account-sheet, .purchase-page, .reservation-detail, .selling-page, .recent-page, .saved-page, .profile-edit-page, .trust-page, .updates-page, .aftercare-page, .help-cases-page) .page-heading',
+  chapter: [
+    '.purchase-page .order-card', '.reservation-detail .detail-card', '.profile-edit-page .settings-section',
+    '.trust-page :is(.ledger-row, .pending-row, .credit-summary-card)', '.updates-page .notification-card',
+    '.aftercare-page .refund-card', '.help-cases-page .card', '.notification-detail-page .article-heading'
+  ].join(', '),
+  chatRow: '.chat-scroll .chat-row',
   accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
 };
 const scenes = {
@@ -19,7 +25,7 @@ const scenes = {
 };
 
 const clamp = x => Math.max(0, Math.min(1, x));
-const units = { zoom: '', width: '', shift: '%', pin: 'px', dim: '' };
+const units = { zoom: '', width: '', shift: '%', pin: 'px', dim: '', progress: '' };
 
 // A missing (or unavailable) site preference means scroll effects are on.
 export const motionKey = 'campus-web-photo-motion';
@@ -39,6 +45,13 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       const distance = Math.max(1, top + scrollY + height);
       return { zoom: 1 - (narrow ? .2 : .26) * clamp(scrollY / distance) };
     }
+    case 'chapter': {
+      const extent = Math.min(viewport * .42, Math.max(120, height));
+      const progress = clamp(entered / extent);
+      const visible = Math.min(progress, clamp((top + height) / extent));
+      return { progress, zoom: .78 + .22 * visible };
+    }
+    case 'chatRow':
     case 'accountRow': {
       const span = Math.min(viewport * .32, height * 1.65);
       const reveal = clamp(Math.min(entered, top + height) / Math.max(1, span));
@@ -78,11 +91,19 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
 }
 
 export function createPhotoMotion(env, schedule, mobile = false) {
-  const targets = mobile ? {...accountScenes, card: '.account-sheet .mine-product-cover', feature: '.account-sheet .post-card-media'} : scenes;
+  const targets = mobile ? {...accountScenes, card: ':is(.account-sheet, .selling-page) .mine-product-cover, :is(.saved-page, .recent-page) .goods-photo-wrap', article: '.notification-goods-photo', feature: '.account-sheet .post-card-media'} : scenes;
   const selector = Object.values(targets).join(', ');
   const tracked = new Map();
   const visible = new Set();
   let dirty = true;
+  let chat = null;
+  // uni-scroll-view scrolls an inner element. Listen only inside the active chat.
+  function bindChat(next) {
+    if (chat === next) return;
+    chat?.removeEventListener('scroll', schedule, true);
+    chat = next;
+    chat?.addEventListener('scroll', schedule, {capture: true, passive: true});
+  }
   const observer = env.IntersectionObserver && new env.IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       if (isIntersecting && tracked.has(target)) visible.add(target);
@@ -106,20 +127,25 @@ export function createPhotoMotion(env, schedule, mobile = false) {
       if (observer) observer.observe(node);
       else visible.add(node);
     }
+    bindChat(env.document.querySelector?.('.chat-page .chat-scroll'));
     dirty = false;
   }
   function render(reduced) {
     if (reduced) {
+      bindChat(null);
       tracked.forEach((_, node) => forget(node));
       dirty = true;
       return;
     }
     if (dirty) sync();
     const updates = [];
+    const chatBounds = chat?.getBoundingClientRect();
     for (const node of visible) {
       const {top, height} = node.getBoundingClientRect();
       if (!height) continue;
-      const frame = photoFrame(tracked.get(node), top, height, env.innerHeight, env.innerWidth < 900, env.scrollY);
+      const kind = tracked.get(node);
+      const bounds = kind === 'chatRow' && chatBounds;
+      const frame = photoFrame(kind, top - (bounds?.top || 0), height, bounds?.height || env.innerHeight, env.innerWidth < 900, env.scrollY);
       updates.push([node, frame]);
     }
     for (const [node, frame] of updates) {
