@@ -86,7 +86,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .p
 @media(max-width:899px){
  html.campus-web:has(#app .page-heading[data-page-kind="form"]) .web-mobile-menu-toggle,html.campus-web[data-web-page="community-detail"] .web-mobile-menu-toggle{left:auto!important;right:14px!important;top:15px!important;bottom:auto!important;transform:none!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important;font-size:16px!important}
  html.campus-web:has(#app .page-heading[data-page-kind="form"]) .web-mobile-menu-toggle .menu-word,html.campus-web[data-web-page="community-detail"] .web-mobile-menu-toggle .menu-word{display:none}
- html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.notification-detail-page,.reading-page,.post-detail){width:92.5vw!important;margin-top:32px!important;margin-bottom:64px!important}
+ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.notification-detail-page,.reading-page,.post-detail){width:calc(100% - 2 * clamp(16px,5vw,36px))!important;margin-top:32px!important;margin-bottom:64px!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading{margin-bottom:30px}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .article-heading-title,html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-title{font-size:26px!important;line-height:1.6!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-navigation,.post-toolbar){margin-bottom:28px!important}

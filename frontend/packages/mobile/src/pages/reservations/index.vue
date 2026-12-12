@@ -19,7 +19,7 @@
             <text :class="['reservation-status','tone-'+reservationTone(item)]">{{item.statusLabel||statusText(item.status)}}</text>
           </view>
           <button class="product-main" :disabled="navigating" :aria-label="(item.title||'预约商品')+'，查看预约详情'" @click="openReservation(item)">
-            <view class="product-photo"><image v-if="item.goodsCoverImage&&!failedImages[item.id]" :src="media(item.goodsCoverImage)" mode="aspectFill" lazy-load @error="failedImages[item.id]=true"/><view v-else class="photo-placeholder"><uni-icons type="image" size="27" color="var(--brand-muted)"/><text>{{failedImages[item.id]?'图片暂不可用':'暂无商品图片'}}</text></view></view>
+            <view class="product-photo"><image v-if="item.goodsCoverImage&&!failedImages[item.id]" :src="media(item.goodsCoverImage)" mode="aspectFit" lazy-load @error="failedImages[item.id]=true"/><view v-else class="photo-placeholder"><uni-icons type="image" size="27" color="var(--brand-muted)"/><text>{{failedImages[item.id]?'图片暂不可用':'暂无商品图片'}}</text></view></view>
             <view class="product-copy"><text class="goods-title">{{item.title||'预约商品'}}</text><view class="amount-line"><text class="amount-label">约定金额</text><view v-if="reservationPrice(item)!==null" class="amount"><text class="currency">¥</text><text>{{reservationPrice(item)}}</text></view><text v-else class="price-missing">暂未提供</text></view></view>
           </button>
           <view class="meeting-details">

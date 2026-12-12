@@ -4,10 +4,11 @@
     <view class="image-workspace">
       <view v-if="photo" class="query-photo"><image :src="photo" mode="aspectFit" @click="preview"/><button v-if="!loading" class="remove-query" aria-label="清除搜索图片" @click="clear"><uni-icons type="closeempty" :size="18" color="var(--brand-paper)"/></button></view>
       <view v-else class="image-dropzone"><view class="viewfinder"><uni-icons type="images" :size="46" color="var(--brand-accent-ink)"/></view><text>拍照或上传商品图片</text></view>
-      <view class="image-pick-actions"><button class="take-photo" :disabled="loading||choosing" @click="choose('camera')"><uni-icons type="camera" :size="20" color="var(--brand-paper)"/><text>拍照找物</text></button><button class="select-photo" :disabled="loading||choosing" @click="choose('album')"><uni-icons type="image" :size="20" color="var(--brand-ink)"/><text>相册选图</text></button></view>
-      <view v-if="loading" class="image-search-progress"><uni-icons type="refreshempty" :size="17" color="var(--brand-accent-ink)"/><text>正在寻找相似好物…</text><button @click="cancel">取消</button></view>
-      <button v-if="photo&&!loading&&!choosing" class="text-search-link" @click="search">用这张图重新搜索</button>
-      
+      <view class="query-tools">
+        <view class="image-pick-actions"><button class="take-photo" :disabled="loading||choosing" @click="choose('camera')"><uni-icons type="camera" :size="20" color="var(--brand-paper)"/><text>拍照找物</text></button><button class="select-photo" :disabled="loading||choosing" @click="choose('album')"><uni-icons type="image" :size="20" color="var(--brand-ink)"/><text>相册选图</text></button></view>
+        <view v-if="loading" class="image-search-progress"><uni-icons type="refreshempty" :size="17" color="var(--brand-accent-ink)"/><text>正在寻找相似好物…</text><button @click="cancel">取消</button></view>
+        <button v-if="photo&&!loading&&!choosing" class="text-search-link" @click="search">用这张图重新搜索</button>
+      </view>
     </view>
     <StatePanel v-if="error" state="error" title="这次图片搜索未完成" :description="error" action-text="重新搜索" @action="search"/>
     <view v-if="searched&&!loading&&!error" class="visual-results">

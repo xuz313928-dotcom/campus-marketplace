@@ -183,3 +183,34 @@ test('composition: cover opens to full size and retreats without cropping the co
   assert.equal(at(120).width,1);
  }
 });
+
+test('内页图集从留白中展开，阅读位置保持完整，反滚复原',()=>{
+ for(const narrow of [true,false]){
+  const enter=frame('gallery',730,narrow),center=frame('gallery',180,narrow);
+  assert.ok(enter.width<1&&enter.width>=.8);
+  assert.equal(center.width,1);
+  assert.equal(center.zoom,1);
+  assert.deepEqual(enter,frame('gallery',730,narrow));
+ }
+});
+test('分类索引图与分隔线联动，窄屏和桌面均保留完整图标',()=>{
+ for(const narrow of [true,false]){
+  const a=frame('indexRow',777,narrow),b=frame('indexRow',200,narrow);
+  assert.ok(a.zoom<b.zoom&&a.progress<b.progress);
+  assert.equal(b.progress,1);assert.equal(b.zoom,1);
+  assert.ok(frame('indexRow',-375,narrow).zoom<1);
+ }
+});
+test('两个站点都跟踪商品、动态、分类及详情图，关闭后还原',()=>{
+ for(const mobile of [false,true]){
+  const markers=['.goods-photo-wrap','.community-cover-stage','.post-gallery','.market-category-list','.image-workspace','.post-card-media'];
+  const nodes=markers.map(marker=>({matches:s=>s.includes(marker),getBoundingClientRect:()=>({top:610,height:200}),style:new Map()}));
+  for(const {style} of nodes){style.setProperty=style.set;style.removeProperty=style.delete;}
+  const env={innerWidth:mobile?390:1200,innerHeight:760,scrollY:24,document:{querySelectorAll:s=>nodes.filter(n=>n.matches(s))}};
+  const motion=createPhotoMotion(env,()=>{},mobile);
+  motion.render(false);
+  nodes.forEach((n,i)=>assert.ok(n.style.size,markers[i]));
+  motion.dispose();
+  nodes.forEach(n=>assert.equal(n.style.size,0));
+ }
+});

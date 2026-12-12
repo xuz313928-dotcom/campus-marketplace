@@ -39,5 +39,6 @@ export default {
 @import './styles/account-details.css';
 @import './styles/compose.css';
 @import './styles/checkout.css';
+@import './styles/interior-flow.css';
 /* #endif */
 </style>

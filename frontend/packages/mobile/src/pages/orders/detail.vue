@@ -36,7 +36,7 @@
       <view v-scroll-reveal="{key:'order-product:'+orderNo,replay:true}" class="order-card product-card">
         <view class="party-row"><view class="party-name"><uni-icons :type="isBuyer?'shop':'person'" size="19" color="var(--brand-ink)"/><text>{{isBuyer?(order.sellerUsername||'卖家'):(order.buyerUsername||'买家')}}</text></view><button class="contact-button" :disabled="busy||loading" @click="contact"><uni-icons type="chatbubble" size="16" color="var(--brand-muted)"/><text>联系{{isBuyer?'卖家':'买家'}}</text></button></view>
         <button class="product-link" :disabled="busy||loading" @click="go('/pages/goods/detail?id='+order.goodsId)">
-          <image v-if="order.goodsImage&&!imageFailed" class="goods-image" :src="media(order.goodsImage)" mode="aspectFill" @error="imageFailed=true"/><view v-else class="goods-image image-placeholder"><uni-icons type="image" size="29" color="var(--brand-muted)"/></view>
+          <image v-if="order.goodsImage&&!imageFailed" class="goods-image" :src="media(order.goodsImage)" mode="aspectFit" @error="imageFailed=true"/><view v-else class="goods-image image-placeholder"><uni-icons type="image" size="29" color="var(--brand-muted)"/></view>
           <view class="goods-copy"><text class="goods-title">{{order.goodsTitle}}</text><text class="goods-method">{{deliveryLabel}}</text><view v-if="!paying" class="goods-price"><text>订单金额</text><view><text>¥</text>{{money(order.actualAmount)}}</view></view></view>
         </button>
       </view>

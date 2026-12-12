@@ -1,23 +1,28 @@
 // Keep geometry on stable frames. Only the image layers move, so reversing a
 // scroll or jumping to a restored position yields the same frame.
-const accountScenes = {
-  accountTitle: ':is(.account-sheet, .purchase-page, .reservation-detail, .selling-page, .recent-page, .saved-page, .profile-edit-page, .trust-page, .updates-page, .aftercare-page, .help-cases-page, .listing-editor, .story-editor) .page-heading',
+const interiorScenes = {
+  accountTitle: '.page-heading.has-edition, .search-page .catalogue-intro',
   chapter: [
+    '.goods-reading .detail-section:not(.detail-photos)', '.reading-page .document-chunk',
+    '.post-detail .post-content', '.post-detail .comments-heading', '.notification-detail-page .notification-article-body',
     '.case-main .case-facts', '.case-main .case-appeal', '.compose-layout .form-field', '.compose-layout .writing-card',
     '.purchase-page .order-card', '.reservation-detail .detail-card', '.profile-edit-page .settings-section',
     '.trust-page :is(.ledger-row, .pending-row, .credit-summary-card)', '.updates-page .notification-card',
     '.aftercare-page .refund-card', '.help-cases-page .card', '.notification-detail-page .article-heading'
   ].join(', '),
-  composePhoto: '.case-proof .evidence-card, .refund-form .evidence-item, .listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
-  chatRow: '.chat-scroll .chat-row',
+  composePhoto: '.image-workspace .query-photo, .image-workspace .image-dropzone, .case-proof .evidence-card, .refund-form .evidence-item, .listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
+  chatRow: '.chat-scroll .chat-row, .assistant-scroll .context-product, .assistant-scroll .greeting-turn, .assistant-scroll .support-message',
+  indexRow: '.market-category-list .market-category, .meetups-page .reservation-card, .review-card, .account-sheet .personal-service-links > uni-button, .account-sheet .personal-trade-links > uni-button',
   accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
 };
-const scenes = {
-  ...accountScenes,
+const openingScenes = {
   cover: '.market-window',
   strip: '.market-opening .showcase',
   print: '.life-print',
   panel: '.market-panels > a',
+};
+const scenes = {
+  ...interiorScenes,
   feature: '.dept-community-photo, .post-card-media',
   banner: '.community-cover-stage',
   article: '.goods-reading .detail-photo, .notification-goods-photo',
@@ -50,6 +55,12 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     case 'composePhoto': {
       const opening = clamp(entered / Math.max(1, narrow ? Math.min(viewport * .52, height) : viewport * .75));
       return {zoom: .82 + .18 * opening - .14 * exit, width: 1 + .24 * exit};
+    }
+    case 'indexRow': {
+      const extent = Math.max(1,Math.min(viewport * .32, height * 1.35));
+      const progress = clamp(entered / extent);
+      const visible = Math.min(progress,clamp((top + height) / extent));
+      return {progress, zoom: .76 + .24 * visible};
     }
     case 'chapter': {
       const extent = Math.min(viewport * .42, Math.max(120, height));
@@ -92,18 +103,18 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     case 'card':
       return { zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
     case 'gallery':
-      return { zoom: 1 + .18 * exit };
+      return { width: 1 - (narrow ? .1 : .16) * (1 - center), zoom: 1 + .18 * exit };
   }
 }
 
 export function createPhotoMotion(env, schedule, mobile = false) {
-  const targets = mobile ? {...accountScenes, card: ':is(.account-sheet, .selling-page) .mine-product-cover, :is(.saved-page, .recent-page) .goods-photo-wrap', article: '.notification-goods-photo', feature: '.account-sheet .post-card-media'} : scenes;
+  const targets = mobile ? scenes : {...openingScenes, ...scenes};
   const selector = Object.values(targets).join(', ');
   const tracked = new Map();
   const visible = new Set();
   let dirty = true;
   let chat = null;
-  // uni-scroll-view scrolls an inner element. Listen only inside the active chat.
+  // uni-scroll-view scrolls an inner element. Listen only inside the active conversation.
   function bindChat(next) {
     if (chat === next) return;
     chat?.removeEventListener('scroll', schedule, true);
@@ -133,7 +144,7 @@ export function createPhotoMotion(env, schedule, mobile = false) {
       if (observer) observer.observe(node);
       else visible.add(node);
     }
-    bindChat(env.document.querySelector?.('.chat-page .chat-scroll'));
+    bindChat(env.document.querySelector?.('.chat-page .chat-scroll, .assistant-page .assistant-scroll'));
     dirty = false;
   }
   function render(reduced) {

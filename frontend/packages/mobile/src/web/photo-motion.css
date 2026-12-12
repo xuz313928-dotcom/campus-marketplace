@@ -30,10 +30,6 @@ html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
 html.campus-web[data-photo-motion="on"] .community-hero-image {
   transform: translateY(var(--photo-shift, 0%)) scale(var(--photo-zoom, 1));
 }
-html.campus-web[data-photo-motion="on"] :is(.photo-stage, .post-gallery) uni-swiper-item > uni-image {
-  scale: var(--photo-zoom, 1);
-  transform-origin: 50% 35%;
-}
 html.campus-web[data-photo-motion="on"] .mine-product-cover { overflow: hidden; }
 html.campus-web[data-photo-motion="on"] .mine-product-cover .mine-product-image,
 html.campus-web[data-photo-motion="on"] .goods-photo-wrap > uni-image.goods-photo {
