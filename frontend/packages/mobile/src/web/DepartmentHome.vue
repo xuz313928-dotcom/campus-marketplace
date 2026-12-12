@@ -31,7 +31,9 @@
    <a v-if="features[0]" v-scroll-reveal="{key:'intro-photograph',kind:'wipe'}" class="editorial-intro-image" :href="target(features[0])?'#'+target(features[0]):'#web-catalog'" @click.prevent="target(features[0])?openCampaign(features[0]):scrollCatalog()"><div class="scroll-image-surface"><img :src="art(features[0])" :alt="features[0].title" loading="lazy" decoding="async" @error="fallbackImage"/></div></a>
    </div>
   </section>
-  <nav v-if="categories.length" v-scroll-reveal="{key:'home-categories',replay:true}" class="dept-category-shortcuts" aria-label="按分类购物"><button :class="{selected:!categoryId}" @click="allCategories"><ElIcon class="dept-all-symbol" aria-hidden="true"><Shop/></ElIcon><span>全部商品</span></button><button v-for="category in categories" :key="category.id" :class="{selected:String(category.id)===String(categoryId)}" :aria-pressed="String(category.id)===String(categoryId)" @click="chooseCategory(category.id)"><CategoryThumbnail :category="category"/><span>{{category.name.split(' / ').at(-1)}}</span></button></nav>
+  <div v-if="categories.length" class="catalog-rail">
+   <nav v-scroll-reveal="{key:'home-categories',replay:true}" class="dept-category-shortcuts" aria-label="按分类购物"><button :class="{selected:!categoryId}" @click="allCategories"><ElIcon class="dept-all-symbol" aria-hidden="true"><Shop/></ElIcon><span>全部商品</span></button><button v-for="category in categories" :key="category.id" :class="{selected:String(category.id)===String(categoryId)}" :aria-pressed="String(category.id)===String(categoryId)" @click="chooseCategory(category.id)"><CategoryThumbnail :category="category"/><span>{{category.name.split(' / ').at(-1)}}</span></button></nav>
+  </div>
   <section id="web-catalog" class="dept-catalog" :class="{'list-view':listView}" aria-label="在售商品">
    <div v-scroll-reveal="sitePresentation.loaded&&{key:'home-catalog-heading',replay:true}" class="dept-section-heading">
     <div class="dept-catalog-title"><h2><span class="editorial-section-label">Campus Market</span>{{categoryName||'逛逛集市'}}</h2><span v-if="total>0" class="dept-item-count">{{total}} 件商品</span></div>

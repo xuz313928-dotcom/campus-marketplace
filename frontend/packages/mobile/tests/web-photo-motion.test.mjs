@@ -216,3 +216,24 @@ test('两个站点都跟踪商品、动态、分类及详情图，关闭后还�
   nodes.forEach(n=>assert.equal(n.style.size,0));
  }
 });
+
+test('reading photos open to the full image, then retreat with identical reverse frames',()=>{
+ for(const kind of ['card','gallery','article','composePhoto']){
+  for(const mobile of [true,false]){
+   const edge=frame(kind,780,mobile), middle=frame(kind,200,mobile);
+   assert.ok(edge.inset>0 && edge.inset<=12);
+   assert.equal(middle.inset,0);
+   assert.ok(frame(kind,-370,mobile).inset>0);
+   assert.deepEqual(frame(kind,780,mobile),edge);
+  }
+ }
+});
+test('record dividers draw once per entrance without shrinking when the top edge scrolls away',()=>{
+ for(const kind of ['accountRow','chatRow']){
+  const position=top=>frame(kind,top).progress;
+  assert.equal(position(800),0);
+  assert.ok(position(720)>0&&position(720)<1);
+  assert.equal(position(200),1);
+  assert.equal(position(-250),1);
+ }
+});

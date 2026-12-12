@@ -5,17 +5,23 @@
     </PageHeader>
     <StatePanel v-if="!auth.accessToken" title="登录后查看通知" action-text="去登录" @action="go('/pages/auth/index')" />
     <template v-else>
-      <view class="notification-summary"><view class="summary-symbol"><uni-icons type="notification-filled" :size="23" color="var(--brand-accent-ink)" /></view><view class="grow"><text class="summary-title">{{unread===null?(countError?'未读数量暂未同步':'正在同步通知'):unread>0?unread+' 条未读通知':'暂时没有未读通知'}}</text></view><button class="read-all" :disabled="busy||loading||unread===0" :loading="busy" @click="markAll">全部已读</button></view>
-      <view v-if="countError" class="notification-warning"><text>{{countError}}</text><button class="text-button" @click="loadCount">重试</button></view>
-      <view class="notification-tabs"><uni-segmented-control :current="filterIndex" :values="['全部','未读','已读']" style-type="text" active-color="var(--brand-accent-ink)" @clickItem="changeFilter" /></view>
-      <StatePanel v-if="error" state="error" title="通知加载失败" :description="error" action-text="重新加载" @action="load(true)" />
-      <view v-if="actionError" class="notification-warning">{{actionError}}</view>
-      <StatePanel v-if="loading&&!items.length" state="loading" title="正在同步通知" />
-      <StatePanel v-else-if="!items.length&&!error" :title="filterIndex===1?'未读通知已看完':'这里还没有通知'"  />
-      <view v-for="item in items" :key="item.id" :class="['notification-card',item.status==='UNREAD'&&'is-unread']">
-        <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" :aria-label="'查看通知：'+item.title" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><view class="notification-title-row"><text class="notification-title">{{item.title}}</text></view><text class="notification-preview">{{item.content}}</text></button>
+      <view class="notice-layout">
+        <view class="notice-index">
+          <view class="notification-summary"><view class="summary-symbol"><uni-icons type="notification-filled" :size="23" color="var(--brand-accent-ink)" /></view><view class="grow"><text class="summary-title">{{unread===null?(countError?'未读数量暂未同步':'正在同步通知'):unread>0?unread+' 条未读通知':'暂时没有未读通知'}}</text></view><button class="read-all" :disabled="busy||loading||unread===0" :loading="busy" @click="markAll">全部已读</button></view>
+          <view v-if="countError" class="notification-warning"><text>{{countError}}</text><button class="text-button" @click="loadCount">重试</button></view>
+          <view class="notification-tabs"><uni-segmented-control :current="filterIndex" :values="['全部','未读','已读']" style-type="text" active-color="var(--brand-accent-ink)" @clickItem="changeFilter" /></view>
+        </view>
+        <view class="notice-stream">
+          <StatePanel v-if="error" state="error" title="通知加载失败" :description="error" action-text="重新加载" @action="load(true)" />
+          <view v-if="actionError" class="notification-warning">{{actionError}}</view>
+          <StatePanel v-if="loading&&!items.length" state="loading" title="正在同步通知" />
+          <StatePanel v-else-if="!items.length&&!error" :title="filterIndex===1?'未读通知已看完':'这里还没有通知'"  />
+          <view v-for="item in items" :key="item.id" :class="['notification-card',item.status==='UNREAD'&&'is-unread']">
+            <button v-scroll-reveal="{key:'notification:'+item.id,replay:true,stagger:true}" class="notification-open" :disabled="busy" :aria-label="'查看通知：'+item.title" @click="open(item)"><view class="notification-meta"><view class="row"><view v-if="item.status==='UNREAD'" class="unread-dot" /><text>{{notificationCategory(item)}}</text></view><text>{{time(item.createdAt)}}</text></view><view class="notification-title-row"><text class="notification-title">{{item.title}}</text></view><text class="notification-preview">{{item.content}}</text></button>
+          </view>
+          <button v-if="hasMore" class="secondary full" :loading="loading" :disabled="loading||busy" @click="load(false)">加载更多</button>
+        </view>
       </view>
-      <button v-if="hasMore" class="secondary full" :loading="loading" :disabled="loading||busy" @click="load(false)">加载更多</button>
     </template>
   </view>
 </template>

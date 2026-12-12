@@ -18,7 +18,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .chunk-label{font-s
 html:is(.campus-web[data-web-page],.campus-mobile) body #app :is(.notification-related,.more-chunks){min-height:48px!important;border-radius:0!important;font-size:16px!important}
 
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .notification-article{width:100%!important;max-width:none!important;margin:0!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-media{position:static!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-media{min-width:0}
 
 /* Genuine photos keep their complete image, while the reveal clips an inner surface only. */
 html:is(.campus-web[data-web-page],.campus-mobile) body #app [data-scroll-reveal="image"]:has(>.scroll-image-surface){position:relative;clip-path:none!important;opacity:1!important;translate:none!important;transition:none!important}
@@ -35,7 +35,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page :i
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.goods-page .detail-photo{border-radius:0!important}
 
 /* Dynamic details follow the reference article: author/title, image, then body and replies. */
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout{display:block!important;width:100%!important;max-width:none!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout:not(.has-media){display:block;width:min(900px,100%)!important;max-width:none!important}
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-heading{margin-bottom:44px}
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-author{padding:0!important;margin:0 0 24px;gap:12px!important}
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-author :is(button,uni-button){border-radius:0!important;min-height:44px!important;font-size:14px!important}

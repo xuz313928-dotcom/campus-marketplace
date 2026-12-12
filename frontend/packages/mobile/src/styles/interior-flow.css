@@ -140,3 +140,131 @@ html.campus-mobile body #app .page:is(.profile-edit-page,.reservation-detail,.li
   #app .page.meetups-page .role-tabs .role-tab {text-align:left;margin:0;min-height:44px;border-radius:0}
   #app .page.meetups-page .role-tabs .role-tab[aria-pressed=true] {color:var(--brand-accent);background:none;border-bottom:1px solid}
 }
+
+/* Keep each swipe / click surface stationary. Only the photograph opens. */
+#app .page:not(.home-page) :is(.goods-photo-wrap,.mine-product-cover,.photo-stage,.post-gallery,
+  .detail-photo,.notification-goods-photo,.photo-preview,.story-editor .photo,.account-landscape,
+  .query-photo,.evidence-card,.evidence-item) uni-image {
+  clip-path:inset(0 var(--photo-inset,0%));
+}
+#app .page :is(.post-heading .post-title,.reading-page .article-heading-title) {
+  transform-origin:left;scale:calc(.65 + .35 * var(--photo-zoom,1));
+}
+#app .page :is(.chat-row .chat-time,.support-message .message-time) {
+  opacity:calc(.6 + .4 * var(--photo-progress,1));
+}
+#app .page :is(.journal-order,.reservation-inbox .reservation-card,.conversation-row,.post-layout .reply) {
+  position:relative;border-bottom-color:transparent!important;
+}
+#app .page :is(.journal-order,.reservation-inbox .reservation-card,.conversation-row,.post-layout .reply)::before {
+  content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--brand-line);
+  scale:var(--photo-progress,1) 1;transform-origin:left;pointer-events:none;
+}
+#app .page :is(.catalogue-category,.journal-roles > uni-button,.hub-switch-tabs > uni-button) {
+  transform-origin:left;scale:calc(.7 + .3 * var(--photo-zoom,1));
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout {
+  margin-inline:auto;min-width:0;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout .post-content {
+  padding:20px 0!important;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.post-detail .post-layout .post-heading {
+  margin-bottom:18px;
+}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.updates-page .notice-layout .notification-card {
+  padding:clamp(16px,1.7vw,26px) 0!important;
+}
+#app .page.updates-page .notice-layout .notification-preview {padding-right:0;overflow-wrap:anywhere}
+#app .page.updates-page .notice-layout .notification-title {margin:0 0 5px}
+#app .page.updates-page .notice-layout :is(.notice-stream,.notification-title-row,.notification-preview) {min-width:0}
+@media(min-width:1024px) {
+  html.campus-web[data-web-page] body #app .page.post-detail {
+    max-width:1440px!important;margin-top:clamp(32px,4vw,76px)!important;overflow:visible!important;
+  }
+  html.campus-web[data-web-page] body #app .page.post-detail .post-toolbar {margin-bottom:22px!important}
+  html.campus-web[data-web-page] body #app .page.post-detail .post-layout.has-media {
+    width:100%;max-width:none;column-gap:clamp(36px,5vw,84px);
+  }
+  html.campus-web[data-web-page] body #app .page.post-detail .has-media > :is(.post-media,.post-content,.post-goods,.comments) {
+    width:100%!important;min-width:0;
+  }
+  html.campus-web[data-web-page] body #app .page.post-detail .has-media > .post-media {
+    position:sticky;top:calc(var(--reference-chrome) + 20px);
+  }
+  html.campus-web[data-web-page] body #app .page.post-detail .has-media .post-gallery {
+    max-height:max(320px,calc(100svh - var(--reference-chrome) - 46px));width:100%;
+  }
+  html.campus-web[data-web-page] body #app .page.post-detail .has-media .post-title {
+    font-size:clamp(24px,2.1vw,34px)!important;line-height:1.45!important;overflow-wrap:anywhere;
+  }
+  #app .page.post-detail .post-actions {min-width:0}
+}
+@media(min-width:900px) {
+  html.campus-web[data-web-page] body #app .page.updates-page > .notice-layout {
+    display:grid;grid-template-columns:var(--flow-rail) minmax(0,1fr);
+    gap:var(--flow-gap);width:92%;max-width:1320px;align-items:start;
+  }
+  #app .updates-page .notice-index {
+    position:sticky;top:calc(var(--reference-chrome) + 22px);border-top:1px solid var(--brand-line);
+  }
+  #app .updates-page .notice-index .notification-summary {
+    display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:18px 0;
+  }
+  #app .updates-page .notice-index .notification-tabs {border:0}
+  #app .updates-page .notice-index .segmented-control {
+    flex-direction:column;height:auto;gap:0;align-items:flex-start;overflow:visible;
+  }
+  #app .updates-page .notice-index .segmented-control__item {justify-content:flex-start}
+  #app .page.updates-page .notice-stream .notification-open {
+    display:grid;grid-template-columns:clamp(146px,14vw,210px) minmax(0,1fr);
+    column-gap:22px;align-items:start;white-space:normal;
+  }
+  #app .page.updates-page .notice-stream .notification-meta {
+    grid-row:1 / span 2;align-items:flex-start;flex-direction:column;gap:5px;margin:2px 0 0;
+    font-variant-numeric:tabular-nums;
+  }
+  html.campus-web[data-web-page] body #app .page.account-index .journal-order {
+    padding:20px 0!important;column-gap:clamp(18px,2.2vw,36px);
+  }
+  html.campus-web[data-web-page] body #app .page.account-sheet :is(.journal-order-image,.reservation-thumb) {
+    aspect-ratio:3 / 2;
+  }
+  html.campus-web[data-web-page] body #app .page.account-sheet .journal-order-image > div {
+    background-size:contain!important;background-repeat:no-repeat;
+  }
+  html.campus-web[data-web-page] body #app .page:is(.listing-editor,.story-editor,.profile-edit-page,.visual-search-page)
+  .page-heading.has-edition {margin-inline:auto!important;width:100%!important;max-width:84vw!important}
+}
+@media(max-width:899px) {
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.updates-page .notice-index .notification-tabs {
+    margin-bottom:0!important;border-bottom:0;
+  }
+  #app .updates-page .notice-index .notification-summary {padding:0 0 10px;flex-wrap:wrap}
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.updates-page,.aftercare-page,.help-cases-page,.saved-page,.recent-page,.selling-page) {
+    padding-top:clamp(24px,7vw,48px)!important;
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:is(.visual-search-page,.profile-edit-page,.listing-editor,.story-editor) .page-heading.has-edition {
+    margin-bottom:24px!important;
+  }
+  html.campus-mobile body #app .page.auth-page {
+    box-sizing:border-box;width:100%!important;max-width:480px!important;margin-inline:auto!important;
+  }
+}
+
+/* The refresh action has its own line below the overlapping index title. */
+@media(max-width:899px) {
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app
+  .page:is(.updates-page,.aftercare-page,.help-cases-page,.saved-page,.recent-page,.selling-page):has(.page-heading.has-actions) {
+    padding-top:0!important;
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app
+  .page:is(.updates-page,.aftercare-page,.help-cases-page,.saved-page,.recent-page,.selling-page) .page-heading.has-actions[data-page-kind="index"] {
+    position:relative!important;top:auto!important;margin-top:calc(-.62 * var(--reference-title-size))!important;
+    margin-bottom:8px!important;
+  }
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app
+  .page:is(.updates-page,.aftercare-page,.help-cases-page,.saved-page,.recent-page,.selling-page) .page-heading.has-actions[data-page-kind="index"] .page-heading-actions {
+    position:static;justify-content:flex-end;flex-wrap:wrap;margin-top:8px!important;
+  }
+}

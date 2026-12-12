@@ -147,13 +147,13 @@ html.campus-web #app .market-opening .showcase-card-description{margin-top:3px;l
 html.campus-web #app .department-home>.editorial-hero-frame{order:5;background:#fff;margin:0 0 6vw}
 html.campus-web #app .department-home .editorial-hero-frame .dept-hero{height:min(66vw,90svh)!important;min-height:460px!important}
 html.campus-web #app .department-home .dept-catalog-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-html.campus-web #app .department-home>.dept-category-shortcuts{
+html.campus-web #app .department-home>.catalog-rail>.dept-category-shortcuts{
  scroll-margin-top:calc(var(--web-header-height) + 8px);padding:20px 0!important;
  gap:clamp(20px,2.5vw,56px)!important;width:93.75%!important;
  margin:0 auto!important;justify-content:flex-start;overflow-x:auto;
  background:white!important;border-bottom:1px solid var(--brand-line)!important
 }
-html.campus-web #app .department-home>.dept-category-shortcuts> :is(button,uni-button){
+html.campus-web #app .department-home>.catalog-rail>.dept-category-shortcuts> :is(button,uni-button){
  flex:none!important;width:auto!important;min-width:0!important;min-height:44px!important;
  margin:0!important;padding:0 3px!important;display:flex!important;align-items:center;justify-content:center;
  font:400 15px/1.5 var(--reference-body)!important;border:none!important;background:transparent!important
@@ -162,23 +162,26 @@ html.campus-web #app .dept-category-shortcuts> :is(button,uni-button)>:not(span)
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):after,
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button):before{display:none!important}
 html.campus-web #app .dept-category-shortcuts> :is(button,uni-button).selected span{border-bottom:1px solid currentColor;color:var(--brand-accent)}
+.catalog-rail{display:contents;order:2}
 /* Location: a persistent category index next to real results on wide screens. */
 @media(min-width:1100px){
- html.campus-web #app .department-home:has(>.dept-category-shortcuts){
+ html.campus-web #app .department-home:has(>.catalog-rail){
   display:grid!important;grid-template-columns:14% minmax(0,1fr);align-items:start
  }
- html.campus-web #app .department-home>:not(.dept-category-shortcuts,.dept-catalog){grid-column:1/-1}
- html.campus-web #app .department-home>.dept-category-shortcuts{
+ html.campus-web #app .department-home>:not(.catalog-rail,.dept-catalog){grid-column:1/-1}
+ /* The sticky index ends with its grid row, above the film. */
+ html.campus-web #app .department-home>.catalog-rail{display:block;align-self:stretch;min-width:0;margin:5vw 0 4vw 3.125vw}
+ html.campus-web #app .department-home>.catalog-rail>.dept-category-shortcuts{
   position:sticky;top:calc(var(--web-header-height) + 12px);align-self:start!important;display:flex!important;
   flex-flow:column nowrap!important;align-items:flex-start!important;
   max-height:calc(100svh - var(--web-header-height) - 40px);overflow:auto;
-  gap:0!important;width:auto!important;padding:0!important;margin:5vw 0 4vw 3.125vw!important;
+  gap:0!important;width:auto!important;padding:0!important;margin:0!important;
   border-bottom:none!important;scrollbar-width:thin
  }
- html.campus-web #app .department-home>.dept-category-shortcuts> :is(button,uni-button){
+ html.campus-web #app .department-home>.catalog-rail>.dept-category-shortcuts> :is(button,uni-button){
   min-height:38px!important;padding:0!important;justify-content:flex-start!important
  }
- html.campus-web #app .department-home>.dept-category-shortcuts + #web-catalog{
+ html.campus-web #app .department-home>.catalog-rail + #web-catalog{
   width:auto!important;min-width:0;margin:5vw 3.125vw 4vw 0!important;padding:0!important;
   scroll-margin-top:calc(var(--web-header-height) + 16px)
  }
@@ -266,4 +269,52 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  .market-opening .impact-map:before{transition-delay:.1s}
  html[data-photo-motion=on] .market-cover.is-ready .market-window{animation:market-fade .5s ease-out}
  @keyframes market-fade{from{opacity:.6}to{opacity:1}}
+}
+
+/* Keep links and the panel below in separate hit areas. */
+@media(min-width:1024px){
+ html.campus-web[data-web-page] #campus-desktop-shell .web-nav-wrap{
+  box-sizing:border-box;height:48px!important;min-height:48px!important;padding-block:0!important
+ }
+ html.campus-web[data-web-page] #campus-desktop-shell .web-nav,
+ html.campus-web[data-web-page] #campus-desktop-shell .web-nav>:is(.web-nav-link,.web-categories-trigger,.web-nav-support){
+  box-sizing:border-box;height:48px!important;min-height:48px!important;padding-block:0!important
+ }
+}
+/* Category directory: same baseline and action as the primary links. */
+html.campus-web[data-web-page] #campus-desktop-shell .web-nav .web-categories-trigger{
+ display:inline-flex;align-items:center;gap:8px;flex:none;min-height:40px;padding:0!important;
+ border:0;border-radius:0;font-family:inherit!important;font-size:16px!important;
+ font-weight:400!important;line-height:1.5!important;box-shadow:none!important;background:transparent!important
+}
+html.campus-web[data-web-page] .web-nav .web-categories-trigger[aria-expanded=true]{
+ color:var(--brand-accent)!important
+}
+.web-categories-trigger .category-toggle-mark{position:relative;display:block;width:10px;height:10px}
+.category-toggle-mark::before,.category-toggle-mark::after{
+ content:"";position:absolute;inset:50% 0 auto;height:1px;background:currentColor
+}
+.category-toggle-mark::after{rotate:90deg;transition:rotate .26s}
+[aria-expanded=true] .category-toggle-mark::after{rotate:0deg}
+html.campus-web[data-web-page] #web-category-menu{
+ position:absolute;inset:100% 0 auto;width:100%;max-height:calc(100dvh - var(--web-header-height) - 12px);
+ overflow:auto;overscroll-behavior:contain;background:white!important;border-bottom:1px solid var(--brand-line);
+ box-shadow:0 14px 22px rgb(0 0 0 / .045)!important;
+}
+#web-category-menu .web-category-menu-inner{
+ display:grid;grid-template-columns:minmax(175px,1fr) 3fr;gap:5vw;width:min(84%,1280px);max-width:none;
+ margin:auto;padding:clamp(28px,3vw,54px) 0;align-items:start
+}
+#web-category-menu .category-directory-intro h2{font:500 24px/1.65 var(--brand-font-family,system-ui);margin:0 0 14px}
+#web-category-menu .category-directory-intro a{display:inline-block;color:var(--brand-accent);font-size:15px;padding:8px 0;text-underline-offset:6px}
+#web-category-menu .web-category-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3vw}
+#web-category-menu .web-category-menu-grid a{
+ display:flex;align-items:center;min-height:56px;gap:16px;border-bottom:1px solid var(--brand-line);
+ font-size:16px;color:var(--brand-ink);background:none;text-decoration:none
+}
+#web-category-menu .web-category-menu-grid a span{font:400 18px/1 Forum,serif;color:var(--brand-muted)}
+#web-category-menu .web-category-menu-grid a:is(:hover,:focus-visible){color:var(--brand-accent);border-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-photo-motion=off]) #web-category-menu .web-category-menu-inner{animation:directory-arrive .45s var(--reference-expo-out)}
+ @keyframes directory-arrive{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 }

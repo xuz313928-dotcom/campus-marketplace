@@ -1,7 +1,7 @@
 // Keep geometry on stable frames. Only the image layers move, so reversing a
 // scroll or jumping to a restored position yields the same frame.
 const interiorScenes = {
-  accountTitle: '.page-heading.has-edition, .search-page .catalogue-intro',
+  accountTitle: '.page-heading.has-edition, .search-page .catalogue-intro, .article-heading, .post-detail .post-heading',
   chapter: [
     '.goods-reading .detail-section:not(.detail-photos)', '.reading-page .document-chunk',
     '.post-detail .post-content', '.post-detail .comments-heading', '.notification-detail-page .notification-article-body',
@@ -12,7 +12,7 @@ const interiorScenes = {
   ].join(', '),
   composePhoto: '.image-workspace .query-photo, .image-workspace .image-dropzone, .case-proof .evidence-card, .refund-form .evidence-item, .listing-editor .publish-photo, .story-editor .photo, .listing-editor .photo-add:only-child, .story-editor .unified-media-entry, .auth-page .account-landscape',
   chatRow: '.chat-scroll .chat-row, .assistant-scroll .context-product, .assistant-scroll .greeting-turn, .assistant-scroll .support-message',
-  indexRow: '.market-category-list .market-category, .meetups-page .reservation-card, .review-card, .account-sheet .personal-service-links > uni-button, .account-sheet .personal-trade-links > uni-button',
+  indexRow: '.market-category-list .market-category, .meetups-page .reservation-card, .review-card, .account-sheet .personal-service-links > uni-button, .account-sheet .personal-trade-links > uni-button, .catalogue-categories .catalogue-category, .post-detail .reply, .account-sheet .journal-roles > uni-button, .account-sheet .hub-switch-tabs > uni-button',
   accountRow: '.account-sheet :is(.journal-order, .reservation-card, .conversation-row, .personal-hero)',
 };
 const openingScenes = {
@@ -32,7 +32,7 @@ const scenes = {
 };
 
 const clamp = x => Math.max(0, Math.min(1, x));
-const units = { zoom: '', width: '', shift: '%', pin: 'px', dim: '', progress: '' };
+const units = { inset: '%', zoom: '', width: '', shift: '%', pin: 'px', dim: '', progress: '' };
 
 // A missing (or unavailable) site preference means scroll effects are on.
 export const motionKey = 'campus-web-photo-motion';
@@ -47,6 +47,11 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
   const travel = clamp(entered / (viewport + height));
   const center = clamp(travel * 2);
   const exit = clamp(-top / height);
+  // Use the nearest viewport edge. The middle of the page always shows the
+  // complete photo, including in frames taller than the available screen.
+  const span = Math.max(1,Math.min(viewport * .36, height * .85));
+  const edge = 1 - clamp(Math.min(entered, top + height) / span);
+  const inset = (narrow ? 6 : 11) * edge * edge;
   switch (kind) {
     case 'accountTitle': {
       const distance = Math.max(1, top + scrollY + height);
@@ -54,7 +59,7 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     }
     case 'composePhoto': {
       const opening = clamp(entered / Math.max(1, narrow ? Math.min(viewport * .52, height) : viewport * .75));
-      return {zoom: .82 + .18 * opening - .14 * exit, width: 1 + .24 * exit};
+      return {inset, zoom: .82 + .18 * opening - .14 * exit, width: 1 + .24 * exit};
     }
     case 'indexRow': {
       const extent = Math.max(1,Math.min(viewport * .32, height * 1.35));
@@ -72,7 +77,7 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
     case 'accountRow': {
       const span = Math.min(viewport * .32, height * 1.65);
       const reveal = clamp(Math.min(entered, top + height) / Math.max(1, span));
-      return { zoom: .8 + .2 * reveal };
+      return { progress: clamp(entered / Math.max(1, span)), zoom: .8 + .2 * reveal };
     }
     case 'cover': {
       const open = clamp(scrollY / Math.max(1, scrollY + top));
@@ -99,13 +104,13 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
         pin, dim: clamp(2.6 * pin / viewport) };
     }
     case 'article':
-      return { zoom: .8 + .2 * center };
+      return { inset, zoom: .8 + .2 * center };
     case 'thumb':
       return { zoom: .86 + .14 * clamp(entered / Math.min(viewport / 3, height * 1.5)) };
     case 'card':
-      return { zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
+      return { inset, zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };
     case 'gallery':
-      return { width: 1 - (narrow ? .1 : .16) * (1 - center), zoom: 1 + .18 * exit };
+      return { inset, width: 1 - (narrow ? .1 : .16) * (1 - center), zoom: 1 + .18 * exit };
   }
 }
 

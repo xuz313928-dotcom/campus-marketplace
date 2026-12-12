@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "0ae51b1a-24bb-44e1-8116-d3b1fe86a234",
-  "verifiedAt": "2026-12-12T11:49:10.340Z",
+  "deploymentId": "46a527a5-0056-4b99-adca-692e2a8da1ed",
+  "verifiedAt": "2026-12-12T12:19:37.415Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "fedd93bd77515bc0f9beaa086bad5ef4260e3b572a87069533f5f25d8fbaba43",
-  "staticAssetFiles": 762,
-  "staticAssetBytes": 29566674,
+  "staticAssetFiles": 757,
+  "staticAssetBytes": 29598255,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -6337,6 +6337,14 @@
     "frontendTestsPassed": 1045,
     "publicHashChecksPassed": 6,
     "diagramAssetChecksPassed": 16,
+    "bindingsPreserved": 12,
+    "workerUnchanged": true
+  },
+  "readingRelease": {
+    "versionId": "32fe8301-ec43-44db-a73d-60c209cb7e74",
+    "frontendTestsPassed": 1047,
+    "publicHashChecksPassed": 6,
+    "readingAssetChecksPassed": 22,
     "bindingsPreserved": 12,
     "workerUnchanged": true
   }

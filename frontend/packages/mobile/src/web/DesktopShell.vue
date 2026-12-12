@@ -24,12 +24,27 @@
       <a v-if="experience==='auth'" class="web-auth-home" href="#/" @click.prevent="navigate('/pages/home/index')">返回集市 </a>
       <ElButton v-else-if="!auth.accessToken" text class="web-login" @click="navigate('/pages/auth/index')">登录 / 注册</ElButton>
     </div>
-    <div class="web-nav-wrap" @mouseleave="menuOpen=false" @focusout="menuFocusOut"><nav class="web-nav" aria-label="网站主导航">
-      <a v-for="link in webLinks" :key="link.path" :href="'#'+link.path" :class="['web-nav-link',section===link.section&&'is-current']" :aria-current="section===link.section?'page':undefined" @mouseenter="menuOpen=false" @click.prevent="navigate(link.path,link.private)"><span class="web-link-label"><span>{{link.label}}</span><span aria-hidden="true">{{link.label}}</span></span></a>
+    <div class="web-nav-wrap" @focusout="menuFocusOut" @keydown.esc="closeCategories"><nav class="web-nav" aria-label="网站主导航">
+      <a v-for="link in webLinks" :key="link.path" :href="'#'+link.path" :class="['web-nav-link',section===link.section&&'is-current']" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)"><span class="web-link-label"><span>{{link.label}}</span><span aria-hidden="true">{{link.label}}</span></span></a>
       <span class="web-nav-divider" aria-hidden="true"/>
-      <button class="web-categories-trigger" :aria-expanded="menuOpen" aria-controls="web-category-menu" role="button" tabindex="0" @keydown.enter.space.prevent="menuOpen=!menuOpen" @click="menuOpen=!menuOpen">全部分类 </button>
-      <a class="web-nav-support" href="#/pages/assistant/index" :aria-current="section==='help'?'page':undefined" @mouseenter="menuOpen=false" @click.prevent="navigate('/pages/assistant/index')"><span class="web-link-label">助手与客服</span></a>
-    </nav><div v-show="menuOpen" id="web-category-menu" class="web-category-menu"><div class="web-category-menu-inner"><div><h2>按分类逛逛</h2><div class="web-category-menu-grid"><a v-for="category in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))"><img v-if="category.iconUrl||categoryArtwork(category.name)" :src="media(category.iconUrl||categoryArtwork(category.name))" alt=""/><span>{{category.name}}</span></a></div></div><a class="web-menu-editorial" href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')"><img :src="media(navigationArtwork)" alt="校园生活与闲置物品"/><span>校园生活 </span></a></div></div></div>
+      <button class="web-categories-trigger" :aria-expanded="menuOpen" aria-controls="web-category-menu" role="button" tabindex="0" @keydown.enter.space.prevent="menuOpen=!menuOpen" @click="menuOpen=!menuOpen"><span>全部分类</span><span class="category-toggle-mark" aria-hidden="true"/></button>
+      <a class="web-nav-support" href="#/pages/assistant/index" :aria-current="section==='help'?'page':undefined" @click.prevent="navigate('/pages/assistant/index')"><span class="web-link-label">助手与客服</span></a>
+    </nav>
+    <div v-show="menuOpen" id="web-category-menu" class="web-category-menu">
+      <div class="web-category-menu-inner">
+        <div class="category-directory-intro">
+          <h2 id="category-directory-title">全部分类</h2>
+          <a href="#/pages/search/index" @click.prevent="navigate(catalogPath())">浏览全部商品</a>
+        </div>
+        <nav v-if="navigationCategories.length" class="web-category-menu-grid" aria-labelledby="category-directory-title">
+          <a v-for="(category,index) in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))">
+            <span aria-hidden="true">{{String(index+1).padStart(2,'0')}}</span>{{category.name}}
+          </a>
+        </nav>
+        <a v-else href="#/pages/home/categories" @click.prevent="navigate('/pages/home/categories')">查看分类目录</a>
+      </div>
+    </div>
+    </div>
   </header>
   <ElDrawer v-model="mobileMenuOpen" direction="ttb" size="100%" class="web-mobile-menu campus-directory"
     modal-class="directory-mask" :show-close="false" destroy-on-close>
@@ -106,8 +121,6 @@ const MessageWelcome=defineAsyncComponent(()=>import('./MessageWelcome.vue'));
 const LoginPrompt=defineAsyncComponent(()=>import('./LoginPrompt.vue'));
 import {loginPromptEvent,loginPromptTarget} from '../lib/login-prompt.mjs';
 import {catalogPath,leafCategories} from './department.mjs';
-import {categoryArtwork} from '../lib/category-artwork.mjs';
-import menuArtwork from './assets/editorial-style.webp';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
 watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
@@ -130,8 +143,19 @@ onBeforeUnmount(()=>{delete document.documentElement.dataset.photoMotion;});
 const menuOpen=ref(false),mobileMenuOpen=ref(false),navigationCategories=ref([]),showBackTop=ref(false);
 function updateBackTop(){showBackTop.value=window.scrollY>window.innerHeight*.65;}
 const mobileLinks=webLinks.filter(link=>['home','catalog','messages','account'].includes(link.section)).map(link=>({...link,label:({home:'首页',catalog:'集市',messages:'消息',account:'我的'})[link.section],icon:({home:House,catalog:Shop,messages:ChatDotRound,account:User})[link.section]}));
-const navigationArtwork=computed(()=>sitePresentation.banners.find(item=>item.placement==='FEATURE')?.imageUrl||menuArtwork);
 async function loadNavigation(){try{navigationCategories.value=leafCategories(await loadCategoryTree());}catch{navigationCategories.value=[];}}
+function closeCategories(event){
+ if(menuOpen.value)event.currentTarget.querySelector('.web-categories-trigger')?.focus();
+ menuOpen.value=false;
+}
+function dismissCategories(event){
+ if(!event.target.closest('.web-nav-wrap'))menuOpen.value=false;
+}
+watch(menuOpen,open=>{
+ if(open)document.addEventListener('pointerdown',dismissCategories);
+ else document.removeEventListener('pointerdown',dismissCategories);
+});
+onBeforeUnmount(()=>document.removeEventListener('pointerdown',dismissCategories));
 function menuFocusOut(event){if(!event.currentTarget.contains(event.relatedTarget))menuOpen.value=false;}
 const keyword=ref(''),route=ref(webRoute(window.location.hash,pagesConfig.pages));
 const currentTarget=ref(webTarget(window.location.hash));

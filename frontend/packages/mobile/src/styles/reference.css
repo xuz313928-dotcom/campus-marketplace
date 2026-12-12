@@ -144,7 +144,7 @@ html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scrol
  html:is(.campus-web,.campus-mobile) #app .community-page .community-feed{padding:0 3.75vw!important}
  html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="index"]) .page-heading-edition.is-long{font-size:12vw!important}
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="index"] .page-heading-actions{top:calc(var(--reference-title-size) * 1.15);left:0;justify-content:flex-end}
- html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="form"]){width:92.5vw!important;margin-top:calc(35.89744vw - var(--reference-chrome))!important}
+ html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="form"]){width:calc(100% - 32px)!important;margin-top:32px!important}
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="form"]{margin-bottom:15vw!important;align-items:flex-start!important;flex-wrap:wrap!important;padding-bottom:12px!important}
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="form"] .page-heading-copy{flex-direction:column!important;align-items:flex-start!important;gap:4px!important}
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="form"] .page-heading-edition{font-size:9vw!important}
