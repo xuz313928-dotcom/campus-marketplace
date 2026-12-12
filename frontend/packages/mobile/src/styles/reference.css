@@ -44,14 +44,8 @@ html.campus-mobile .page :is(.settings-section,.form-section,.publish-section){p
 html.campus-mobile .page .section-heading{font-size:21px;font-weight:400;margin-bottom:24px}
 html.campus-mobile .page .form-field{margin:24px 0!important}
 html.campus-mobile .page .field-heading{margin-bottom:12px}
-html.campus-mobile .page :is(.account-row,.personal-service-links>:is(button,uni-button),.personal-trade-links>:is(button,uni-button)){padding:18px 0;border-bottom:1px solid var(--brand-line);font-size:15px}
-html.campus-mobile .page.personal-page{padding:0 20px 40px;background:#fff}
-html.campus-mobile .page .personal-hero{margin:0 -20px 36px;padding:36px 24px;background:var(--brand-canvas)!important;border-radius:0!important}
-html.campus-mobile .page .personal-name{font-family:var(--reference-display);font-size:38px;font-weight:400;line-height:1.3}
-html.campus-mobile .page :is(.personal-avatar,.conversation-avatar){background:var(--brand-accent-soft);color:var(--brand-accent)}
-html.campus-mobile .page .personal-content-tab{font-size:18px;font-weight:400}
-html.campus-mobile .page :is(.personal-services,.personal-trade-overview){padding:28px 0;background:transparent;border-top:1px solid var(--brand-line)}
-html.campus-mobile .page :is(.personal-section-heading h2,.personal-services h2){font-size:23px;font-weight:400}
+html.campus-mobile .page .account-row{padding:18px 0;border-bottom:1px solid var(--brand-line);font-size:15px}
+html.campus-mobile .page .conversation-avatar{background:var(--brand-accent-soft);color:var(--brand-accent)}
 html.campus-mobile .page.messages-page{padding:24px 20px!important}
 html.campus-mobile .page .conversation-row{padding:24px 0!important;border:0;border-bottom:1px solid var(--brand-line);background:transparent}
 html.campus-mobile .page .conversation-name{font-size:18px}
@@ -150,8 +144,6 @@ html:is(.campus-web,.campus-mobile) #app [data-scroll-reveal="image"][data-scrol
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="form"] .page-heading-edition{font-size:9vw!important}
  html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="form"] .page-heading-title{font-size:14px!important}
  html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="form"]) :is(.settings-section,.information-card,.form-section,.publish-section){width:100%!important;margin-bottom:44px!important}
- html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="visual"]) :is(.personal-collection,.personal-trade-overview,.personal-services,.personal-sync){margin-left:3.75vw!important;margin-right:3.75vw!important}
- html:is(.campus-web,.campus-mobile) #app .page .personal-hero{margin:0 0 60px!important;border-radius:0!important;padding:40px 6vw!important}
 }
 @media(prefers-reduced-motion:reduce){
  .edition-letter{animation:none!important;transform:none!important}
@@ -183,7 +175,7 @@ html:is(.campus-web,.campus-mobile) #app .page .page-heading[data-page-kind="ind
 html:is(.campus-web,.campus-mobile) #app .selling-page .publications-panel{position:static!important;background:transparent!important;padding:0!important}
 html:is(.campus-web,.campus-mobile) #app .page:has(.page-heading[data-page-kind="index"]) :is(.notification-card,.refund-card,.review-card,.case-card,.journal-order,.reservation-card){background:transparent!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--brand-line)!important}
 
-html:is(.campus-web,.campus-mobile) #app .page.market-categories .market-category{background:transparent!important;border:0!important;border-bottom:1px solid var(--brand-line)!important;border-radius:0!important;box-shadow:none!important;min-height:88px!important;padding:20px 0!important}
+html:is(.campus-web,.campus-mobile) #app .page.market-categories .market-category{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:88px!important;padding:20px 0!important}
 html:is(.campus-web,.campus-mobile) #app .page.market-categories .market-category-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8vw}
 html:is(.campus-web,.campus-mobile) #app .page.market-categories .category-name{font-size:16px!important;font-weight:400!important}
 html:is(.campus-web,.campus-mobile) #app .page .publication-count{font-size:14px!important}

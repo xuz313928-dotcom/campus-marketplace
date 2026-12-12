@@ -17,7 +17,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet
 
 #app .page.account-sheet .edition-letter-mask {padding-bottom: .22em; margin-bottom: -.22em}
 #app .account-sheet .page-heading-edition {font-family:Forum,serif !important; letter-spacing:0; scale: var(--photo-zoom,1); transform-origin: center}
-#app .account-sheet :is(.personal-avatar,.conversation-avatar,.journal-order-image,.reservation-thumb) {
+#app .account-sheet :is(.conversation-avatar,.journal-order-image,.reservation-thumb) {
   scale: var(--photo-zoom,1);
 }
 #app .account-sheet .mine-product-image {scale: var(--photo-zoom,1)}
@@ -102,21 +102,6 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-index
 #app .account-sheet .conversation-preview {margin-top:4px}
 #app .account-sheet .conversation-name {font-weight:500}
 
-/* Profile page: identity and publications share a column with service links
-   aligned to their right, like the profile page of the reference. */
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-hero {
-  padding:0 0 30px !important; margin:0 0 26px !important; background:transparent !important;
-  border:0 !important; border-bottom:1px solid var(--brand-line) !important; border-radius:0;
-}
-#app .page.account-sheet.personal-page .personal-hero-copy {display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; gap:12px 20px; align-items:center}
-#app .page.account-sheet.personal-page .personal-avatar {
-  width:clamp(76px,9vw,134px); height:auto; aspect-ratio:1; border-radius:0;
-  color:var(--brand-accent); background:var(--brand-accent-soft); font-size:36px;
-}
-#app .page.account-sheet.personal-page .personal-identity {min-width:0; justify-self:start}
-#app .page.account-sheet.personal-page .personal-credit {grid-area:1 / 2; margin:0; min-height:44px; color:var(--brand-accent-ink)}
-#app .page.account-sheet.personal-page .personal-bio {grid-column:1/-1; overflow-wrap:anywhere}
-#app .page.account-sheet.personal-page .personal-collection {min-width:0; margin:0; border:0}
 #app .account-sheet .mine-goods-grid {gap:32px 20px}
 #app .page.account-sheet :is(.mine-product,.mine-product-cover,.mine-product-image,.post-card-media) {border-radius:0 !important}
 @media (min-width:900px) {
@@ -124,14 +109,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet
     display:grid !important; align-items:start; column-gap:var(--gutter); row-gap:0; align-content:start;
     grid-template-columns:var(--rail) minmax(0,1fr) !important;
   }
-  html.campus-web[data-web-page] body #app .page.personal-page.account-sheet {
-    grid-template-columns:minmax(0,1fr) var(--rail) !important;
-    padding-inline: max(5vw, (100% - 1300px) / 2) !important;
-  }
-  html.campus-web[data-web-page] body #app .page.account-sheet.personal-page
-    :is(.personal-hero,.personal-collection,.personal-sync,.personal-trade-overview) {grid-column:1; grid-row:auto}
-  html.campus-web[data-web-page] body #app .page.account-sheet.personal-page .personal-services {grid-column:2; grid-row:1 / span 4}
-  #app .account-sheet :is(.personal-services,.hub-switch,.journal-controls) {
+  #app .account-sheet :is(.hub-switch,.journal-controls) {
     position:sticky; top:var(--pin-top); align-self:start;
     max-height:calc(100svh - var(--pin-top) - 12px); overflow:auto;
   }
@@ -145,7 +123,6 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet
   #app .account-sheet .journal-controls .status-select {width:100%; margin-top:15px}
   #app .account-sheet .message-reservations,.account-sheet .hub-login {grid-column:2}
   #app .account-sheet .mine-goods-grid {grid-template-columns: repeat(3,minmax(0,1fr)) !important}
-  #app .account-sheet .personal-service-links uni-button {justify-content:flex-start; text-align:left}
 }
 @media (max-width:899px) {
   html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet {
@@ -177,16 +154,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet
   #app .account-sheet .journal-order .journal-order-date {font-size:13px !important}
   #app .account-sheet .reservation-main {gap:14px}
   #app .account-sheet .reservation-footer {margin-left:calc(var(--row-photo) + 14px); flex-wrap:wrap}
-  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page
-    :is(.personal-collection,.personal-sync,.personal-services,.personal-trade-overview) {margin-inline:0 !important}
-  #app .page.account-sheet.personal-page .personal-hero-copy {display:flex; flex-direction:column; align-items:flex-start; gap:6px}
-  #app .page.account-sheet.personal-page .personal-avatar {width:72px; font-size:26px}
-  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-name {font-size:clamp(24px,6.4vw,34px) !important}
-  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-bio {margin:10px 0 0 !important}
-  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.account-sheet.personal-page .personal-content-tab {font-size:18px !important}
-  #app .account-sheet .personal-collection-nav {gap:16px}
   #app .account-sheet .mine-goods-grid {gap:24px 12px;grid-template-columns:repeat(2,minmax(0,1fr)) !important}
-  html.campus-web[data-web-page] body #app .page.account-sheet .personal-service-links {display:grid !important;grid-template-columns:1fr 1fr;gap:0 16px}
 }
 @media (hover:hover) and (pointer:fine) {
   #app .account-sheet :is(.mine-product-image,.reservation-thumb uni-image,.journal-order-image > div) {

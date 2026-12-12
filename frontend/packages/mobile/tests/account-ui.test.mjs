@@ -55,11 +55,11 @@ test('个人中心刷新某项失败时清空对应旧数据，保留另一项�
    if(refreshing&&path===failedPath)throw Error('本次读取失败');
    return path==='/users/profile'?{username:refreshing?'current':'previous'}:{creditScore:refreshing?81:70};
   }},'load,profile,credit,profileError,creditError,creditScoreText,loading');
-  await h.load();assert.equal(h.profile.value.username,'previous');assert.equal(h.creditScoreText.value,'70.0');
+  await h.load();assert.equal(h.profile.value.username,'previous');assert.equal(h.creditScoreText.value,'70.00');
   refreshing=true;await h.load();
   if(failedPath==='/users/profile'){
    assert.equal(Object.keys(h.profile.value).length,0);assert.equal(h.profileError.value,'本次读取失败');
-   assert.equal(h.creditScoreText.value,'81.0');assert.equal(h.creditError.value,'');
+   assert.equal(h.creditScoreText.value,'81.00');assert.equal(h.creditError.value,'');
   }else{
    assert.equal(h.credit.value,null);assert.equal(h.creditScoreText.value,'');assert.equal(h.creditError.value,'本次读取失败');
    assert.equal(h.profile.value.username,'current');assert.equal(h.profileError.value,'');
@@ -74,7 +74,7 @@ test('个人资料返回空值、数组或非对象时显示错误并清空旧�
   const h=page('mine/index.vue',{request:async path=>path==='/users/profile'?response:{creditScore:50}},'load,profile,profileError,creditScoreText,loading');
   await h.load();response=invalid;await h.load();
   assert.equal(Object.keys(h.profile.value).length,0);assert.ok(h.profileError.value);
-  assert.equal(h.creditScoreText.value,'50.0');assert.equal(h.loading.value,false);
+  assert.equal(h.creditScoreText.value,'50.00');assert.equal(h.loading.value,false);
  }
 });
 
@@ -82,7 +82,7 @@ test('信用接口缺少有效分数时清空旧信用并提示错误，不显�
  for(const invalid of [null,[],{}, {creditScore:''},{creditScore:'not-a-score'},{creditScore:-1},{creditScore:101},{creditScore:Infinity},{creditScore:false}]){
   let response={creditScore:80};
   const h=page('mine/index.vue',{request:async path=>path==='/users/profile'?{username:'current'}:response},'load,credit,creditError,creditScoreText,profile,loading');
-  await h.load();assert.equal(h.creditScoreText.value,'80.0');response=invalid;await h.load();
+  await h.load();assert.equal(h.creditScoreText.value,'80.00');response=invalid;await h.load();
   assert.equal(h.credit.value,null);assert.equal(h.creditScoreText.value,'');assert.ok(h.creditError.value);
   assert.equal(h.profile.value.username,'current');assert.equal(h.loading.value,false);
  }
@@ -93,11 +93,11 @@ test('个人中心信用分只格式化有限的0至100分，真实零分与缺�
  for(const value of [null,undefined,'','  ','NaN','Infinity',NaN,Infinity,-Infinity,-0.1,100.1,true,false,{},[]]){
   h.credit.value={creditScore:value};assert.equal(h.creditScoreText.value,'',String(value));
  }
- for(const [value,expected] of [[0,'0.0'],['0','0.0'],[50,'50.0'],['85.25','85.3'],[100,'100.0']]){
+ for(const [value,expected] of [[0,'0.00'],['0','0.00'],[50,'50.00'],['85.25','85.25'],[65.66,'65.66'],[100,'100.00']]){
   h.credit.value={creditScore:value};assert.equal(h.creditScoreText.value,expected);
  }
- h.credit.value={bayesianScore:62.5,creditScore:90};assert.equal(h.creditScoreText.value,'62.5');
- h.credit.value={bayesianScore:null,creditScore:77};assert.equal(h.creditScoreText.value,'77.0');
+ h.credit.value={bayesianScore:62.5,creditScore:90};assert.equal(h.creditScoreText.value,'62.50');
+ h.credit.value={bayesianScore:null,creditScore:77};assert.equal(h.creditScoreText.value,'77.00');
 });
 
 test('头像地址变化同步清除失败状态，新头像可重新加载',()=>{
@@ -359,8 +359,8 @@ test('我的页面下拉刷新读真实资料与信用，失败也停止刷新�
  const stopped=[],pending=deferred();let loading=false;
  const h=page('mine/index.vue',{uni:{stopPullDownRefresh:()=>stopped.push(true)},request:async path=>loading?pending.promise:path==='/users/profile'?{username:'current'}:{creditScore:80}},'profile,credit,creditScoreText');
  await h.hooks.show();loading=true;const pull=h.hooks.pull();h.hooks.hide();assert.equal(stopped.length,1);
- pending.resolve({username:'late',creditScore:99});await pull;assert.equal(h.profile.value.username,'current');assert.equal(h.creditScoreText.value,'80.0');assert.equal(stopped.length,1);
- loading=false;await h.hooks.show();await h.hooks.pull();assert.equal(stopped.length,2);assert.equal(h.creditScoreText.value,'80.0');
+ pending.resolve({username:'late',creditScore:99});await pull;assert.equal(h.profile.value.username,'current');assert.equal(h.creditScoreText.value,'80.00');assert.equal(stopped.length,1);
+ loading=false;await h.hooks.show();await h.hooks.pull();assert.equal(stopped.length,2);assert.equal(h.creditScoreText.value,'80.00');
 });
 
 

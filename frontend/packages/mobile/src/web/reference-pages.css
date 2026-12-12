@@ -51,20 +51,6 @@ html.campus-web[data-web-page] #app .search-page .goods-photo-wrap{border-radius
 html.campus-web[data-web-page] #app .search-page .catalogue-results-bar{background:transparent!important;padding:0 0 24px;margin:0 0 24px;border-bottom:1px solid var(--brand-line)}
 html.campus-web[data-web-page] #app .page :is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab,.record-tabs :is(button,uni-button)){border-radius:0!important;background:transparent!important;font-weight:400!important}
 html.campus-web[data-web-page] #app .page :is(.is-active,.is-selected,.selected):is(.catalogue-order-button,.journal-role,.journal-filter,.hub-switch-tab,.inbox-tab){color:var(--brand-accent)!important;box-shadow:inset 0 -1px var(--brand-accent)}
-html.campus-web[data-web-page] #app .page.personal-page{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 80px}
-html.campus-web[data-web-page] #app .personal-page>.page-heading{grid-column:1/-1}
-html.campus-web[data-web-page] #app .personal-page .personal-hero{grid-column:1/-1;margin:0 0 64px!important;padding:48px!important;border-radius:0!important;background:var(--brand-canvas)!important;border:0!important;min-height:0!important}
-html.campus-web[data-web-page] #app .personal-page .personal-name{font-family:var(--reference-display);font-size:clamp(38px,4.4vw,64px)!important;line-height:1.25;font-weight:400!important}
-html.campus-web[data-web-page] #app .personal-page .personal-avatar{width:90px;height:90px;background:var(--brand-accent-soft);color:var(--brand-accent)}
-html.campus-web[data-web-page] #app .personal-page .personal-collection{grid-column:2;grid-row:3;margin:0;padding:0;border:0}
-html.campus-web[data-web-page] #app .personal-page .personal-services{grid-column:1;grid-row:3/5;padding:0!important;margin:0!important;border:0;background:transparent}
-html.campus-web[data-web-page] #app .personal-page .personal-services h2{font-size:17px!important;font-weight:400;margin:0 0 22px}
-html.campus-web[data-web-page] #app .personal-page .personal-service-links{display:flex!important;flex-direction:column;gap:0}
-html.campus-web[data-web-page] #app .personal-page .personal-service-links>:is(button,uni-button){min-height:54px;padding:14px 0!important;font-size:14px!important;border-bottom:1px solid var(--brand-line);border-radius:0;background:transparent}
-html.campus-web[data-web-page] #app .personal-page .personal-trade-overview{grid-column:2;grid-row:4;padding:40px 0 0!important;margin:40px 0 0!important;border-top:1px solid var(--brand-line);background:transparent}
-html.campus-web[data-web-page] #app .personal-page .personal-section-heading h2{font:400 25px/1.4 var(--reference-display)}
-html.campus-web[data-web-page] #app .personal-page .personal-content-tab{font-size:22px!important;font-weight:400!important}
-html.campus-web[data-web-page] #app .personal-page .personal-order-shortcuts{background:var(--brand-canvas);border-radius:0;padding:24px 8px}
 html.campus-web[data-web-page] #app .page.messages-page{min-height:calc(100vh - 260px)}
 html.campus-web[data-web-page] #app .messages-page :is(.hub-switch,.inbox-panel,.inbox-toolbar){border-radius:0;background:transparent;box-shadow:none}
 html.campus-web[data-web-page] #app .messages-page .hub-switch{padding:0 0 20px;border-bottom:1px solid var(--brand-line)}
@@ -151,13 +137,6 @@ html.campus-web[data-web-page] :is(.el-dialog,.el-drawer){border-radius:2px}
  html.campus-web[data-web-page] #app .search-page .catalogue-title{font-size:14px!important;max-width:45%;text-align:right}
  html.campus-web[data-web-page] #app .search-page .search-header{display:block;margin-bottom:24px}
  html.campus-web[data-web-page] #app .search-page .search-goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:28px 16px!important}
- html.campus-web[data-web-page] #app .page.personal-page{display:block}
- html.campus-web[data-web-page] #app .personal-page .personal-hero{margin:0 -20px 36px!important;padding:32px 24px!important}
- html.campus-web[data-web-page] #app .personal-page .personal-name{font-size:36px!important}
- html.campus-web[data-web-page] #app .personal-page .personal-avatar{width:72px;height:72px}
- html.campus-web[data-web-page] #app .personal-page .personal-services{margin-top:36px!important;padding-top:28px!important;border-top:1px solid var(--brand-line)}
- html.campus-web[data-web-page] #app .personal-page .personal-service-links{display:grid!important;grid-template-columns:1fr 1fr;gap:0 20px}
- html.campus-web[data-web-page] #app .personal-page .personal-trade-overview{margin-top:36px!important}
  html.campus-web[data-web-page] #app .page :is(.notification-card,.journal-order,.refund-card,.review-card,.case-card){padding:22px 0!important}
  html.campus-web[data-web-page] #app .profile-edit-page .settings-section{margin-bottom:40px!important}
  html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:block;padding:32px 24px!important;margin-bottom:32px}
@@ -179,9 +158,8 @@ html.campus-web #campus-desktop-shell .web-header-main>.el-dropdown{flex:0 0 aut
 html.campus-web[data-web-page] #app .goods-card :is(.goods-photo-wrap,.goods-photo){border-radius:0!important}
 
 html.campus-web[data-web-page] #app .page:is(.profile-edit-page,.listing-editor,.story-editor,.aftercare-page,.messages-page,.trust-page){display:block!important}
-html.campus-web[data-web-page] #app .page.personal-page{display:grid!important;grid-template-columns:190px minmax(0,1fr)!important;align-items:start!important}
 html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:grid!important;grid-template-columns:1fr 1fr!important}
-@media(max-width:767px){html.campus-web[data-web-page] #app .page.personal-page,html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:block!important}}
+@media(max-width:767px){html.campus-web[data-web-page] #app .trust-page .credit-summary-card{display:block!important}}
 
 /* Continuous page backgrounds follow News; task forms follow Contact. */
 html.campus-web[data-web-page] body{background:#fff!important}

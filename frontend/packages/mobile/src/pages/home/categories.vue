@@ -16,12 +16,11 @@
     <StatePanel v-else-if="!categories.length" title="暂无分类" compact />
     <view v-else class="market-category-list">
       <button
-        v-for="(category,index) in categories" :key="category.id"
+        v-for="category in categories" :key="category.id"
         :class="['market-category', selectedId===String(category.id)&&'is-selected']"
         role="button" tabindex="0" :aria-label="category.name" :aria-pressed="selectedId===String(category.id)" :disabled="returning"
         @click="choose(category.id)" @keydown.enter.space.prevent="choose(category.id)"
       >
-        <text class="category-index" aria-hidden="true">{{String(index+1).padStart(2,'0')}}.</text>
         <view class="category-picture" aria-hidden="true"><CategoryThumbnail :category="category" /></view>
         <text class="category-name">{{category.name}}</text>
         <uni-icons v-if="selectedId===String(category.id)" type="checkmarkempty" :size="16" color="currentColor" />

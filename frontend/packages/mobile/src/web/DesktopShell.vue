@@ -30,7 +30,7 @@
       <button class="web-categories-trigger" :aria-expanded="menuOpen" aria-controls="web-category-menu" role="button" tabindex="0"
         @pointerenter="categories.enter($event.pointerType)" @pointerleave="categories.leave($event.pointerType)"
         @keydown.enter.space.prevent="categories.activate()" @keydown.down.prevent="focusCategories" @click="categories.activate()">
-        <span class="web-link-label"><span>全部分类</span><span aria-hidden="true">全部分类</span></span>
+        <span class="web-link-label">全部分类</span>
       </button>
       <a class="web-nav-support" href="#/pages/assistant/index" :aria-current="section==='help'?'page':undefined" @click.prevent="navigate('/pages/assistant/index')"><span class="web-link-label">助手与客服</span></a>
     </nav>
@@ -42,8 +42,8 @@
           <a href="#/pages/search/index" @click.prevent="navigate(catalogPath())">浏览全部商品</a>
         </div>
         <nav v-if="navigationCategories.length" class="web-category-menu-grid" aria-labelledby="category-directory-title">
-          <a v-for="(category,index) in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))">
-            <span aria-hidden="true">{{String(index+1).padStart(2,'0')}}</span>{{category.name}}
+          <a v-for="category in navigationCategories" :key="category.id" :href="'#'+catalogPath(category)" @click.prevent="navigate(catalogPath(category))">
+            {{category.name}}
           </a>
         </nav>
         <a v-else href="#/pages/home/categories" @click.prevent="navigate('/pages/home/categories')">查看分类目录</a>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCategoryMenu } from '../src/web/category-menu.mjs';
@@ -49,4 +50,15 @@ test('触屏点击切换，键盘展开不受之前的离开计时影响', t=>{
   assert.equal(open.value,true);
   menu.close();
   assert.equal(open.value,false);
+});
+
+test('导航和分类目录直接显示分类名，触发器只读一次', ()=>{
+  const source=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
+  const shell=source('web/DesktopShell.vue');
+  const trigger=shell.slice(shell.indexOf('class="web-categories-trigger"'),shell.indexOf('</button>',shell.indexOf('class="web-categories-trigger"')));
+  assert.equal(trigger.split('全部分类').length-1,1);
+  for(const template of [shell.slice(shell.indexOf('id="web-category-menu"'),shell.indexOf('</header>')),source('pages/home/categories.vue')]){
+    assert.match(template,/category[.]name/);
+    assert.doesNotMatch(template,/padStart|category-index/);
+  }
 });

@@ -1,40 +1,51 @@
 <template>
-  <view class="page personal-page account-studio account-sheet" :class="{'is-guest':!auth.accessToken}">
-    <PageHeader title="个人中心"/>
-    <view class="personal-hero">
-      <view class="personal-hero-copy">
-        <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
-          <view class="personal-avatar"><image v-if="auth.accessToken&&avatarSource&&!avatarFailed" :src="avatarSource" mode="aspectFill" @error="avatarFailed=true"/><text v-else>{{auth.accessToken?displayName.slice(0,1).toUpperCase():'你'}}</text></view>
-          <view class="personal-identity-copy"><text class="personal-eyebrow">{{auth.accessToken?'资料与设置 ':'欢迎来到校园集市'}}</text><text class="personal-name" role="heading" aria-level="1">{{displayName}}</text></view>
-        </button>
-        <text v-if="auth.accessToken&&profile.bio" class="personal-bio">{{profile.bio}}</text>
-        <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text></button>
-      </view>
-    </view>
-    <view v-if="profileError||creditError" class="personal-sync" role="status"><text>{{profileError||creditError}}</text><button role="button" tabindex="0" :disabled="loading" @click="load" @keydown.enter.space.prevent="load">重新加载</button></view>
-    <view v-if="auth.accessToken" class="personal-collection">
-      <view class="personal-collection-heading">
-        <view class="personal-collection-nav" role="tablist" aria-label="我的发布内容">
-          <button id="personal-goods-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='goods'" aria-controls="personal-content" :class="{'is-active':collectionTab==='goods'}" @click="showCollection('goods')" @keydown.enter.space.prevent="showCollection('goods')">我的闲置</button>
-          <button id="personal-works-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='works'" aria-controls="personal-content" :class="{'is-active':collectionTab==='works'}" @click="showCollection('works')" @keydown.enter.space.prevent="showCollection('works')">我的动态</button>
+  <view aria-label="个人中心" class="page personal-page account-studio account-sheet" :class="{'is-guest':!auth.accessToken}">
+    <view class="personal-profile">
+      <view class="personal-hero">
+        <view class="personal-landscape" aria-hidden="true"><image src="../../web/assets/campus-courtyard.webp" mode="aspectFill"/></view>
+        <view class="personal-hero-copy">
+          <button role="button" tabindex="0" class="personal-identity" :aria-label="auth.accessToken?'资料与设置':'登录 / 注册'" @click="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')" @keydown.enter.space.prevent="openPage(auth.accessToken?'/pages/mine/settings':'/pages/auth/index')">
+            <view class="personal-avatar"><image v-if="auth.accessToken&&avatarSource&&!avatarFailed" :src="avatarSource" mode="aspectFill" @error="avatarFailed=true"/><text v-else>{{auth.accessToken?displayName.slice(0,1).toUpperCase():'你'}}</text></view>
+            <text class="personal-eyebrow"><uni-icons v-if="auth.accessToken" type="gear" size="17" color="currentColor"/>{{auth.accessToken?'资料与设置':'欢迎来到校园集市'}}</text>
+            <text class="personal-name" role="heading" aria-level="1">{{displayName}}</text>
+          </button>
+          <text v-if="auth.accessToken&&profile.bio" class="personal-bio">{{profile.bio}}</text>
+          <button v-if="auth.accessToken" role="button" tabindex="0" class="personal-credit" @click="openPage('/pages/credit/index')" @keydown.enter.space.prevent="openPage('/pages/credit/index')"><uni-icons type="medal" size="18" color="currentColor"/><text>履约信用{{creditScoreText?' '+creditScoreText+' 分':''}}</text></button>
         </view>
-        <button role="button" tabindex="0" class="personal-manage" @click="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')" @keydown.enter.space.prevent="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')">{{collectionTab==='goods'?'管理发布':'发布动态'}}<uni-icons v-if="collectionTab!=='goods'" type="plusempty" size="16" color="currentColor"/></button>
       </view>
-      <view id="personal-content" role="tabpanel" :aria-labelledby="collectionTab==='goods'?'personal-goods-tab':'personal-works-tab'">
-        <MyPublicationsPanel v-if="collectionTab==='goods'" :active="pageVisible" showcase/>
-        <MyWorksPanel v-else :active="pageVisible" @open="openWork" @publish="openPage('/pages/community/publish')"/>
+      <view v-if="profileError||creditError" class="personal-sync" role="status"><text>{{profileError||creditError}}</text><button role="button" tabindex="0" :disabled="loading" @click="load" @keydown.enter.space.prevent="load">重新加载</button></view>
+      <view v-if="auth.accessToken" class="personal-services">
+        <h2>常用服务</h2>
+        <view class="personal-service-links">
+          <button role="button" tabindex="0" @click="openPage('/pages/mine/favorites')" @keydown.enter.space.prevent="openPage('/pages/mine/favorites')"><uni-icons type="star" size="20" color="currentColor"/>我的收藏</button>
+          <button role="button" tabindex="0" v-for="entry in serviceLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)"><uni-icons :type="entry.icon" size="20" color="currentColor"/>{{entry.label}}</button>
+        </view>
+        <button v-if="!webPortal" role="button" tabindex="0" class="mobile-account-logout" :disabled="logoutBusy" @click="logout" @keydown.enter.space.prevent="logout">退出登录</button>
       </view>
     </view>
-    <view class="personal-trade-overview">
-      <view class="personal-section-heading"><h2>我的交易</h2><button role="button" tabindex="0" @click="openPage('/pages/orders/index')" @keydown.enter.space.prevent="openPage('/pages/orders/index')">全部订单</button></view>
-      <view class="personal-order-shortcuts"><button role="button" tabindex="0" v-for="entry in orderShortcuts" :key="entry.status" @click="openPage('/pages/orders/index?role=buyer&status='+entry.status)" @keydown.enter.space.prevent="openPage('/pages/orders/index?role=buyer&status='+entry.status)"><uni-icons :type="entry.icon" size="25" color="currentColor"/><text>{{entry.label}}</text></button></view>
-      <view class="personal-trade-links"><button role="button" tabindex="0" v-for="entry in tradeLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view>
+    <view class="personal-workspace">
+      <view class="personal-trade-overview">
+        <view class="personal-section-heading"><h2>我的交易</h2><button role="button" tabindex="0" @click="openPage('/pages/orders/index')" @keydown.enter.space.prevent="openPage('/pages/orders/index')">全部订单</button></view>
+        <view class="personal-order-shortcuts"><button role="button" tabindex="0" v-for="entry in orderShortcuts" :key="entry.status" @click="openPage('/pages/orders/index?role=buyer&status='+entry.status)" @keydown.enter.space.prevent="openPage('/pages/orders/index?role=buyer&status='+entry.status)"><uni-icons :type="entry.icon" size="25" color="currentColor"/><text>{{entry.label}}</text></button></view>
+        <view class="personal-trade-links"><button role="button" tabindex="0" v-for="entry in tradeLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view>
+      </view>
+      <view v-if="auth.accessToken" class="personal-collection">
+        <view class="personal-collection-heading">
+          <view class="personal-collection-nav" role="tablist" aria-label="我的发布内容">
+            <button id="personal-goods-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='goods'" aria-controls="personal-content" :class="{'is-active':collectionTab==='goods'}" @click="showCollection('goods')" @keydown.enter.space.prevent="showCollection('goods')">我的闲置</button>
+            <button id="personal-works-tab" class="personal-content-tab" role="tab" tabindex="0" :aria-selected="collectionTab==='works'" aria-controls="personal-content" :class="{'is-active':collectionTab==='works'}" @click="showCollection('works')" @keydown.enter.space.prevent="showCollection('works')">我的动态</button>
+          </view>
+          <button role="button" tabindex="0" class="personal-manage" @click="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')" @keydown.enter.space.prevent="collectionTab==='goods'?openPublications():openPage('/pages/community/publish')">{{collectionTab==='goods'?'管理发布':'发布动态'}}<uni-icons v-if="collectionTab!=='goods'" type="plusempty" size="16" color="currentColor"/></button>
+        </view>
+        <view id="personal-content" role="tabpanel" :aria-labelledby="collectionTab==='goods'?'personal-goods-tab':'personal-works-tab'">
+          <MyPublicationsPanel v-if="collectionTab==='goods'" :active="pageVisible" showcase/>
+          <MyWorksPanel v-else :active="pageVisible" @open="openWork" @publish="openPage('/pages/community/publish')"/>
+        </view>
+      </view>
     </view>
-    <view v-if="auth.accessToken" class="personal-services"><h2>常用服务</h2><view class="personal-service-links"><button role="button" tabindex="0" @click="openPage('/pages/mine/favorites')" @keydown.enter.space.prevent="openPage('/pages/mine/favorites')">我的收藏</button><button role="button" tabindex="0" v-for="entry in serviceLinks" :key="entry.path" @click="openPage(entry.path)" @keydown.enter.space.prevent="openPage(entry.path)">{{entry.label}}</button></view><button v-if="!webPortal" role="button" tabindex="0" class="mobile-account-logout" :disabled="logoutBusy" @click="logout" @keydown.enter.space.prevent="logout">退出登录</button></view>
   </view>
 </template>
 <script setup>
-import PageHeader from '../../components/PageHeader.vue';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {preparePage} from '../../lib/page-intent.js';
 import MyPublicationsPanel from '../../components/MyPublicationsPanel.vue';
@@ -57,7 +68,7 @@ const openingPage=ref(false),pageVisible=ref(false),collectionTab=ref('goods');
 function showCollection(value){if(['goods','works'].includes(value))collectionTab.value=value;}
 function openWork(post){openPage('/pages/community/detail?id='+encodeURIComponent(post.id)+'&from=mine'+(post.videoUrl?'&autoplay=1':''));}
 const tradeLinks=[{label:'我卖出的',path:'/pages/orders/index?role=seller'},{label:'线下预约',path:'/pages/messages/index?section=reservations'},{label:'退款售后',path:'/pages/refunds/index'}];
-const serviceLinks=[{label:'浏览足迹',path:'/pages/mine/history'},{label:'系统通知',path:'/pages/notifications/index'},{label:'助手与客服',path:'/pages/assistant/index'},{label:'纠纷与申诉',path:'/pages/disputes/index'}];
+const serviceLinks=[{label:'浏览足迹',icon:'eye',path:'/pages/mine/history'},{label:'系统通知',icon:'notification',path:'/pages/notifications/index'},{label:'助手与客服',icon:'headphones',path:'/pages/assistant/index'},{label:'纠纷与申诉',icon:'info',path:'/pages/disputes/index'}];
 let visible=false,navigationVersion=0,pullVersion=0,pulling=false;
 const session=createPageSession(()=>pageAccount(auth));
 const accountActions=createPageSession(()=>pageAccount(auth));
@@ -67,7 +78,7 @@ watch(avatarSource,()=>{avatarFailed.value=false;},{flush:'sync'});
 const creditScoreText=computed(()=>{
   if(loading.value||creditError.value)return '';
   const number=creditNumber(credit.value?.bayesianScore??credit.value?.creditScore);
-  return number!==null&&number>=0&&number<=100?number.toFixed(1):'';
+  return number!==null&&number>=0&&number<=100?number.toFixed(2):'';
 });
 
 function openPage(path){
@@ -133,14 +144,86 @@ onShow(()=>{visible=true;pageVisible.value=true;navigationVersion++;openingPage.
 onPullDownRefresh(pullRefresh);onHide(leave);onBeforeUnmount(leave);
 </script>
 <style scoped>
-.personal-page.account-studio{width:100%;max-width:1180px;box-sizing:border-box;margin:0 auto;padding:24px 18px 40px;background:var(--brand-paper);color:var(--brand-ink)}
-.account-studio button{box-sizing:border-box;margin:0;line-height:1.5;border:0;border-radius:0;background:transparent;color:inherit;cursor:pointer}.account-studio button::after{border:0}.account-studio button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}.account-studio button:disabled{opacity:.55;cursor:default}
-.personal-page.account-studio .personal-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:0;padding:24px 0 32px;background:transparent;border-bottom:1px solid var(--brand-line);border-radius:0;color:var(--brand-ink)}
-.personal-page.account-studio .personal-hero-copy{display:block;min-width:0;padding:0}.personal-page.account-studio .personal-identity{display:flex;align-items:center;gap:20px;max-width:100%;min-height:76px;padding:0;margin:0!important;color:var(--brand-ink);text-align:left}.personal-page.account-studio .personal-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:88px;height:88px;border:0;border-radius:50%;overflow:hidden;background:var(--brand-accent);color:white;font-size:34px;font-weight:700}.personal-avatar image{width:100%;height:100%}.personal-identity-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.personal-eyebrow{font-size:15px;color:var(--brand-muted)}.personal-page.account-studio .personal-name{display:block;font-size:36px;font-weight:750;line-height:1.2;overflow-wrap:anywhere;color:var(--brand-ink)}
-.personal-page.account-studio .personal-bio{display:block;max-width:60ch;margin:18px 0 0;font-size:16px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--brand-muted)}.personal-page.account-studio .personal-credit{display:flex;align-items:center;gap:8px;min-height:44px;margin:10px 0 0;padding:0;background:transparent;border:0;border-radius:0;color:var(--brand-muted);font-size:15px}.personal-page.account-studio .personal-edit{display:flex;align-items:center;justify-content:center;flex:none;gap:8px;min-height:46px;padding:10px 20px;border:1px solid var(--brand-line);border-radius:999px;font-size:15px}
-.account-studio .personal-collection{margin-top:32px}.personal-collection-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;border-bottom:1px solid var(--brand-line)}.account-studio .personal-collection-nav{display:flex;gap:28px;min-width:0;min-height:62px;margin:0;border:0}.account-studio .personal-content-tab{position:relative;min-height:62px;padding:12px 0;font-size:23px;font-weight:600;color:var(--brand-muted);white-space:nowrap}.personal-content-tab.is-active{color:var(--brand-ink)}.personal-content-tab.is-active::before{position:absolute;content:'';height:3px;bottom:-1px;left:0;right:0;background:var(--brand-accent)}.account-studio .personal-manage{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 0;font-size:15px;white-space:nowrap}
-.account-studio .personal-trade-overview,.account-studio .personal-services{margin-top:56px;padding-top:32px;border-top:1px solid var(--brand-line)}.personal-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}.personal-section-heading h2,.personal-services h2{margin:0;font-size:24px;font-weight:650;line-height:1.5}.personal-section-heading>button{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px}.personal-order-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 0;background:var(--brand-canvas)}.personal-order-shortcuts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:84px;padding:10px 0;font-size:16px}.personal-trade-links,.personal-service-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}.personal-trade-links button,.personal-service-links button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:14px 0;border-bottom:1px solid var(--brand-line);font-size:16px;text-align:left}.personal-services h2{margin-bottom:16px}.account-studio .mobile-account-logout{min-height:44px;margin-top:24px;padding:8px 0;color:var(--brand-muted);font-size:15px}.personal-sync{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:var(--brand-danger);font-size:15px}.personal-sync button{min-height:44px;flex:none}
-@media(hover:hover){.account-studio button:hover{color:var(--brand-accent-ink)}.account-studio .personal-edit:hover{border-color:var(--brand-ink)}}
-@media(max-width:767px){.personal-page.account-studio .personal-hero{align-items:flex-start;padding:8px 0 24px;gap:12px}.personal-page.account-studio .personal-identity{gap:14px;min-height:64px}.personal-page.account-studio .personal-avatar{width:64px;height:64px;font-size:26px}.personal-page.account-studio .personal-name{font-size:28px}.personal-eyebrow{font-size:14px}.personal-page.account-studio .personal-edit{padding:8px 12px;min-height:44px;font-size:14px}.personal-edit :deep(.uni-icons){display:none}.personal-page.account-studio .personal-bio{font-size:15px;margin-top:16px}.personal-page.account-studio .personal-credit{font-size:14px;margin-top:6px}.account-studio .personal-collection{margin-top:20px}.account-studio .personal-collection-nav{gap:22px}.account-studio .personal-content-tab{font-size:20px;min-height:58px}.account-studio .personal-manage{font-size:14px;gap:3px}.personal-collection-heading{gap:10px;margin-bottom:20px}.account-studio .personal-trade-overview,.account-studio .personal-services{margin-top:36px;padding-top:24px}.personal-section-heading h2,.personal-services h2{font-size:22px}.personal-order-shortcuts{gap:0;padding:12px 0}.personal-order-shortcuts button{font-size:14px;min-height:76px}.personal-trade-links,.personal-service-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}.personal-trade-links button,.personal-service-links button{font-size:15px;min-height:58px}.personal-page.account-studio .mobile-account-logout{width:auto;background:transparent;border-radius:0;padding:8px 0}.personal-sync{flex-wrap:wrap}}
-@media(max-width:359px){.personal-page.account-studio{padding-left:16px;padding-right:16px}.personal-page.account-studio .personal-avatar{width:52px;height:52px}.personal-page.account-studio .personal-identity{gap:10px}.personal-page.account-studio .personal-name{font-size:24px}.personal-page.account-studio .personal-edit{padding:8px 10px}.account-studio .personal-content-tab{font-size:18px}.account-studio .personal-collection-nav{gap:18px}}
+.personal-page.account-studio {box-sizing:border-box;color:var(--brand-ink);background:white}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page.account-sheet {
+  width:100%!important;max-width:1340px!important;margin:0 auto!important;
+  padding:clamp(32px,4vw,68px) 40px 64px!important;min-height:0!important;
+  display:grid!important;grid-template-columns:minmax(250px,26%) minmax(0,1fr)!important;
+  gap:clamp(40px,6.4vw,100px);align-items:start
+}
+.personal-profile,.personal-workspace {min-width:0}
+.account-studio button {
+  display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+  min-height:44px;padding:0;margin:0;border:0;border-radius:0;background:none;
+  color:inherit;font-size:15px;line-height:1.5;cursor:pointer;transition:color .2s ease
+}
+.account-studio button::after {border:0}
+.account-studio button:focus-visible {outline:2px solid var(--brand-accent);outline-offset:2px}
+.account-studio button:disabled {opacity:.55;cursor:default}
+.personal-landscape {height:clamp(114px,9vw,150px);overflow:hidden;background:var(--brand-canvas)}
+.personal-landscape image {width:100%;height:100%;scale:var(--photo-zoom,1)}
+.personal-page .personal-identity {
+  width:100%;display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px;
+  margin-top:-34px;overflow:visible;text-align:left;position:relative
+}
+.personal-avatar {
+  box-sizing:border-box;display:grid;place-items:center;width:78px;height:78px;margin-left:12px;
+  border:4px solid white;border-radius:50%;overflow:hidden;color:var(--brand-accent);
+  background:var(--brand-accent-soft);font-size:28px;font-weight:650
+}
+.personal-avatar image {width:100%;height:100%}
+.personal-page .personal-eyebrow {display:flex!important;gap:6px;align-items:center;min-height:42px;font-size:14px;color:var(--brand-muted)}
+.personal-name {grid-column:1/-1;font-size:24px;font-weight:600;line-height:1.4;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.personal-bio {display:block;color:var(--brand-muted);font-size:14px;line-height:1.7;margin-top:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.personal-page .personal-credit {justify-content:flex-start;color:var(--brand-accent-ink);margin-top:4px;font-weight:500}
+.personal-sync {display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--brand-danger);font-size:15px}
+.personal-sync button {flex:none}
+.personal-services {border-top:1px solid var(--brand-line);margin-top:20px;padding-top:24px}
+.personal-service-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:12px}
+.personal-service-links button {justify-content:flex-start;gap:10px;min-height:48px}
+.personal-section-heading,.personal-collection-heading,.personal-collection-nav {display:flex;align-items:center;gap:24px}
+.personal-section-heading,.personal-collection-heading {justify-content:space-between;margin:0 0 14px;gap:8px}
+.personal-page h2,.personal-page .personal-content-tab {margin:0;font-size:21px;line-height:1.45;font-weight:600}
+.personal-page .personal-content-tab:not(.is-active) {font-weight:400;color:var(--brand-muted)}
+.personal-page .personal-content-tab.is-active {color:var(--brand-accent)}
+.personal-section-heading button,.personal-page .personal-manage {color:var(--brand-muted);font-size:14px}
+.personal-order-shortcuts,.personal-trade-links {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.personal-order-shortcuts {padding:12px 0;background:var(--brand-canvas)}
+.personal-order-shortcuts button {flex-direction:column;gap:10px;min-height:86px}
+.personal-trade-links {grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0}
+.personal-collection {border-top:1px solid var(--brand-line);margin-top:14px;padding-top:26px}
+.account-studio .mobile-account-logout {margin:16px auto 0;color:var(--brand-muted)}
+@media(hover:hover) {
+  .personal-page button:hover,.personal-page .personal-identity:hover .personal-eyebrow {color:var(--brand-accent)}
+}
+@media(max-width:899px) {
+  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page.account-sheet {
+    display:flex!important;flex-direction:column;gap:clamp(12px,2vh,22px);align-items:stretch;
+    padding:18px clamp(16px,5vw,36px) max(40px,env(safe-area-inset-bottom))!important
+  }
+  .personal-profile,.personal-workspace {display:contents}
+  .personal-services {order:1;margin-top:0;padding-top:20px}
+  .personal-landscape {height:clamp(68px,min(24vw,11vh),144px)}
+  .personal-avatar {width:68px;height:68px}
+  .personal-name {font-size:21px}
+  .personal-page .personal-identity {gap:4px;margin-top:-28px}
+  .personal-page .personal-credit {margin:0}
+  .personal-page h2,.personal-page .personal-content-tab {font-size:18px}
+  .personal-order-shortcuts {padding:6px 0}
+  .personal-order-shortcuts button,.personal-trade-links button {font-size:14px}
+  .personal-section-heading,.personal-collection-heading {margin-bottom:8px}
+  .personal-trade-links {padding:6px 0 0}
+  .personal-collection {padding-top:15px;margin:0}
+  .personal-collection :deep(.state-panel-empty) {
+    flex-direction:row;justify-content:space-between;text-align:left;gap:12px
+  }
+  .personal-collection :deep(.state-panel-empty .state-symbol) {display:none}
+  .personal-collection :deep(.state-panel-empty .state-action) {flex:none;margin:0}
+  .personal-collection :deep(.state-panel-empty .state-title) {font-size:16px!important;color:var(--brand-muted)}
+  .personal-collection-nav {gap:16px}
+}
+@media(max-width:899px) and (max-height:780px) {
+  .personal-order-shortcuts button {min-height:74px;gap:6px}
+  .personal-collection {padding-top:8px}
+}
 </style>

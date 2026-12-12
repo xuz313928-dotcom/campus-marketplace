@@ -65,14 +65,7 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .messages-page .inb
 html:is(.campus-web[data-web-page],.campus-mobile) body #app .messages-page .empty-title{font-size:22px!important;margin:16px 0 24px!important}
 
 /* The personal page uses the same quiet identity/content hierarchy, without a decorative banner. */
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-hero{padding:40px 24px!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-identity-copy{min-width:0;flex:1}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-name{white-space:normal!important;overflow-wrap:anywhere;line-height:1.45!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-bio{font-size:15px!important;line-height:1.8!important;margin-top:20px!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-eyebrow{font-size:14px!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-content-tab{font-size:22px!important;font-weight:400!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-collection .state-panel{min-height:0!important;padding:32px 0!important;margin:0!important}
-html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page :is(.personal-manage,.personal-credit,.personal-service-links,.personal-trade-links){font-size:15px!important}
+html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-collection .state-panel{min-height:0!important;padding:clamp(10px,3vw,32px) 0!important;margin:0!important}
 
 /* Credit remains evidence-first; the summary and ledger form two quiet columns on desktop. */
 @media(min-width:1000px){html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page{display:grid!important;grid-template-columns:320px minmax(0,1fr);gap:36px 64px;max-width:1180px!important;width:93.75%!important;margin:80px auto!important;padding:0!important}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-toolbar{grid-column:1/-1}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-summary-card{grid-column:1;grid-row:2;display:block!important;align-self:start;margin:0!important;padding:32px 24px!important}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-content{grid-column:2;grid-row:2/span 3;min-width:0}html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .credit-footer{grid-column:2}}
@@ -102,10 +95,6 @@ html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.trust-page .p
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-title{padding-right:8px;font-size:16px!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-footer{position:static;margin-top:8px!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page .journal-order-footer .journal-order-action{min-height:32px;font-size:14px!important}
- html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-hero{padding:36px 6vw!important;margin:0 0 36px!important}
- html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-name{font-size:28px!important}
- html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-collection{padding-top:0!important}
- html:is(.campus-web[data-web-page],.campus-mobile) body #app .page.personal-page .personal-content-tab{font-size:20px!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:has(.page-heading[data-page-kind="form"]) :is(.uni-easyinput__content,.uni-easyinput__content-textarea){border-radius:0!important;background:var(--brand-canvas)!important}
  html:is(.campus-web[data-web-page],.campus-mobile) body #app .page:has(.page-heading[data-page-kind="form"]) :is(input,textarea){font-size:16px!important;line-height:1.7!important}
 }
