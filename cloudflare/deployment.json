@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "6909bd30-afd4-4873-b72c-a5cf5827ba5c",
-  "verifiedAt": "2026-12-12T07:08:12.137Z",
+  "deploymentId": "477bb057-5e2f-4a7b-80db-a39d6feb40dd",
+  "verifiedAt": "2026-12-12T07:14:09.273Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -15,8 +15,8 @@
   },
   "vectorIndex": "campus-knowledge",
   "workerSha256": "6d0659f0e314666e700e1cadeb0b51021e1ba946c2a4854dcd723e4671a63ab5",
-  "staticAssetFiles": 733,
-  "staticAssetBytes": 25694614,
+  "staticAssetFiles": 725,
+  "staticAssetBytes": 25024535,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -100,7 +100,7 @@
   "desktopCatalogueBrowsesWithoutKeyword": true,
   "desktopPageCompositionDeployed": true,
   "currentBuildStaticAssetFiles": 353,
-  "currentBuildStaticAssetBytes": 16047965,
+  "currentBuildStaticAssetBytes": 16047830,
   "retainedVersionAssets": 408,
   "retainedAssetReleases": 4,
   "navigationChunkCompatibilityDeployed": true,
@@ -109,7 +109,7 @@
   "compiledH5ApiBindingFixed": true,
   "h5ApiImportBuildGuard": true,
   "navigationRegressionTestsPassed": 776,
-  "retainedAssetFiles": 380,
+  "retainedAssetFiles": 372,
   "registrationOrdinaryEmailEnabled": true,
   "registrationCaptchaRequired": true,
   "registrationInlineCodeFeedbackDeployed": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "5be7ede1-67a7-4a36-a3f1-8f01706d30a9",
+  "versionId": "e07df66d-1a37-4680-a9a3-7545920693d9",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -6160,5 +6160,14 @@
     "bindingsPreserved": 12,
     "adminUiChanged": false,
     "businessSubmissions": false
+  },
+  "decorativeDiagonalArrows": {
+    "removed": true,
+    "versionId": "e07df66d-1a37-4680-a9a3-7545920693d9",
+    "sharedWebAndH5": true,
+    "frontendTestsPassed": 1013,
+    "threeFrontendsBuilt": true,
+    "publicHashChecksPassed": 6,
+    "webLinkVisibleWithoutArrow": true
   }
 }

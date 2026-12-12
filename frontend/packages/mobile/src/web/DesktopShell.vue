@@ -48,7 +48,7 @@
       <nav class="web-footer-links" aria-label="页脚导航"><a href="#/pages/search/index" @click.prevent="navigate('/pages/search/index')">逛逛集市</a><a href="#/pages/community/index" @click.prevent="navigate('/pages/community/index')">校园动态</a><a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">帮助与客服</a></nav>
       <div class="web-footer-meta"><span class="web-footer-copyright">© {{new Date().getFullYear()}} {{sitePresentation.branding.siteName}}</span><button type="button" role="button" tabindex="0" @keydown.enter.prevent="top" @keydown.space.prevent="top" @click="top">回到顶部 <span aria-hidden="true">↑</span></button></div>
       <div class="web-footer-signature">
-        <div v-if="['home','catalog','community'].includes(section)||route.path==='/pages/goods/detail'" class="editorial-footer-invitation"><p>好物不散场。</p><a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">让你的闲置，遇见下一位主人 <span aria-hidden="true">↗</span></a></div>
+        <div v-if="['home','catalog','community'].includes(section)||route.path==='/pages/goods/detail'" class="editorial-footer-invitation"><p>好物不散场。</p><a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">让你的闲置，遇见下一位主人</a></div>
         <a class="web-footer-wordmark" href="#/" aria-label="校园集市首页" @click.prevent="navigate('/pages/home/index')"><img :src="media(sitePresentation.branding.logoUrl)" alt="" @error="$event.target.src='/static/branding/campus.svg'"/><span class="web-footer-brand-copy"><strong>{{sitePresentation.branding.siteName}}</strong><small>Campus Market</small></span></a>
       </div>
     </div>
