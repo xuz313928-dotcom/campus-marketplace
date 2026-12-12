@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 265" fill="none" stroke="#b52e39" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+ <title>校园钟楼与停在树下的单车</title>
+ <defs>
+  <pattern id="roof" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(28)">
+   <rect width="5" height="5" fill="#ffd8ce" stroke="none"/>
+   <path d="M1 0v5" stroke-width=".9"/>
+  </pattern>
+  <pattern id="brick" patternUnits="userSpaceOnUse" width="20" height="10" stroke="#d8776e" stroke-width=".6">
+   <path d="M0 0h20M0 5h20M5 0v5m10 0v5"/>
+  </pattern>
+  <g id="window" stroke-width="1.2">
+   <path fill="#fff0e7" d="M0 29V7a7 7 0 0 1 14 0v22Z"/>
+   <path fill="#ed9b89" d="M3 29V7a4 4 0 0 1 8 0v22Z"/>
+   <path d="M0 10h14M7 3v26M-2 29h18"/>
+  </g>
+  <g id="bay">
+   <use href="#window" x="8" y="7"/>
+   <path d="M0 44h30v45H0Z" fill="#fff3ea"/>
+   <path d="M4 89V61a11 11 0 0 1 22 0v28" fill="#e88b7d"/>
+   <path d="M9 89V64a8 8 0 0 1 16 0v25" fill="#fff3ea"/>
+   <path d="M0 63h5m20 0h5M12 89V68h10v21"/>
+  </g>
+  <g id="wing">
+   <path fill="#fff9f3" d="M0 0h180v89H0Z"/>
+   <path fill="url(#roof)" d="M-5 0l17-30h155l19 30z"/>
+   <path d="M9-32h161M-5 3h191M0 40h180"/>
+   <path fill="url(#brick)" stroke="none" d="M0 4h180v35H0z"/>
+   <use href="#bay"/><use href="#bay" x="30"/><use href="#bay" x="60"/>
+   <use href="#bay" x="90"/><use href="#bay" x="120"/><use href="#bay" x="150"/>
+  </g>
+  <g id="gable">
+   <path d="M0 0v-104l31-29 31 29V0Z" fill="#fff9f3"/>
+   <path d="M-5-103l36-35 36 35H-5z" fill="#ffd8ce"/>
+   <path d="M3-107l28-26 28 26zM-2-99h66M-2-50h66M-2-46h66"/>
+   <circle cx="31" cy="-116" r="4" fill="#fff"/>
+   <use href="#window" x="6" y="-89"/><use href="#window" x="24" y="-89"/><use href="#window" x="42" y="-89"/>
+   <path d="M10 0v-20a21 21 0 0 1 42 0V0Z" fill="url(#roof)"/>
+   <path d="M15 0v-20a16 16 0 0 1 32 0V0Z" fill="#fff8f0"/>
+   <path d="M21 0v-21h20V0M31-21V0M0-20h14m34 0h14"/>
+  </g>
+  <g id="tree">
+   <path fill="#fbd1c4" d="M-6-25c-18 6-35-8-28-24-15-9-10-34 5-37-6-13 2-27 13-27 4-26 34-21 35 0 18 1 22 19 15 28 19 9 15 33 6 39 1 15-12 26-31 21-4 5-10 5-15 0Z"/>
+   <path d="M0 0l3-104m-1 42-22-25m22 40 20-21M1-29l-25-21m26-32 11-17M-9-38l-1-17m3-17-1-15m20 29 15-6" stroke-width="2"/>
+   <path d="M-28-64l3 3m11-40 2 4m34 13-3 4m5 41 4-3M-25-44l3 4" stroke-width="2.2"/>
+  </g>
+  <path id="poplar" d="M0 0c-20 0-9-110 0-110S20 0 0 0" fill="#ed9a8a"/>
+  <g id="lamp" stroke-width="2">
+   <path d="M0 0v-77M-3 0v-11h6V0M0-98v-3"/>
+   <path d="M-4-77l-3-15 7-6 7 6-3 15ZM-8-92H8" fill="#fff9ee"/>
+  </g>
+  <g id="bike" stroke-width="2.25" stroke="#a61c2b">
+   <circle cx="0" cy="-16" r="16" fill="#fffaf2"/>
+   <circle cx="54" cy="-16" r="16" fill="#fffaf2"/>
+   <path d="M0-16l18-23 8 23H0Zm54 0-12-33h10q7 0 2 6m-9 4L26-16m-10-29 3 9 26-3M11-46h12M26-16l5 7h5"/>
+   <circle cx="26" cy="-16" r="3" fill="#fff"/>
+  </g>
+ </defs>
+ <!-- Distant gardens and the roofline. -->
+ <path d="M23 262q22-25 49-20 8-17 28-17 3-25 32-21 13-13 32-5 2-24 29-20 14-39 49-23 18-23 37-12 22-29 58 3l314 5q24-39 52-17 22-21 50-4 34-30 56 10 20-14 41-5v128H23Z" fill="#f9dfd3" stroke="none"/>
+ <path d="M91 225h44l10-14h43v-16l20-12 20 12v15h60m380-60h30v-15h18v13h31v-21h42l9-15h18v30h33" stroke="#db8e80"/>
+ <use href="#poplar" transform="translate(233 263) scale(.79 1.32)"/>
+ <use href="#poplar" transform="translate(254 263) scale(1.1 1.57)"/>
+ <use href="#poplar" transform="translate(275 263) scale(.85 1.12)"/>
+ <use href="#poplar" transform="translate(740 263) scale(1.09 1.55)"/>
+ <use href="#poplar" transform="translate(767 263) scale(.9 1.34)"/>
+ <path fill="#fff5eb" d="M279 263v-81h451v81Z"/>
+ <use href="#wing" x="310" y="174"/><use href="#wing" x="530" y="174"/>
+ <use href="#gable" x="284" y="263"/><use href="#gable" x="671" y="263"/>
+ <!-- Clock tower, cupola and portico. -->
+ <path fill="#fff9f3" d="M476 263V91h66v172z"/>
+ <path fill="url(#brick)" stroke="none" d="M480 101h58v126h-58Z"/>
+ <path d="M483 199V99m52 100V99M472 149h74m-74 5h74"/>
+ <path d="M470 96l19-20h40l19 20ZM472 100h74" fill="url(#roof)"/>
+ <path d="M489 76V51h40v25ZM485 51h48M486 48h46" fill="#fff7ee"/>
+ <path d="M496 76V61a4 4 0 0 1 8 0v15m10 0V61a4 4 0 0 1 8 0v15" fill="#cf534b"/>
+ <path d="M486 48q16-6 23-32 7 26 23 32ZM509 16V4" fill="#cc514b"/>
+ <circle cx="509" cy="13" r="2.6" fill="#a82735"/>
+ <circle cx="509" cy="124" r="20" fill="#fff9ed"/>
+ <circle cx="509" cy="124" r="16"/>
+ <path d="M509 111v2m0 22v2m-13-13h2m22 0h2m-20-6 7 6 9-9" stroke-width="2.2"/>
+ <use href="#window" x="492" y="161"/><use href="#window" x="512" y="161"/>
+ <path fill="#fff6ec" d="M463 263v-51l46-29 46 29v51Z"/>
+ <path d="M455 213l54-34 54 34Zm12-3 42-26 42 26ZM461 217h96" fill="#ffd2c4"/>
+ <path d="M474 219v40m9-40v40m52-40v40m9-40v40M491 260v-18a18 18 0 0 1 36 0v18" stroke-width="3"/>
+ <path d="M497 260v-17h24v17m-12-17v17m-53-2h106m-112 4h117"/>
+ <use href="#tree" transform="translate(713 263) scale(.75 .68)"/>
+ <use href="#tree" transform="translate(808 263) scale(1.15 1.25)"/>
+ <use href="#tree" transform="translate(292 263) scale(-.75 .75)"/>
+ <use href="#tree" transform="translate(176 263) scale(-.9 1.05)"/>
+ <use href="#lamp" x="106" y="263"/><use href="#lamp" x="635" y="263"/>
+ <use href="#bike" x="214" y="263"/>
+ <path d="M0 264h850" stroke-width="2"/>
+ <!-- Swifts and long, low clouds. -->
+ <path d="M262 62q13-2 19 8 1-11 16-17m12 22q9 0 12 7 3-8 12-10M703 56q10 0 14 8 3-9 13-11" stroke-width="2"/>
+ <path d="M102 117h22q6-10 18-8c5-25 41-23 43-1q12-3 18 9h13m-79 7h34M604 88h21q5-10 14-7 12-27 32 2 11-2 14 5h10m-48 7h59" stroke="#e48d7a"/>
+</svg>
