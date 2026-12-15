@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
-const {firefox}=require('../../frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright')
+const {firefox,webkit}=require('../../frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright')
 const allowWrite=(method,path)=>method==='POST'&&path==='/api/orders/LOCAL-ORDER/refunds'||
  method==='PUT'&&/^\/api\/admin\/refunds\/REF[\w-]+\/reject$/.test(path)
 const fixture=await layoutFixture({allowWrite})
@@ -28,7 +28,9 @@ const source=await readFile(new URL('../../frontend/packages/admin-vue/src/App.v
 const tabs=[...source.matchAll(/keys:\s*\[([^\]]+)\]/g)].flatMap(m=>m[1].split(',').map(k=>k.trim().replaceAll("'","")))
 assert.ok(paths.includes('home/index')&&paths.includes('refunds/index')&&paths.length===new Set(paths).size)
 assert.ok(tabs.includes('dashboard')&&tabs.includes('refunds')&&tabs.length===new Set(tabs).size)
-const browser=await firefox.launch({headless:true})
+const engine=process.argv.includes('--webkit')?webkit:firefox
+const browser=await engine.launch({headless:true})
+console.log('Testing',engine.name(),browser.version(),origin)
 async function open(path,isAdmin,errors){
  const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'})
  page.setDefaultTimeout(8000)

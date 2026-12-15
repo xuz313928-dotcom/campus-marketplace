@@ -21,7 +21,15 @@ export async function layoutFixture({allowWrite=()=>false}={}){
   await create(db,'category',{enabled:true},{title,state:'ENABLED'})
  }
  await create(db,'banner',{placement:'HOME',imageUrl:asset('campus-campaign-'),videoUrl:asset('campus-market-mobile-'),linkUrl:'/pages/community/index'},{title:'校园生活',state:'ENABLED'})
- const env={DB:db,PUBLIC_ORIGIN:origin}
+ const env={DB:db,PUBLIC_ORIGIN:origin,ASSETS:{async fetch(request){
+  const pathname=decodeURIComponent(new URL(request.url).pathname)
+  const file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''))
+  const relative=path.relative(root,file)
+  if(relative.startsWith('..')||path.isAbsolute(relative))return new Response(null,{status:404})
+  try{return new Response(await readFile(file))}
+  catch(error){if(error.code!=='ENOENT')throw error;return new Response(null,{status:404})}
+ }}}
+ const dispatch=request=>worker.fetch(request,env)
  const stamp=new Date().toISOString(),expires=new Date(Date.now()+600000).toISOString()
  async function session(name,role){
   const accessToken=crypto.randomUUID()
@@ -43,6 +51,10 @@ export async function layoutFixture({allowWrite=()=>false}={}){
   const url=new URL(request.url())
   const method=request.method()
   if(url.origin!==origin||method!=='GET'&&!allowWrite(method,url.pathname))return route.abort()
+  if(url.pathname.endsWith('.mp4')){
+   const response=await dispatch(new Request(url,{headers:request.headers()}))
+   return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())})
+  }
   if(url.pathname.startsWith('/api/')){
    const response=await worker.fetch(new Request(url,{method,headers:request.headers(),body:request.postDataBuffer()}),env)
    return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
@@ -54,5 +66,5 @@ export async function layoutFixture({allowWrite=()=>false}={}){
   try{await route.fulfill({path:file})}
   catch(error){if(error.code!=='ENOENT')throw error;await route.fulfill({status:404})}
  }
- return {origin,handle,admin,db,session,asset,close:()=>db.close()}
+ return {origin,handle,dispatch,admin,db,session,asset,close:()=>db.close()}
 }

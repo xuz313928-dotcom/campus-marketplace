@@ -1,0 +1,33 @@
+name: Safari on macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/safari.yml
+      - cloudflare/scripts/test-safari.mjs
+      - cloudflare/scripts/isolated-site.mjs
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install build dependencies
+        run: |
+          npm install --prefix cloudflare --ignore-scripts --no-audit --no-fund
+          cd frontend
+          npx --yes pnpm@8.15.9 --filter @campus/mobile... --filter @campus/admin-vue... install --frozen-lockfile
+      - name: Build isolated test site
+        run: npm --prefix cloudflare run build
+      - name: Verify native Safari with an in-memory database
+        run: |
+          sudo /usr/bin/safaridriver --enable
+          node cloudflare/scripts/test-safari.mjs

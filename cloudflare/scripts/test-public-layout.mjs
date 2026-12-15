@@ -6,15 +6,17 @@ import path from 'node:path';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(new URL('../../frontend/package.json',import.meta.url));
-const {chromium,firefox}=require(path.join(root,'frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright'));
+const {chromium,firefox,webkit}=require(path.join(root,'frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright'));
 const output=path.join(root,'cloudflare/.runtime/ui-qa');
 await mkdir(output,{recursive:true});
-const fixture=process.argv.includes('--isolated')?await (await import('./layout-fixture.mjs')).layoutFixture():null
+const fixture=!process.argv.includes('--isolated')?null:process.argv.includes('--webkit')
+ ?await (await import('./isolated-site.mjs')).isolatedSite()
+ :await (await import('./layout-fixture.mjs')).layoutFixture()
 const origin=fixture?.origin||process.env.LAYOUT_ORIGIN||'https://campus-marketplace.campus-xuz313928.workers.dev';
 const results=[];
 async function layoutPage(browser,width){
  const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,serviceWorkers:'block'})
- if(fixture)await page.route('**/*',fixture.handle)
+ if(fixture?.handle)await page.route('**/*',fixture.handle)
  if(fixture)page.setDefaultTimeout(15000)
  return page
 }
@@ -163,8 +165,9 @@ async function inspect(browser,label,width,mobile=false){
  }finally{await page.close();}
 }
 
-const engine=process.argv.includes('--firefox')?'firefox':'chromium';
-const browser=await (engine==='firefox'?firefox:chromium).launch(engine==='chromium'?{headless:true,channel:'chrome'}:{headless:true});
+const engine=process.argv.includes('--webkit')?'webkit':process.argv.includes('--firefox')?'firefox':'chromium';
+if(engine==='webkit'&&!fixture)throw Error('WebKit checks require --isolated');
+const browser=await ({firefox,webkit,chromium})[engine].launch(engine==='chromium'?{headless:true,channel:'chrome'}:{headless:true});
 console.log('Testing',engine,browser.version(),origin)
 try{
  for(const width of [1440,990,495])await inspect(browser,engine+'-'+width,width);
