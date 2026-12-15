@@ -6,6 +6,9 @@ import com.campus.marketplace.common.exception.BusinessException;
 import com.campus.marketplace.common.support.SpringContextHolder;
 import com.campus.marketplace.repository.*;
 import com.campus.marketplace.service.NotificationService;
+import com.campus.marketplace.service.algorithm.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.*;
@@ -37,6 +40,9 @@ import static org.mockito.Mockito.mock;
 @EnabledIfSystemProperty(named="mysql.integration",matches="true")
 @SpringJUnitConfig(MySqlMeetupIntegrationTest.Config.class)
 class MySqlMeetupIntegrationTest {
+    @Autowired JdbcTemplate jdbc;
+    @Autowired ObjectMapper json;
+    @Autowired RiskAssessmentRepository assessments;
     @Autowired MeetupService service;
     @Autowired CreditLedgerService ledger;
     @Autowired CreditSettlementService settlementService;
@@ -127,6 +133,15 @@ class MySqlMeetupIntegrationTest {
             assertThat(List.of(one.get(20,TimeUnit.SECONDS),two.get(20,TimeUnit.SECONDS))).containsExactlyInAnyOrder(true,false);
         }
         assertThat(reservations.existsByActiveGoodsId(goodsId)).isTrue();
+        // Only the winning reservation should leave a linked risk snapshot.
+        var ids=jdbc.queryForList("select id from t_risk_assessment where goods_id=?",Long.class,goodsId);
+        assertThat(ids).hasSize(1);
+        var assessment=assessments.findById(ids.getFirst()).orElseThrow();
+        var snapshot=json.readTree(assessment.getFeaturesJson());
+        assertThat(snapshot.path("tradeType").asText()).isEqualTo("MEETUP");
+        var winner=reservations.findById(snapshot.path("tradeId").asLong()).orElseThrow();
+        assertThat(winner.getGoodsId()).isEqualTo(goodsId);
+        assertThat(winner.getBuyerId()).isEqualTo(assessment.getRequesterId());
     }
     private boolean reserveAfterBarrier(User user,Long goodsId,CountDownLatch ready,CountDownLatch start) throws Exception {
         login(user,false);ready.countDown();start.await(5,TimeUnit.SECONDS);
@@ -140,9 +155,13 @@ class MySqlMeetupIntegrationTest {
         public ZoneId getZone(){return ZoneId.of("Asia/Shanghai");}public Clock withZone(ZoneId zone){return Clock.fixed(value,zone);}public Instant instant(){return value;}
     }
     @Configuration @EnableTransactionManagement @EnableJpaAuditing
-    @EnableJpaRepositories(basePackageClasses=UserRepository.class,includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={UserRepository.class,GoodsRepository.class,CategoryRepository.class,OrderRepository.class,MeetupReservationRepository.class,MeetupEventRepository.class,MeetupCaseRepository.class,MeetupReviewRepository.class,MeetupEvidenceRepository.class,CreditAccountRepository.class,CreditEventRepository.class,MonthQuotaRepository.class,CreditSettlementRepository.class,DisputeRepository.class,RefundRequestRepository.class,AppealRepository.class}))
-    @Import({MeetupService.class,CreditSettlementService.class,CreditLedgerService.class,TradeCompletionGuard.class,SpringContextHolder.class,com.campus.marketplace.service.algorithm.BayesianCreditService.class})
+    @EnableJpaRepositories(basePackageClasses=UserRepository.class,includeFilters=@ComponentScan.Filter(type=FilterType.ASSIGNABLE_TYPE,classes={UserRepository.class,GoodsRepository.class,CategoryRepository.class,OrderRepository.class,MeetupReservationRepository.class,MeetupEventRepository.class,MeetupCaseRepository.class,MeetupReviewRepository.class,MeetupEvidenceRepository.class,CreditAccountRepository.class,CreditEventRepository.class,MonthQuotaRepository.class,CreditSettlementRepository.class,DisputeRepository.class,RefundRequestRepository.class,AppealRepository.class,
+        RiskModelRepository.class,RiskAssessmentRepository.class,SupportSettingsRepository.class}))
+    @Import({MeetupService.class,CreditSettlementService.class,CreditLedgerService.class,TradeCompletionGuard.class,SpringContextHolder.class,BayesianCreditService.class,
+        TransactionRiskService.class,RiskFeatureService.class,RiskModelService.class,RiskOutcomeService.class,RiskAdvisoryExposure.class})
     static class Config {
+        @Bean JdbcTemplate jdbcTemplate(DataSource source){return new JdbcTemplate(source);}
+        @Bean ObjectMapper json(){return new ObjectMapper().findAndRegisterModules();}
         @Bean(destroyMethod="close") HikariDataSource dataSource() throws IOException {
             Properties properties=new Properties();try(Reader input=Files.newBufferedReader(Path.of(".runtime/mysql/application-local.properties"))){properties.load(input);}
             String original=Objects.requireNonNull(properties.getProperty("spring.datasource.url"),"Missing JDBC URL");

@@ -24,6 +24,8 @@ import java.util.Optional;
  */
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
     @EntityGraph(attributePaths = {"goods"})
     @Query("select o from Order o where ((o.buyerId=:viewer and o.sellerId=:peer) or (o.sellerId=:viewer and o.buyerId=:peer)) and o.status not in :excluded order by o.createdAt desc,o.id desc")
     Page<Order> findChatPurchases(@Param("viewer") Long viewer, @Param("peer") Long peer,

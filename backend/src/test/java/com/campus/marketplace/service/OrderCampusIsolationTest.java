@@ -116,9 +116,11 @@ class OrderCampusIsolationTest {
                 .thenReturn(true);
 
         when(userRepository.findById(2L)).thenReturn(Optional.of(seller));
+        when(transactionRisk.assessForTrade(100L, 1L)).thenReturn(java.util.Map.of("assessmentId", 42L));
         String orderNo = orderService.createOrder(new CreateOrderRequest(100L, null));
         assertThat(orderNo).isNotBlank();
         verify(orderRepository).save(any(Order.class));
+        verify(transactionRisk).linkTrade(42L, "ORDER", 999L);
     }
 
     @Test

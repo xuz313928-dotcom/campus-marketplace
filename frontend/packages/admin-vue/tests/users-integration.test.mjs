@@ -173,9 +173,9 @@ test('交易入口默认线上，切换预约清空旧订单并按状态查询�
   p.query.value='遗留查询';p.drawer.value=true;p.changeTradeType('MEETUP');
   assert.equal(p.query.value,'');assert.equal(p.drawer.value,false);assert.deepEqual(p.rows.value,[]);
   await Promise.resolve();p.changeTradeStatus('ACCEPTED');await Promise.resolve();
-  assert.match(calls[2],/type=MEETUP.*status=ACCEPTED/);
+  assert.match(calls[2],/type=MEETUP.*status=AWAITING_MEETUP/);
   const previous=b.location.hash;p.navigate('dashboard');b.location.hash=previous;p.syncLocation();
-  assert.equal(calls.length,4);assert.equal(p.tradeType.value,'MEETUP');assert.equal(p.tradeStatus.value,'ACCEPTED');
+  assert.equal(calls.length,4);assert.equal(p.tradeType.value,'MEETUP');assert.equal(p.tradeStatus.value,'AWAITING_MEETUP');
   p.changeTradeType('ONLINE');assert.equal(p.tradeStatus.value,'');assert.doesNotMatch(calls.at(-1),/status=/);
  }finally{p.close()}
 });
@@ -234,5 +234,25 @@ test('云端加载权限后依照可用菜单选择落点，拒绝无权访问�
   assert.ok(!p.navGroups.value.flatMap(g=>g.items).some(t=>['dashboard','users','promotions','community'].includes(t.key)))
   assert.equal(p.navigate('users'),undefined)
   assert.equal(p.tab.value,'trades')
+ }finally{p.close()}
+})
+
+test('预约按两端实际状态查询，协商取消时不提示交付，单方确认后展示双方进度',async()=>{
+ const calls=[],p=workbench(async path=>{calls.push(path);return {content:[],totalElements:0}},undefined,navigationBrowser())
+ try{
+  p.changeTradeType('MEETUP')
+  for(const status of ['AWAITING_MEETUP','PARTIALLY_CONFIRMED']){
+   p.changeTradeStatus(status)
+   await Promise.resolve()
+   assert.ok(calls.at(-1).includes('status='+status))
+   p.detail.value={status}
+   assert.ok(p.showMeetupConfirmation.value)
+  }
+  p.detail.value={status:'AWAITING_MEETUP',cancelRequesterId:5}
+  assert.equal(p.showMeetupConfirmation.value,false)
+  assert.equal(p.rowStatus(p.detail.value),'CANCEL_PENDING')
+  p.changeTradeType('ONLINE')
+  p.changeTradeStatus('REVIEWED')
+  assert.match(calls.at(-1),/type=ONLINE.*status=REVIEWED/)
  }finally{p.close()}
 })

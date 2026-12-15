@@ -2,6 +2,7 @@ package com.campus.marketplace.controller;
 
 import com.campus.marketplace.common.dto.response.ApiResponse;
 import com.campus.marketplace.common.entity.Order;
+import com.campus.marketplace.common.enums.OrderStatus;
 import com.campus.marketplace.common.entity.MeetupReservation;
 import com.campus.marketplace.common.exception.BusinessException;
 import com.campus.marketplace.common.exception.ErrorCode;
@@ -32,10 +33,23 @@ public class TradeAdminController {
 
     @GetMapping
     public ApiResponse<?> list(@RequestParam(defaultValue="ONLINE") String type,
+            @RequestParam(defaultValue="") String status,
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
         var pageable=PageRequest.of(Math.max(0,page),Math.max(1,Math.min(100,size)),Sort.by("id").descending());
-        if ("ONLINE".equals(type)) return ApiResponse.success(orders.findAll(pageable).map(this::online));
-        if ("MEETUP".equals(type)) return ApiResponse.success(meetups.findAll(pageable).map(this::offline));
+        if ("ONLINE".equals(type)) {
+            if (status.isBlank()) return ApiResponse.success(orders.findAll(pageable).map(this::online));
+            OrderStatus filter;
+            try {
+                filter = OrderStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException(ErrorCode.INVALID_PARAMETER, "订单状态无效");
+            }
+            return ApiResponse.success(orders.findByStatus(filter, pageable).map(this::online));
+        }
+        if ("MEETUP".equals(type)) {
+            var results = status.isBlank() ? meetups.findAll(pageable) : meetups.findByStatus(status, pageable);
+            return ApiResponse.success(results.map(this::offline));
+        }
         throw new BusinessException(ErrorCode.INVALID_PARAMETER,"交易类型应为 ONLINE 或 MEETUP");
     }
 
@@ -76,6 +90,7 @@ public class TradeAdminController {
         r.put("id",o.getId()); r.put("type","MEETUP"); r.put("orderNo","预约 #"+o.getId());
         r.put("goodsId",o.getGoodsId()); r.put("title",o.getTitle()); r.put("amount",o.getPrice());
         r.put("buyerId",o.getBuyerId()); r.put("sellerId",o.getSellerId()); r.put("status",o.getStatus());
+        r.put("cancelRequesterId",o.getCancelRequesterId());
         r.put("buyerConfirmed",o.isBuyerConfirmed()); r.put("sellerConfirmed",o.isSellerConfirmed());
         r.put("meetupPlace",o.getMeetupPlace()); r.put("meetupTime",o.getMeetupTime());
         r.put("meetupAddress",o.getMeetupAddress()); r.put("meetupLatitude",o.getMeetupLatitude());

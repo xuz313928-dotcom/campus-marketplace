@@ -124,7 +124,7 @@ function goodsImage(row:Row){return safeUrl(list(row.images)[0] || row.goodsImag
 function resetLogin(){loginStep.value='password';otp.value='';login.password='';void newCaptcha()}
 const detailFields:Record<string,string>={username:'账号',nickname:'昵称',bio:'个人简介',email:'邮箱（脱敏）',phone:'手机（脱敏）',studentId:'学号',campusName:'所在校区',banReason:'处理原因',lastLoginAt:'最近登录',orderNo:'订单号',refundNo:'退款单号',reservationId:'预约编号',goodsId:'商品编号',title:'商品名称',goodsTitle:'商品名称',disputeId:'关联纠纷',buyerUsername:'买家账号',sellerUsername:'卖家账号',decision:'裁决结果',retryCount:'渠道重试次数',channel:'支付渠道',validityReason:'证据审核说明',receiptConfirmedAt:'确认收货时间',buyerId:'买家编号',sellerId:'卖家编号',userId:'用户编号',initiatorNickname:'发起人',respondentNickname:'被投诉人',meetupPlace:'交付地点',meetupTime:'预约时间',description:'详细说明',reason:'申请原因',decisionReason:'裁决依据',appealReason:'申诉理由',appealNote:'复核意见',reviewComment:'审核意见',lastError:'渠道失败原因',rejectReason:'驳回原因',completedAt:'完成时间',createdAt:'创建时间',paymentTime:'支付时间',goodsType:'商品类型',virtualDeliveryMode:'虚拟交付方式',deliveryMethod:'交付方式',receiverName:'收货人',receiverAddress:'收货地址',buyerNote:'买家备注',creditStatus:'信用结算',creditEligibleAt:'观察期截止',reviewDeadline:'评价截止',afterSalesDeadline:'售后截止',eventType:'记录类型',evidenceDelta:'证据变动',scoreBefore:'记账前分数',scoreAfter:'记账后分数',ruleVersion:'规则版本',reversesEventId:'撤销流水',targetType:'申诉对象',targetId:'对象编号',penaltyType:'违规类型',appealStatus:'申诉状态'}
 const details=computed(()=>Object.entries(detailFields).filter(([k])=>detail.value?.[k]!=null && detail.value[k]!=='' && (k!=='goodsTitle'||!detail.value.title)))
-const showMeetupConfirmation=computed(()=>tab.value==='trades'&&tradeType.value==='MEETUP'&&['ACCEPTED','COMPLETED'].includes(detail.value?.status))
+const showMeetupConfirmation=computed(()=>tab.value==='trades'&&tradeType.value==='MEETUP'&&!detail.value?.cancelRequesterId&&['ACCEPTED','AWAITING_MEETUP','PARTIALLY_CONFIRMED','COMPLETED'].includes(detail.value?.status))
 const imageUrls=computed<string[]>(()=>{
   const d=detail.value; if(!d) return []
   const raw=[...list(d.images),...list(d.evidence?.images),...(d.goodsImage?[d.goodsImage]:[])]
@@ -184,8 +184,8 @@ function toggleGroup(name:string){expandedGroup.value=groupOpen(name)?'':name}
 watch(menuSearch,()=>{expandedGroup.value=null},{flush:'sync'})
 
 const tradeStates:Record<string,string[]>={
- ONLINE:['PENDING_PAYMENT','PAID','SHIPPED','DELIVERED','COMPLETED','CANCELLED','REFUNDING','REFUNDED'],
- MEETUP:['PENDING_SELLER','ACCEPTED','CANCEL_PENDING','COMPLETED','REJECTED','CANCELLED','EXPIRED']
+ ONLINE:['PENDING_PAYMENT','PAID','SHIPPED','DELIVERED','COMPLETED','REVIEWED','CANCELLED','REFUNDING','REFUNDED'],
+ MEETUP:['PENDING_SELLER','AWAITING_MEETUP','PARTIALLY_CONFIRMED','COMPLETED','REJECTED','CANCELLED','EXPIRED']
 }
 const tradeStatus=ref(''),creditDraft=ref('')
 function clearList(){
@@ -222,7 +222,8 @@ function navigate(key:string,remember=true,options:RouteOptions={}){
  tab.value=key;userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value=''
  if(key==='trades'){
   tradeType.value=options.type==='MEETUP'?'MEETUP':'ONLINE'
-  tradeStatus.value=options.status&&tradeStates[tradeType.value].includes(options.status)?options.status:''
+  const status=tradeType.value==='MEETUP'&&['ACCEPTED','CANCEL_PENDING'].includes(options.status||'')?'AWAITING_MEETUP':options.status
+  tradeStatus.value=status&&tradeStates[tradeType.value].includes(status)?status:''
  }
  userId.value=key==='credit'&&options.userId&&/^[1-9]\d*$/.test(options.userId)?options.userId:''
  creditDraft.value=userId.value
@@ -259,6 +260,7 @@ function creditTitle(row:Row){return row.goodsTitle||row.title||'交易记录 #'
 const hasScoreSnapshots=computed(()=>tab.value==='credit'&&filtered.value.some(row=>typeof row.scoreBefore==='number'&&typeof row.scoreAfter==='number'))
 function creditKind(row:Row){return ({FULFILLMENT:'履约记录',BREACH:'责任记录'} as Row)[row.eventType||row.type]||(row.changeType?label(row.changeType):'信用记录')}
 function rowStatus(row:Row){
+ if(tab.value==='trades'&&tradeType.value==='MEETUP'&&row.status==='AWAITING_MEETUP'&&row.cancelRequesterId)return label('CANCEL_PENDING')
  if(tab.value==='trades'&&tradeType.value==='ONLINE'&&(row.goodsType==='VIRTUAL'||row.deliveryMethod==='VIRTUAL'))return ({PAID:'待交付',SHIPPED:'待确认交付',DELIVERED:'待确认交付'} as Row)[row.status]||label(row.status);
  return label(row.status);
 }
@@ -380,7 +382,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <section class="table-card"><div class="table-toolbar"><div class="toolbar-label"><template v-if="tab==='trades'">
       <el-segmented :model-value="tradeType" :options="[{label:'线上订单',value:'ONLINE'},{label:'线下预约',value:'MEETUP'}]" @change="changeTradeType"/>
       <el-select class="trade-status-filter" :model-value="tradeStatus" aria-label="交易状态" placeholder="全部状态" clearable @change="changeTradeStatus">
-       <el-option v-for="state in tradeStates[tradeType]" :key="state" :label="label(state)" :value="state"/>
+       <el-option v-for="state in tradeStates[tradeType]" :key="state" :label="state==='AWAITING_MEETUP'?'待见面（含协商取消）':label(state)" :value="state"/>
       </el-select>
      </template><span v-else>{{tab==='goods'?'历史待处理':tab==='appeals'?'待复核申请':tab==='credit'?'变动记录':'全部记录'}}</span><el-tag type="info" effect="plain">{{total}} 条</el-tag></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索账号（全部用户）" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button></div><el-input v-else v-model="query" :prefix-icon="Search" placeholder="查找当前页记录" clearable class="table-search" /></div>
      <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button v-if="tab!=='credit'||userId" link @click="load">重试</el-button></el-alert>
@@ -408,7 +410,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  <el-drawer v-model="drawer" :title="active.name+' · 详情'" size="min(720px, 100vw)" destroy-on-close>
   <el-skeleton v-if="detailBusy" :rows="8" animated aria-label="正在加载详情" />
   <el-alert v-else-if="detailError" title="详情加载失败" type="error" :closable="false" show-icon><p>{{detailError}}</p><el-button @click="selected&&inspect(selected)">重新加载</el-button></el-alert>
-  <div v-else-if="detail" class="detail-body"><div class="detail-heading"><h2>{{(tab==='users'&&(detail.nickname || detail.username)) || detail.title || detail.goodsTitle || detail.orderNo || detail.refundNo || ('记录 #'+detail.id)}}</h2><el-tag :type="tone(detail.status)">{{detail.statusLabel || label(detail.status || detail.changeType)}}</el-tag></div>
+  <div v-else-if="detail" class="detail-body"><div class="detail-heading"><h2>{{(tab==='users'&&(detail.nickname || detail.username)) || detail.title || detail.goodsTitle || detail.orderNo || detail.refundNo || ('记录 #'+detail.id)}}</h2><el-tag :type="tone(detail.status)">{{tab==='trades'?rowStatus(detail):detail.statusLabel || label(detail.status || detail.changeType)}}</el-tag></div>
 
    <el-tabs v-model="detailSection" class="detail-navigation" aria-label="详情分类"><el-tab-pane label="基本信息" name="overview">
    <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button></section>

@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class MeetupLocationControllerTest {
+    private OrderRepository orders;
     private MeetupService service;
     private MeetupReservationRepository reservations;
     private MockMvc mvc;
@@ -34,9 +35,29 @@ class MeetupLocationControllerTest {
     @BeforeEach void setup() {
         service = mock(MeetupService.class);
         reservations = mock(MeetupReservationRepository.class);
-        var admin = new TradeAdminController(mock(OrderRepository.class), reservations, service, mock(CreditService.class));
+        orders = mock(OrderRepository.class);
+        var admin = new TradeAdminController(orders, reservations, service, mock(CreditService.class));
         mvc = MockMvcBuilders.standaloneSetup(new MeetupController(service), admin)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test void adminFiltersByStatusBeforePagination() throws Exception {
+        var reservation = new MeetupReservation();
+        reservation.setStatus("AWAITING_MEETUP");
+        reservation.setCancelRequesterId(71L);
+        var page = org.springframework.data.domain.PageRequest.of(1, 5);
+        when(reservations.findByStatus(eq("AWAITING_MEETUP"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(reservation), page, 6));
+        mvc.perform(get("/admin/trades").param("type", "MEETUP").param("status", "AWAITING_MEETUP")
+                        .param("page", "1").param("size", "5"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(6))
+                .andExpect(jsonPath("$.data.content[0].cancelRequesterId").value(71));
+        verify(reservations).findByStatus(eq("AWAITING_MEETUP"), argThat(p -> p.getPageNumber()==1 && p.getPageSize()==5));
+        when(orders.findByStatus(eq(com.campus.marketplace.common.enums.OrderStatus.REFUNDED), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), page, 0));
+        mvc.perform(get("/admin/trades").param("status", "REFUNDED"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(0));
+        verify(orders, never()).findAll(any(Pageable.class));
     }
 
     @Test void numericJsonCoordinatesReachTheServiceAsBigDecimals() throws Exception {

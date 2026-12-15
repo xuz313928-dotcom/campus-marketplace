@@ -8,7 +8,9 @@ foreach($record in ($records | Sort-Object port -Descending)){
     $process=Get-Process -Id $record.pid -ErrorAction SilentlyContinue
     if(-not $process){continue}
     $owner=Get-CimInstance Win32_Process -Filter "ProcessId = $($record.pid)"
-    if($owner.ExecutablePath -ne $record.executable -or $process.StartTime.ToUniversalTime().ToString('o') -ne $record.startedUtc -or -not $owner.CommandLine.Contains($runtimeRoot)){throw 'Recorded process identity changed; refusing to stop it.'}
+    # PowerShell 7.5 converts ISO dates to DateTime when reading JSON. Compare full UTC precision.
+    $startedUtc=if($record.startedUtc -is [datetime]){$record.startedUtc.ToUniversalTime().ToString('o')}else{$record.startedUtc}
+    if($owner.ExecutablePath -ne $record.executable -or $process.StartTime.ToUniversalTime().ToString('o') -ne $startedUtc -or -not $owner.CommandLine.Contains($runtimeRoot)){throw 'Recorded process identity changed; refusing to stop it.'}
     Stop-Process -Id $record.pid
 }
 Write-KnowledgeAtomicText $recordPath '[]'
