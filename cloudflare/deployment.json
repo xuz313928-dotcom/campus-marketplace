@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "61cb08ac-e44e-40da-b934-bfb3b53a1315",
-  "verifiedAt": "2026-12-15T15:36:25.499Z",
+  "deploymentId": "eeb48a6f-81fe-40e2-b234-0667719e1a89",
+  "verifiedAt": "2026-12-15T16:01:08.553Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -6508,6 +6508,26 @@
     "storefrontTestsPassed": 1064,
     "verifiedAdminAssets": 14,
     "existingReceiptsCheckedInBrowser": true,
-    "retryTestEnvironment": "isolated"
+    "retryTestEnvironment": "isolated",
+    "sandboxVerification": {
+      "originalRequestStatus": 502,
+      "receiptCheckStatus": 200,
+      "sameNumberRetryStatus": 200,
+      "signedRefundStatus": "REFUND_SUCCESS",
+      "buyerAndSellerConfirmed": true
+    }
+  },
+  "refundReceiptFollowup": {
+    "versionId": "2a9f194b-f41b-41c6-8cfe-f1f0ef8caae6",
+    "workerTestsPassed": 330,
+    "adminTestsPassed": 296,
+    "storefrontTestsPassed": 1064,
+    "gatewaySystemErrorRecoveryTest": "isolated",
+    "firefox": {
+      "version": "142.0.1",
+      "environment": "isolated local build",
+      "widths": [1440, 990, 495, 390],
+      "adminReceiptCheckRequestVerified": true
+    }
   }
 }

@@ -112,7 +112,7 @@ async function closedRefundFixture(t, options={}) {
   const requests=[],realFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=realFetch});
   globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://openapi-sandbox.dl.alipaydev.com/gateway.do');const params=new URLSearchParams(init.body),method=params.get('method'),biz=JSON.parse(params.get('biz_content'));requests.push({method,biz});
     if(options.lostResponse&&method==='alipay.trade.refund')throw new DOMException('timeout','TimeoutError')
-    const value=method==='alipay.trade.refund'?{code:'40004',sub_code:'ACQ.TRADE_HAS_CLOSE'}:{code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_CLOSED',...options.query};
+    const value=method==='alipay.trade.refund'?(options.refundResponse??{code:'40004',sub_code:'ACQ.TRADE_HAS_CLOSE'}):{code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_CLOSED',...options.query};
     if(options.firstQueryFailure && requests.length===1 && method.endsWith('.query')){
       if(options.firstQueryFailure==='gateway')return new Response('',{status:504})
       Object.assign(value,{code:'20000',sub_code:'aop.ACQ.SYSTEM_ERROR'})
@@ -244,8 +244,12 @@ test('an interrupted response body triggers receipt lookup without repeating the
  assert.equal(result.status,'REFUNDED')
  assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query'])
 })
-test('after a timeout a late signed receipt settles automatically, even after the request returns',async t=>{
- const options={lostResponse:true,query:emptyReceipt,amount:.01}
+for(const [failure,setup] of [
+ ['timeout',{lostResponse:true,query:emptyReceipt}],
+ ['gateway system error and empty receipt',{refundResponse:{code:'20000'},query:emptyReceipt}],
+ ['gateway system error and failed lookup',{refundResponse:{code:'20000'},query:{code:'20000'}}]
+])test('a late signed receipt settles once after '+failure,async t=>{
+ const options={...setup,amount:.01}
  const f=await closedRefundFixture(t,options)
  const background=[]
  f.ctx.execution={waitUntil:work=>background.push(work)}

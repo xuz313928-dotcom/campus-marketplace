@@ -133,6 +133,9 @@ export async function refundPayment(ctx,refund,{receiptOnly=false,retryRead=rece
    result=await gateway(ctx,'alipay.trade.refund',{out_trade_no:b.orderNo,out_request_no:rb.refundNo,refund_amount:amount.toFixed(2),refund_reason:rb.reason||'平台审核退款'})
   }catch(error){
    if(error.status!==502)throw error
+  }
+  // A signed system error is also inconclusive. Apply the same read-only recovery budget.
+  if(!result||result.code==='20000'){
    try{recovered=await queryRefundReceipt(ctx,b,rb,amount)}catch(checkError){if(checkError.status!==502)throw checkError}
    if(!recovered){
     // A late receipt can arrive after the first lookup. Only read it, never repeat the transfer.
@@ -142,7 +145,6 @@ export async function refundPayment(ctx,refund,{receiptOnly=false,retryRead=rece
   }
   if(!recovered&&result.code!=='10000'){
    if(result.sub_code==='ACQ.TRADE_HAS_CLOSE')recovered=await priorFullRefund(ctx,trade,refund,amount)
-   else if(result.code==='20000')recovered=await queryRefundReceipt(ctx,b,rb,amount)
    if(!recovered)fail(502,'渠道尚未确认退款完成，申请保留待核对状态')
   }else if(!recovered&&(result.out_trade_no!==b.orderNo||result.trade_no!==b.alipayTradeNo||cents(result.refund_fee)!==cents(amount.toFixed(2))))fail(502,'渠道退款结果与申请不匹配，需管理员核对')
  }
