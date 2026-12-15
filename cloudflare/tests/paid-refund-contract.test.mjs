@@ -388,8 +388,21 @@ async function notificationEndpoint(t, fields = {}) {
   const {default:worker} = await import('../dist/worker.mjs');
   const {createServer} = await import('node:http');
   const {once} = await import('node:events');
-  const {db,trade,config,values} = await paymentFixture(t, '1.00', fields);
+  const {ctx,db,trade,config,values} = await paymentFixture(t, '1.00', fields);
   const env = {DB:db, ALIPAY_CONFIG:JSON.stringify(config), PUBLIC_ORIGIN:'https://market.example.test'};
+  // Follow the checkout URL actually sent to the gateway, including its signed public parameters.
+  const payment = await paymentRoutes({...ctx,env,user:{id:2},path:'/orders/ISOLATED-REFUND/pay'});
+  const params = new URL(payment.paymentUrl).searchParams;
+  assert.equal(params.get('method'),'alipay.trade.page.pay');
+  assert.deepEqual(params.getAll('notify_url'),[env.PUBLIC_ORIGIN+'/api/payment/alipay/notify']);
+  assert.equal(JSON.parse(params.get('biz_content')).out_trade_no,values.out_trade_no);
+  const callback = new URL(params.get('notify_url'));
+  const signature = Buffer.from(params.get('sign'),'base64');
+  params.delete('sign');
+  params.sort();
+  const message = Array.from(params,([key,value])=>key+'='+value).join('&');
+  assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5',(await paymentKeys).publicKey,
+    signature,new TextEncoder().encode(message)),'checkout signature must cover notify_url');
   const server = createServer(async (incoming,outgoing)=>{
     try {
       const chunks=[];
@@ -408,7 +421,7 @@ async function notificationEndpoint(t, fields = {}) {
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>new Promise(resolve=>server.close(resolve)));
-  const url='http://127.0.0.1:'+server.address().port+'/api/payment/alipay/notify';
+  const url='http://127.0.0.1:'+server.address().port+callback.pathname;
   return {
     send:(edits={})=>fetch(url,{method:'POST',body:new URLSearchParams({...values,...edits}),signal:AbortSignal.timeout(5000)}),
     status:()=>db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,
