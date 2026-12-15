@@ -170,3 +170,16 @@ test('预约详情隐藏评价正文且不展示已作废评价，保留真实�
  let trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.reviews.length,1);assert.equal(trade.reviews[0].reviewerRole,'BUYER');assert.notEqual(trade.reviews[0].content,'隔离已隐藏原文不可继续显示');
  f.db.db.prepare("UPDATE records SET state='VOIDED' WHERE id=60").run();trade=await commerceRoutes({...f.ctx,path:'/meetups/20',method:'GET',user:{id:2,roles:['USER']}});assert.equal(trade.reviews.length,0);
 });
+
+test('并发复核同一申诉仅记一次结果，重复结算不会增加信用',async t=>{
+ const f=await fixture(t)
+ await f.rewards();f.upheld();f.openAppeal()
+ f.db.db.prepare("UPDATE credit_events SET state='REVOKED'").run()
+ const decisions=await Promise.allSettled(Array.from({length:8},()=>f.appeal()))
+ assert.equal(decisions.filter(r=>r.status==='fulfilled').length,1)
+ assert.equal(f.db.db.prepare("SELECT state FROM records WHERE id=40").get().state,'APPROVED')
+ assert.equal(await settle(f.db),2)
+ const score=(await creditAccount(f.db,2)).bayesianScore
+ assert.equal(await settle(f.db),0)
+ assert.equal((await creditAccount(f.db,2)).bayesianScore,score)
+})

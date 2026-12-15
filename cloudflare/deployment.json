@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "a4396aa6-9c41-4035-a915-54a7964bbb2c",
-  "verifiedAt": "2026-12-15T12:35:16.016Z",
+  "deploymentId": "ca49fe23-6abe-4a63-899e-1afc62474e5e",
+  "verifiedAt": "2026-12-15T13:03:03.176Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "0233cff7af29b7282a31a4bf39c913eae8e64e30b0f8f4ffdd76fcae8f8fbf6f",
-  "staticAssetFiles": 1088,
-  "staticAssetBytes": 48729397,
+  "workerSha256": "b7809032d5fdccfef61bb5ae7fc82c2386e70b739d002622d6996f598af8caf2",
+  "staticAssetFiles": 1101,
+  "staticAssetBytes": 49878978,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "REPUTATION_WEB_MOBILE_ADMIN_PAGE_CLICK_VERIFIED",
-  "workerBytes": 3122968,
+  "workerBytes": 3124391,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -48,7 +48,7 @@
   "emailDeliveryVerified": true,
   "authPublicApiChecksPassed": 8,
   "emailInboxReceiptVerified": true,
-  "emailResetLiveWorkflowVerified": false,
+  "emailResetLiveWorkflowVerified": true,
   "storefrontTestsPassed": 89,
   "javaPresentationTestsPassed": 13,
   "departmentStorefrontDeployed": true,
@@ -6459,9 +6459,10 @@
     "bindingsPreserved": 12
   },
   "adminWorkspaceRelease": {
-    "versionId": "70453ba8-53c4-4a09-9cb5-98a1518fd3fd",
-    "adminTestsPassed": 290,
-    "workerTestsPassed": 279,
+    "versionId": "4ccb73c0-6369-41ea-b816-559ed0dafc4d",
+    "adminTestsPassed": 291,
+    "workerTestsPassed": 291,
+    "storefrontTestsPassed": 1064,
     "bindingsPreserved": 12
   }
 }

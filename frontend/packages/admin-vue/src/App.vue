@@ -139,6 +139,10 @@ const refundSummary=computed(()=>{
  return r?'订单 '+r.orderNo+' · 原路退款 '+amount(r.refundAmount??r.amount):''
 })
 const partialMax=computed(()=>Math.max(0,(Math.round(Number(selected.value?.amount||0)*100)-1)/100))
+function canArbitrate(row:Row){
+ const userId=session.value?.userInfo?.id
+ return row.status==='ARBITRATING'&&userId!=null&&String(row.arbitratorId)===String(userId)
+}
 function changeRefundResult(result:string){
  form.result=result
  form.refundAmount=result==='FULL_REFUND'?Number(selected.value?.amount):undefined
@@ -446,7 +450,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <div class="drawer-actions">
     <template v-if="tab==='goods'&&detail.status==='PENDING'"><el-button @click="begin('rejectGoods',detail)">驳回并说明</el-button><el-button type="primary" @click="begin('approveGoods',detail)">审核通过</el-button></template>
     <template v-if="tab==='meetups'"><el-button v-if="detail.status==='PENDING'" type="primary" @click="begin('decide',detail)">提交裁决</el-button><el-button v-if="detail.appealStatus==='PENDING'" type="primary" @click="begin('meetupAppeal',detail)">复核申诉</el-button></template>
-    <template v-if="tab==='disputes'"><el-button v-if="detail.status==='PENDING_ARBITRATION'" @click="claim(detail)">认领纠纷</el-button><el-button v-if="detail.status==='ARBITRATING'" type="primary" @click="begin('arbitrate',detail)">提交仲裁</el-button></template>
+    <template v-if="tab==='disputes'"><el-button v-if="detail.status==='PENDING_ARBITRATION'" @click="claim(detail)">认领纠纷</el-button><el-button v-if="canArbitrate(detail)" type="primary" @click="begin('arbitrate',detail)">提交仲裁</el-button><span v-else-if="detail.status==='ARBITRATING'">由认领人处理</span></template>
     <template v-if="canApproveRefund"><el-button v-if="canRejectRefund" @click="begin('refundReject',detail)">驳回申请</el-button><el-button type="primary" @click="begin('refundApprove',detail)">{{detail.status==='PROCESSING'?'核对原退款单':detail.status==='FAILED'?'重试原退款单':'审批并退款'}}</el-button></template>
     <el-button v-if="tab==='appeals'&&['PENDING','REVIEWING','UNDER_REVIEW'].includes(detail.status)" type="primary" @click="begin('appeal',detail)">审核申诉</el-button>
     <template v-if="tab==='users'"><el-button v-if="detail.status==='BANNED'" @click="begin('unban',detail)">解除封禁</el-button><el-button v-else type="danger" plain @click="begin('ban',detail)">违规封禁</el-button></template>

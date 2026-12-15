@@ -11,13 +11,13 @@ async function fixture(t) {
   const db = new SQLiteD1(await fs.readFile(new URL("../schema.sql", import.meta.url), "utf8"));
   t.after(() => db.close());
   const stamp = (/* @__PURE__ */ new Date()).toISOString();
-  for (let n = 1; n <= 3; n++) db.db.prepare("INSERT INTO users(id,username,email,password_hash,created_at,updated_at) VALUES(?,?,?,?,?,?)").run(n, "refundFixture" + n, "refund" + n + "@example.test", "ISOLATED", stamp, stamp);
+  for (let n = 1; n <= 4; n++) db.db.prepare("INSERT INTO users(id,username,email,password_hash,created_at,updated_at) VALUES(?,?,?,?,?,?)").run(n, "refundFixture" + n, "refund" + n + "@example.test", "ISOLATED", stamp, stamp);
   const goods = await create(db, "goods", { price: 1 }, { ownerId: 3, title: "隔离退款验证", state: "APPROVED" }), trade = await create(db, "order", { orderNo: "ISOLATED-REFUND", actualAmount: 1, paymentVerified: true, alipayTradeNo: "ISOLATED-CHANNEL", deliveryMethod: "SELF_PICKUP", pendingCaseCount: 0 }, { ownerId: 2, peerId: 3, goodsId: goods.id, title: goods.title, state: "PAID" });
   const ctx = { db, env: {}, user: { id: 1, roles: ["ADMIN"] }, method: "POST", params: new URLSearchParams(), body: {} };
   return { db, ctx, trade };
 }
 test("partial arbitration rejects fractional cents before creating refund or contacting channel", async (t) => {
-  const { db, ctx, trade } = await fixture(t), dispute = await create(db, "dispute", { tradeId: trade.id, tradeType: "ORDER" }, { ownerId: 2, peerId: 3, goodsId: trade.goods_id, title: trade.title, state: "PROCESSING" });
+  const { db, ctx, trade } = await fixture(t), dispute = await create(db, "dispute", { tradeId: trade.id, tradeType: "ORDER", arbitratorId: 1 }, { ownerId: 2, peerId: 3, goodsId: trade.goods_id, title: trade.title, state: "PROCESSING" });
   await assert.rejects(() => adminRoutes({ ...ctx, path: "/admin/disputes/" + dispute.id + "/arbitrate", body: { result: "PARTIAL_REFUND", refundAmount: 1e-3, reason: "隔离测试：退款金额不能带有不足一分钱的精度" } }), (e) => e.status === 400);
   assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='refund'").get().n, 0);
 });
@@ -195,4 +195,97 @@ test('partial refund timeout triggers one signed lookup and no automatic second 
  assert.equal(result.channelVerified,true)
  assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query'])
  assert.equal(f.requests[0].biz.out_request_no,f.requests[1].biz.out_request_no)
+})
+
+test('20 concurrent buyers and meetup applicants leave one lock and one matching risk snapshot',async t=>{
+ const {db,ctx}=await fixture(t),stamp=new Date().toISOString()
+ const item=await create(db,'goods',{price:1,images:[]},{ownerId:3,title:'并发验收',state:'APPROVED'})
+ const requests=Array.from({length:20},(_,i)=>{
+  const id=i+5
+  db.db.prepare("INSERT INTO users(id,username,email,password_hash,created_at,updated_at) VALUES(?,?,?,?,?,?)").run(id,'test'+id,id+'@example.test','ISOLATED',stamp,stamp)
+  return commerceRoutes({...ctx,path:i%2?'/meetups':'/orders',user:{id,roles:['USER']},body:{goodsId:item.id,meetupPlace:'图书馆',meetupTime:new Date(Date.now()+3600000).toISOString()}})
+ })
+ const results=await Promise.allSettled(requests)
+ for(const r of results)if(r.status==='rejected')assert.match(r.reason.message,/trade_locks|GOODS_NOT_AVAILABLE|商品已|商品当前/)
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+ const rows=db.db.prepare('SELECT kind,body FROM records WHERE goods_id=?').all(item.id)
+ assert.equal(rows.length,2)
+ const key=JSON.parse(rows.find(r=>r.kind==='risk').body).captureKey
+ assert.ok(key);assert.equal(key,JSON.parse(rows.find(r=>r.kind!=='risk').body).riskSnapshotKey)
+ assert.equal(db.db.prepare('SELECT count(*) n FROM trade_locks WHERE goods_id=?').get(item.id).n,1)
+})
+test('ten identical signed callbacks reading the same unpaid version acknowledge one payment',async t=>{
+ const {db,trade,pay}=await paymentFixture(t)
+ const original=db.batch.bind(db)
+ let arrived=0,release
+ const barrier=new Promise(resolve=>{release=resolve})
+ db.batch=async statements=>{if(++arrived===10)release();await barrier;return original(statements)}
+ const responses=await Promise.allSettled(Array.from({length:10},pay))
+ assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog' AND json_extract(body,'$.source')='NOTIFY'").get().n,1)
+ assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'PAID')
+ assert.equal(responses.filter(r=>r.value?.status===200).length,10)
+})
+async function claimedCase(t){
+ const f=await fixture(t)
+ const dispute=await create(f.db,'dispute',{tradeId:f.trade.id,tradeType:'ORDER'},{ownerId:2,peerId:3,goodsId:f.trade.goods_id,state:'ESCALATED'})
+ const run=(id,action,extra={})=>adminRoutes({...f.ctx,user:{...f.ctx.user,id},path:'/admin/disputes/'+dispute.id+'/'+action,body:{reason:'隔离验收用于验证同一件纠纷的管理员归属和退款金额',...extra}})
+ return {...f,dispute,run}
+}
+test('only one of two simultaneous claimants can arbitrate an assigned dispute',async t=>{
+ const {db,dispute,run}=await claimedCase(t)
+ const results=await Promise.allSettled([run(1,'claim'),run(4,'claim')])
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+ const getCase=()=>db.db.prepare('SELECT state,body FROM records WHERE id=?').get(dispute.id)
+ const owner=JSON.parse(getCase().body).arbitratorId
+ await assert.rejects(run(owner===1?4:1,'arbitrate',{result:'REJECT'}),e=>e.status===403)
+ assert.equal(getCase().state,'PROCESSING')
+ await run(owner,'arbitrate',{result:'REJECT'})
+ assert.equal(getCase().state,'REJECTED')
+})
+for(const [label,args] of [['outside party',{responsibleUserId:4,penaltyType:'MISMATCH'}],['invalid penalty',{responsibleUserId:3,penaltyType:'INVALID'}]])test('arbitration rejects '+label+' before starting a refund',async t=>{
+ const {db,run}=await claimedCase(t)
+ await run(1,'claim')
+ await assert.rejects(run(1,'arbitrate',{result:'PARTIAL_REFUND',refundAmount:.25,...args}),e=>e.status===400)
+ assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='refund'").get().n,0)
+})
+for(const state of ['PENDING','EXECUTING','REFUNDED'])test('arbitration does not create a second refund when the order has a '+state+' request',async t=>{
+ const {db,trade,run}=await claimedCase(t)
+ await run(1,'claim')
+ await create(db,'refund',{tradeId:trade.id,refundNo:'OTHER',refundAmount:.25},{ownerId:2,peerId:3,state})
+ await assert.rejects(run(1,'arbitrate',{result:'PARTIAL_REFUND',refundAmount:.25}),e=>e.status===409)
+ assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='refund'").get().n,1)
+})
+
+test('a pending arbitration refund cannot become a rejection during channel recovery',async t=>{
+ const {db,trade,dispute,run}=await claimedCase(t)
+ await run(1,'claim')
+ await create(db,'refund',{tradeId:trade.id,disputeId:dispute.id,refundNo:'SAME',refundAmount:.25},{ownerId:2,peerId:3,state:'EXECUTING'})
+ await assert.rejects(run(1,'arbitrate',{result:'REJECT'}),e=>e.status===409)
+ assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(dispute.id).state,'PROCESSING')
+})
+test('concurrent refund submissions reserve one request and one pending case',async t=>{
+ const {db,ctx,trade}=await fixture(t)
+ const results=await Promise.allSettled(Array.from({length:12},()=>commerceRoutes({...ctx,user:{id:2,roles:['USER']},path:'/orders/ISOLATED-REFUND/refunds',body:{note:'买家重复提交退款测试'}})))
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+ assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='refund'").get().n,1)
+ assert.equal(JSON.parse(db.db.prepare('SELECT body FROM records WHERE id=?').get(trade.id).body).pendingCaseCount,1)
+})
+
+test('payment notification wins while buyer cancellation is verifying with the channel',async t=>{
+ const {ctx,db,trade,config,pay}=await paymentFixture(t)
+ const env={DB:db,ALIPAY_CONFIG:JSON.stringify(config),PUBLIC_ORIGIN:'https://market.example.test'}
+ const buyer={...ctx,user:{id:2,roles:['USER']},env}
+ await paymentRoutes({...buyer,path:'/orders/ISOLATED-REFUND/pay'})
+ const original=globalThis.fetch,keys=await paymentKeys
+ t.after(()=>{globalThis.fetch=original})
+ globalThis.fetch=async(url,init)=>{
+  assert.equal(init.body.get('method'),'alipay.trade.query')
+  assert.equal((await pay()).status,200)
+  const value={code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_SUCCESS'}
+  const sign=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(JSON.stringify(value)))).toString('base64')
+  return Response.json({alipay_trade_query_response:value,sign})
+ }
+ await assert.rejects(commerceRoutes({...buyer,path:'/orders/ISOLATED-REFUND/cancel'}),e=>e.status===409&&/已支付/.test(e.message))
+ assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'PAID')
+ assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n,1)
 })
