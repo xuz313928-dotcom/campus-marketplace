@@ -49,6 +49,7 @@ async function paymentFixture(t, total = "1.00") {
   const f = await fixture(t), keys = await paymentKeys;
   f.db.db.prepare("UPDATE records SET state='PENDING_PAYMENT' WHERE id=?").run(f.trade.id);
   const body = JSON.parse(f.db.db.prepare("SELECT body FROM records WHERE id=?").get(f.trade.id).body);
+  body.paymentExpireAt = new Date(Date.now()+1800000).toISOString();
   delete body.paymentVerified;
   delete body.alipayTradeNo;
   f.db.db.prepare("UPDATE records SET body=? WHERE id=?").run(JSON.stringify(body), f.trade.id);
@@ -57,7 +58,7 @@ async function paymentFixture(t, total = "1.00") {
   values.sign_type = "RSA2";
   values.sign = Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(canonical))).toString("base64");
   const config = { appId: values.app_id, sellerId: values.seller_id, privateKey: Buffer.from(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).toString("base64"), publicKey: Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64") };
-  return { ...f, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
+  return { ...f, config, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
 }
 test("verified payment and payment journal commit atomically when journal persistence fails", async (t) => {
   const { db, trade, pay } = await paymentFixture(t);
@@ -137,4 +138,33 @@ test('a channel-refunded order still permits responsibility dispute within after
  const {db,ctx,trade}=await fixture(t);db.db.prepare("UPDATE records SET state='REFUNDED' WHERE id=?").run(trade.id);
  const id=await commerceRoutes({...ctx,user:{id:2,roles:['USER']},path:'/disputes',body:{orderId:trade.id,disputeType:'OTHER',description:'隔离测试，退款已经完成后仍然可以请求核实履约责任'}});
  assert.ok(id);assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'REFUNDED');
+});
+
+test("return URL requests a verified sync and scheduled reconciliation records a missed callback just once", async t => {
+  const {db, ctx, trade, config} = await paymentFixture(t);
+  const env = {DB:db, ALIPAY_CONFIG: JSON.stringify(config), PUBLIC_ORIGIN: 'https://market.example.test'};
+  const {reconcilePayments} = await import('../src/payment.mjs');
+  const original = globalThis.fetch, keys = await paymentKeys;
+  t.after(() => { globalThis.fetch = original; });
+  let attempts = 0;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(init.body.get('method'), 'alipay.trade.query');
+    const orderNo = JSON.parse(init.body.get('biz_content')).out_trade_no;
+    assert.equal(orderNo, 'ISOLATED-REFUND');
+    if (++attempts === 1) throw new Error('network unavailable');
+    const raw = JSON.stringify({code:'10000', out_trade_no:orderNo, trade_no:'ISOLATED-CHANNEL', total_amount:'1.00', trade_status:'TRADE_SUCCESS'});
+    const sign = Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keys.privateKey, new TextEncoder().encode(raw))).toString('base64');
+    return Response.json({alipay_trade_query_response:JSON.parse(raw), sign});
+  };
+  const payment = await paymentRoutes({...ctx, env, user:{id:2}, path:'/orders/ISOLATED-REFUND/pay'});
+  const back = new URL(payment.paymentUrl).searchParams.get('return_url');
+  assert.equal(back, env.PUBLIC_ORIGIN + '/#/pages/orders/detail?orderNo=ISOLATED-REFUND&paymentReturn=1');
+  const status = () => db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state;
+  await reconcilePayments(env);
+  assert.equal(status(), 'PENDING_PAYMENT');
+  await reconcilePayments(env);
+  assert.equal(status(), 'PAID');
+  await reconcilePayments(env);
+  assert.equal(attempts, 2);
+  assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n, 1);
 });

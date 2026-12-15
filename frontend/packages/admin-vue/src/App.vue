@@ -122,7 +122,7 @@ const attachmentUrls=computed<string[]>(()=>list(detail.value?.attachments).conc
 const refundEvidenceFields=computed(()=>{const value=detail.value?.evidence;return value&&!Array.isArray(value)&&typeof value==='object'?Object.entries(value).filter(([key])=>!['images','attachments'].includes(key)):[]})
 function goodsImage(row:Row){return safeUrl(list(row.images)[0] || row.goodsImage)}
 function resetLogin(){loginStep.value='password';otp.value='';login.password='';void newCaptcha()}
-const detailFields:Record<string,string>={username:'账号',nickname:'昵称',bio:'个人简介',email:'邮箱（脱敏）',phone:'手机（脱敏）',studentId:'学号',campusName:'所在校区',banReason:'处理原因',lastLoginAt:'最近登录',orderNo:'订单号',refundNo:'退款单号',reservationId:'预约编号',goodsId:'商品编号',title:'商品名称',goodsTitle:'商品名称',disputeId:'关联纠纷',buyerUsername:'买家账号',sellerUsername:'卖家账号',decision:'裁决结果',retryCount:'渠道重试次数',channel:'支付渠道',validityReason:'证据审核说明',receiptConfirmedAt:'确认收货时间',buyerId:'买家编号',sellerId:'卖家编号',userId:'用户编号',initiatorNickname:'发起人',respondentNickname:'被投诉人',meetupPlace:'交付地点',meetupTime:'预约时间',description:'详细说明',reason:'申请原因',decisionReason:'裁决依据',appealReason:'申诉理由',appealNote:'复核意见',reviewComment:'审核意见',lastError:'渠道失败原因',rejectReason:'驳回原因',completedAt:'完成时间',createdAt:'创建时间',paymentTime:'支付时间',goodsType:'商品类型',virtualDeliveryMode:'虚拟交付方式',deliveryMethod:'交付方式',receiverName:'收货人',receiverAddress:'收货地址',buyerNote:'买家备注',creditStatus:'信用结算',creditEligibleAt:'观察期截止',reviewDeadline:'评价截止',afterSalesDeadline:'售后截止',eventType:'记录类型',evidenceDelta:'证据变动',scoreBefore:'记账前分数',scoreAfter:'记账后分数',ruleVersion:'规则版本',reversesEventId:'撤销流水',targetType:'申诉对象',targetId:'对象编号',penaltyType:'违规类型',appealStatus:'申诉状态'}
+const detailFields:Record<string,string>={username:'账号',nickname:'昵称',bio:'个人简介',email:'邮箱（脱敏）',phone:'手机（脱敏）',studentId:'学号',campusName:'所在校区',banReason:'处理原因',lastLoginAt:'最近登录',orderNo:'订单号',refundNo:'退款单号',channelVerified:'渠道回执',refundedAt:'退款时间',reservationId:'预约编号',goodsId:'商品编号',title:'商品名称',goodsTitle:'商品名称',disputeId:'关联纠纷',buyerUsername:'买家账号',sellerUsername:'卖家账号',decision:'裁决结果',retryCount:'渠道重试次数',channel:'支付渠道',validityReason:'证据审核说明',receiptConfirmedAt:'确认收货时间',buyerId:'买家编号',sellerId:'卖家编号',userId:'用户编号',initiatorNickname:'发起人',respondentNickname:'被投诉人',meetupPlace:'交付地点',meetupTime:'预约时间',description:'详细说明',reason:'申请原因',decisionReason:'裁决依据',appealReason:'申诉理由',appealNote:'复核意见',reviewComment:'审核意见',lastError:'渠道失败原因',rejectReason:'驳回原因',completedAt:'完成时间',createdAt:'创建时间',paymentTime:'支付时间',goodsType:'商品类型',virtualDeliveryMode:'虚拟交付方式',deliveryMethod:'交付方式',receiverName:'收货人',receiverAddress:'收货地址',buyerNote:'买家备注',creditStatus:'信用结算',creditEligibleAt:'观察期截止',reviewDeadline:'评价截止',afterSalesDeadline:'售后截止',eventType:'记录类型',evidenceDelta:'证据变动',scoreBefore:'记账前分数',scoreAfter:'记账后分数',ruleVersion:'规则版本',reversesEventId:'撤销流水',targetType:'申诉对象',targetId:'对象编号',penaltyType:'违规类型',appealStatus:'申诉状态'}
 const details=computed(()=>Object.entries(detailFields).filter(([k])=>detail.value?.[k]!=null && detail.value[k]!=='' && (k!=='goodsTitle'||!detail.value.title)))
 const showMeetupConfirmation=computed(()=>tab.value==='trades'&&tradeType.value==='MEETUP'&&!detail.value?.cancelRequesterId&&['ACCEPTED','AWAITING_MEETUP','PARTIALLY_CONFIRMED','COMPLETED'].includes(detail.value?.status))
 const imageUrls=computed<string[]>(()=>{
@@ -134,6 +134,10 @@ const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','
 const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
 const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
+const refundSummary=computed(()=>{
+ const r=selected.value
+ return r?'订单 '+r.orderNo+' · 原路退款 '+amount(r.refundAmount??r.amount):''
+})
 const actionValid=computed(()=>{
   if(needsReason.value && form.reason.trim().length<(action.value==='arbitrate'?20:5)) return false
   if(['decide','meetupAppeal','arbitrate','appeal'].includes(action.value)&&!form.result) return false
@@ -307,7 +311,7 @@ async function reviewEvidence(e:Row){const version=sessionVersion.value;const re
  if(version!==sessionVersion.value)return
  ElMessage.success('证据受理结果已保存');await load();if(version===sessionVersion.value&&selected.value){const row=rows.value.find(x=>String(x.id)===String(selected.value?.id))||selected.value;await inspect(row)}
  }catch(err){if(version===sessionVersion.value)ElMessage.error((err as Error).message)}}
-function fieldText(key:string,value:unknown){if(key==='eventType')return creditKind({eventType:value});if(key==='decision'&&[detail.value?.status,detail.value?.appealStatus].includes('OVERTURNED'))return '已撤销（原裁决：'+label(value)+'）';if(key.endsWith('At')||key.endsWith('Time')||key.endsWith('Deadline'))return date(value);if(['goodsType','creditStatus','deliveryMethod','targetType','penaltyType','appealStatus','decision','channel'].includes(key))return label(value);return typeof value==='object'?JSON.stringify(value):String(value)}
+function fieldText(key:string,value:unknown){if(key==='channelVerified')return value===true?'已核验':'未核验';if(key==='eventType')return creditKind({eventType:value});if(key==='decision'&&[detail.value?.status,detail.value?.appealStatus].includes('OVERTURNED'))return '已撤销（原裁决：'+label(value)+'）';if(key.endsWith('At')||key.endsWith('Time')||key.endsWith('Deadline'))return date(value);if(['goodsType','creditStatus','deliveryMethod','targetType','penaltyType','appealStatus','decision','channel'].includes(key))return label(value);return typeof value==='object'?JSON.stringify(value):String(value)}
 watch(drawer,open=>{if(!open){++detailSequence;detail.value=null;detailError.value='';detailBusy.value=false}}, {flush:'sync'})
 watch(sessionVersion,()=>{
  ++loadSequence;++detailSequence;rows.value=[];total.value=0;account.value=null;error.value='';loading.value=false
@@ -416,7 +420,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button></section>
    <div v-if="showMeetupConfirmation" class="confirmation-grid"><div :class="{done:detail.buyerConfirmed}"><el-icon><CircleCheck/></el-icon> 买家{{detail.buyerConfirmed?'已确认收货':'待确认收货'}}</div><div :class="{done:detail.sellerConfirmed}"><el-icon><CircleCheck/></el-icon> 卖家{{detail.sellerConfirmed?'已确认交付并收款':'待确认交付并收款'}}</div></div>
    <div v-if="imageUrls.length" class="detail-images"><ProtectedImage v-for="url in imageUrls" :key="url" :src="url" /></div>
-   <dl class="detail-list"><template v-for="[key,name] in details" :key="key"><dt>{{tab==='credit'&&key==='reason'?'变动原因':name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>
+   <dl class="detail-list"><template v-if="tab==='refunds'"><dt>退款金额</dt><dd><strong>{{amount(detail.refundAmount??detail.amount)}}</strong></dd></template><template v-for="[key,name] in details" :key="key"><dt>{{tab==='credit'&&key==='reason'?'变动原因':name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>
    <template v-if="detail.reviews?.length"><h3>双方评价</h3><article class="evidence-card" v-for="(review,index) in detail.reviews" :key="index"><el-rate :model-value="Number(review.stars ?? review.rating ?? 0)" disabled/><p>{{review.content || '未填写文字评价'}}</p></article></template>
    </el-tab-pane><el-tab-pane v-if="attachmentUrls.length||refundEvidenceFields.length||evidenceList.length" label="证据材料" name="evidence">
    <section v-if="attachmentUrls.length"><h3>附件材料</h3><p v-for="(url,index) in attachmentUrls" :key="url"><span>附件 {{index+1}}</span><ProtectedImage :src="url" /></p></section>
@@ -442,7 +446,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  </el-drawer>
  <el-dialog :model-value="!!action" :title="actionTitle" width="min(560px, 94vw)" :close-on-click-modal="!actionBusy" :close-on-press-escape="!actionBusy" :show-close="!actionBusy" @update:model-value="!actionBusy&&(action='')">
   <el-alert v-if="actionError" type="error" :closable="false" :title="actionError" role="alert"/>
-  <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" title="确认后会向已配置的支付渠道发起退款。结果以渠道回执为准，失败后可使用同一退款单重试。"/>
+  <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" :title="refundSummary" :description="'退款单 '+selected?.refundNo"/>
 
   <el-form label-position="top" @submit.prevent="submitAction">
    <el-form-item v-if="action==='decide'" label="裁决结果"><el-select v-model="form.result"><el-option label="投诉成立，记录违规" value="UPHELD"/><el-option label="投诉不成立" value="REJECTED"/><el-option label="证据不足" value="INSUFFICIENT"/></el-select></el-form-item>

@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -254,5 +254,23 @@ test('预约按两端实际状态查询，协商取消时不提示交付，单�
   p.changeTradeType('ONLINE')
   p.changeTradeStatus('REVIEWED')
   assert.match(calls.at(-1),/type=ONLINE.*status=REVIEWED/)
+ }finally{p.close()}
+})
+
+test('退款审批核对原单金额与订单号，详情显示实际渠道回执',()=>{
+ const p=workbench(async()=>({}))
+ try{
+  p.tab.value='refunds'
+  const refund={status:'APPLIED',orderNo:'ORD-1',refundNo:'REF-1',amount:20,refundAmount:0.02}
+  p.detail.value=refund
+  p.begin('refundApprove',refund)
+  assert.equal(p.refundSummary.value,'订单 ORD-1 · 原路退款 0.02')
+  p.detail.value={...refund,status:'REFUNDED',channelVerified:true,refundedAt:'2026-12-15'}
+  assert.ok(p.details.value.some(([k])=>k==='channelVerified'))
+  assert.equal(p.fieldText('channelVerified',true),'已核验')
+  assert.equal(p.fieldText('channelVerified',false),'未核验')
+  assert.ok(p.details.value.some(([k])=>k==='refundedAt'))
+  p.begin('refundApprove',{amount:9,orderNo:'ORD-2'})
+  assert.equal(p.refundSummary.value,'订单 ORD-2 · 原路退款 9')
  }finally{p.close()}
 })
