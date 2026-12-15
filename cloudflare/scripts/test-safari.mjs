@@ -10,13 +10,15 @@ const site=await isolatedSite()
 const driver=spawn('/usr/bin/safaridriver',['--port','4723'],{stdio:'inherit'})
 let session
 async function command(path,body,method=body?'POST':'GET'){
- const res=await fetch('http://127.0.0.1:4723'+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)})
+ // A cold Safari on an Intel runner may need longer to create its first window.
+ const timeout=path==='/session'?150000:60000
+ const res=await fetch('http://127.0.0.1:4723'+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)}).catch(e=>{throw Error(method+' '+path+' '+e.message)})
  const {value}=await res.json()
  if(!res.ok)throw Error(path+' '+value.error+': '+value.message)
  return value
 }
 async function until(label,probe){
- for(let n=0;n<60;n++){
+ for(let n=0;n<100;n++){
   if(await probe()){console.log('PASS',label);return}
   await delay(350)
  }
@@ -29,7 +31,8 @@ try{
  await until('Safari driver',()=>command('/status').then(s=>s.ready).catch(()=>false))
  const info=await command('/session',{capabilities:{alwaysMatch:{browserName:'safari'}}})
  session='/session/'+info.sessionId
- console.log(info.capabilities.browserName,info.capabilities.browserVersion)
+ console.log('Safari session',info.capabilities.browserName,info.capabilities.browserVersion)
+ await command(session+'/window/rect',{width:1350,height:840})
  await visit('/#/pages/home/index')
  await until('home',()=>visible('.dept-hero'))
  await until('campaign video',()=>evaluate(`const hero=document.querySelector('.dept-hero')

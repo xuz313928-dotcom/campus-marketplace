@@ -12,7 +12,7 @@ permissions:
 jobs:
   safari:
     runs-on: macos-26-intel
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,9 +25,12 @@ jobs:
           npm install --prefix cloudflare --ignore-scripts --no-audit --no-fund
           cd frontend
           npx --yes pnpm@8.15.9 --filter @campus/mobile... --filter @campus/admin-vue... install --frozen-lockfile
+      - name: Prepare Safari on the disposable Mac
+        run: |
+          sudo /usr/bin/safaridriver --enable
+          open -g -a Safari about:blank
       - name: Build isolated test site
         run: npm --prefix cloudflare run build
       - name: Verify native Safari with an in-memory database
         run: |
-          sudo /usr/bin/safaridriver --enable
           node cloudflare/scripts/test-safari.mjs
