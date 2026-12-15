@@ -10,7 +10,10 @@ const integrationInterval=30*60*1000;
 function integrationLogisticsConfigView(value){return {revision:value?.revision||0,enabled:value?.enabled===true,customer:value?.customer||'',keyPresent:!!value?.encryptedKey,configured:!!(value?.enabled&&value.customer&&value.encryptedKey)};}
 export function integrationTrackingView(record,configured=false){
  const b=parse(record.body),tracks=Array.isArray(b.trackRecords)?b.trackRecords:[],attempt=b.trackingAttemptAt?Date.parse(b.trackingAttemptAt):0;
- const status=b.logisticsStatus||(['COMPLETED','REVIEWED'].includes(record.state)?'DELIVERED':record.state==='SHIPPED'?'IN_TRANSIT':'PENDING');
+ // Refunds change the order status, not the shipment history.
+ const delivered=['COMPLETED','REVIEWED'].includes(record.state)||!!b.completedAt;
+ const shipped=record.state==='SHIPPED'||!!b.shippedAt;
+ const status=b.logisticsStatus||(delivered?'DELIVERED':shipped?'IN_TRANSIT':'PENDING');
  return {orderId:record.id,orderNo:b.orderNo,trackingNumber:b.trackingNumber,company:b.company,logisticsCompany:b.company,status,currentLocation:b.currentLocation||null,estimatedDeliveryTime:b.estimatedDeliveryTime||null,actualDeliveryTime:b.actualDeliveryTime||null,trackRecords:tracks,trackingAvailable:configured,trackingMessage:b.trackingError||(tracks.length?'快递100 · '+(b.lastSyncTime||''):(configured?'尚无承运商轨迹':'尚未配置物流查询，可凭运单号向承运商查询')),lastSyncTime:b.lastSyncTime||null,lastAttemptAt:b.trackingAttemptAt||null,nextSyncAt:attempt?new Date(attempt+integrationInterval).toISOString():null,syncCount:b.syncCount||0,canSync:configured&&(!attempt||attempt+integrationInterval<=Date.now()),createdAt:b.shippedAt||record.created_at,updatedAt:record.updated_at};
 }
 async function integrationOrder(ctx,orderId,admin){
@@ -28,6 +31,15 @@ function integrationCarrierState(value){
  if(['4','401','6','14'].includes(state))return 'REJECTED';
  if(['2','201','202','203','204','205','206','207','208','209','210','211','212','213','214'].includes(state))return 'EXCEPTION';
  return 'IN_TRANSIT';
+}
+// The carrier supplies local China time unless an explicit offset is present.
+function trackingTime(value){
+ const match=/^(\d{4}-\d{2}-\d{2})[ T]((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i.exec(value)
+ if(!match)return NaN
+ const [,day,time,offset]=match
+ const midnight=Date.parse(day)
+ if(!Number.isFinite(midnight)||new Date(midnight).toISOString().slice(0,10)!==day)return NaN
+ return Date.parse(day+'T'+time+(offset||'+08:00'))
 }
 async function integrationTrackingSync(ctx,record,config){
  if(!config?.enabled||!config.customer||!config.encryptedKey)fail(503,'管理员尚未配置物流查询服务，请凭运单号向承运商查询');
@@ -53,8 +65,17 @@ async function integrationTrackingSync(ctx,record,config){
    throw Error(messages[String(raw.returnCode)]||'尚未取得有效物流轨迹，请核对运单或联系管理员');
   }
   if(String(raw.nu)!==String(b.trackingNumber)||String(raw.com)!==carrier)throw Error('承运商返回的运单不匹配，未更新轨迹');
-  const tracks=raw.data.slice(0,100).map(t=>({time:String(t.ftime||t.time||'').slice(0,40),statusDesc:String(t.context||'').slice(0,1000),location:String(t.areaName||t.location||'').slice(0,160)}));
-  if(tracks.some(t=>!t.time||!t.statusDesc))throw Error('承运商轨迹格式不完整，未更新原记录');
+  const events=raw.data.slice(0,100).map(t=>{
+   const time=String(t?.ftime||t?.time||'').trim()
+   const statusDesc=typeof t?.context==='string'?t.context.trim().slice(0,1000):''
+   const at=trackingTime(time)
+   if(!Number.isFinite(at)||!statusDesc)throw Error('承运商轨迹格式不完整，未更新原记录')
+   return {at,track:{time,statusDesc,location:String(t.areaName||t.location||'').slice(0,160)}}
+  })
+  events.sort((a,b)=>b.at-a.at)
+  const previous=Array.isArray(b.trackRecords)?b.trackRecords:[]
+  if(previous.some(t=>trackingTime(t?.time)>events[0].at))throw Error('承运商返回了较早的轨迹，已保留最新记录')
+  const tracks=events.map(e=>e.track)
   result={trackRecords:tracks,logisticsStatus:integrationCarrierState(raw.state),currentLocation:String(raw.routeInfo?.cur?.name||tracks[0].location||'').slice(0,160),lastSyncTime:now(),trackingError:null,syncCount:(b.syncCount||0)+1,...(integrationCarrierState(raw.state)==='DELIVERED'?{actualDeliveryTime:tracks[0].time}:{})};
  }catch(e){error=/TimeoutError|AbortError/.test(e?.name)?'承运商查询超时，已保留原有轨迹':String(e?.message||'物流查询失败');if(!/承运商|收件|物流|运单|轨迹/.test(error))error='物流查询失败，请联系管理员检查配置';result={trackingError:error};}
  // Patch only tracking fields, preserving concurrent buyer receipt/refund changes and never completing a trade from carrier status.
