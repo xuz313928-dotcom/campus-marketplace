@@ -20,7 +20,8 @@
 
         
         <text class="linked-order">订单 {{entry.orderNo}}</text>
-        <view v-if="entry.lastError" class="refund-error" role="status">{{entry.lastError}}</view>
+        <view v-if="entry.status==='REJECTED'&&(entry.rejectReason||entry.lastError)" class="refund-error" role="status">未通过原因：{{entry.rejectReason||entry.lastError}}</view>
+        <view v-else-if="entry.lastError" class="refund-error" role="status">{{entry.lastError}}</view>
         <view class="refund-footer"><text>{{tradeTime(entry.createdAt)}}</text><button v-if="entry.disputeId" @click="go('/pages/disputes/index?id='+encodeURIComponent(entry.disputeId))">查看纠纷</button><button @click="openOrder(entry)">查看订单</button></view>
       </view>
       <ListPager :count="items.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="refunds.more"/>

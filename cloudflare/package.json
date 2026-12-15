@@ -10,7 +10,8 @@
     "build:worker": "node scripts/build-worker.mjs",
     "build": "node scripts/build-worker.mjs && node scripts/build-frontends.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:firefox": "node scripts/test-public-layout.mjs --firefox --isolated",
+    "test:firefox": "node scripts/test-public-layout.mjs --firefox --isolated && node scripts/test-route-coverage.mjs",
+    "verify:published": "node scripts/verify-release-navigation.mjs --published",
     "deploy": "npx wrangler@4 deploy",
     "smoke:cloud": "node scripts/cloud-smoke.mjs",
     "smoke:extensions": "node scripts/cloud-v2-smoke.mjs"

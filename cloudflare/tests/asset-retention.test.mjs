@@ -4,6 +4,20 @@ import {prepareAssetRetention,immutableAssetPath,stageAssetRelease,recordAssetRe
 import {mkdir,mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import worker from '../src/index.mjs';
+
+test('保留的后台模块和样式即使存储类型为二进制也可由浏览器加载',async()=>{
+ const {assets}=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.ok(assets.run_worker_first===true||assets.run_worker_first.includes('/admin/assets/*'));
+ const env={ASSETS:{fetch:async()=>new Response('retained',{headers:{'Content-Type':'application/octet-stream',ETag:'"old"'}})}};
+ for(const [path,type] of [['panel-v1.js','application/javascript'],['panel-v1.css','text/css']]){
+  const r=await worker.fetch(new Request('https://campus.test/admin/assets/'+path),env);
+  assert.equal(r.headers.get('content-type').split(';')[0],type);
+  assert.equal(r.headers.get('etag'),'"old"');
+  assert.equal(await r.text(),'retained');
+ }
+});
+
 const record=n=>({hash:n.toString(16).padStart(32,'0'),size:n});
 
 test('发布保留旧网页、H5和后台的版本脚本与样式，首页文档始终使用新版',()=>{

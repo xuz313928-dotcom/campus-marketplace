@@ -1,0 +1,115 @@
+import {layoutFixture} from './layout-fixture.mjs'
+import {create} from '../src/db.mjs'
+import {readFile} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+const require=createRequire(import.meta.url)
+const {firefox}=require('../../frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright')
+const allowWrite=(method,path)=>method==='POST'&&path==='/api/orders/LOCAL-ORDER/refunds'||
+ method==='PUT'&&/^\/api\/admin\/refunds\/REF[\w-]+\/reject$/.test(path)
+const fixture=await layoutFixture({allowWrite})
+const {origin,db,admin,session,asset}=fixture
+const member=await session('reader','USER'),seller=await session('owner','USER')
+const ownerId=member.userInfo.id,peerId=seller.userInfo.id
+const images=[asset('campus-campaign-'),asset('campus-bicycle-')]
+const goods=await create(db,'goods',{description:'隔离测试商品',price:12,images,categoryId:1,stock:1,goodsType:'PHYSICAL',condition:'LIKE_NEW'},{ownerId:peerId,title:'校园单车',state:'APPROVED'})
+const goodsId=goods.id
+const trade={ownerId,peerId,goodsId,title:goods.title}
+const stamp=new Date().toISOString()
+const order=await create(db,'order',{trackingNumber:'LOCAL-TRACK-001',company:'YUNDA',shippedAt:stamp,orderNo:'LOCAL-ORDER',actualAmount:12,deliveryMethod:'EXPRESS',paymentVerified:true,paidAt:stamp,goodsType:'PHYSICAL',pendingCaseCount:0},{...trade,state:'SHIPPED'})
+const reserved=await create(db,'goods',{price:12,images,categoryId:1},{ownerId:peerId,title:'预约单车',state:'APPROVED'})
+const meetup=await create(db,'meetup',{tradeNo:'LOCAL-MEET',appointmentTime:stamp,meetupLocation:'图书馆',actualAmount:12,events:[]},{...trade,goodsId:reserved.id,state:'AWAITING_MEETUP'})
+const post=await create(db,'post',{content:'测试正文',images},{ownerId:peerId,title:'校园近况',state:'APPROVED'})
+const notice=await create(db,'notification',{type:'GOODS',content:'商品消息',relatedId:goodsId,isRead:true},{ownerId,title:'交易提醒',state:'READ'})
+const doc=await create(db,'knowledge',{filename:'rules.txt',enabled:true,chunks:[{chunkNo:0,text:'阅读测试',pageNumber:null}]},{ownerId:admin.userInfo.id,title:'帮助资料',state:'READY'})
+const params={'orders/detail':'orderNo=LOCAL-ORDER','reservations/detail':'id='+meetup.id,'goods/detail':'id='+goodsId,'goods/reviews':'goodsId='+goodsId,'chat/index':'userId='+peerId+'&goodsId='+goodsId,'community/detail':'id='+post.id,'notifications/detail':'id='+notice.id,'knowledge/detail':'id='+doc.id}
+const paths=JSON.parse(await readFile(new URL('../../frontend/packages/mobile/src/pages.json',import.meta.url))).pages.map(x=>x.path.slice(6))
+const source=await readFile(new URL('../../frontend/packages/admin-vue/src/App.vue',import.meta.url),'utf8')
+const tabs=[...source.matchAll(/keys:\s*\[([^\]]+)\]/g)].flatMap(m=>m[1].split(',').map(k=>k.trim().replaceAll("'","")))
+assert.ok(paths.includes('home/index')&&paths.includes('refunds/index')&&paths.length===new Set(paths).size)
+assert.ok(tabs.includes('dashboard')&&tabs.includes('refunds')&&tabs.length===new Set(tabs).size)
+const browser=await firefox.launch({headless:true})
+async function open(path,isAdmin,errors){
+ const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'})
+ page.setDefaultTimeout(8000)
+ page.on('pageerror',e=>errors.push(e.message.slice(0,150)))
+ page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+new URL(r.url()).pathname)})
+ await page.route('**/*',async route=>{
+  const r=route.request()
+  if(r.method()!=='GET'&&!allowWrite(r.method(),new URL(r.url()).pathname))errors.push(r.method()+' '+new URL(r.url()).pathname)
+  return fixture.handle(route)
+ })
+ await page.addInitScript(({admin,member})=>{
+  if(admin)localStorage.setItem('campus.admin.vue.session',JSON.stringify(admin))
+  if(member)localStorage.setItem('campus-mobile-auth',JSON.stringify({type:'object',data:{accessToken:member.accessToken,user:member.userInfo}}))
+ },{admin:isAdmin?admin:null,member:!isAdmin&&path!=='auth/index'?member:null})
+ return page
+}
+async function check(path,isAdmin){
+ const errors=[],page=await open(path,isAdmin,errors)
+ try{
+  const dest=isAdmin?'/admin/#/'+path:'/#/pages/'+path+(params[path]?'?'+params[path]:'')
+  await page.goto(origin+dest,{waitUntil:'domcontentloaded'})
+  await page.waitForSelector(isAdmin?'main.content':path==='auth/index'?'.campus-login-dialog':'uni-page-body .page')
+  await page.waitForLoadState('networkidle')
+  const info=await page.evaluate(isAdmin=>{
+   const main=document.querySelector(isAdmin?'main.content':'.campus-login-dialog,uni-page-body .page')
+   return [location.hash,main?.innerText.trim().replace(/\s+/g,' ').slice(0,55),document.documentElement.scrollWidth-innerWidth,...[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.getAttribute('src')&&i.clientWidth).map(i=>i.getAttribute('src').slice(0,40)).slice(0,2)]
+  },isAdmin)
+  const [hash,content,overflow,...broken]=info
+  const expected=path==='auth/index'?'#/':path==='support/index'?'#/pages/assistant/index':dest.slice(dest.indexOf('#')).split('?')[0]
+  assert.equal(hash.split('?')[0],expected,path)
+  assert.ok(content&&!/加载失败|页面不存在|权限列表加载失败/.test(content),path+' '+content)
+  assert.ok(overflow<=1,path+' overflow '+overflow)
+  assert.deepEqual([...errors,...broken],[],path)
+ }catch(error){failures.push([path,error.message.slice(0,350)])}finally{await page.close()}
+}
+async function aftercare(){
+ const errors=[],buyer=await open('orders/detail',false,errors),staff=await open('refunds',true,errors)
+ const orderUrl=origin+'/#/pages/orders/detail?orderNo=LOCAL-ORDER'
+ const state=()=>db.db.prepare("SELECT state,json_extract(body,'$.pendingCaseCount') pending FROM records WHERE id=?").get(order.id)
+ try{
+  await buyer.goto(origin+'/#/pages/goods/detail?id='+goodsId)
+  await buyer.getByRole('button',{name:'查看第 2 张商品图片'}).click()
+  await buyer.locator('.photo-counter').filter({hasText:'2 / 2'}).waitFor()
+  await buyer.getByRole('button',{name:'查看第 1 张商品图片'}).click()
+  await buyer.locator('.photo-counter').filter({hasText:'1 / 2'}).waitFor()
+  console.log('PASS gallery')
+  await buyer.goto(orderUrl)
+  await buyer.getByText('LOCAL-TRACK-001',{exact:true}).waitFor()
+  await buyer.locator('.tracking-unavailable').filter({hasText:'可凭运单号'}).waitFor()
+  await buyer.locator('.refund-toggle').click()
+  await buyer.locator('.refund-form textarea').fill('隔离测试申请核实商品情况')
+  await buyer.locator('.refund-form .main-button').click()
+  await buyer.locator('.refund-toggle').waitFor({state:'hidden'})
+  assert.equal(state().pending,1)
+  await staff.goto(origin+'/admin/#/refunds')
+  const row=staff.getByRole('row').filter({hasText:'LOCAL-ORDER'})
+  await row.getByRole('button',{name:'查看详情'}).click()
+  await staff.getByRole('button',{name:'驳回申请'}).click()
+  const dialog=staff.getByRole('dialog',{name:'驳回退款'})
+  await dialog.locator('textarea').fill('已核对交付记录，请补充凭证')
+  await dialog.getByRole('button',{name:'确认提交'}).click()
+  await dialog.waitFor({state:'hidden'})
+  await row.filter({hasText:/驳回|拒绝|未通过/}).waitFor()
+  await buyer.goto(origin+'/#/pages/refunds/index')
+  const card=buyer.locator('.refund-card').filter({hasText:'LOCAL-ORDER'})
+  await card.getByText('未通过',{exact:true}).waitFor()
+  assert.match(await card.innerText(),/已核对交付记录，请补充凭证/)
+  assert.equal(state().pending,0)
+  assert.equal(state().state,'SHIPPED')
+  await buyer.goto(orderUrl)
+  await buyer.locator('.refund-toggle').waitFor()
+  assert.deepEqual(errors,[])
+  console.log('PASS refund application, admin rejection and buyer status')
+ }finally{await buyer.close();await staff.close()}
+}
+const failures=[]
+try{
+ console.log('routes',paths.length,tabs.length)
+ const items=[...paths.map(p=>[p,false]),...tabs.map(p=>[p,true])]
+ await Promise.all(Array.from({length:3},async()=>{while(items.length)await check(...items.shift())}))
+ assert.deepEqual(failures,[])
+ console.log('PASS all storefront and admin routes')
+ await aftercare()
+}finally{await browser.close();fixture.close()}

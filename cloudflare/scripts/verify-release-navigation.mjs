@@ -2,22 +2,56 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url),origin='https://campus-marketplace.campus-xuz313928.workers.dev';
-const current=JSON.parse(await fs.readFile(new URL('dist/assets-manifest.json',root),'utf8'));
-const deployed=JSON.parse(await fs.readFile(new URL('dist/assets-deploy-manifest.json',root),'utf8'));
+const published=process.argv.includes('--published');
+const manifest=async path=>JSON.parse(await fs.readFile(new URL(path,root),'utf8'));
+const deployed=await manifest(published?'.runtime/online-assets-manifest.json':'dist/assets-deploy-manifest.json');
+const current=published?deployed:await manifest('dist/assets-manifest.json');
 const pages=JSON.parse(await fs.readFile(new URL('../frontend/packages/mobile/src/pages.json',root),'utf8')).pages;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,32);
-for(const row of pages){const prefix='/assets/'+row.path.replaceAll('/','-')+'.';assert.ok(Object.keys(current).some(path=>path.startsWith(prefix)&&path.endsWith('.js')),'Missing route chunk: '+row.path);}
+// A transient TLS reset may be retried once. Never hide a bad HTTP response or hash.
+async function readAsset(path){
+ for(let attempt=0;;attempt++){
+  try{
+   const response=await fetch(origin+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,path);
+   return {bytes:Buffer.from(await response.arrayBuffer()),type:response.headers.get('content-type')||''};
+  }catch(error){
+   if(attempt||error.cause?.code!=='ECONNRESET')throw error;
+   console.warn('Retrying interrupted GET',path);
+  }
+ }
+}
+// Check the entry that is actually served. Older retained chunks cannot prove a route is mounted.
+const entries=new Map();
 for(const path of ['/index.html','/mobile/index.html','/admin/index.html']){
- const response=await fetch(origin+(path==='/index.html'?'/':path),{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.equal(response.status,200,path);const body=Buffer.from(await response.arrayBuffer());assert.equal(hash(body),current[path].hash,path);
+ const {bytes:body}=await readAsset(path.replace('index.html',''));
+ assert.equal(hash(body),current[path].hash,path);
+ const entry=body.toString().match(/<script\b[^>]*\bsrc="([^"]+\.js)"/)?.[1];
+ assert.ok(entry&&deployed[entry],path+' missing entry script');
+ entries.set(entry,path);
 }
 const targets=Object.keys(deployed).filter(path=>/^\/(?:mobile\/|admin\/)?assets\//.test(path)&&/\.(?:js|css)$/.test(path));
+assert.equal(entries.size,3);
+for(const entry of entries.keys())assert.ok(targets.includes(entry),'Entry outside the static asset set: '+entry);
 let cursor=0,checked=0;
 await Promise.all(Array.from({length:8},async()=>{
  while(cursor<targets.length){
-  const path=targets[cursor++],response=await fetch(origin+path,{signal:AbortSignal.timeout(20000)});assert.equal(response.status,200,path);
-  assert.match(response.headers.get('content-type')||'',path.endsWith('.css')?/text\/css/:/(?:java|ecma)script/,path);
-  assert.equal(hash(Buffer.from(await response.arrayBuffer())),deployed[path].hash,path);
+  const path=targets[cursor++],{bytes,type}=await readAsset(path);
+  assert.match(type,path.endsWith('.css')?/text\/css/:/(?:java|ecma)script/,path);
+  assert.equal(hash(bytes),deployed[path].hash,path);
+  if(entries.has(path)&&!path.startsWith('/admin/')){
+   const source=bytes.toString();
+   for(const row of pages){
+    assert.ok(source.includes('"/'+row.path+'"'),'Missing route in '+path+': '+row.path);
+    const prefix=row.path.replaceAll('/','-')+'.';
+    const start=source.indexOf('import("./'+prefix);
+    if(start<0&&row.path==='pages/home/index'&&source.includes('alias:"/pages/home/index"'))continue;
+    assert.ok(start>=0,'Missing route import: '+row.path);
+    const chunk=source.slice(start+'import("./'.length).split('"',1)[0];
+    assert.ok(deployed[path.slice(0,path.lastIndexOf('/')+1)+chunk],'Unknown route chunk '+chunk);
+   }
+  }
   checked++;if(checked%100===0)console.log('Verified '+checked+'/'+targets.length+' current and retained JS/CSS resources');
  }
 }));
-console.log(JSON.stringify({registeredRoutes:pages.length,verifiedScriptAndStyleResources:checked,retainedResources:Object.keys(deployed).filter(path=>!current[path]).length,currentEntryDocuments:3,allResourcesReturned200AndMatchedHashes:true,browserUiVerified:false}));
+console.log(JSON.stringify({registeredRoutes:pages.length,verifiedScriptAndStyleResources:checked,retainedResources:published?undefined:Object.keys(deployed).filter(path=>!current[path]).length,currentEntryDocuments:3,allResourcesReturned200AndMatchedHashes:true,browserUiVerified:false}));
