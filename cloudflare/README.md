@@ -9,6 +9,14 @@
 
 管理账号位于本机 `cloudflare/.runtime/管理员登录.txt`，该目录已被 Git 忽略，也不在静态发布目录中。云端账号和业务库独立；本地商品、聊天、收货地址和账号不会自动复制或同步。注册需使用校园 `.edu` / `.edu.cn` 邮箱。验收账号和验收交易均明确标记用途；验收物品已售出或下架、视频动态已软删除，不作为实际商品展示。
 
+## 支付宝沙箱异步通知
+
+支付页的 `return_url` 仍使用 `PUBLIC_ORIGIN`。新订单优先使用 `ALIPAY_NOTIFY_URL` 作为签名参数，未设置时沿用本站 `/api/payment/alipay/notify`。更换部署账户时请修改或移除 wrangler.jsonc 中的通知地址。
+
+本项目使用独立 Pages 项目 `campus-marketplace-notify`。将 `src/alipay-notify-entry.mjs` 作为 [Pages 高级模式](https://developers.cloudflare.com/pages/functions/advanced-mode/) 的 `_worker.js` 发布，在生产环境将 [服务绑定](https://developers.cloudflare.com/pages/functions/bindings/) `MARKET` 指向 `campus-marketplace` Worker。入口只转交指定路径的 POST 表单，无需复制密钥或数据库绑定。先部署入口再更新主服务配置。
+
+验收时用新沙箱订单付款。首笔入账来自通知时，支付流水的 `source` 为 `NOTIFY`。如果查单先入账，后到的有效回调仅补记 `notificationVerifiedAt`。仅有查单或浏览器跳转不能证明通知送达。退款遇到超时时核对原退款单号和渠道回执，避免重复退款。
+
 ## 实际部署
 
 | 组件 | 云端实现 |

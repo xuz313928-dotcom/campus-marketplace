@@ -184,6 +184,7 @@ test("return URL requests a verified sync and scheduled reconciliation records a
     return Response.json({alipay_trade_query_response:JSON.parse(raw), sign});
   };
   const payment = await paymentRoutes({...ctx, env, user:{id:2}, path:'/orders/ISOLATED-REFUND/pay'});
+  assert.equal(new URL(payment.paymentUrl).searchParams.get('notify_url'),env.PUBLIC_ORIGIN+'/api/payment/alipay/notify');
   const back = new URL(payment.paymentUrl).searchParams.get('return_url');
   assert.equal(back, env.PUBLIC_ORIGIN + '/#/pages/orders/detail?orderNo=ISOLATED-REFUND&paymentReturn=1');
   const status = () => db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state;
@@ -390,11 +391,13 @@ async function notificationEndpoint(t, fields = {}) {
   const {once} = await import('node:events');
   const {ctx,db,trade,config,values} = await paymentFixture(t, '1.00', fields);
   const env = {DB:db, ALIPAY_CONFIG:JSON.stringify(config), PUBLIC_ORIGIN:'https://market.example.test'};
+  const {default:entry} = await import('../src/alipay-notify-entry.mjs');
+  env.ALIPAY_NOTIFY_URL='https://notify.example.test/api/payment/alipay/notify';
   // Follow the checkout URL actually sent to the gateway, including its signed public parameters.
   const payment = await paymentRoutes({...ctx,env,user:{id:2},path:'/orders/ISOLATED-REFUND/pay'});
   const params = new URL(payment.paymentUrl).searchParams;
   assert.equal(params.get('method'),'alipay.trade.page.pay');
-  assert.deepEqual(params.getAll('notify_url'),[env.PUBLIC_ORIGIN+'/api/payment/alipay/notify']);
+  assert.deepEqual(params.getAll('notify_url'),[env.ALIPAY_NOTIFY_URL]);
   assert.equal(JSON.parse(params.get('biz_content')).out_trade_no,values.out_trade_no);
   const callback = new URL(params.get('notify_url'));
   const signature = Buffer.from(params.get('sign'),'base64');
@@ -410,7 +413,8 @@ async function notificationEndpoint(t, fields = {}) {
       const request = new Request(env.PUBLIC_ORIGIN+incoming.url,{
         method:incoming.method, headers:incoming.headers, body:Buffer.concat(chunks)
       });
-      const response = await worker.fetch(request,env,{});
+      const response = await entry.fetch(request,{MARKET:{fetch:(url,init)=>
+        worker.fetch(new Request(url,{...init,duplex:'half'}),env,{})}});
       outgoing.writeHead(response.status,Object.fromEntries(response.headers));
       outgoing.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) {
@@ -428,6 +432,13 @@ async function notificationEndpoint(t, fields = {}) {
     logs:()=>db.db.prepare("SELECT body,revision FROM records WHERE kind='paymentLog'").all()
   };
 }
+test('notification entry rejects non-callback traffic without calling the marketplace',async()=>{
+  const {default:entry}=await import('../src/alipay-notify-entry.mjs');
+  const path='https://notify.example.test/api/payment/alipay/notify';
+  for(const [url,method,code] of [[path,'GET',405],[path+'?x=1','POST',404],[path,'POST',415],['https://notify.example.test/api/orders','POST',404]]){
+    assert.equal((await entry.fetch(new Request(url,{method}),{})).status,code);
+  }
+});
 test('HTTP callback validates RSA2 and decodes form fields before acknowledging duplicate notifications', async t=>{
   const f=await notificationEndpoint(t,{subject:'校园书籍 + 文具 & 数码',notify_time:'2026-12-15 10:15:05',notify_type:'trade_status_sync'});
   const invalid=await f.send({total_amount:'2.00'});

@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "aaaa7a1d-edc3-4eb2-b903-e301d21f980d",
-  "verifiedAt": "2026-12-15T14:29:32.997Z",
+  "deploymentId": "da7e7e5d-d2ae-4198-b7b4-004cab8d63ea",
+  "verifiedAt": "2026-12-15T15:24:05.347Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,7 +14,7 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "7698170837c208be8fdc1119e2eb68a1ad1ce5a8789e5aa22d14e59bb1b5f2e0",
+  "workerSha256": "92feead7dd92cf3580e0170bcc98e0901ceeecc7802310ddf994a9aad2968cc0",
   "staticAssetFiles": 1127,
   "staticAssetBytes": 52178469,
   "cloudApiChecksPassed": 33,
@@ -6492,5 +6492,13 @@
     "bindingsPreserved": 12,
     "isolatedHttpNotificationVerified": true,
     "providerNotificationObserved": false
+  },
+  "sandboxNotificationRelease": {
+    "versionId": "2fe4b0bb-24e0-4905-b743-59c2b700468a",
+    "pagesDeploymentId": "71b9d4e6-cdab-43f5-9bd8-021b2e8dbcb8",
+    "workerTestsPassed": 321,
+    "providerNotificationObserved": true,
+    "paymentSource": "NOTIFY",
+    "refundVerifiedBy": "REFUND_QUERY"
   }
 }
