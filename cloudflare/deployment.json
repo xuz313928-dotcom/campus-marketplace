@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "3e37874c-676e-474a-b18b-a220eed15479",
-  "verifiedAt": "2026-12-15T16:31:48.309Z",
+  "deploymentId": "4177be75-65be-4f65-bd55-a34c9da142c6",
+  "verifiedAt": "2026-12-15T17:35:51.066Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -6544,5 +6544,24 @@
       "galleryNavigation": true,
       "refundRejectionReasonAndOrderState": true
     }
+  },
+  "safariTrackingRiskRelease": {
+    "versionId": "e0d2c889-cb2c-435a-a204-d197cee11407",
+    "workerTestsPassed": 336,
+    "adminTestsPassed": 296,
+    "storefrontTestsPassed": 1065,
+    "isolatedDesktopRoutes": { "firefox": 64, "webkit": 64 },
+    "nativeSafari": {
+      "version": "27.2",
+      "environment": "macOS isolated local build",
+      "checksPassed": 7,
+      "run": "https://github.com/xuz313928-dotcom/campus-marketplace/actions/runs/49600786235"
+    },
+    "publishedScriptsAndStylesVerified": 1317,
+    "publishedVideoRangeChecksPassed": 12,
+    "refundedTrackingHistoryVerified": "isolated",
+    "carrierLiveSyncVerified": false,
+    "controlledHoldoutReplayed": true,
+    "ordinaryUserCalibrationVerified": false
   }
 }
