@@ -189,3 +189,12 @@ test('其他标签换账号后，旧响应不能回填也不能覆盖新登录',
 test('其他标签退出后，旧成功响应不会恢复已退出的会话',async()=>{
  const pending=deferred(),h=harness(()=>pending.promise),job=h.api('/users');h.stored.delete('campus.admin.vue.session');pending.resolve(ok({from:'old-account'}));await assert.rejects(job,/账号已切换/);assert.equal(h.session.value,null);assert.equal(h.stored.size,0);
 });
+
+test('仲裁和审批退款为渠道验签查单预留时间且不自动重发',async()=>{
+ for(const [path,verb] of [['/admin/disputes/6/arbitrate','POST'],['/admin/refunds/ARB6-test/approve','PUT']]){
+  const timers=clock();let calls=0
+  const h=harness(()=>{calls++;return new Promise(()=>{})},timers)
+  const rejected=assert.rejects(h.api(path,verb,{}),/超时.*核对/)
+  assert.equal(timers.pending[0]?.ms,60_000);timers.fire(60_000);await rejected;assert.equal(calls,1)
+ }
+})

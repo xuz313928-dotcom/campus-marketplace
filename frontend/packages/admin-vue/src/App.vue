@@ -138,13 +138,22 @@ const refundSummary=computed(()=>{
  const r=selected.value
  return r?'订单 '+r.orderNo+' · 原路退款 '+amount(r.refundAmount??r.amount):''
 })
+const partialMax=computed(()=>Math.max(0,(Math.round(Number(selected.value?.amount||0)*100)-1)/100))
+function changeRefundResult(result:string){
+ form.result=result
+ form.refundAmount=result==='FULL_REFUND'?Number(selected.value?.amount):undefined
+}
 const actionValid=computed(()=>{
   if(needsReason.value && form.reason.trim().length<(action.value==='arbitrate'?20:5)) return false
   if(['decide','meetupAppeal','arbitrate','appeal'].includes(action.value)&&!form.result) return false
   if(action.value==='decide' && form.result==='UPHELD' && !form.penaltyType) return false
   if(action.value==='rejectGoods' && form.reason.trim().length>200) return false
   if(action.value==='arbitrate' && form.penaltyType && ![selected.value?.initiatorId,selected.value?.respondentId].map(String).includes(String(form.responsibleUserId))) return false
-  if(action.value==='arbitrate' && ['FULL_REFUND','PARTIAL_REFUND'].includes(form.result) && (!(Number(form.refundAmount)>0)||Number(form.refundAmount)>Number(selected.value?.amount))) return false
+  if(action.value==='arbitrate' && ['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)){
+    const total=Number(selected.value?.amount), refund=Number(form.refundAmount)
+    if(!Number.isFinite(total)||!/^\d+(?:\.\d{1,2})?$/.test(String(form.refundAmount))||refund<=0)return false
+    if(form.result==='FULL_REFUND'?refund!==total:refund>partialMax.value)return false
+  }
   return true
 })
 async function newCaptcha(){try {captcha.value=await api('/captcha/image'); login.captchaCode=''}catch(e){loginError.value=(e as Error).message}}
@@ -284,7 +293,7 @@ async function inspect(row:Row){
 }
 function begin(kind:string,row:Row){actionError.value='';selected.value=row;action.value=kind;Object.assign(form,{reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:row.amount||0,days:7})}
 async function refreshOpenDetail(row:Row){
- if(!drawer.value||selected.value!==row)return
+ if(!drawer.value||(selected.value!==row&&detail.value!==row))return
  const refreshed=rows.value.find(item=>String(item.id)===String(row.id))
  if(error.value || (!refreshed&&['meetups','users'].includes(tab.value))){drawer.value=false;return}
  await inspect(refreshed||row)
@@ -452,10 +461,10 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <el-form-item v-if="action==='decide'" label="裁决结果"><el-select v-model="form.result"><el-option label="投诉成立，记录违规" value="UPHELD"/><el-option label="投诉不成立" value="REJECTED"/><el-option label="证据不足" value="INSUFFICIENT"/></el-select></el-form-item>
    <el-form-item v-if="action==='meetupAppeal'" label="复核结果"><el-select v-model="form.result"><el-option label="申诉成立，撤销处罚" value="OVERTURNED"/><el-option label="维持原裁决" value="MAINTAINED"/></el-select></el-form-item>
    <el-form-item v-if="action==='appeal'" label="审核结果"><el-select v-model="form.result"><el-option label="申诉成立" value="APPROVED"/><el-option label="驳回申诉" value="REJECTED"/></el-select></el-form-item>
-   <el-form-item v-if="action==='arbitrate'" label="仲裁结果"><el-select v-model="form.result"><el-option label="全额退款" value="FULL_REFUND"/><el-option label="部分退款" value="PARTIAL_REFUND"/><el-option label="驳回申请" value="REJECT"/><el-option label="需要补充证据" value="NEED_MORE_EVIDENCE"/></el-select></el-form-item>
+   <el-form-item v-if="action==='arbitrate'" label="仲裁结果"><el-select :model-value="form.result" @change="changeRefundResult"><el-option label="全额退款" value="FULL_REFUND"/><el-option label="部分退款" value="PARTIAL_REFUND" :disabled="partialMax<0.01"/><el-option label="驳回申请" value="REJECT"/><el-option label="需要补充证据" value="NEED_MORE_EVIDENCE"/></el-select></el-form-item>
    <el-form-item v-if="action==='decide'&&form.result==='UPHELD'||action==='arbitrate'" label="违规类型"><el-select v-model="form.penaltyType" clearable placeholder="仅在明确判责时填写"><el-option label="爽约" value="NO_SHOW"/><el-option label="描述不符" value="MISMATCH"/></el-select></el-form-item>
    <el-form-item v-if="action==='arbitrate'&&form.penaltyType" label="责任用户编号"><el-select v-model="form.responsibleUserId"><el-option :label="'发起人 #'+selected?.initiatorId" :value="String(selected?.initiatorId)"/><el-option :label="'被投诉人 #'+selected?.respondentId" :value="String(selected?.respondentId)"/></el-select></el-form-item>
-   <el-form-item v-if="action==='arbitrate'&&['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)" label="退款金额"><el-input-number v-model="form.refundAmount" :min="0.01" :max="Number(selected?.amount)||999999" :precision="2"/></el-form-item>
+   <el-form-item v-if="action==='arbitrate'&&['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)" label="退款金额"><strong v-if="form.result==='FULL_REFUND'">{{amount(selected?.amount)}}</strong><el-input-number v-else v-model="form.refundAmount" :min="0.01" :max="partialMax" :step="0.01" :precision="2" :placeholder="'最多 '+amount(partialMax)"/></el-form-item>
    <el-form-item v-if="action==='ban'" label="封禁天数（0 为永久）"><el-input-number v-model="form.days" :min="0" :max="3650" :precision="0"/></el-form-item>
    <el-form-item v-if="needsReason" :label="action==='arbitrate'?'处理依据（至少 20 字）':'处理依据（至少 5 字）'"><el-input v-model="form.reason" type="textarea" :rows="4" :maxlength="action==='rejectGoods'?200:500" show-word-limit placeholder="说明核实了哪些事实，以及作出该结论的依据"/></el-form-item>
   </el-form>

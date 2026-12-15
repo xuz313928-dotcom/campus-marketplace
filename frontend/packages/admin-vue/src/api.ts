@@ -32,6 +32,7 @@ export function api<T=any>(path: string, method='GET', body?: unknown, retry=tru
 class SessionExpiredError extends Error {}
 function requestDeadline(path: string, method: string) {
   const route=path.split('?')[0]
+  if(/^\/admin\/(disputes\/\d+\/arbitrate|refunds\/[\w-]+\/approve)$/.test(route))return {ms:60_000,message:'退款或仲裁超时，请刷新核对原单处理结果'}
   if(route.startsWith('/admin/integrations/test/')||/^\/admin\/logistics\/\d+\/sync$/.test(route))return {ms:35_000,message:'外部服务查询超时，请刷新查看最近结果'}
   if(route==='/admin/algorithms/assistant/config/test')return {ms:35_000,message:'AI 连接测试超时，请刷新配置核对测试结果后重试'}
   if(route==='/admin/algorithms/train')return {ms:120_000,message:'训练请求超时，任务可能仍在执行，请刷新训练状态后确认结果'}

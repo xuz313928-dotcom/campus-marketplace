@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -272,5 +272,27 @@ test('退款审批核对原单金额与订单号，详情显示实际渠道回�
   assert.ok(p.details.value.some(([k])=>k==='refundedAt'))
   p.begin('refundApprove',{amount:9,orderNo:'ORD-2'})
   assert.equal(p.refundSummary.value,'订单 ORD-2 · 原路退款 9')
+ }finally{p.close()}
+})
+
+test('从详情认领后自动刷新同一纠纷，展示可仲裁状态',async()=>{
+ let claimed=false
+ const page=workbench(async path=>{
+  if(path.endsWith('/claim')){claimed=true;return}
+  const row={id:6,status:claimed?'ARBITRATING':'PENDING_ARBITRATION'}
+  return path.includes('?')?{content:[row],totalElements:1}:row
+ })
+ try{page.tab.value='disputes';await page.inspect({id:6});await page.claim(page.detail.value);assert.equal(page.detail.value.status,'ARBITRATING')}finally{page.close()}
+})
+test('仲裁不能把全款当成部分退款，按分校验，切换结果清除旧值',()=>{
+ const p=workbench(async()=>{})
+ try{
+  p.begin('arbitrate',{id:6,amount:0.02});p.form.reason='受控场景核对退款上限和每次切换仲裁类型的默认金额'
+  p.changeRefundResult('PARTIAL_REFUND');assert.equal(p.form.refundAmount,undefined)
+  for(const value of [.02,.001,0,.03]){p.form.refundAmount=value;assert.equal(p.actionValid.value,false)}
+  p.form.refundAmount=.01;assert.equal(p.actionValid.value,true)
+  p.form.result='FULL_REFUND';assert.equal(p.actionValid.value,false)
+  p.changeRefundResult('FULL_REFUND');assert.equal(p.form.refundAmount,.02);assert.equal(p.actionValid.value,true)
+  p.begin('arbitrate',{id:7,amount:0.01});p.form.reason='最低金额的一分订单不允许选择部分退款，只能全额退款';p.form.result='PARTIAL_REFUND';assert.equal(p.actionValid.value,false)
  }finally{p.close()}
 })

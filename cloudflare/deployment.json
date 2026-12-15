@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "af39e064-101f-491b-ae0b-debddaf26da1",
-  "verifiedAt": "2026-12-15T11:58:28.119Z",
+  "deploymentId": "a4396aa6-9c41-4035-a915-54a7964bbb2c",
+  "verifiedAt": "2026-12-15T12:35:16.016Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "5ce4aae8194252b0a8308d2aab2ec123b4e32587a35a53ba30ccc99f715c2571",
-  "staticAssetFiles": 1075,
-  "staticAssetBytes": 47580003,
+  "workerSha256": "0233cff7af29b7282a31a4bf39c913eae8e64e30b0f8f4ffdd76fcae8f8fbf6f",
+  "staticAssetFiles": 1088,
+  "staticAssetBytes": 48729397,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -29,7 +29,7 @@
   "cloudGeneratorModelConfigured": true,
   "paymentVerification": "SANDBOX_PAID_FULL_AND_PARTIAL_REFUND_SIGNATURE_VERIFIED",
   "browserUiVerification": "REPUTATION_WEB_MOBILE_ADMIN_PAGE_CLICK_VERIFIED",
-  "workerBytes": 3121454,
+  "workerBytes": 3122968,
   "researchTrainingCloudDeployed": true,
   "documentFormats": [
     "txt",
@@ -6459,8 +6459,9 @@
     "bindingsPreserved": 12
   },
   "adminWorkspaceRelease": {
-    "versionId": "c4696910-9443-4628-a7ea-9c53f8f2ba3e",
-    "adminTestsPassed": 287,
+    "versionId": "70453ba8-53c4-4a09-9cb5-98a1518fd3fd",
+    "adminTestsPassed": 290,
+    "workerTestsPassed": 279,
     "bindingsPreserved": 12
   }
 }

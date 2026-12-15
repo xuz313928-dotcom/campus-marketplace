@@ -84,14 +84,15 @@ test("validly signed notification for a different amount cannot pay the order", 
 async function closedRefundFixture(t, options={}) {
   const f=await fixture(t),keys=await paymentKeys;
   const body=JSON.parse(f.trade.body);body.paymentTime=new Date().toISOString();f.db.db.prepare('UPDATE records SET body=? WHERE id=?').run(JSON.stringify(body),f.trade.id);
-  const refund=await create(f.db,'refund',{tradeId:f.trade.id,refundNo:'ISOLATED-CLOSED',refundAmount:options.amount??1},{ownerId:2,peerId:3,goodsId:f.trade.goods_id,state:'PENDING'});
+  const refund=await create(f.db,'refund',{tradeId:f.trade.id,refundNo:'ISOLATED-CLOSED',refundAmount:options.amount??1},{ownerId:2,peerId:3,goodsId:f.trade.goods_id,state:options.state||'PENDING'});
   const key=await crypto.subtle.exportKey('pkcs8',keys.privateKey),publicKey=await crypto.subtle.exportKey('spki',keys.publicKey);
   const env={ALIPAY_CONFIG:JSON.stringify({appId:'ISOLATED-APP',sellerId:'ISOLATED-SELLER',privateKey:Buffer.from(key).toString('base64'),publicKey:Buffer.from(publicKey).toString('base64')})};
   const requests=[],realFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=realFetch});
   globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://openapi-sandbox.dl.alipaydev.com/gateway.do');const params=new URLSearchParams(init.body),method=params.get('method'),biz=JSON.parse(params.get('biz_content'));requests.push({method,biz});
+    if(options.lostResponse&&method==='alipay.trade.refund')throw new DOMException('timeout','TimeoutError')
     const value=method==='alipay.trade.refund'?{code:'40004',sub_code:'ACQ.TRADE_HAS_CLOSE'}:{code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_CLOSED',...options.query};
     const raw=JSON.stringify(value),signature=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64');
-    return new Response(JSON.stringify({[method.replaceAll('.','_')+'_response']:value,sign:options.badQuerySignature&&method==='alipay.trade.query'?'invalid':signature}));
+    return new Response(JSON.stringify({[method.replaceAll('.','_')+'_response']:value,sign:options.badQuerySignature&&method.endsWith('.query')?'invalid':signature}));
   };
   return{...f,refund,requests,refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
 }
@@ -168,3 +169,30 @@ test("return URL requests a verified sync and scheduled reconciliation records a
   assert.equal(attempts, 2);
   assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n, 1);
 });
+
+const partialQuery={refund_status:'REFUND_SUCCESS',refund_amount:'0.01',out_request_no:'ISOLATED-CLOSED',trade_status:'TRADE_SUCCESS'}
+test('an interrupted partial refund reconciles the signed original request without another refund',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',amount:.01,query:partialQuery})
+ const result=await f.refundNow()
+ assert.equal(result.channelVerified,true)
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+ assert.equal(f.requests[0].biz.out_request_no,f.refund.refundNo??JSON.parse(f.refund.body).refundNo)
+ const order=f.db.db.prepare('SELECT state,body FROM records WHERE id=?').get(f.trade.id)
+ assert.equal(order.state,'PAID');assert.equal(JSON.parse(order.body).refundedAmount,.01)
+})
+for(const [key,value] of Object.entries({out_request_no:'OTHER',out_trade_no:'OTHER',trade_no:'OTHER',refund_amount:'0.02',total_amount:'2.00',refund_status:'PROCESSING',code:'20000',signature:'invalid'})){
+ test('partial refund reconciliation stays pending on invalid '+key,async t=>{
+  const f=await closedRefundFixture(t,{state:'EXECUTING',amount:.01,badQuerySignature:key==='signature',query:{...partialQuery,[key]:value}})
+  await assert.rejects(f.refundNow,e=>e.status===502)
+  assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+  assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'EXECUTING')
+ })
+}
+
+test('partial refund timeout triggers one signed lookup and no automatic second charge reversal',async t=>{
+ const f=await closedRefundFixture(t,{amount:.01,query:partialQuery,lostResponse:true})
+ const result=await f.refundNow()
+ assert.equal(result.channelVerified,true)
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query'])
+ assert.equal(f.requests[0].biz.out_request_no,f.requests[1].biz.out_request_no)
+})
