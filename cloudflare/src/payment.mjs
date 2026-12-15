@@ -12,14 +12,28 @@ export function responsePayload(source,key){const marker=JSON.stringify(key);con
 export async function gateway(ctx,method,biz){const params=await signedParams(ctx,method,biz);let response;try{response=await fetch(GATEWAY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams(params),signal:AbortSignal.timeout(18000),redirect:'manual'});}catch(error){const category=error?.name==='TimeoutError'||error?.name==='AbortError'?'连接超时':/redirect/i.test(String(error?.message))?'网关要求重定向':'连接异常';fail(502,'支付宝沙箱'+category+'，订单状态未改变，请稍后重试');}if(response.status>=300&&response.status<400){let destination='未知目标';try{const u=new URL(response.headers.get('Location'),GATEWAY);destination=u.origin+u.pathname;}catch{}fail(502,'支付宝沙箱网关重定向至 '+destination+'，未发送凭证，订单未改变');}if(!response.ok)fail(502,'支付宝沙箱网关暂不可用（HTTP '+response.status+'），未更改订单状态');const text=await response.text();let envelope;try{envelope=JSON.parse(text);}catch{fail(502,'支付网关响应格式不正确');}const key=method.replaceAll('.','_')+'_response';const raw=responsePayload(text,key)||responsePayload(text,'error_response');if(!raw||!envelope.sign||!await verifySignature(paymentConfig(ctx),raw,envelope.sign))fail(502,'支付网关响应验签失败，未更改订单状态');return JSON.parse(raw);}
 export function cents(value){if(!/^\d+(?:\.\d{1,2})?$/.test(String(value)))fail(502,'支付金额格式不正确');const[a,b='']=String(value).split('.');const amount=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(amount))fail(502,'支付金额超出有效范围');return amount;}
 async function order(ctx,number){const r=await one(ctx.db,"SELECT * FROM records WHERE kind='order' AND json_extract(body,'$.orderNo')=? AND deleted_at IS NULL",[number]);if(!r)fail(404,'订单不存在');return r;}
-async function applyPaid(ctx,record,result,source){const b=parse(record.body),config=paymentConfig(ctx);if(!result.trade_no||result.out_trade_no!==b.orderNo||cents(result.total_amount)!==cents(Number(b.actualAmount).toFixed(2))||result.seller_id&&String(result.seller_id)!==String(config.sellerId))fail(400,'支付结果与订单或商户不匹配');if(b.alipayTradeNo&&result.trade_no!==b.alipayTradeNo)fail(409,'订单渠道流水不匹配');if(['PAID','SHIPPED','DELIVERED','COMPLETED','REFUNDING','REFUNDED'].includes(record.state))return record;if(record.state!=='PENDING_PAYMENT')fail(409,'订单已关闭，需要管理员核对渠道流水');const paymentTime=now();const journal=insertRecord(ctx.db,'paymentLog',{orderNo:b.orderNo,tradeNo:result.trade_no,status:'TRADE_SUCCESS',amount:b.actualAmount,source,verified:true},{ownerId:record.owner_id,peerId:record.peer_id,goodsId:record.goods_id,title:record.title,state:'VERIFIED'});
+async function applyPaid(ctx,record,result,source){const b=parse(record.body),config=paymentConfig(ctx);if(!result.trade_no||result.out_trade_no!==b.orderNo||cents(result.total_amount)!==cents(Number(b.actualAmount).toFixed(2))||result.seller_id&&String(result.seller_id)!==String(config.sellerId))fail(400,'支付结果与订单或商户不匹配');if(b.alipayTradeNo&&result.trade_no!==b.alipayTradeNo)fail(409,'订单渠道流水不匹配');
+ // A late notification is evidence of delivery, never a second state transition.
+ async function alreadyPaid(current) {
+  if (source === 'NOTIFY') {
+   const stamp = now();
+   await run(ctx.db, `UPDATE records SET body=json_set(body,'$.notificationVerifiedAt',?),revision=revision+1,updated_at=?
+    WHERE kind='paymentLog' AND state='VERIFIED' AND deleted_at IS NULL AND goods_id=?
+      AND json_extract(body,'$.orderNo')=? AND json_extract(body,'$.tradeNo')=?
+      AND json_extract(body,'$.notificationVerifiedAt') IS NULL`,
+    [stamp,stamp,current.goods_id,result.out_trade_no,result.trade_no]);
+  }
+  return current;
+ }
+ if(['PAID','SHIPPED','DELIVERED','COMPLETED','REFUNDING','REFUNDED'].includes(record.state))return alreadyPaid(record);
+ if(record.state!=='PENDING_PAYMENT')fail(409,'订单已关闭，需要管理员核对渠道流水');const paymentTime=now();const journal=insertRecord(ctx.db,'paymentLog',{orderNo:b.orderNo,tradeNo:result.trade_no,status:'TRADE_SUCCESS',amount:b.actualAmount,source,verified:true,...(source==='NOTIFY'?{notificationVerifiedAt:paymentTime}:{})},{ownerId:record.owner_id,peerId:record.peer_id,goodsId:record.goods_id,title:record.title,state:'VERIFIED'});
  try{
   return await update(ctx.db,record,{...b,paymentTime,paymentMethod:'ALIPAY',alipayTradeNo:result.trade_no,paymentStarted:true,paymentVerified:true,paymentSandbox:true},'PAID',record.title,[journal])
  }catch(error){
   // A verified notification and a query can both read the same unpaid revision.
   const current=await get(ctx.db,'order',record.id),saved=parse(current.body)
   if(current.revision!==record.revision&&saved.paymentVerified===true&&saved.alipayTradeNo===result.trade_no&&
-     saved.orderNo===result.out_trade_no&&cents(saved.actualAmount)===cents(result.total_amount))return current
+     saved.orderNo===result.out_trade_no&&cents(saved.actualAmount)===cents(result.total_amount))return alreadyPaid(current)
   throw error
  }
 }
@@ -34,7 +48,12 @@ export async function reconcilePayments(env) {
     AND deleted_at IS NULL AND json_extract(body,'$.paymentStarted')=1
     AND json_extract(body,'$.paymentMethod')='ALIPAY'
     AND created_at>=? ORDER BY random() LIMIT 4`,[later(-86400000)]);
-  await Promise.allSettled(pending.map(record=>queryPayment({db,env},record)));
+  const refunds=await all(db,`SELECT * FROM records WHERE kind='refund' AND state='EXECUTING'
+    AND deleted_at IS NULL ORDER BY random() LIMIT 4`);
+  await Promise.allSettled([
+    ...pending.map(record=>queryPayment({db,env},record)),
+    ...refunds.map(record=>refundPayment({db,env},record,{receiptOnly:true}))
+  ]);
 }
 export async function closePayment(ctx,record){const state=await queryPayment(ctx,record);if(state.paid)fail(409,'订单已支付，请刷新后申请售后');if(state.tradeStatus==='NOT_EXIST'||state.tradeStatus==='TRADE_CLOSED')return;const result=await gateway(ctx,'alipay.trade.close',{out_trade_no:parse(record.body).orderNo});if(result.code!=='10000')fail(502,'未确认渠道交易关闭，暂不取消本地订单');}
 // A closed trade alone is not proof: require previously verified payment, matching channel identity and a full amount.
@@ -46,34 +65,44 @@ async function priorFullRefund(ctx,trade,refund,amount){
  return{channelResolution:'PRIOR_FULL_REFUND',refundRequestSucceeded:false,channelTradeNo:q.trade_no,channelTradeStatus:q.trade_status,channelCheckedAt:now()};
 }
 // A lost response does not mean the channel failed. Reconcile the exact request first.
-async function queryPartialRefund(ctx,order,request,amount){
- const q=await gateway(ctx,'alipay.trade.fastpay.refund.query',{
+async function queryRefundReceipt(ctx,order,request,amount,retryRead=false){
+ const read=()=>gateway(ctx,'alipay.trade.fastpay.refund.query',{
   out_trade_no:order.orderNo,out_request_no:request.refundNo,query_options:['gmt_refund_pay']
  })
+ // Bound background recovery to one additional read. Never retry a money transfer here.
+ let q
+ try{q=await read()}catch(error){
+  if(!retryRead||error.status!==502)throw error
+ }
+ if(retryRead&&(!q||q.code==='20000'))q=await read()
+ // The sandbox can return a signed success envelope without any refund fields.
+ // This never confirms money movement. Any retry must use the existing request number.
  if(q.code==='40004'&&q.sub_code==='ACQ.REFUND_NOT_EXIST')return null
+ if(q.code==='10000'&&Object.keys(q).every(k=>k==='code'||k==='msg'))return null
  if(q.code!=='10000'||q.refund_status!=='REFUND_SUCCESS'||!request.refundNo||
     q.out_request_no!==request.refundNo||q.out_trade_no!==order.orderNo||q.trade_no!==order.alipayTradeNo||
     cents(q.total_amount)!==cents(order.actualAmount)||cents(q.refund_amount)!==cents(amount)){
-  fail(502,'原部分退款尚未核实，请稍后按原单核对')
+  fail(502,'原退款单尚未核实，请稍后核对')
  }
  return {channelResolution:'REFUND_QUERY',channelTradeNo:q.trade_no,channelCheckedAt:now()}
 }
-export async function refundPayment(ctx,refund){const rb=parse(refund.body);if(refund.state==='REFUNDED')return{...rb,id:refund.id,status:'REFUNDED'};if(!['PENDING','APPROVED','EXECUTING'].includes(refund.state))fail(409,'当前退款申请不能执行');let trade=await get(ctx.db,'order',rb.tradeId);const b=parse(trade.body);if(!b.paymentVerified||!b.alipayTradeNo)fail(409,'没有经渠道核实的支付记录');const amount=Number(rb.refundAmount??rb.amount);if(!/^\d+(?:\.\d{1,2})?$/.test(String(rb.refundAmount??rb.amount)))fail(400,'退款金额最多保留两位小数');if(!Number.isFinite(amount)||amount<=0||amount>Number(b.actualAmount))fail(400,'退款金额不正确');
- const partial=amount<Number(b.actualAmount)
- let recovered=partial&&refund.state==='EXECUTING'?await queryPartialRefund(ctx,b,rb,amount):null
+export async function refundPayment(ctx,refund,{receiptOnly=false}={}){const rb=parse(refund.body);if(refund.state==='REFUNDED')return{...rb,id:refund.id,status:'REFUNDED'};if(!['PENDING','APPROVED','EXECUTING'].includes(refund.state))fail(409,'当前退款申请不能执行');let trade=await get(ctx.db,'order',rb.tradeId);const b=parse(trade.body);if(!b.paymentVerified||!b.alipayTradeNo)fail(409,'没有经渠道核实的支付记录');const amount=Number(rb.refundAmount??rb.amount);if(!/^\d+(?:\.\d{1,2})?$/.test(String(rb.refundAmount??rb.amount)))fail(400,'退款金额最多保留两位小数');if(!Number.isFinite(amount)||amount<=0||amount>Number(b.actualAmount))fail(400,'退款金额不正确');
+ let recovered=refund.state==='EXECUTING'?await queryRefundReceipt(ctx,b,rb,amount,receiptOnly):null
+ // Scheduled reconciliation may settle a signed receipt, never send money.
+ if(receiptOnly&&!recovered)return null
  if(!recovered){
   refund=await update(ctx.db,refund,{...rb,executionStartedAt:now()},'EXECUTING')
   let result
   try{
    result=await gateway(ctx,'alipay.trade.refund',{out_trade_no:b.orderNo,out_request_no:rb.refundNo,refund_amount:amount.toFixed(2),refund_reason:rb.reason||'平台审核退款'})
   }catch(error){
-   if(!partial||error.status!==502)throw error
-   recovered=await queryPartialRefund(ctx,b,rb,amount)
-   if(!recovered)throw error
+   if(error.status!==502)throw error
+   try{recovered=await queryRefundReceipt(ctx,b,rb,amount)}catch(checkError){if(checkError.status!==502)throw checkError}
+   if(!recovered)fail(502,'渠道未确认退款结果，请稍后核对原退款单')
   }
   if(!recovered&&result.code!=='10000'){
    if(result.sub_code==='ACQ.TRADE_HAS_CLOSE')recovered=await priorFullRefund(ctx,trade,refund,amount)
-   else if(partial&&result.code==='20000')recovered=await queryPartialRefund(ctx,b,rb,amount)
+   else if(result.code==='20000')recovered=await queryRefundReceipt(ctx,b,rb,amount)
    if(!recovered)fail(502,'渠道尚未确认退款完成，申请保留待核对状态')
   }else if(!recovered&&(result.out_trade_no!==b.orderNo||result.trade_no!==b.alipayTradeNo||cents(result.refund_fee)!==cents(amount.toFixed(2))))fail(502,'渠道退款结果与申请不匹配，需管理员核对')
  }

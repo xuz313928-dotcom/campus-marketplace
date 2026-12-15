@@ -132,7 +132,7 @@ const imageUrls=computed<string[]>(()=>{
 })
 const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','APPROVED','PROCESSING'].includes(detail.value?.status))
 const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
-const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
+const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':selected.value?.status==='PROCESSING'?'核对原退款单':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
 const refundSummary=computed(()=>{
  const r=selected.value
@@ -316,7 +316,7 @@ async function submitAction(){if(actionBusy.value || !selected.value || !actionV
  }
  if(version!==sessionVersion.value)return
  ElMessage.success('处理结果已保存');action.value='';await load();if(version===sessionVersion.value)await refreshOpenDetail(r)
- }catch(e){if(version!==sessionVersion.value)return;actionError.value=(e as Error).message;ElMessage.error(actionError.value);if(['refundApprove','arbitrate'].includes(action.value)){await load();if(version===sessionVersion.value)await refreshOpenDetail(r)}}finally{if(version===sessionVersion.value)actionBusy.value=false}}
+ }catch(e){if(version!==sessionVersion.value)return;actionError.value=(e as Error).message;ElMessage.error(actionError.value);if(['refundApprove','arbitrate'].includes(action.value)){if(action.value==='refundApprove')action.value='';await load();if(version===sessionVersion.value)await refreshOpenDetail(r)}}finally{if(version===sessionVersion.value)actionBusy.value=false}}
 async function claim(row:Row){const version=sessionVersion.value;try{await ElMessageBox.confirm('认领后由你负责审核证据与提交仲裁。','认领纠纷',{confirmButtonText:'确认认领',cancelButtonText:'取消'});if(version!==sessionVersion.value)return;await api('/admin/disputes/'+row.id+'/claim','POST');if(version!==sessionVersion.value)return;ElMessage.success('已认领');await load();if(version===sessionVersion.value)await refreshOpenDetail(row)}catch(e){if(version===sessionVersion.value&&e instanceof Error)ElMessage.error(e.message)}}
 async function reviewEvidence(e:Row){const version=sessionVersion.value;const reason=evidenceNotes[e.id]||'',validity=evidenceValidity[e.id]||e.validity;if(!['VALID','INVALID','DOUBTFUL'].includes(validity)){ElMessage.warning('请选择证据受理结果');return}if(reason.trim().length<5){ElMessage.warning('请填写至少 5 字的受理说明');return}try{
  if(tab.value==='meetups')await api('/admin/meetups/evidence/'+e.id+'/review','POST',{validity,reason})
@@ -472,7 +472,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <el-form-item v-if="action==='ban'" label="封禁天数（0 为永久）"><el-input-number v-model="form.days" :min="0" :max="3650" :precision="0"/></el-form-item>
    <el-form-item v-if="needsReason" :label="action==='arbitrate'?'处理依据（至少 20 字）':'处理依据（至少 5 字）'"><el-input v-model="form.reason" type="textarea" :rows="4" :maxlength="action==='rejectGoods'?200:500" show-word-limit placeholder="说明核实了哪些事实，以及作出该结论的依据"/></el-form-item>
   </el-form>
-  <template #footer><el-button :disabled="actionBusy" @click="action=''">取消</el-button><el-button type="primary" :loading="actionBusy" :disabled="!actionValid" @click="submitAction">确认提交</el-button></template>
+  <template #footer><el-button :disabled="actionBusy" @click="action=''">取消</el-button><el-button type="primary" :loading="actionBusy" :disabled="!actionValid" @click="submitAction">{{action==='refundApprove'&&selected?.status==='PROCESSING'?'按原单核对并重试':'确认提交'}}</el-button></template>
  </el-dialog>
 </template>
 

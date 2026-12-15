@@ -307,3 +307,22 @@ test('仲裁入口仅向当前认领人开放，切换管理员不保留操作�
   page.switch('4');assert.equal(page.canArbitrate(row),false)
  }finally{page.close()}
 })
+
+test('退款超时刷新详情并撤下旧确认框，必须从原单再次核对',async()=>{
+ const row={id:7,status:'APPLIED',orderNo:'ORD-7',refundNo:'REF-7',refundAmount:0.02}
+ let sends=0
+ const p=workbench(async(path,method)=>{
+  if(method==='PUT'){sends++;throw Error('渠道待核对')}
+  const updated={...row,status:'PROCESSING'}
+  return path.includes('?')?{content:[updated],totalElements:1}:updated
+ })
+ try{
+  p.tab.value='refunds';p.drawer.value=true;p.detail.value=row
+  p.begin('refundApprove',p.detail.value)
+  await p.submitAction()
+  assert.equal(p.action.value,'')
+  assert.equal(p.detail.value.status,'PROCESSING')
+  assert.equal(p.detail.value.refundNo,'REF-7')
+  assert.equal(sends,1)
+ }finally{p.close()}
+})

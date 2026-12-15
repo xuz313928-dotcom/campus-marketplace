@@ -60,6 +60,24 @@ async function paymentFixture(t, total = "1.00") {
   const config = { appId: values.app_id, sellerId: values.seller_id, privateKey: Buffer.from(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).toString("base64"), publicKey: Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64") };
   return { ...f, config, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
 }
+test("late verified notification after query preserves the first source and only records delivery once", async t => {
+  const {db,trade,pay}=await paymentFixture(t);
+  const row = () => db.db.prepare("SELECT state,revision,body FROM records WHERE id=?").get(trade.id);
+  const paid = {...JSON.parse(row().body), paymentVerified:true, alipayTradeNo:'ISOLATED-CHANNEL'};
+  db.db.prepare("UPDATE records SET state='REFUNDED',body=? WHERE id=?").run(JSON.stringify(paid),trade.id);
+  await create(db,'paymentLog',{orderNo:paid.orderNo,tradeNo:paid.alipayTradeNo,verified:true,amount:1,source:'QUERY'}, {state:'VERIFIED',goodsId:trade.goods_id});
+  const original = row();
+  const logs = () => db.db.prepare("SELECT body,revision FROM records WHERE kind='paymentLog'").all();
+  assert.equal(await (await pay()).text(),'success');
+  const first = logs(), journal = JSON.parse(first[0].body);
+  assert.equal(first.length,1);
+  assert.equal(journal.source,'QUERY');
+  assert.ok(Number.isFinite(Date.parse(journal.notificationVerifiedAt)));
+  assert.equal(await (await pay()).text(),'success');
+  assert.deepEqual(logs(),first);
+  assert.deepEqual(row(),original);
+  assert.equal(db.db.prepare('SELECT count(*) n FROM credit_events').get().n,0);
+});
 test("verified payment and payment journal commit atomically when journal persistence fails", async (t) => {
   const { db, trade, pay } = await paymentFixture(t);
   db.db.prepare("CREATE TRIGGER isolated_journal_failure BEFORE INSERT ON records WHEN NEW.kind='paymentLog' BEGIN SELECT RAISE(ABORT,'ISOLATED_JOURNAL_FAILURE'); END").run();
@@ -69,7 +87,11 @@ test("verified payment and payment journal commit atomically when journal persis
 test("duplicate genuine-signature notifications create only one payment journal", async (t) => {
   const { db, trade, pay } = await paymentFixture(t);
   assert.equal((await pay()).status, 200);
+  const journal=()=>db.db.prepare("SELECT body, revision FROM records WHERE kind='paymentLog'").get();
+  const first=journal();
+  assert.ok(Number.isFinite(Date.parse(JSON.parse(first.body).notificationVerifiedAt)));
   assert.equal((await pay()).status, 200);
+  assert.deepEqual(journal(),first);
   assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(trade.id).state, "PAID");
   assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n, 1);
 });
@@ -91,10 +113,14 @@ async function closedRefundFixture(t, options={}) {
   globalThis.fetch=async(url,init)=>{assert.equal(String(url),'https://openapi-sandbox.dl.alipaydev.com/gateway.do');const params=new URLSearchParams(init.body),method=params.get('method'),biz=JSON.parse(params.get('biz_content'));requests.push({method,biz});
     if(options.lostResponse&&method==='alipay.trade.refund')throw new DOMException('timeout','TimeoutError')
     const value=method==='alipay.trade.refund'?{code:'40004',sub_code:'ACQ.TRADE_HAS_CLOSE'}:{code:'10000',out_trade_no:'ISOLATED-REFUND',trade_no:'ISOLATED-CHANNEL',total_amount:'1.00',trade_status:'TRADE_CLOSED',...options.query};
+    if(options.firstQueryFailure && requests.length===1 && method.endsWith('.query')){
+      if(options.firstQueryFailure==='gateway')return new Response('',{status:504})
+      Object.assign(value,{code:'20000',sub_code:'aop.ACQ.SYSTEM_ERROR'})
+    }
     const raw=JSON.stringify(value),signature=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64');
     return new Response(JSON.stringify({[method.replaceAll('.','_')+'_response']:value,sign:options.badQuerySignature&&method.endsWith('.query')?'invalid':signature}));
   };
-  return{...f,refund,requests,refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
+  return{...f,refund,requests,reconcile:()=>import('../src/payment.mjs').then(({reconcilePayments})=>reconcilePayments({...env,DB:f.db})),refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
 }
 test('verified paid trade closed by a prior full refund is reconciled and revokes positive credit',async t=>{
  const f=await closedRefundFixture(t);for(const user of[2,3])f.db.db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(?,?, 'ORDER',?,'FULFILLMENT','PENDING',?,?,?,?,?)").run(user,user===2?3:2,f.trade.id,new Date().toISOString(),new Date().toISOString(),'2026-12','isolated',new Date().toISOString());
@@ -288,4 +314,70 @@ test('payment notification wins while buyer cancellation is verifying with the c
  await assert.rejects(commerceRoutes({...buyer,path:'/orders/ISOLATED-REFUND/cancel'}),e=>e.status===409&&/已支付/.test(e.message))
  assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'PAID')
  assert.equal(db.db.prepare("SELECT count(*) n FROM records WHERE kind='paymentLog'").get().n,1)
+})
+
+test('full refund reconciles a signed receipt after losing the initial response',async t=>{
+ const f=await closedRefundFixture(t,{lostResponse:true,query:{...partialQuery,refund_amount:'1.00'}})
+ const result=await f.refundNow()
+ assert.equal(result.status,'REFUNDED')
+ assert.equal(result.channelResolution,'REFUND_QUERY')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query'])
+ assert.equal(f.requests[1].biz.out_request_no,'ISOLATED-CLOSED')
+})
+test('empty sandbox receipt after a timeout must not confirm a refund',async t=>{
+ const f=await closedRefundFixture(t,{lostResponse:true,query:{out_trade_no:undefined,trade_no:undefined,total_amount:undefined,trade_status:undefined}})
+ await assert.rejects(f.refundNow,e=>e.status===502&&e.message.includes('原退款单'))
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'EXECUTING')
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.trade.id).state,'PAID')
+})
+
+test('full refund retry checks the original receipt before any new channel request',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:{...partialQuery,refund_amount:'1.00'}})
+ assert.equal((await f.refundNow()).channelResolution,'REFUND_QUERY')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+})
+test('empty result on full refund retry reuses the exact merchant request number',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:{out_trade_no:undefined,trade_no:undefined,total_amount:undefined,trade_status:undefined}})
+ await assert.rejects(f.refundNow,e=>e.status===502)
+ assert.equal(f.requests[0].method,'alipay.trade.fastpay.refund.query')
+ assert.equal(f.requests[1].method,'alipay.trade.refund')
+ assert.equal(f.requests[1].biz.out_request_no,f.requests[0].biz.out_request_no)
+ assert.equal(f.requests[1].biz.out_request_no,'ISOLATED-CLOSED')
+})
+
+for (const amount of [1,0.01]) test('scheduled receipt recovery settles exactly once for '+amount,async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',amount,query:{...partialQuery,refund_amount:amount.toFixed(2)}})
+ await f.reconcile()
+ await f.reconcile()
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+ const refund=f.db.db.prepare('SELECT state,body FROM records WHERE id=?').get(f.refund.id)
+ assert.equal(refund.state,'REFUNDED')
+ assert.equal(JSON.parse(refund.body).channelVerified,true)
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.trade.id).state,amount===1?'REFUNDED':'PAID')
+})
+for (const state of ['PENDING','EXECUTING']) test('scheduled check never initiates refunds or treats an empty response as success: '+state,async t=>{
+ const f=await closedRefundFixture(t,{state,query:{out_trade_no:undefined,trade_no:undefined,total_amount:undefined,trade_status:undefined}})
+ await f.reconcile()
+ assert.deepEqual(f.requests.map(r=>r.method),state==='PENDING'?[]:['alipay.trade.fastpay.refund.query'])
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,state)
+})
+
+for (const firstQueryFailure of ['gateway','system']) test('scheduled recovery retries one transient receipt read: '+firstQueryFailure,async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',firstQueryFailure,query:{...partialQuery,refund_amount:'1.00'}})
+ await f.reconcile()
+ assert.deepEqual(f.requests.map(r=>r.method),Array(2).fill('alipay.trade.fastpay.refund.query'))
+ assert.deepEqual(f.requests[0].biz,f.requests[1].biz)
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'REFUNDED')
+})
+test('repeated channel errors leave the original refund for the next scheduled check',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:{code:'20000'}})
+ await f.reconcile()
+ assert.deepEqual(f.requests.map(r=>r.method),Array(2).fill('alipay.trade.fastpay.refund.query'))
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'EXECUTING')
+})
+test('a mismatched receipt never settles an executing refund',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:{...partialQuery,refund_amount:'1.00',out_request_no:'DIFFERENT'}})
+ await f.reconcile()
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'EXECUTING')
 })
