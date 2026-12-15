@@ -39,6 +39,8 @@ async function previousDelivery(t){
 }
 
 for(const [name,response] of [
+ ['失败状态附带旧数据',()=>Response.json({...tracks,status:'500',state:'0'})],
+ ['同一时刻退回运输中',()=>Response.json({...tracks,state:'0'})],
  ['过期物流回包',()=>Response.json({...tracks,state:'0',data:[{ftime:'2026-11-29 08:00:00',context:'运输中'}]})],
  ['无效日历日期',()=>Response.json({...tracks,data:[{ftime:'2027-02-30 18:00:00',context:'已签收'}]})],
  ['时区转换后实际较早的轨迹',()=>Response.json({...tracks,state:'0',data:[{ftime:'2026-11-30T09:59:59Z',context:'运输中'}]})],
@@ -81,6 +83,7 @@ test('新的退回轨迹可以替换旧轨迹，订单仍待买家确认',async 
  assert.equal(result.status,'REJECTED')
  assert.equal(result.syncCount,2)
  assert.equal(result.trackRecords[0].statusDesc,'包裹退回')
+ assert.equal(result.actualDeliveryTime,null)
  assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=101').get().state,'SHIPPED')
 })
 

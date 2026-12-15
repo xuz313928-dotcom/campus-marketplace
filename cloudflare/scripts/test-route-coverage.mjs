@@ -104,6 +104,25 @@ async function aftercare(){
   await buyer.locator('.refund-toggle').waitFor()
   assert.deepEqual(errors,[])
   console.log('PASS refund application, admin rejection and buyer status')
+
+  const history={trackingNumber:'LOCAL-RETURN-002',company:'YUNDA',deliveryMethod:'EXPRESS',
+   orderNo:'LOCAL-RETURN',actualAmount:12,shippedAt:stamp,logisticsStatus:'REJECTED',
+   trackRecords:[{time:stamp,statusDesc:'包裹已退回寄件人',location:'图书馆'}]}
+  const returned=await create(db,'goods',{price:12,images,categoryId:1,stock:1},{ownerId:peerId,title:'退件单车',state:'APPROVED'})
+  const shipped=await create(db,'order',history,{...trade,goodsId:returned.id,state:'SHIPPED'})
+  db.db.prepare("UPDATE records SET state='REFUNDED' WHERE id=?").run(shipped.id)
+  await buyer.goto(origin+'/#/pages/orders/detail?orderNo=LOCAL-RETURN')
+  await buyer.reload()
+  await buyer.locator('.tracking-number').filter({hasText:history.trackingNumber}).waitFor()
+  await buyer.getByText('查看物流轨迹',{exact:true}).click()
+  await buyer.locator('.tracking-description').filter({hasText:'包裹已退回寄件人'}).waitFor()
+  await staff.goto(origin+'/admin/#/logistics')
+  const shipment=staff.getByRole('row').filter({hasText:history.trackingNumber})
+  await shipment.getByRole('button').click()
+  await staff.locator('.track-section').filter({hasText:'包裹已退回寄件人'}).waitFor()
+  assert.equal(await staff.getByRole('button',{name:'同步承运商轨迹'}).isDisabled(),true)
+  assert.deepEqual(errors,[])
+  console.log('PASS refunded shipment history on buyer and admin screens')
  }finally{await buyer.close();await staff.close()}
 }
 const failures=[]

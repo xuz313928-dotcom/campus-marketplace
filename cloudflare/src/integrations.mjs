@@ -60,7 +60,7 @@ async function integrationTrackingSync(ctx,record,config){
   const response=await fetch('https://poll.kuaidi100.com/poll/query.do',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams({customer:config.customer,sign,param}),redirect:'manual',signal:AbortSignal.timeout(18000)});
   if(!response.ok)throw Error('承运商查询服务暂不可用，请稍后再查');
   const raw=await response.json();
-  if(raw.result===false||!Array.isArray(raw.data)||!raw.data.length){
+  if(raw.result===false||(raw.status!=null&&String(raw.status)!=='200')||!Array.isArray(raw.data)||!raw.data.length){
    const messages={'400':'物流账号权限或余额不足，请管理员检查快递100账户','401':'承运商代码不受支持','408':'收件电话校验未通过，请核对订单电话','500':'承运商暂无轨迹，请核对运单或稍后再查','501':'承运商查询服务暂不可用','502':'承运商查询服务繁忙','503':'物流服务签名验证失败，请管理员核对密钥'};
    throw Error(messages[String(raw.returnCode)]||'尚未取得有效物流轨迹，请核对运单或联系管理员');
   }
@@ -75,8 +75,12 @@ async function integrationTrackingSync(ctx,record,config){
   events.sort((a,b)=>b.at-a.at)
   const previous=Array.isArray(b.trackRecords)?b.trackRecords:[]
   if(previous.some(t=>trackingTime(t?.time)>events[0].at))throw Error('承运商返回了较早的轨迹，已保留最新记录')
+  const status=integrationCarrierState(raw.state)
+  if(b.logisticsStatus==='DELIVERED'&&status!=='DELIVERED'&&events[0].at<=trackingTime(b.actualDeliveryTime)){
+   throw Error('承运商未返回更新的轨迹，已保留签收记录')
+  }
   const tracks=events.map(e=>e.track)
-  result={trackRecords:tracks,logisticsStatus:integrationCarrierState(raw.state),currentLocation:String(raw.routeInfo?.cur?.name||tracks[0].location||'').slice(0,160),lastSyncTime:now(),trackingError:null,syncCount:(b.syncCount||0)+1,...(integrationCarrierState(raw.state)==='DELIVERED'?{actualDeliveryTime:tracks[0].time}:{})};
+  result={trackRecords:tracks,logisticsStatus:status,currentLocation:String(raw.routeInfo?.cur?.name||tracks[0].location||'').slice(0,160),lastSyncTime:now(),trackingError:null,syncCount:(b.syncCount||0)+1,actualDeliveryTime:status==='DELIVERED'?tracks[0].time:null};
  }catch(e){error=/TimeoutError|AbortError/.test(e?.name)?'承运商查询超时，已保留原有轨迹':String(e?.message||'物流查询失败');if(!/承运商|收件|物流|运单|轨迹/.test(error))error='物流查询失败，请联系管理员检查配置';result={trackingError:error};}
  // Patch only tracking fields, preserving concurrent buyer receipt/refund changes and never completing a trade from carrier status.
  await run(ctx.db,"UPDATE records SET body=json_patch(json_remove(body,'$.trackingQueryToken'),?),revision=revision+1,updated_at=? WHERE id=? AND json_extract(body,'$.trackingQueryToken')=? AND json_extract(body,'$.trackingNumber')=? AND json_extract(body,'$.company')=?",[JSON.stringify(result),now(),record.id,token,b.trackingNumber,b.company]);

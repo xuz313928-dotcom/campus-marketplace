@@ -36,6 +36,15 @@ test('controlled outcomes train across disjoint actors and serve global advisory
  const result=await trainControlled(s.ctx);assert.equal(result.activated,true);assert.equal(result.scope,'CONTROLLED_QA');assert.equal(result.report.validationScope,'DISJOINT_CONTROLLED_ACTORS');
  assert.deepEqual([result.report.trainSize,result.report.validationSize,result.report.testSize],[10,10,10]);
  assert.equal((await controlledStatus(s.ctx)).enabled,true);assert.equal(s.db.db.prepare("SELECT count(*) n FROM settings WHERE key='riskActive'").get().n,0);
+ // A saved pass flag cannot override a changed operating point or failed holdout.
+ const original=s.db.db.prepare("SELECT body FROM records WHERE id=?").get(result.modelId).body
+ const replace=s.db.db.prepare('UPDATE records SET body=? WHERE id=?')
+ for(const change of [b=>b.model.threshold=.99,b=>b.report.testFusion.falsePositiveRate=.9]){
+  const edited=JSON.parse(original);change(edited);replace.run(JSON.stringify(edited),result.modelId)
+  assert.equal((await controlledStatus(s.ctx)).enabled,false)
+  replace.run(original,result.modelId)
+ }
+ assert.equal(result.report.servingGate.passed,true)
  const r=await assess({...s.ctx,user:{id:source.seller,roles:['USER']}},source.m.goodsId,false);assert.equal(r.mode,'CONTROLLED_FUSION');assert.equal(r.scope,'CONTROLLED_QA');
  const real=await create(s.db,'goods',{price:2},{ownerId:11,state:'APPROVED'});const normal=await assess({...s.ctx,user:{id:12,roles:['USER']}},real.id,false);assert.equal(normal.mode,'RULE_ONLY');
  const exposure=await riskRoutes({...s.ctx,path:'/admin/algorithms/controlled/exposure',method:'POST',body:{enabled:true,expectedRevision:0}});assert.equal(exposure.siteWideEnabled,true);

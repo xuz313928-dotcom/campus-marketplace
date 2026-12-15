@@ -13,7 +13,7 @@ function page(request=ready,options={}){
  const file=fs.readFileSync(new URL('../src/pages/orders/detail.vue',import.meta.url),'utf8')
  const source=file.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import.*$/gm,'').replace(/\/\/ #ifndef H5[\s\S]*?\/\/ #endif/g,'')
  const scope=vue.effectScope(),auth=vue.reactive({accessToken:'first',user:{id:1}}),hooks={},messages=[],payments=[]
- const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync,canApplyRefund,refundProgress,deliveryLabel,deliveryMethod})',{
+ const value=scope.run(()=>vm.runInNewContext(source+';({load,cancelOrder,receive,pay,checkPayment,paymentReturned,ship,review,refund,addEvidence,orderNo,order,loading,busy,error,actionError,receiverName,receiverPhone,receiverAddress,note,reviewContent,refundOpen,refundReason,evidence,paymentAvailability,trackingNumber,companyIndex,rating,guidance,logistics,logisticsLoading,logisticsError,loadLogistics,reviewSubmitting,reviewError,hasFooterAction,footerVisible,editingField,focusField,blurField,toggleRefund,needsSync,canApplyRefund,refundProgress,deliveryLabel,deliveryMethod,showLogistics})',{
   ...vue,pageAccount,createPageSession,auth,request,query:()=>'',requireAuth:()=>!!auth.accessToken,
   canConfirmOnline,canReviewReservation:item=>canReviewReservation(item,options.now?options.now():Date.now()),confirm:options.confirm||(async()=>true),notify:m=>messages.push(m),
   uploadImages:options.uploadImages||(async()=>[]),openAlipay:url=>payments.push(url),go:()=>{},money:String,time:String,media:String,statusText:String,creditMessage:String,reviewUnavailableText:String,
@@ -357,6 +357,21 @@ test('隐藏期间评价已成功入库，返回真实刷新为已评价且不�
 
 test('支付状态较慢时订单与收货表单先就绪，支付状态随后单独同步',async()=>{const availability=deferred(),p=page(async path=>path==='/payment/availability'?availability.promise:fixture());try{const job=p.load();await new Promise(setImmediate);assert.equal(p.loading.value,false);assert.equal(p.receiverName.value,'测试收件人');assert.equal(p.paymentAvailability.value,null);availability.resolve({available:true});await job;assert.equal(p.paymentAvailability.value.available,true);}finally{p.close();}});
 
+
+test('已退款订单仍可查发货轨迹，未发货退款不请求物流',async()=>{
+ for(const trackingNumber of ['LOCAL-TRACK','']){
+  const calls=[]
+  const p=page(async path=>{
+   if(path.startsWith('/logistics/')){calls.push(path);return {trackingAvailable:true,canSync:true,trackRecords:[]}}
+   return fixture({status:'REFUNDED',trackingNumber})
+  })
+  try{
+   await p.load();await new Promise(setImmediate)
+   assert.equal(p.showLogistics.value,!!trackingNumber)
+   assert.deepEqual(calls,trackingNumber?['/logistics/order/11']:[])
+  }finally{p.close()}
+ }
+})
 
 test('手机端读取无轨迹且允许同步时，实际提交同步请求并保留返回轨迹',async()=>{
  const calls=[],p=page(async(path,options)=>{calls.push({path,options});if(path.endsWith('/sync'))return {orderId:11,trackingAvailable:true,canSync:false,trackRecords:[{statusDesc:'承运商已揽收'}]};if(path.startsWith('/logistics/'))return {orderId:11,trackingAvailable:true,canSync:true,trackRecords:[]};return fixture({status:'SHIPPED'})});

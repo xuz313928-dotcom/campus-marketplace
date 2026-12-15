@@ -157,7 +157,10 @@ function dismissEditor(fields){
  if(typeof uni!=='undefined'&&typeof uni.hideKeyboard==='function')uni.hideKeyboard();
 }
 function toggleRefund(){if(!canApplyRefund.value)return;refundOpen.value=!refundOpen.value;if(!refundOpen.value)dismissEditor(['refundReason']);}
-const showLogistics=computed(()=>order.value?.deliveryMethod==='EXPRESS'&&['SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(order.value?.status));
+function hasShipment(record){
+ return record?.deliveryMethod==='EXPRESS'&&(['SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(record.status)||record.status==='REFUNDED'&&!!record.trackingNumber);
+}
+const showLogistics=computed(()=>hasShipment(order.value));
 watch(()=>order.value?.goodsImage,()=>{imageFailed.value=false;});
 watch(()=>order.value?.orderNo,()=>{virtualDeliveryNote.value='';showHelp.value=false;});
 watch(()=>[order.value?.goodsType,order.value?.status],()=>{if(order.value?.goodsType==='VIRTUAL'&&order.value.status==='PENDING_PAYMENT')deliveryMethod.value='VIRTUAL';});
@@ -210,11 +213,11 @@ function logisticsStatusText(value){
  return ({PENDING:'运单已登记',PICKED_UP:'已揽件',IN_TRANSIT:'运输中',DELIVERING:'派送中',DELIVERED:'已签收',REJECTED:'已拒签',LOST:'疑似丢失',EXCEPTION:'物流异常'})[value]||value;
 }
 async function loadLogistics(record=order.value,sync=false){
- if(!record||record.deliveryMethod!=='EXPRESS'||!['SHIPPED','DELIVERED','COMPLETED','REVIEWED'].includes(record.status)||!requireAuth())return;
+ if(!hasShipment(record)||!requireAuth())return;
  const version=++logisticsVersion,ticket=session.capture(),number=orderNo.value,id=record.id;
  const current=()=>version===logisticsVersion&&session.isCurrent(ticket)&&orderNo.value===number&&String(order.value?.id)===String(id);
  logisticsLoading.value=true;logisticsError.value='';
- try{let result=await request('/logistics/order/'+encodeURIComponent(id));if(!current())return;logistics.value=result;if(result.trackingAvailable&&result.canSync&&(sync||!result.trackRecords?.length)){result=await request('/logistics/order/'+encodeURIComponent(id)+'/sync',{method:'POST',data:{}});if(current())logistics.value=result;}}
+ try{let result=await request('/logistics/order/'+encodeURIComponent(id));if(!current())return;logistics.value=result;if(result.trackingAvailable&&result.canSync&&(sync||(record.status!=='REFUNDED'&&!result.trackRecords?.length))){result=await request('/logistics/order/'+encodeURIComponent(id)+'/sync',{method:'POST',data:{}});if(current())logistics.value=result;}}
  catch(e){if(current())logisticsError.value=e.message||'物流信息读取失败，请重试';}
  finally{if(current())logisticsLoading.value=false;}
 }
