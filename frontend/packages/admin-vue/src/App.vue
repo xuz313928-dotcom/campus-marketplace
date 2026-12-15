@@ -134,9 +134,13 @@ const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','
 const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
 const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':selected.value?.status==='PROCESSING'?'核对原退款单':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
+function refundValue(row:Row){return row.refundAmount??row.amount}
+function listAmount(row:Row){
+ return tab.value==='refunds'?refundValue(row):row.price??row.amount??row.refundAmount
+}
 const refundSummary=computed(()=>{
  const r=selected.value
- return r?'订单 '+r.orderNo+' · 原路退款 '+amount(r.refundAmount??r.amount):''
+ return r?'订单 '+r.orderNo+' · 原路退款 '+amount(refundValue(r)):''
 })
 const partialMax=computed(()=>Math.max(0,(Math.round(Number(selected.value?.amount||0)*100)-1)/100))
 function canArbitrate(row:Row){
@@ -346,7 +350,8 @@ function mobileFields(row:Row){
  }else if(row.orderNo)fields.push({label:'关联订单',value:row.orderNo})
  else if(row.reservationId)fields.push({label:'关联预约',value:'#'+row.reservationId})
  else if(row.targetType)fields.push({label:'处理对象',value:label(row.targetType)+' #'+row.targetId})
- if(row.price!=null||row.amount!=null||row.refundAmount!=null)fields.push({label:'金额',value:amount(row.price??row.amount??row.refundAmount)})
+ const value=listAmount(row)
+ if(value!=null)fields.push({label:'金额',value:amount(value)})
  return fields.filter(field=>field.value!=null&&field.value!=='')
 }
 const loginArtwork=ref<Row|null>(null);
@@ -413,7 +418,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
       <template v-if="tab==='appeals'"><el-table-column prop="id" label="申诉编号" width="100"/><el-table-column prop="userId" label="用户编号" width="100"/><el-table-column label="申诉对象" width="150"><template #default="{row}">{{label(row.targetType)}} #{{row.targetId}}</template></el-table-column><el-table-column prop="reason" label="申诉原因" min-width="240" show-overflow-tooltip/></template>
       <template v-if="tab==='users'"><el-table-column prop="id" label="用户编号" width="100"/><el-table-column prop="username" label="账号" min-width="160"/><el-table-column prop="nickname" label="昵称" min-width="160"/><el-table-column prop="banReason" label="处理原因" min-width="180"/></template>
       <template v-if="tab==='credit'"><el-table-column label="商品" min-width="200"><template #default="{row}">{{creditTitle(row)}}</template></el-table-column><el-table-column label="记录类型" width="130"><template #default="{row}">{{creditKind(row)}}</template></el-table-column><el-table-column label="状态" width="125"><template #default="{row}"><el-tag :type="tone(row.status)">{{rowStatus(row)}}</el-tag></template></el-table-column><el-table-column v-if="hasScoreSnapshots" label="记账分数" width="130"><template #default="{row}"><template v-if="typeof row.scoreBefore==='number'&&typeof row.scoreAfter==='number'">{{row.scoreBefore}} → {{row.scoreAfter}}</template><span v-else>—</span></template></el-table-column></template>
-      <el-table-column v-if="['goods','trades','disputes','refunds'].includes(tab)" label="金额" width="110"><template #default="{row}"><b>{{amount(row.price ?? row.amount ?? row.refundAmount)}}</b></template></el-table-column>
+      <el-table-column v-if="['goods','trades','disputes','refunds'].includes(tab)" label="金额" width="110"><template #default="{row}"><b>{{amount(listAmount(row))}}</b></template></el-table-column>
       <el-table-column v-if="tab!=='credit'" label="状态" width="125"><template #default="{row}"><el-tag :type="tone(row.status)" effect="light">{{rowStatus(row)}}</el-tag></template></el-table-column>
       <el-table-column label="创建时间" min-width="170"><template #default="{row}">{{date(row.createdAt)}}</template></el-table-column>
       <el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
@@ -433,7 +438,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button></section>
    <div v-if="showMeetupConfirmation" class="confirmation-grid"><div :class="{done:detail.buyerConfirmed}"><el-icon><CircleCheck/></el-icon> 买家{{detail.buyerConfirmed?'已确认收货':'待确认收货'}}</div><div :class="{done:detail.sellerConfirmed}"><el-icon><CircleCheck/></el-icon> 卖家{{detail.sellerConfirmed?'已确认交付并收款':'待确认交付并收款'}}</div></div>
    <div v-if="imageUrls.length" class="detail-images"><ProtectedImage v-for="url in imageUrls" :key="url" :src="url" /></div>
-   <dl class="detail-list"><template v-if="tab==='refunds'"><dt>退款金额</dt><dd><strong>{{amount(detail.refundAmount??detail.amount)}}</strong></dd></template><template v-for="[key,name] in details" :key="key"><dt>{{tab==='credit'&&key==='reason'?'变动原因':name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>
+   <dl class="detail-list"><template v-if="tab==='refunds'"><dt>退款金额</dt><dd><strong>{{amount(refundValue(detail))}}</strong></dd></template><template v-for="[key,name] in details" :key="key"><dt>{{tab==='credit'&&key==='reason'?'变动原因':name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>
    <template v-if="detail.reviews?.length"><h3>双方评价</h3><article class="evidence-card" v-for="(review,index) in detail.reviews" :key="index"><el-rate :model-value="Number(review.stars ?? review.rating ?? 0)" disabled/><p>{{review.content || '未填写文字评价'}}</p></article></template>
    </el-tab-pane><el-tab-pane v-if="attachmentUrls.length||refundEvidenceFields.length||evidenceList.length" label="证据材料" name="evidence">
    <section v-if="attachmentUrls.length"><h3>附件材料</h3><p v-for="(url,index) in attachmentUrls" :key="url"><span>附件 {{index+1}}</span><ProtectedImage :src="url" /></p></section>

@@ -45,7 +45,7 @@ test("refund rejection rolls back its state if clearing the order pending count 
   assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(refund.id).state, "PENDING");
 });
 const paymentKeys = crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
-async function paymentFixture(t, total = "1.00") {
+async function paymentFixture(t, total = "1.00", fields = {}) {
   const f = await fixture(t), keys = await paymentKeys;
   f.db.db.prepare("UPDATE records SET state='PENDING_PAYMENT' WHERE id=?").run(f.trade.id);
   const body = JSON.parse(f.db.db.prepare("SELECT body FROM records WHERE id=?").get(f.trade.id).body);
@@ -53,12 +53,12 @@ async function paymentFixture(t, total = "1.00") {
   delete body.paymentVerified;
   delete body.alipayTradeNo;
   f.db.db.prepare("UPDATE records SET body=? WHERE id=?").run(JSON.stringify(body), f.trade.id);
-  const values = { app_id: "ISOLATED-APP", seller_id: "ISOLATED-SELLER", out_trade_no: "ISOLATED-REFUND", trade_no: "ISOLATED-CHANNEL", trade_status: "TRADE_SUCCESS", total_amount: total };
+  const values = { app_id: "ISOLATED-APP", seller_id: "ISOLATED-SELLER", out_trade_no: "ISOLATED-REFUND", trade_no: "ISOLATED-CHANNEL", trade_status: "TRADE_SUCCESS", total_amount: total, ...fields };
   const canonical = Object.keys(values).sort().map((k) => k + "=" + values[k]).join("&");
   values.sign_type = "RSA2";
   values.sign = Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(canonical))).toString("base64");
   const config = { appId: values.app_id, sellerId: values.seller_id, privateKey: Buffer.from(await crypto.subtle.exportKey("pkcs8", keys.privateKey)).toString("base64"), publicKey: Buffer.from(await crypto.subtle.exportKey("spki", keys.publicKey)).toString("base64") };
-  return { ...f, config, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
+  return { ...f, config, values, pay: () => paymentRoutes({ ...f.ctx, user: null, path: "/payment/alipay/notify", rawBody: new URLSearchParams(values).toString(), env: { ALIPAY_CONFIG: JSON.stringify(config) } }) };
 }
 test("late verified notification after query preserves the first source and only records delivery once", async t => {
   const {db,trade,pay}=await paymentFixture(t);
@@ -381,3 +381,65 @@ test('a mismatched receipt never settles an executing refund',async t=>{
  assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
  assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'EXECUTING')
 })
+
+// Exercise the deployed Worker entry point with URL-encoded notifications.
+// Isolated keys and loopback only. No sandbox or production order is modified.
+async function notificationEndpoint(t, fields = {}) {
+  const {default:worker} = await import('../dist/worker.mjs');
+  const {createServer} = await import('node:http');
+  const {once} = await import('node:events');
+  const {db,trade,config,values} = await paymentFixture(t, '1.00', fields);
+  const env = {DB:db, ALIPAY_CONFIG:JSON.stringify(config), PUBLIC_ORIGIN:'https://market.example.test'};
+  const server = createServer(async (incoming,outgoing)=>{
+    try {
+      const chunks=[];
+      for await (const chunk of incoming) chunks.push(chunk);
+      const request = new Request(env.PUBLIC_ORIGIN+incoming.url,{
+        method:incoming.method, headers:incoming.headers, body:Buffer.concat(chunks)
+      });
+      const response = await worker.fetch(request,env,{});
+      outgoing.writeHead(response.status,Object.fromEntries(response.headers));
+      outgoing.end(Buffer.from(await response.arrayBuffer()));
+    } catch (error) {
+      outgoing.writeHead(500);
+      outgoing.end(error.name);
+    }
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url='http://127.0.0.1:'+server.address().port+'/api/payment/alipay/notify';
+  return {
+    send:(edits={})=>fetch(url,{method:'POST',body:new URLSearchParams({...values,...edits}),signal:AbortSignal.timeout(5000)}),
+    status:()=>db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,
+    logs:()=>db.db.prepare("SELECT body,revision FROM records WHERE kind='paymentLog'").all()
+  };
+}
+test('HTTP callback validates RSA2 and decodes form fields before acknowledging duplicate notifications', async t=>{
+  const f=await notificationEndpoint(t,{subject:'校园书籍 + 文具 & 数码',notify_time:'2026-12-15 10:15:05',notify_type:'trade_status_sync'});
+  const invalid=await f.send({total_amount:'2.00'});
+  assert.equal(invalid.status,400);
+  assert.equal(await invalid.text(),'failure');
+  assert.equal(f.status(),'PENDING_PAYMENT');
+  assert.deepEqual(f.logs(),[]);
+  const responses=await Promise.all([f.send(),f.send()]);
+  for(const response of responses){
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('content-type'),/^text\/plain/);
+    assert.equal(await response.text(),'success');
+  }
+  assert.equal(f.status(),'PAID');
+  const logs=f.logs();
+  assert.equal(logs.length,1);
+  const journal=JSON.parse(logs[0].body);
+  assert.equal(journal.source,'NOTIFY');
+  assert.ok(Number.isFinite(Date.parse(journal.notificationVerifiedAt)));
+  assert.equal(await (await f.send()).text(),'success');
+  assert.deepEqual(f.logs(),logs);
+});
+test('HTTP notification of a closed unpaid trade cannot record payment',async t=>{
+  const f=await notificationEndpoint(t,{trade_status:'TRADE_CLOSED'});
+  assert.equal(await (await f.send()).text(),'success');
+  assert.equal(f.status(),'PENDING_PAYMENT');
+  assert.deepEqual(f.logs(),[]);
+});

@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -324,5 +324,49 @@ test('退款超时刷新详情并撤下旧确认框，必须从原单再次核�
   assert.equal(p.detail.value.status,'PROCESSING')
   assert.equal(p.detail.value.refundNo,'REF-7')
   assert.equal(sends,1)
+ }finally{p.close()}
+})
+
+test('退款列表按本次退款额展示，切到交易列表仍显示订单总额',()=>{
+ const p=workbench(async()=>({}))
+ const row={orderNo:'ORD-1',amount:20,refundAmount:0.02}
+ try{
+  p.tab.value='refunds'
+  assert.equal(p.mobileFields(row).find(f=>f.label==='金额').value,'0.02')
+  p.tab.value='trades'
+  assert.equal(p.mobileFields(row).find(f=>f.label==='金额').value,'20')
+ }finally{p.close()}
+})
+
+test('退款确认框渲染原单、退款单和金额，超时后的核对入口与首次审批分开',async()=>{
+ const {compile,h,createSSRApp,proxyRefs}=await import('vue')
+ const {renderToString}=await import('vue/server-renderer')
+ const {ElAlert,ElButton,ElForm,ElFormItem,ElInput,ElInputNumber,ElSelect,ElOption}=await import('element-plus')
+ const template=parse(readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')).descriptor.template.content
+ const start=template.indexOf('<el-dialog :model-value="!!action"')
+ assert.ok(start>=0)
+ const render=compile(template.slice(start,template.indexOf('</el-dialog>',start)+12))
+ const p=workbench(async()=>({}))
+ async function markup(status){
+  p.begin('refundApprove',{status,orderNo:'ORD-7',refundNo:'REF-7',amount:20,refundAmount:0.02})
+  const app=createSSRApp({setup:()=>proxyRefs(p),render})
+  // Render the actual action slots inline without a browser teleport target.
+  app.component('ElDialog',{inheritAttrs:false,props:['title'],setup:(props,{slots})=>()=>h('section',[props.title,slots.default(),slots.footer()])})
+  for(const component of [ElAlert,ElButton,ElForm,ElFormItem,ElInput,ElInputNumber,ElSelect,ElOption])app.component(component.name,component)
+  return renderToString(app)
+ }
+ try{
+  p.tab.value='refunds'
+  const first=await markup('APPLIED')
+  assert.match(first,/审批并执行退款/)
+  assert.match(first,/确认提交/)
+  const pending=await markup('PROCESSING')
+  assert.match(pending,/核对原退款单/)
+  assert.match(pending,/按原单核对并重试/)
+  assert.doesNotMatch(pending,/确认提交/)
+  for(const html of [first,pending]){
+   assert.match(html,/订单 ORD-7 · 原路退款 0\.02/)
+   assert.match(html,/退款单 REF-7/)
+  }
  }finally{p.close()}
 })
