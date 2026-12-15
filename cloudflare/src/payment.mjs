@@ -9,7 +9,11 @@ async function sign(config,text){const key=await crypto.subtle.importKey('pkcs8'
 export async function verifySignature(config,text,signature){try{const key=await crypto.subtle.importKey('spki',decode(config.publicKey),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);return crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(signature),encoder.encode(text));}catch{return false;}}
 async function signedParams(ctx,method,biz,extra={}){const config=paymentConfig(ctx);const params={app_id:config.appId,method,format:'JSON',charset:'utf-8',sign_type:'RSA2',timestamp:chinaDate(now()).slice(0,19).replace('T',' '),version:'1.0',biz_content:JSON.stringify(biz),...extra};params.sign=await sign(config,canonical(params));return params;}
 export function responsePayload(source,key){const marker=JSON.stringify(key);const at=source.indexOf(marker);if(at<0)return null;let start=source.indexOf(':',at+marker.length)+1;while(/\s/.test(source[start]))start++;if(source[start]!=='{')return null;let depth=0,inString=false,escape=false;for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escape)escape=false;else if(ch==='\\')escape=true;else if(ch==='"')inString=false;}else if(ch==='"')inString=true;else if(ch==='{')depth++;else if(ch==='}'&&!--depth)return source.slice(start,i+1);}return null;}
-export async function gateway(ctx,method,biz){const params=await signedParams(ctx,method,biz);let response;try{response=await fetch(GATEWAY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams(params),signal:AbortSignal.timeout(18000),redirect:'manual'});}catch(error){const category=error?.name==='TimeoutError'||error?.name==='AbortError'?'连接超时':/redirect/i.test(String(error?.message))?'网关要求重定向':'连接异常';fail(502,'支付宝沙箱'+category+'，订单状态未改变，请稍后重试');}if(response.status>=300&&response.status<400){let destination='未知目标';try{const u=new URL(response.headers.get('Location'),GATEWAY);destination=u.origin+u.pathname;}catch{}fail(502,'支付宝沙箱网关重定向至 '+destination+'，未发送凭证，订单未改变');}if(!response.ok)fail(502,'支付宝沙箱网关暂不可用（HTTP '+response.status+'），未更改订单状态');const text=await response.text();let envelope;try{envelope=JSON.parse(text);}catch{fail(502,'支付网关响应格式不正确');}const key=method.replaceAll('.','_')+'_response';const raw=responsePayload(text,key)||responsePayload(text,'error_response');if(!raw||!envelope.sign||!await verifySignature(paymentConfig(ctx),raw,envelope.sign))fail(502,'支付网关响应验签失败，未更改订单状态');return JSON.parse(raw);}
+export async function gateway(ctx,method,biz){const params=await signedParams(ctx,method,biz);// Leave headroom for receipt checks inside the admin request deadline.
+ const timeoutMs=method==='alipay.trade.refund'?24000:method==='alipay.trade.fastpay.refund.query'?12000:18000
+ let response;try{response=await fetch(GATEWAY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:new URLSearchParams(params),signal:AbortSignal.timeout(timeoutMs),redirect:'manual'});}catch(error){const category=error?.name==='TimeoutError'||error?.name==='AbortError'?'连接超时':/redirect/i.test(String(error?.message))?'网关要求重定向':'连接异常';fail(502,'支付宝沙箱'+category+'，订单状态未改变，请稍后重试');}if(response.status>=300&&response.status<400){let destination='未知目标';try{const u=new URL(response.headers.get('Location'),GATEWAY);destination=u.origin+u.pathname;}catch{}fail(502,'支付宝沙箱网关重定向至 '+destination+'，未发送凭证，订单未改变');}if(!response.ok)fail(502,'支付宝沙箱网关暂不可用（HTTP '+response.status+'），未更改订单状态');let text
+ try{text=await response.text()}catch{fail(502,'支付网关响应中断，请核对渠道结果')}
+ let envelope;try{envelope=JSON.parse(text);}catch{fail(502,'支付网关响应格式不正确');}const key=method.replaceAll('.','_')+'_response';const raw=responsePayload(text,key)||responsePayload(text,'error_response');if(!raw||!envelope.sign||!await verifySignature(paymentConfig(ctx),raw,envelope.sign))fail(502,'支付网关响应验签失败，未更改订单状态');return JSON.parse(raw);}
 export function cents(value){if(!/^\d+(?:\.\d{1,2})?$/.test(String(value)))fail(502,'支付金额格式不正确');const[a,b='']=String(value).split('.');const amount=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(amount))fail(502,'支付金额超出有效范围');return amount;}
 async function order(ctx,number){const r=await one(ctx.db,"SELECT * FROM records WHERE kind='order' AND json_extract(body,'$.orderNo')=? AND deleted_at IS NULL",[number]);if(!r)fail(404,'订单不存在');return r;}
 async function applyPaid(ctx,record,result,source){const b=parse(record.body),config=paymentConfig(ctx);if(!result.trade_no||result.out_trade_no!==b.orderNo||cents(result.total_amount)!==cents(Number(b.actualAmount).toFixed(2))||result.seller_id&&String(result.seller_id)!==String(config.sellerId))fail(400,'支付结果与订单或商户不匹配');if(b.alipayTradeNo&&result.trade_no!==b.alipayTradeNo)fail(409,'订单渠道流水不匹配');
@@ -86,8 +90,40 @@ async function queryRefundReceipt(ctx,order,request,amount,retryRead=false){
  }
  return {channelResolution:'REFUND_QUERY',channelTradeNo:q.trade_no,channelCheckedAt:now()}
 }
-export async function refundPayment(ctx,refund,{receiptOnly=false}={}){const rb=parse(refund.body);if(refund.state==='REFUNDED')return{...rb,id:refund.id,status:'REFUNDED'};if(!['PENDING','APPROVED','EXECUTING'].includes(refund.state))fail(409,'当前退款申请不能执行');let trade=await get(ctx.db,'order',rb.tradeId);const b=parse(trade.body);if(!b.paymentVerified||!b.alipayTradeNo)fail(409,'没有经渠道核实的支付记录');const amount=Number(rb.refundAmount??rb.amount);if(!/^\d+(?:\.\d{1,2})?$/.test(String(rb.refundAmount??rb.amount)))fail(400,'退款金额最多保留两位小数');if(!Number.isFinite(amount)||amount<=0||amount>Number(b.actualAmount))fail(400,'退款金额不正确');
- let recovered=refund.state==='EXECUTING'?await queryRefundReceipt(ctx,b,rb,amount,receiptOnly):null
+async function checkLateReceipt(ctx,refundId){
+ await new Promise(resolve=>setTimeout(resolve,4000))
+ const current=await get(ctx.db,'refund',refundId)
+ if(current.state!=='EXECUTING')return
+ try{await refundPayment(ctx,current,{receiptOnly:true,retryRead:false})}
+ catch(error){if(error.status!==502)throw error} // Scheduled reconciliation will check again.
+}
+
+// An old approval screen must never turn an in-flight refund into another transfer.
+export async function approveRefund(ctx,record){
+ const {operation='approve',revision}=ctx.body||{}
+ if(record.state==='REFUNDED')return refundPayment(ctx,record)
+ const mayRetry=r=>{
+  const started=parse(r.body).executionStartedAt
+  return !started||Date.now()-Date.parse(started)>=60000
+ }
+ if(operation==='check'){
+  if(record.state!=='EXECUTING')fail(409,'退款状态已改变，请刷新原单')
+  const settled=await refundPayment(ctx,record,{receiptOnly:true})
+  if(settled)return settled
+  const current=await get(ctx.db,'refund',record.id)
+  if(current.state==='REFUNDED')return refundPayment(ctx,current)
+  return {status:'PROCESSING',revision:current.revision,retryAllowed:current.state==='EXECUTING'&&current.revision===record.revision&&mayRetry(current)}
+ }
+ if(operation==='retry'){
+  if(record.state!=='EXECUTING'||record.revision!==revision||!mayRetry(record))fail(409,'请先核对原退款单，首次提交后至少等待一分钟')
+ }else if(operation!=='approve'||record.state==='EXECUTING'){
+  fail(409,'退款已在处理，请刷新后核对原退款单')
+ }
+ return refundPayment(ctx,record)
+}
+
+export async function refundPayment(ctx,refund,{receiptOnly=false,retryRead=receiptOnly}={}){const rb=parse(refund.body);if(refund.state==='REFUNDED')return{...rb,id:refund.id,status:'REFUNDED'};if(!['PENDING','APPROVED','EXECUTING'].includes(refund.state))fail(409,'当前退款申请不能执行');let trade=await get(ctx.db,'order',rb.tradeId);const b=parse(trade.body);if(!b.paymentVerified||!b.alipayTradeNo)fail(409,'没有经渠道核实的支付记录');const amount=Number(rb.refundAmount??rb.amount);if(!/^\d+(?:\.\d{1,2})?$/.test(String(rb.refundAmount??rb.amount)))fail(400,'退款金额最多保留两位小数');if(!Number.isFinite(amount)||amount<=0||amount>Number(b.actualAmount))fail(400,'退款金额不正确');
+ let recovered=refund.state==='EXECUTING'?await queryRefundReceipt(ctx,b,rb,amount,retryRead):null
  // Scheduled reconciliation may settle a signed receipt, never send money.
  if(receiptOnly&&!recovered)return null
  if(!recovered){
@@ -98,7 +134,11 @@ export async function refundPayment(ctx,refund,{receiptOnly=false}={}){const rb=
   }catch(error){
    if(error.status!==502)throw error
    try{recovered=await queryRefundReceipt(ctx,b,rb,amount)}catch(checkError){if(checkError.status!==502)throw checkError}
-   if(!recovered)fail(502,'渠道未确认退款结果，请稍后核对原退款单')
+   if(!recovered){
+    // A late receipt can arrive after the first lookup. Only read it, never repeat the transfer.
+    if(ctx.execution?.waitUntil)ctx.execution.waitUntil(checkLateReceipt(ctx,refund.id))
+    fail(502,'渠道未确认退款结果，请稍后核对原退款单')
+   }
   }
   if(!recovered&&result.code!=='10000'){
    if(result.sub_code==='ACQ.TRADE_HAS_CLOSE')recovered=await priorFullRefund(ctx,trade,refund,amount)

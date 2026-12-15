@@ -117,10 +117,11 @@ async function closedRefundFixture(t, options={}) {
       if(options.firstQueryFailure==='gateway')return new Response('',{status:504})
       Object.assign(value,{code:'20000',sub_code:'aop.ACQ.SYSTEM_ERROR'})
     }
+    if(options.interruptBody&&method==='alipay.trade.refund')return {ok:true,status:200,text:async()=>{throw new Error('interrupted response')}}
     const raw=JSON.stringify(value),signature=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64');
     return new Response(JSON.stringify({[method.replaceAll('.','_')+'_response']:value,sign:options.badQuerySignature&&method.endsWith('.query')?'invalid':signature}));
   };
-  return{...f,refund,requests,reconcile:()=>import('../src/payment.mjs').then(({reconcilePayments})=>reconcilePayments({...env,DB:f.db})),refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
+  return{...f,env,refund,requests,reconcile:()=>import('../src/payment.mjs').then(({reconcilePayments})=>reconcilePayments({...env,DB:f.db})),refundNow:()=>import('../src/payment.mjs').then(({refundPayment})=>refundPayment({...f.ctx,env},refund))};
 }
 test('verified paid trade closed by a prior full refund is reconciled and revokes positive credit',async t=>{
  const f=await closedRefundFixture(t);for(const user of[2,3])f.db.db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(?,?, 'ORDER',?,'FULFILLMENT','PENDING',?,?,?,?,?)").run(user,user===2?3:2,f.trade.id,new Date().toISOString(),new Date().toISOString(),'2026-12','isolated',new Date().toISOString());
@@ -198,6 +199,63 @@ test("return URL requests a verified sync and scheduled reconciliation records a
 });
 
 const partialQuery={refund_status:'REFUND_SUCCESS',refund_amount:'0.01',out_request_no:'ISOLATED-CLOSED',trade_status:'TRADE_SUCCESS'}
+const emptyReceipt={out_trade_no:undefined,trade_no:undefined,total_amount:undefined,trade_status:undefined}
+function decideRefund(f,body){
+ return adminRoutes({...f.ctx,env:f.env,path:'/admin/refunds/ISOLATED-CLOSED/approve',method:'PUT',body})
+}
+test('checking an unsubmitted request cannot approve it',async t=>{
+ const f=await closedRefundFixture(t)
+ await assert.rejects(()=>decideRefund(f,{operation:'check'}),e=>e.status===409)
+ assert.equal(f.requests.length,0)
+})
+test('checking empty receipts and stale approvals cannot send a refund',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:emptyReceipt})
+ const result=await decideRefund(f,{operation:'check'})
+ assert.equal(result.status,'PROCESSING')
+ assert.equal(result.retryAllowed,true)
+ assert.equal(result.revision,f.refund.revision)
+ await assert.rejects(()=>decideRefund(f,{}),e=>e.status===409)
+ await assert.rejects(()=>decideRefund(f,{operation:'retry',revision:result.revision+1}),e=>e.status===409)
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+})
+test('fresh execution blocks manual retry but allows receipt checks',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',query:emptyReceipt})
+ f.db.db.prepare("UPDATE records SET body=json_set(body,'$.executionStartedAt',?) WHERE id=?").run(new Date().toISOString(),f.refund.id)
+ assert.equal((await decideRefund(f,{operation:'check'})).retryAllowed,false)
+ await assert.rejects(()=>decideRefund(f,{operation:'retry',revision:f.refund.revision}),e=>e.status===409)
+ assert.equal(f.requests.length,1)
+})
+test('a receipt arriving before explicit retry settles without a second refund',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',amount:0.01,query:partialQuery})
+ assert.equal((await decideRefund(f,{operation:'retry',revision:f.refund.revision})).status,'REFUNDED')
+ assert.equal((await decideRefund(f,{operation:'check'})).status,'REFUNDED')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query'])
+})
+test('manual retry with empty receipt queries first and preserves the original number',async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',amount:0.01,query:emptyReceipt})
+ await assert.rejects(()=>decideRefund(f,{operation:'retry',revision:f.refund.revision}),e=>e.status===502)
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query','alipay.trade.refund'])
+ assert.ok(f.requests.every(r=>r.biz.out_request_no==='ISOLATED-CLOSED'))
+})
+
+test('an interrupted response body triggers receipt lookup without repeating the transfer',async t=>{
+ const f=await closedRefundFixture(t,{interruptBody:true,amount:.01,query:partialQuery})
+ const result=await decideRefund(f,{operation:'approve'})
+ assert.equal(result.status,'REFUNDED')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query'])
+})
+test('after a timeout a late signed receipt settles automatically, even after the request returns',async t=>{
+ const options={lostResponse:true,query:emptyReceipt,amount:.01}
+ const f=await closedRefundFixture(t,options)
+ const background=[]
+ f.ctx.execution={waitUntil:work=>background.push(work)}
+ await assert.rejects(()=>decideRefund(f,{operation:'approve'}),e=>e.status===502)
+ assert.equal(background.length,1)
+ options.query=partialQuery
+ await Promise.all(background)
+ assert.equal(f.db.db.prepare('SELECT state FROM records WHERE id=?').get(f.refund.id).state,'REFUNDED')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.refund','alipay.trade.fastpay.refund.query','alipay.trade.fastpay.refund.query'])
+})
 test('an interrupted partial refund reconciles the signed original request without another refund',async t=>{
  const f=await closedRefundFixture(t,{state:'EXECUTING',amount:.01,query:partialQuery})
  const result=await f.refundNow()

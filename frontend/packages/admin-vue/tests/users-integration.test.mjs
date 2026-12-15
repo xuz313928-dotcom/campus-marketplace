@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -324,6 +324,46 @@ test('退款超时刷新详情并撤下旧确认框，必须从原单再次核�
   assert.equal(p.detail.value.status,'PROCESSING')
   assert.equal(p.detail.value.refundNo,'REF-7')
   assert.equal(sends,1)
+ }finally{p.close()}
+})
+
+test('云端退款先只查回执，明确确认后才允许按原单重试',async()=>{
+ const calls=[]
+ const row={id:7,status:'PROCESSING',orderNo:'ORD-7',refundNo:'REF-7',refundAmount:0.02,revision:3}
+ const p=workbench(async(path,method,body)=>{
+  if(method==='PUT'){
+   calls.push(body)
+   return calls.length===1?{status:'PROCESSING',retryAllowed:true,revision:3}:{status:'REFUNDED'}
+  }
+  return {content:[],totalElements:0}
+ },undefined,undefined,undefined,undefined,true)
+ try{
+  p.tab.value='refunds'
+  p.begin('refundApprove',row)
+  assert.equal(p.confirmLabel.value,'仅核对结果')
+  await p.submitAction()
+  assert.deepEqual(calls,[{operation:'check'}])
+  assert.equal(p.confirmLabel.value,'确认按原单重试')
+  await p.submitAction()
+  assert.deepEqual(calls[1],{operation:'retry',revision:3})
+  p.begin('refundApprove',{...row,refundNo:'REF-8'})
+  assert.equal(p.confirmLabel.value,'仅核对结果')
+ }finally{p.close()}
+})
+test('等待渠道回执时不会重复退款或提示已完成',async()=>{
+ const calls=[]
+ const p=workbench(async(path,method,body)=>{
+  if(method==='PUT'){calls.push(body);return {status:'PROCESSING',retryAllowed:false,revision:4}}
+  return {content:[],totalElements:0}
+ },undefined,undefined,undefined,undefined,true)
+ try{
+  p.tab.value='refunds'
+  p.begin('refundApprove',{status:'PROCESSING',refundNo:'REF-7'})
+  await p.submitAction()
+  assert.deepEqual(calls,[{operation:'check'}])
+  assert.equal(p.action.value,'')
+  assert.ok(p.messages.some(m=>m.includes('回执')))
+  assert.ok(!p.messages.includes('处理结果已保存'))
  }finally{p.close()}
 })
 

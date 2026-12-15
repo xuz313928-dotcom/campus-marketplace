@@ -132,7 +132,12 @@ const imageUrls=computed<string[]>(()=>{
 })
 const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','APPROVED','PROCESSING'].includes(detail.value?.status))
 const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
-const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':selected.value?.status==='PROCESSING'?'核对原退款单':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
+const confirmLabel=computed(()=>{
+ if(action.value!=='refundApprove'||selected.value?.status!=='PROCESSING')return '确认提交'
+ if(!cloudAdmin)return '按原单核对并重试'
+ return form.retryRevision==null?'仅核对结果':'确认按原单重试'
+})
+const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGoods':'驳回商品','decide':'提交线下裁决','meetupAppeal':'复核线下申诉','arbitrate':'提交线上仲裁','refundApprove':form.retryRevision!=null?'重试原退款单':selected.value?.status==='PROCESSING'?'核对原退款单':'审批并执行退款','refundReject':'驳回退款','appeal':'审核申诉','ban':'封禁账号','unban':'解除封禁'} as Row)[action.value] || '处理')
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
 function refundValue(row:Row){return row.refundAmount??row.amount}
 function listAmount(row:Row){
@@ -299,7 +304,12 @@ async function inspect(row:Row){
  }catch(e){if(sequence===detailSequence && drawer.value)detailError.value=(e as Error).message}
  finally{if(sequence===detailSequence)detailBusy.value=false}
 }
-function begin(kind:string,row:Row){actionError.value='';selected.value=row;action.value=kind;Object.assign(form,{reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:row.amount||0,days:7})}
+function begin(kind:string,row:Row){actionError.value='';selected.value=row;action.value=kind;Object.assign(form,{retryRevision:null,reason:'',result:'',penaltyType:'',responsibleUserId:undefined,refundAmount:row.amount||0,days:7})}
+function reviewRefund(row:Row){
+ if(actionBusy.value)return
+ begin('refundApprove',row)
+ if(cloudAdmin&&row.status==='PROCESSING')void submitAction()
+}
 async function refreshOpenDetail(row:Row){
  if(!drawer.value||(selected.value!==row&&detail.value!==row))return
  const refreshed=rows.value.find(item=>String(item.id)===String(row.id))
@@ -312,7 +322,24 @@ async function submitAction(){if(actionBusy.value || !selected.value || !actionV
  case 'decide':await api('/admin/meetups/cases/'+r.id+'/decide','POST',{decision:form.result,penaltyType:form.result==='UPHELD'?form.penaltyType:undefined,reason:form.reason});break
  case 'meetupAppeal':await api('/admin/meetups/cases/'+r.id+'/appeal-review','POST',{result:form.result,note:form.reason});break
  case 'arbitrate':await api('/admin/disputes/'+r.id+'/arbitrate','POST',{disputeId:r.id,result:form.result,reason:form.reason,refundAmount:['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)?form.refundAmount:undefined,penaltyType:form.penaltyType||undefined,responsibleUserId:form.penaltyType?form.responsibleUserId:undefined});break
- case 'refundApprove':await api('/admin/refunds/'+r.refundNo+'/approve','PUT');break
+ case 'refundApprove':{
+  const operation=r.status!=='PROCESSING'?'approve':form.retryRevision==null?'check':'retry'
+  const body=operation==='retry'?{operation,revision:form.retryRevision}:{operation}
+  const result=await api('/admin/refunds/'+r.refundNo+'/approve','PUT',cloudAdmin?body:undefined)
+  if(version!==sessionVersion.value||selected.value!==r||action.value!=='refundApprove')return
+  if(cloudAdmin&&result?.status==='PROCESSING'){
+   if(operation==='check'&&result.retryAllowed===true&&Number.isInteger(result.revision)){
+    form.retryRevision=result.revision
+    return
+   }
+   action.value=''
+   ElMessage.warning('尚未收到退款回执，请稍后再核对')
+   await load()
+   if(version===sessionVersion.value)await refreshOpenDetail(r)
+   return
+  }
+  break
+ }
  case 'refundReject':await api('/admin/refunds/'+r.refundNo+'/reject?reason='+encodeURIComponent(form.reason),'PUT');break
  case 'appeal':await api('/admin/appeals/'+r.id+'/review','POST',{appealId:r.id,status:form.result,reviewComment:form.reason});break
  case 'ban':await api('/admin/users/ban','POST',{userId:r.id,days:form.days,reason:form.reason});break
@@ -456,7 +483,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <template v-if="tab==='goods'&&detail.status==='PENDING'"><el-button @click="begin('rejectGoods',detail)">驳回并说明</el-button><el-button type="primary" @click="begin('approveGoods',detail)">审核通过</el-button></template>
     <template v-if="tab==='meetups'"><el-button v-if="detail.status==='PENDING'" type="primary" @click="begin('decide',detail)">提交裁决</el-button><el-button v-if="detail.appealStatus==='PENDING'" type="primary" @click="begin('meetupAppeal',detail)">复核申诉</el-button></template>
     <template v-if="tab==='disputes'"><el-button v-if="detail.status==='PENDING_ARBITRATION'" @click="claim(detail)">认领纠纷</el-button><el-button v-if="canArbitrate(detail)" type="primary" @click="begin('arbitrate',detail)">提交仲裁</el-button><span v-else-if="detail.status==='ARBITRATING'">由认领人处理</span></template>
-    <template v-if="canApproveRefund"><el-button v-if="canRejectRefund" @click="begin('refundReject',detail)">驳回申请</el-button><el-button type="primary" @click="begin('refundApprove',detail)">{{detail.status==='PROCESSING'?'核对原退款单':detail.status==='FAILED'?'重试原退款单':'审批并退款'}}</el-button></template>
+    <template v-if="canApproveRefund"><el-button v-if="canRejectRefund" @click="begin('refundReject',detail)">驳回申请</el-button><el-button type="primary" :disabled="actionBusy" @click="reviewRefund(detail)">{{detail.status==='PROCESSING'?'核对原退款单':detail.status==='FAILED'?'重试原退款单':'审批并退款'}}</el-button></template>
     <el-button v-if="tab==='appeals'&&['PENDING','REVIEWING','UNDER_REVIEW'].includes(detail.status)" type="primary" @click="begin('appeal',detail)">审核申诉</el-button>
     <template v-if="tab==='users'"><el-button v-if="detail.status==='BANNED'" @click="begin('unban',detail)">解除封禁</el-button><el-button v-else type="danger" plain @click="begin('ban',detail)">违规封禁</el-button></template>
    </div>
@@ -464,7 +491,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  </el-drawer>
  <el-dialog :model-value="!!action" :title="actionTitle" width="min(560px, 94vw)" :close-on-click-modal="!actionBusy" :close-on-press-escape="!actionBusy" :show-close="!actionBusy" @update:model-value="!actionBusy&&(action='')">
   <el-alert v-if="actionError" type="error" :closable="false" :title="actionError" role="alert"/>
-  <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" :title="refundSummary" :description="'退款单 '+selected?.refundNo"/>
+  <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" :title="refundSummary" :description="'退款单 '+selected?.refundNo+(form.retryRevision!=null?'。暂无成功回执，确认后将按原单号重试。':'')"/>
 
   <el-form label-position="top" @submit.prevent="submitAction">
    <el-form-item v-if="action==='decide'" label="裁决结果"><el-select v-model="form.result"><el-option label="投诉成立，记录违规" value="UPHELD"/><el-option label="投诉不成立" value="REJECTED"/><el-option label="证据不足" value="INSUFFICIENT"/></el-select></el-form-item>
@@ -477,7 +504,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <el-form-item v-if="action==='ban'" label="封禁天数（0 为永久）"><el-input-number v-model="form.days" :min="0" :max="3650" :precision="0"/></el-form-item>
    <el-form-item v-if="needsReason" :label="action==='arbitrate'?'处理依据（至少 20 字）':'处理依据（至少 5 字）'"><el-input v-model="form.reason" type="textarea" :rows="4" :maxlength="action==='rejectGoods'?200:500" show-word-limit placeholder="说明核实了哪些事实，以及作出该结论的依据"/></el-form-item>
   </el-form>
-  <template #footer><el-button :disabled="actionBusy" @click="action=''">取消</el-button><el-button type="primary" :loading="actionBusy" :disabled="!actionValid" @click="submitAction">{{action==='refundApprove'&&selected?.status==='PROCESSING'?'按原单核对并重试':'确认提交'}}</el-button></template>
+  <template #footer><el-button :disabled="actionBusy" @click="action=''">取消</el-button><el-button type="primary" :loading="actionBusy" :disabled="!actionValid" @click="submitAction">{{confirmLabel}}</el-button></template>
  </el-dialog>
 </template>
 
