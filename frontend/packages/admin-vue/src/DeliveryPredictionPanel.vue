@@ -138,7 +138,7 @@ async function rank(){
 <template>
  <div class="delivery-prediction">
   <el-card v-if="props.mode==='versions'" shadow="never" class="versions-page" v-loading="modelsLoading">
-   <div class="models-toolbar"><span>{{modelReady?versionRows.length+' 个模型版本':modelsLoading?'正在读取版本':'版本状态待确认'}}</span><div><a href="#/delivery-report" class="secondary-link">最新报告</a><a href="#/delivery-import" class="import-link">导入模型</a></div></div>
+   <div class="models-toolbar"><span>{{modelReady?versionRows.length+' 个模型版本':modelsLoading?'正在读取版本':'版本状态待确认'}}</span><div><a v-if="versionRows.length" href="#/delivery-report" class="secondary-link">最新报告</a><a href="#/delivery-import" class="import-link">导入模型</a></div></div>
    <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon/>
    <el-alert v-if="modelError" type="error" :title="'模型状态读取失败：'+modelError" :closable="false" show-icon/>
    <template v-if="modelReady">
@@ -149,32 +149,30 @@ async function rank(){
       <div class="model-row-actions"><el-button @click="inspectModel(model)">详情</el-button><el-button v-if="String(model.recordId)===String(active.recordId)" :disabled="!!busy||modelsLoading" :loading="busy==='disable'" @click="disable">停用</el-button><el-button v-else-if="model.eligibility?.eligible" type="primary" :disabled="!!busy||modelsLoading" :loading="busy==='activate'&&String(selectedModelId)===String(model.recordId)" @click="activateModel(model)">启用</el-button></div>
      </article>
     </div>
-    <el-empty v-else description="尚无模型版本" :image-size="88"/>
+    <div v-else class="list-blank" role="status">尚无模型版本</div>
    </template>
 
   </el-card>
   <template v-else>
-   <a v-if="props.mode==='single'" href="#/delivery-priority" class="back-link">← 返回交付排序</a>
+   <a v-if="props.mode==='single'" href="#/delivery-priority" class="back-link">返回交付排序</a>
    <el-card shadow="never" v-loading="modelsLoading">
-    <div class="panel-heading"><div><h3>当前模型</h3><p>{{!modelReady?'状态待确认':active.recordId!=null?'模型 #'+active.recordId+' · 已启用':'尚未启用模型'}}</p></div><a href="#/delivery-models" class="model-management-link">管理模型</a></div>
+    <div class="panel-heading"><div><h3>当前模型</h3><p>{{!modelReady?'状态待确认':active.recordId!=null?'模型 #'+active.recordId+' · 已启用':'启用交付模型后可排序和测试订单'}}</p></div><a href="#/delivery-models" class="model-management-link">管理模型</a></div>
     <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon/>
     <el-alert v-if="modelError" type="error" :title="'模型状态读取失败：'+modelError" :closable="false" show-icon/>
     <details class="supporting-details"><summary>排序用途</summary><p>分数用于安排交付关注顺序，不改变信誉分或交易裁决。</p></details>
    </el-card>
-   <el-card v-if="props.mode!=='single'" shadow="never" v-loading="casesLoading">
+   <el-card v-if="modelReady&&active.recordId!=null&&props.mode!=='single'" shadow="never" v-loading="casesLoading">
     <div class="panel-heading"><div><h3>订单关注顺序</h3><p>按当前模型对已导入的公开订单排序。</p></div><el-button type="primary" :disabled="!canRank" :loading="busy==='rank'" @click="rank">生成排序</el-button></div>
    <el-alert v-if="casesError" type="error" :title="'真实订单读取失败：'+casesError" :closable="false" show-icon/>
-   <el-alert v-if="modelReady&&active.recordId==null" title="请先启用满足验证门槛的交付模型。" type="info" :closable="false" show-icon/>
-   <el-alert v-else-if="modelReady&&casesReady&&String(casesRecordId)!==String(active.recordId)" title="订单样本与启用模型版本不一致，请重新读取。" type="warning" :closable="false" show-icon/>
+   <el-alert v-if="modelReady&&casesReady&&String(casesRecordId)!==String(active.recordId)" title="订单样本与启用模型版本不一致，请重新读取。" type="warning" :closable="false" show-icon/>
    <el-alert v-if="rankError" type="error" :title="rankError" :closable="false" show-icon/>
    <template v-if="ranking"><template v-if="ranking.available"><p>当前模型 #{{ranking.model.recordId}} · 版本 {{ranking.model.revision}} · 共 {{ranking.items.length}} 条真实订单；分数越高越优先关注。</p><el-table :data="ranking.items"><el-table-column prop="rank" label="关注顺序" width="90"/><el-table-column prop="caseId" label="真实匿名订单" min-width="240"/><el-table-column label="关注参考分" min-width="130"><template #default="{row}">{{scorePoints(row.score)}}</template></el-table-column><el-table-column label="下单时间" min-width="175"><template #default="{row}">{{date(row.observedAt)}}</template></el-table-column></el-table></template><el-alert v-else type="warning" :title="ranking.reason||'当前条件下无法生成关注顺序'" :closable="false" show-icon/></template>
 
-    <div class="single-check-entry"><a href="#/delivery-check">测试单笔订单 →</a></div>
+    <div class="single-check-entry"><a href="#/delivery-check">测试单笔订单</a></div>
    </el-card>
-   <el-card v-else shadow="never" v-loading="casesLoading"><h3>选择订单</h3>
+   <el-card v-else-if="modelReady&&active.recordId!=null" shadow="never" v-loading="casesLoading"><h3>选择订单</h3>
    <el-alert v-if="casesError" type="error" :title="'真实订单读取失败：'+casesError" :closable="false" show-icon/>
-   <el-alert v-if="modelReady&&active.recordId==null" title="请先启用满足验证门槛的交付模型。" type="info" :closable="false" show-icon/>
-   <el-alert v-else-if="modelReady&&casesReady&&String(casesRecordId)!==String(active.recordId)" title="订单样本与启用模型版本不一致，请重新读取。" type="warning" :closable="false" show-icon/>
+   <el-alert v-if="modelReady&&casesReady&&String(casesRecordId)!==String(active.recordId)" title="订单样本与启用模型版本不一致，请重新读取。" type="warning" :closable="false" show-icon/>
    <div class="case-selection"><el-form label-position="top"><el-form-item label="真实公开订单"><el-select v-model="selectedCaseId" :disabled="inputMode!=='case'||!modelReady||!casesReady||active.recordId==null||casesLoading||!!busy" placeholder="选择匿名历史订单" class="case-select" filterable><el-option v-for="item in cases" :key="item.id" :value="String(item.id)" :label="item.id+' · '+date(item.observedAt)"/></el-select></el-form-item></el-form><el-button type="primary" :disabled="inputMode!=='case'||!canPredict" :loading="busy==='predict'&&inputMode==='case'" @click="predict">计算关注分</el-button></div>
    <p v-if="casesReady&&active.recordId!=null&&!cases.length">当前模型尚无可用真实订单，请导入包含真实订单样本的模型结果包。</p>
    <el-collapse v-model="inputSection" accordion><el-collapse-item title="输入真实订单特征" name="features"><p>填写你核实的 Olist 同域订单数据。历史统计只包含下单时已知的交付记录，晚交付率用0～1的小数填写。</p><el-alert v-if="!definitionsReady" title="尚未取得当前模型的完整特征范围，请启用模型后重新读取。" type="info" :closable="false"/><el-form v-else label-position="top" :disabled="!!busy||casesLoading||!modelReady"><div class="feature-input-grid"><el-form-item v-for="definition in featureDefinitions" :key="definition.name" :label="featureNames[definition.name]"><el-input-number v-model="featureInputs[definition.name]" controls-position="right" :step="definition.name.includes('Rate')?0.01:definition.name.includes('Days')?0.1:1" :placeholder="'填写'+featureNames[definition.name]"/><span class="feature-range">{{rangeText(definition)}}</span></el-form-item></div><el-button type="primary" :disabled="!canPredict" :loading="busy==='predict'&&inputMode==='features'" @click="predict">使用真实特征计算关注分</el-button></el-form></el-collapse-item></el-collapse>

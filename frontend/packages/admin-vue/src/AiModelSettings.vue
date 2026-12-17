@@ -14,7 +14,7 @@ const complete=computed(()=>!!form.endpoint.trim()&&!!form.model.trim()&&(!!form
 const current=(s:number,v:number)=>alive&&s===sequence&&v===sessionVersion.value
 const testExpired=computed(()=>draft.value?.testStatus==='PASSED'&&activationDeadline.value<=clockNow.value)
 const canActivate=computed(()=>!!draft.value?.canActivate&&activationDeadline.value>clockNow.value&&!dirty.value&&!(active.value?.enabled&&active.value?.revision===draft.value?.revision))
-const testStatusLabel=computed(()=>testExpired.value?'已过期，请重新测试':draft.value?.testStatus==='PASSED'?'通过':draft.value?.testStatus==='TESTING'?(busy.value?'测试中':'上次测试未完成，请重新测试'):draft.value?.testStatus==='UNKNOWN'?'结果待确认':'未通过')
+const testStatusLabel=computed(()=>testExpired.value?'已过期，请重新测试':draft.value?.testStatus==='PASSED'?'通过':draft.value?.testStatus==='TESTING'?(busy.value?'测试中':'上次测试未完成，请重新测试'):draft.value?.testStatus==='FAILED'?'未通过':draft.value?.testStatus==='NOT_TESTED'?'尚未测试':'结果待确认')
 const setupStep=computed(()=>dirty.value||!draft.value?.saved?'save':canActivate.value?'activate':active.value?.enabled&&active.value?.revision===draft.value?.revision?'active':'test')
 const setupActionLabel=computed(()=>({save:'保存配置',test:'测试连接',activate:'启用模型',active:'当前配置已启用'})[setupStep.value])
 function continueSetup(){if(setupStep.value==='save')void save();else if(setupStep.value==='test')void testConnection();else if(setupStep.value==='activate')void activate()}
@@ -75,7 +75,7 @@ async function disable(){
 </script>
 <template>
  <el-card class="ai-settings" shadow="never" v-loading="loading">
-  <nav v-if="props.view==='configure'" class="settings-navigation"><a href="#/ai-settings">← 返回 AI 接入</a><el-button v-if="dirty||error" :disabled="busy||loading" @click="reload">重新读取配置</el-button></nav>
+  <nav v-if="props.view==='configure'" class="settings-navigation"><a href="#/ai-settings">返回 AI 接入</a><el-button v-if="dirty||error" :disabled="busy||loading" @click="reload">重新读取配置</el-button></nav>
   <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon class="settings-alert"/>
   <template v-if="props.view!=='configure'"><div class="settings-heading"><div><h3>{{active?.model||'尚未接入模型'}}</h3><p>{{active?.providerName||'模型服务'}}</p></div><el-tag :type="active?.enabled?'success':'info'">{{!active?'状态待确认':active.enabled?'已启用':'未启用'}}</el-tag></div><div class="config-actions"><a href="#/ai-configuration" class="configure-link">配置与测试</a><el-button v-if="active?.enabled" :loading="busy" :disabled="loading" @click="disable">停用模型</el-button></div><p class="settings-note">{{active?.enabled?'当前模型用于交易助手与 AI 客服。':'接入并启用模型后，可用于交易助手与 AI 客服。'}}</p><details v-if="active?.enabled" class="advanced-model-options"><summary>连接详情</summary><p>{{active.endpoint}}</p><p v-if="active.testedAt">最近测试 {{date(active.testedAt)}}</p></details></template>
   <template v-else>
@@ -90,7 +90,7 @@ async function disable(){
   <el-alert v-if="dirty&&draft?.saved" title="存在未保存修改，请先保存，再测试或启用" type="info" :closable="false" show-icon/>
   <el-alert v-if="testExpired" title="测试有效期已过，重新启用前请再次测试。当前启用模型不受影响。" type="warning" :closable="false" show-icon class="settings-alert"/>
   <el-alert v-if="lastTest" :title="lastTest.message" :type="lastTest.success&&!testExpired?'success':'warning'" :description="'本次请求耗时 '+lastTest.durationMs+' ms；'+(lastTest.success?(testExpired?'需重新测试':active?.enabled&&active?.revision===draft?.revision?'当前草稿已启用':'可启用当前草稿'):'未启用该草稿，当前模型不变')" :closable="false" show-icon class="settings-alert"/>
-  <el-descriptions v-else-if="draft?.testStatus" :column="2" size="small"><el-descriptions-item label="最近测试">{{testStatusLabel}}</el-descriptions-item><el-descriptions-item label="测试时间">{{date(draft.testedAt)}}</el-descriptions-item><el-descriptions-item label="说明">{{draft.testMessage}}</el-descriptions-item></el-descriptions>
+  <el-descriptions v-else-if="draft?.saved&&draft.testStatus" :column="2" size="small"><el-descriptions-item label="最近测试">{{testStatusLabel}}</el-descriptions-item><el-descriptions-item v-if="draft.testedAt" label="测试时间">{{date(draft.testedAt)}}</el-descriptions-item><el-descriptions-item v-if="draft.testMessage" label="说明">{{draft.testMessage}}</el-descriptions-item></el-descriptions>
   </template>
  </el-card>
 </template>

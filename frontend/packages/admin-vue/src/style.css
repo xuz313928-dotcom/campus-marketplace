@@ -212,3 +212,26 @@ body { background:var(--admin-canvas); }
 .dashboard .metric-open:hover,.dashboard .metric-open:focus-visible{outline:2px solid var(--el-color-primary);outline-offset:-2px}
 .scenario-verification{background:white;padding:18px 20px;border:1px solid var(--el-border-color-light);border-radius:var(--el-border-radius-base)}
 .scenario-verification summary{cursor:pointer;font-size:15px;line-height:1.6}
+
+/* Shared result summaries and empty states for admin lists. */
+.content .result-count{font-size:14px;font-weight:500;white-space:nowrap;color:var(--admin-muted);font-variant-numeric:tabular-nums}
+.content .list-blank{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:40px 18px;min-height:164px;margin:0;text-align:center;color:var(--admin-muted);font-size:15px;line-height:1.6}
+.table-toolbar:has(>.toolbar-label:empty:only-child){display:none}
+.table-toolbar .toolbar-label:empty{display:none}
+.operations-panel .record-link.el-button{color:var(--brand-accent-ink)}
+.operations-panel .record-link.el-button:hover{background:var(--brand-accent-soft)}
+.resource-toolbar .resource-actions:empty{display:none}
+.content .credit-summary label{font-size:14px}
+.content .table-card .el-table .cell,.content .result-count{font-variant-numeric:tabular-nums}
+.content .user-filters .el-button+.el-button{margin-left:0}
+.content .resource-toolbar .el-form-item__content{flex-wrap:wrap}
+.content .resource-actions .result-count{margin-right:6px}
+.content .resource-settings-link,.content .model-management-link,.content .research-back a,.content .back-link,.content .single-check-entry a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--admin-line);border-radius:8px;font-size:14px;text-decoration:none;color:var(--admin-ink);justify-self:start}
+.content .resource-settings-link:hover,.content .model-management-link:hover,.content .research-back a:hover,.content .back-link:hover,.content .single-check-entry a:hover{background:var(--brand-fill)}
+@media(max-width:960px){
+ .content .resource-actions .result-count{margin-right:auto}
+ .table-toolbar .toolbar-label:empty+.user-filters{margin:0}
+}
+@media(min-width:961px) and (max-width:1379px){
+ .admin-register .record-responsive-table{display:none}
+}

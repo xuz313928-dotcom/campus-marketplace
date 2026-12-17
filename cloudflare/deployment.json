@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "b93109bf-cad9-4987-8629-ff513a0cbd3e",
-  "verifiedAt": "2026-12-17T11:02:16.122Z",
+  "deploymentId": "a71b5df7-8b2c-4249-a9ee-456df81462d7",
+  "verifiedAt": "2026-12-17T11:29:30.407Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -6570,5 +6570,12 @@
     "publishedScriptsAndStylesVerified": 1330,
     "productionReadOnly": ["all conversations", "empty waiting queue", "return to all"],
     "isolatedFirefoxAndWebkit": ["takeover", "staff reply", "close", "status counts"]
+  },
+  "adminListsRelease": {
+    "versionId": "0c95546e-827e-4783-a460-fe7e96c3a9fd",
+    "workerSha256": "b881a525a0cb4121aaff4ddc9f61ed6d1498e224a1d8728dc4fd73a866e45c52",
+    "publishedScriptsAndStylesVerified": 1352,
+    "isolatedAdminPages": {"firefox":38,"webkit":38},
+    "productionReadOnly": ["credit lookup", "user directory and credit action"]
   }
 }

@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -372,7 +372,7 @@ test('退款列表按本次退款额展示，切到交易列表仍显示订单�
  const row={orderNo:'ORD-1',amount:20,refundAmount:0.02}
  try{
   p.tab.value='refunds'
-  assert.equal(p.mobileFields(row).find(f=>f.label==='金额').value,'0.02')
+  assert.equal(p.mobileFields(row).find(f=>f.label==='退款金额').value,'0.02')
   p.tab.value='trades'
   assert.equal(p.mobileFields(row).find(f=>f.label==='金额').value,'20')
  }finally{p.close()}
@@ -409,4 +409,19 @@ test('退款确认框渲染原单、退款单和金额，超时后的核对入�
    assert.match(html,/退款单 REF-7/)
   }
  }finally{p.close()}
+})
+
+test('交易列表按实际金额与预约编号展示，零元与部分退款分别处理',()=>{
+ const p=workbench(async()=>({}))
+ try{
+  p.tab.value='trades';p.tradeType.value='MEETUP'
+  assert.equal(p.tradeNumber({id:9,tradeNo:'MEET-9'}),'MEET-9')
+  assert.equal(p.listAmount({actualAmount:0,price:9}),0)
+  assert.equal(p.listAmount({actualAmount:12}),12)
+  p.tab.value='refunds';assert.equal(p.listAmount({refundAmount:2,actualAmount:12}),2)
+ }finally{p.close()}
+})
+test('最后一页记录移除后自动读取最后有效页',async()=>{
+ const p=workbench(async url=>({totalElements:20,content:url.includes('page=0')?[{id:1}]:[]}))
+ try{p.tab.value='users';p.page.value=2;await p.load();assert.equal(p.page.value,1);assert.equal(p.rows.value[0].id,1)}finally{p.close()}
 })

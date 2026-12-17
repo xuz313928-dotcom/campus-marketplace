@@ -14,3 +14,18 @@ test('商品下架与恢复、举报处理和账号限制均真实保存',async 
 
 test('举报管理回传真实举报人账号，不能只显示空白名称',async t=>{const f=await fixture(t);const result=await f.api('/admin/catalog/reports');assert.equal(result.content[0].reporterName,'audit_buyer');});
 test('证据不足裁决保留实际选择，不能静默改成投诉不成立',async t=>{const f=await fixture(t);const result=await f.api('/admin/meetups/cases/320/decide','POST',{decision:'INSUFFICIENT',reason:'隔离检查证据不足，不应计为投诉不成立'});assert.equal(result.status,'INSUFFICIENT');assert.equal(result.decision,'INSUFFICIENT');assert.equal((await f.api('/admin/meetups/cases?status=INSUFFICIENT')).totalElements,1);assert.equal((await f.request('/admin/meetups/cases/321/decide','POST',{decision:'INVALID',reason:'无效选项不得直接处理'})).status,400);});
+
+test('动态管理全部页待审优先，分页和空筛选均返回各状态数量',async t=>{
+ const f=await fixture(t);
+ for(const [state,title] of [['PENDING','社团申请'],['APPROVED','社团招新'],['REJECTED','旧海报']]){
+  f.db.db.prepare("INSERT INTO records(kind,state,title,body,owner_id,created_at,updated_at) VALUES('post',?,?,'{}',2,datetime('now'),datetime('now'))").run(state,'核对筛选'+title);
+ }
+ const page=await f.api('/posts/manage?keyword=核对筛选&size=1');
+ assert.equal(page.totalElements,3);
+ assert.equal(page.content[0].status,'PENDING');
+ assert.deepEqual(page.statusCounts,{PENDING:1,APPROVED:1,REJECTED:1});
+ const empty=await f.api('/posts/manage?keyword=核对筛选社团&status=REJECTED');
+ assert.equal(empty.totalElements,0);
+ assert.deepEqual(empty.statusCounts,{PENDING:1,APPROVED:1,REJECTED:0});
+ assert.equal((await f.request('/posts/manage','GET',undefined,'')).status,401);
+});

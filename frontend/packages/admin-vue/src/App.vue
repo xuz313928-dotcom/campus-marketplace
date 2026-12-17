@@ -108,7 +108,7 @@ const userStatus=ref(''),userKeyword=ref(''),refundStatus=ref(''),refundKeyword=
 const filtered=computed(()=>{
  const term=query.value.trim().toLowerCase()
  if(!term||['users','refunds'].includes(tab.value))return rows.value
- return rows.value.filter(r=>[r.id,r.title,r.goodsTitle,r.orderNo,r.refundNo,r.description,r.reason,r.username,r.nickname,r.reservationId,r.buyerId,r.sellerId,rowStatus(r),tab.value==='trades'?tradeNumber(r):''].some(v=>String(v??'').toLowerCase().includes(term)))
+ return rows.value.filter(r=>[r.id,r.title,r.goodsTitle,r.orderNo,r.tradeNo,r.disputeCode,r.descriptionSummary,r.refundNo,r.description,r.reason,r.username,r.nickname,r.reservationId,r.tradeId,r.orderId,r.buyerId,r.sellerId,rowStatus(r),tab.value==='trades'?tradeNumber(r):''].some(v=>String(v??'').toLowerCase().includes(term)))
 })
 const login=reactive({username:'',password:'',captchaCode:''}), captcha=ref<Row>({}), loginBusy=ref(false), loginError=ref(''), loginStep=ref('password'), otp=ref('')
 const detailSection=ref('overview')
@@ -141,7 +141,9 @@ const actionTitle=computed(()=>({'approveGoods':'通过商品审核','rejectGood
 const needsReason=computed(()=>!['approveGoods','refundApprove','unban'].includes(action.value))
 function refundValue(row:Row){return row.refundAmount??row.amount}
 function listAmount(row:Row){
- return tab.value==='refunds'?refundValue(row):row.price??row.amount??row.refundAmount
+ if(tab.value==='refunds')return refundValue(row)
+ if(tab.value==='trades')return row.actualAmount??row.amount??row.price
+ return row.price??row.amount??row.refundAmount
 }
 const refundSummary=computed(()=>{
  const r=selected.value
@@ -183,7 +185,7 @@ async function signIn(){if(loginBusy.value)return;
 }catch(e){loginError.value=(e as Error).message;if(loginStep.value==='password') await newCaptcha()}finally{loginBusy.value=false}}
 async function logout(){const version=sessionVersion.value;try{await api('/auth/logout','POST')}catch{}if(version!==sessionVersion.value)return;saveSession(null);drawer.value=false;await newCaptcha()}
 let loadSequence=0
-async function load(){ if(!session.value)return; if(workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
+async function load():Promise<void>{ if(!session.value)return; if(workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
  try {
   const p='page='+(page.value-1)+'&size=20'; let data:any
   if(tab.value==='credit'){account.value=null;if(!/^\d+$/.test(userId.value)){rows.value=[];total.value=0;account.value=null;return} data=await api('/admin/trades/credit?userId='+userId.value+'&'+p);if(sequence!==loadSequence)return;account.value=data.account;data=data.events}
@@ -193,7 +195,22 @@ async function load(){ if(!session.value)return; if(workPages.some(item=>item.ke
   if(sequence!==loadSequence)return
   if(['users','refunds','credit','trades'].includes(tab.value)&&(!Array.isArray(data?.content)||!Number.isInteger(data.totalElements)||data.totalElements<0))throw new Error('列表响应异常，请重试')
   if(Array.isArray(data)){total.value=data.length;rows.value=data.slice((page.value-1)*20,page.value*20)}else{rows.value=data.content || data.records || data.items || [];total.value=data.totalElements ?? data.total ?? rows.value.length}
+  const last=Math.max(1,Math.ceil(total.value/20))
+  if(page.value>last){page.value=last;await load()}
  }catch(e){if(sequence===loadSequence){error.value=(e as Error).message;rows.value=[];total.value=0;if(tab.value==='credit')account.value=null}}finally{if(sequence===loadSequence)loading.value=false}
+}
+const serverFiltered=computed(()=>tab.value==='users'?!!(userStatus.value||userKeyword.value):tab.value==='refunds'?!!(refundStatus.value||refundKeyword.value):tab.value==='trades'&&!!tradeStatus.value)
+const pageFiltered=computed(()=>!['users','refunds'].includes(tab.value)&&!!query.value.trim())
+const listCaption=computed(()=>{
+ if(pageFiltered.value)return '本页匹配 '+filtered.value.length+' 条'
+ if(serverFiltered.value)return '筛选结果 '+total.value+' 条'
+ return (tab.value==='appeals'?'待复核 ':tab.value==='credit'?'变动记录 ':'共 ')+total.value+' 条'
+})
+function resetSearch(){
+ query.value=''
+ if(tab.value==='users'){userStatus.value='';return searchUsers()}
+ if(tab.value==='refunds'){refundStatus.value='';return searchRefunds()}
+ if(tab.value==='trades'&&tradeStatus.value)changeTradeStatus('')
 }
 function searchUsers(){userKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
 function searchRefunds(){refundKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
@@ -366,19 +383,30 @@ watch(sessionVersion,()=>{
 }, {flush:'sync'})
 watch(tab,()=>{drawer.value=false}, {flush:'sync'})
 
-function tradeNumber(row:Row){return row.orderNo||(tradeType.value==='MEETUP'?'预约 #'+row.id:'订单 #'+row.id)}
+function tradeNumber(row:Row){return row.orderNo||row.tradeNo||(tradeType.value==='MEETUP'?'预约 #'+row.id:'订单 #'+row.id)}
+function caseReference(row:Row){
+ if(tab.value==='meetups')return row.reservationId||row.tradeId?'预约 #'+(row.reservationId||row.tradeId):'—'
+ return row.orderNo||(row.orderId||row.tradeId?'订单 #'+(row.orderId||row.tradeId):'—')
+}
 function mobileFields(row:Row){
  const fields:{label:string;value:unknown}[]=[]
  if(tab.value==='trades')fields.push({label:'交易编号',value:tradeNumber(row)},{label:'参与人',value:'买家 #'+row.buyerId+' / 卖家 #'+row.sellerId})
- else if(tab.value==='users'&&row.username!==row.nickname)fields.push({label:'账号',value:row.username})
+ else if(tab.value==='users'){
+  fields.push({label:'用户编号',value:row.id})
+  if(row.nickname&&row.username!==row.nickname)fields.push({label:'账号',value:row.username})
+  if(row.banReason)fields.push({label:'处理原因',value:row.banReason})
+ }else if(['meetups','disputes'].includes(tab.value)){
+  fields.push({label:'关联交易',value:caseReference(row)},{label:'争议说明',value:row.descriptionSummary||row.description})
+ }
  else if(tab.value==='credit'){
   fields.push({label:'记录类型',value:creditKind(row)})
   if(typeof row.scoreBefore==='number'&&typeof row.scoreAfter==='number')fields.push({label:'记账分数',value:row.scoreBefore+' → '+row.scoreAfter})
  }else if(row.orderNo)fields.push({label:'关联订单',value:row.orderNo})
  else if(row.reservationId)fields.push({label:'关联预约',value:'#'+row.reservationId})
  else if(row.targetType)fields.push({label:'处理对象',value:label(row.targetType)+' #'+row.targetId})
+ if(['refunds','appeals'].includes(tab.value)&&row.reason)fields.push({label:'原因',value:row.reason})
  const value=listAmount(row)
- if(value!=null)fields.push({label:'金额',value:amount(value)})
+ if(value!=null)fields.push({label:tab.value==='refunds'?'退款金额':'金额',value:amount(value)})
  return fields.filter(field=>field.value!=null&&field.value!=='')
 }
 const loginArtwork=ref<Row|null>(null);
@@ -413,7 +441,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
      </div>
     </nav><div v-if="!navGroups.some(group=>group.items.length)" class="nav-no-results">没有匹配的功能</div></aside>
   <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>管理后台</b><span v-if="currentGroup" class="topbar-context">{{currentGroup}}</span></div><div><a class="visit-market" :href="publicHome" target="_blank" rel="noopener"><el-icon><Shop/></el-icon>查看前台</a><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
-   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
+   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)&&(tab!=='credit'||!!userId)" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
     <el-alert v-if="accessError" title="权限列表加载失败" type="error" :closable="false"><span>{{accessError}}</span> <el-button link @click="initAccess">重试</el-button></el-alert>
     <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding" :can-review-posts="can('system:post:approve')" @navigate="navigate"/>
     <DashboardPanel v-else-if="tab==='dashboard'" :can-manage-site="supportAllowed" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="dashboardNavigate"/>
@@ -427,30 +455,38 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <CommunityPanel v-else-if="tab==='community'" :key="'community-'+sessionVersion" :revision="revision"/>
     <OperationsPanel v-else-if="resources[tab]" :key="tab+'-'+sessionVersion" :resource-key="tab" :revision="revision"/>
     <template v-else>
-    <div v-if="tab==='credit'" class="credit-summary"><div><span class="muted">查询用户</span><div class="search-user"><el-input :model-value="creditDraft" inputmode="numeric" placeholder="请输入用户编号" clearable @input="editCredit" @keyup.enter="searchCredit"/><el-button type="primary" :loading="loading" @click="searchCredit">查询</el-button></div></div><CreditEvidenceSummary v-if="account" :account="account"/></div>
-    <section class="table-card"><div class="table-toolbar"><div class="toolbar-label"><template v-if="tab==='trades'">
+    <div v-if="tab==='credit'" class="credit-summary"><div><label class="muted" for="credit-user">用户编号</label><div class="search-user"><el-input id="credit-user" :model-value="creditDraft" inputmode="numeric" placeholder="请输入用户编号" clearable @input="editCredit" @keyup.enter="searchCredit"/><el-button type="primary" :loading="loading" @click="searchCredit">查询</el-button></div></div><el-button v-if="!userId&&canOpen('users')" text @click="navigate('users')">按账号查找用户</el-button><CreditEvidenceSummary v-if="account" :account="account"/></div>
+    <el-alert v-if="tab==='credit'&&!userId&&error" type="error" :title="error" :closable="false" show-icon/>
+    <section v-if="tab!=='credit'||userId" class="table-card admin-register"><div v-if="tab==='users'||tab==='refunds'||tab==='trades'||rows.length" class="table-toolbar"><div class="toolbar-label"><template v-if="tab==='trades'">
       <el-segmented :model-value="tradeType" :options="[{label:'线上订单',value:'ONLINE'},{label:'线下预约',value:'MEETUP'}]" @change="changeTradeType"/>
       <el-select class="trade-status-filter" :model-value="tradeStatus" aria-label="交易状态" placeholder="全部状态" clearable @change="changeTradeStatus">
        <el-option v-for="state in tradeStates[tradeType]" :key="state" :label="state==='AWAITING_MEETUP'?'待见面（含协商取消）':label(state)" :value="state"/>
       </el-select>
-     </template><span v-else>{{tab==='goods'?'历史待处理':tab==='appeals'?'待复核申请':tab==='credit'?'变动记录':'全部记录'}}</span><el-tag type="info" effect="plain">{{total}} 条</el-tag></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索账号（全部用户）" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button></div><el-input v-else v-model="query" :prefix-icon="Search" placeholder="查找当前页记录" clearable class="table-search" /></div>
+     </template><span v-if="!loading&&!error&&(total||pageFiltered)" class="result-count">{{listCaption}}</span></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索用户账号" placeholder="搜索账号" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" aria-label="用户状态" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索退款单号或订单号" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" aria-label="退款状态" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div><el-input v-else-if="rows.length" v-model="query" :prefix-icon="Search" aria-label="查找当前页记录" :placeholder="total>20?'查找当前页记录':'查找记录'" clearable class="table-search" /></div>
      <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button v-if="tab!=='credit'||userId" link @click="load">重试</el-button></el-alert>
-     <RecordCards :rows="filtered" :fields="mobileFields" :status="rowStatus" :busy="loading" action-label="查看详情" @inspect="inspect"/>
-     <el-table class="record-responsive-table" :data="filtered" v-loading="loading" row-key="id" style="width:100%" :empty-text="error?'数据未加载，请重试':tab==='credit'&&!account?'输入用户编号查看信用流水':'暂无符合条件的记录'">
+     <div v-if="!loading&&!error&&!filtered.length" class="list-blank" role="status">
+      <span>{{pageFiltered?'当前页没有匹配的记录':serverFiltered?'没有符合筛选条件的记录':tab==='credit'?'该用户暂无信用流水':tab==='appeals'?'暂无待复核申请':tab==='trades'?(tradeType==='ONLINE'?'暂无线上订单':'暂无线下预约'):'暂无记录'}}</span>
+      <el-button v-if="pageFiltered" @click="query=''">清空搜索</el-button>
+      <el-button v-else-if="tab==='trades'&&tradeStatus" @click="resetSearch">清除筛选</el-button>
+     </div>
+     <template v-if="!error&&(loading||filtered.length)">
+     <RecordCards :rows="filtered" :fields="mobileFields" :status="rowStatus" :busy="loading" action-label="查看详情" @inspect="inspect"><template v-if="tab==='users'&&canOpen('credit')" #actions="{row}"><el-button text @click="openCredit(row)">信用流水</el-button></template></RecordCards>
+     <el-table class="record-responsive-table" :data="filtered" v-loading="loading" row-key="id" style="width:100%" empty-text="正在加载…">
       <el-table-column v-if="tab==='goods'" label="商品" min-width="250"><template #default="{row}"><div class="goods-cell"><img v-if="goodsImage(row)" :src="goodsImage(row)" alt="商品图"/><div v-else class="thumb-placeholder">闲</div><div><b>{{row.title}}</b><small>商品 #{{row.id}} · {{row.sellerUsername || row.sellerNickname || '卖家 #'+row.sellerId}}</small></div></div></template></el-table-column>
       <template v-if="tab==='trades'"><el-table-column label="交易编号" min-width="170"><template #default="{row}">{{tradeNumber(row)}}</template></el-table-column><el-table-column prop="title" label="商品" min-width="190"/><el-table-column label="参与人" width="170"><template #default="{row}"><div>买家 #{{row.buyerId}}</div><small class="muted">卖家 #{{row.sellerId}}</small></template></el-table-column></template>
-      <template v-if="tab==='meetups'"><el-table-column label="案件 / 预约" width="150"><template #default="{row}"><b>案件 #{{row.id}}</b><small class="block muted">预约 #{{row.reservationId}}</small></template></el-table-column><el-table-column prop="description" label="争议说明" min-width="260" show-overflow-tooltip/><el-table-column label="申诉" width="100"><template #default="{row}">{{label(row.appealStatus)}}</template></el-table-column></template>
-      <template v-if="tab==='disputes'"><el-table-column prop="disputeCode" label="纠纷编号" min-width="160"/><el-table-column prop="orderNo" label="订单编号" min-width="180"/><el-table-column prop="descriptionSummary" label="争议说明" min-width="200" show-overflow-tooltip/></template>
+      <template v-if="tab==='meetups'"><el-table-column label="案件 / 预约" width="150"><template #default="{row}"><b>案件 #{{row.id}}</b><small class="block muted">{{caseReference(row)}}</small></template></el-table-column><el-table-column prop="description" label="争议说明" min-width="260" show-overflow-tooltip/><el-table-column label="申诉" width="100"><template #default="{row}">{{label(row.appealStatus)}}</template></el-table-column></template>
+      <template v-if="tab==='disputes'"><el-table-column prop="disputeCode" label="纠纷编号" min-width="160"/><el-table-column label="订单编号" min-width="180"><template #default="{row}">{{caseReference(row)}}</template></el-table-column><el-table-column prop="descriptionSummary" label="争议说明" min-width="200" show-overflow-tooltip/></template>
       <template v-if="tab==='refunds'"><el-table-column prop="refundNo" label="退款单号" min-width="190"/><el-table-column prop="orderNo" label="订单编号" min-width="180"/><el-table-column prop="reason" label="退款原因" min-width="180" show-overflow-tooltip/></template>
       <template v-if="tab==='appeals'"><el-table-column prop="id" label="申诉编号" width="100"/><el-table-column prop="userId" label="用户编号" width="100"/><el-table-column label="申诉对象" width="150"><template #default="{row}">{{label(row.targetType)}} #{{row.targetId}}</template></el-table-column><el-table-column prop="reason" label="申诉原因" min-width="240" show-overflow-tooltip/></template>
-      <template v-if="tab==='users'"><el-table-column prop="id" label="用户编号" width="100"/><el-table-column prop="username" label="账号" min-width="160"/><el-table-column prop="nickname" label="昵称" min-width="160"/><el-table-column prop="banReason" label="处理原因" min-width="180"/></template>
+      <template v-if="tab==='users'"><el-table-column prop="id" label="用户编号" width="100"/><el-table-column prop="username" label="账号" min-width="160"/><el-table-column label="昵称" min-width="145"><template #default="{row}">{{row.nickname||'—'}}</template></el-table-column><el-table-column v-if="filtered.some(r=>r.banReason)" prop="banReason" label="处理原因" min-width="160" show-overflow-tooltip/></template>
       <template v-if="tab==='credit'"><el-table-column label="商品" min-width="200"><template #default="{row}">{{creditTitle(row)}}</template></el-table-column><el-table-column label="记录类型" width="130"><template #default="{row}">{{creditKind(row)}}</template></el-table-column><el-table-column label="状态" width="125"><template #default="{row}"><el-tag :type="tone(row.status)">{{rowStatus(row)}}</el-tag></template></el-table-column><el-table-column v-if="hasScoreSnapshots" label="记账分数" width="130"><template #default="{row}"><template v-if="typeof row.scoreBefore==='number'&&typeof row.scoreAfter==='number'">{{row.scoreBefore}} → {{row.scoreAfter}}</template><span v-else>—</span></template></el-table-column></template>
-      <el-table-column v-if="['goods','trades','disputes','refunds'].includes(tab)" label="金额" width="110"><template #default="{row}"><b>{{amount(listAmount(row))}}</b></template></el-table-column>
+      <el-table-column v-if="['goods','trades','disputes','refunds'].includes(tab)" :label="tab==='refunds'?'退款金额':'金额'" width="110" align="right"><template #default="{row}"><b>{{amount(listAmount(row))}}</b></template></el-table-column>
       <el-table-column v-if="tab!=='credit'" label="状态" width="125"><template #default="{row}"><el-tag :type="tone(row.status)" effect="light">{{rowStatus(row)}}</el-tag></template></el-table-column>
       <el-table-column label="创建时间" min-width="170"><template #default="{row}">{{date(row.createdAt)}}</template></el-table-column>
-      <el-table-column label="操作" width="120" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
+      <el-table-column label="操作" :width="tab==='users'&&canOpen('credit')?174:110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button><el-button v-if="tab==='users'&&canOpen('credit')" link @click="openCredit(row)">信用流水</el-button></template></el-table-column>
      </el-table>
-     <div class="table-footer"><span>当前页 {{filtered.length}} 条</span><el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="load" /></div>
+     </template>
+     <div v-if="total>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(total/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="load" /></div>
     </section>
     </template>
    </main>
@@ -462,7 +498,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
   <div v-else-if="detail" class="detail-body"><div class="detail-heading"><h2>{{(tab==='users'&&(detail.nickname || detail.username)) || detail.title || detail.goodsTitle || detail.orderNo || detail.refundNo || ('记录 #'+detail.id)}}</h2><el-tag :type="tone(detail.status)">{{tab==='trades'?rowStatus(detail):detail.statusLabel || label(detail.status || detail.changeType)}}</el-tag></div>
 
    <el-tabs v-model="detailSection" class="detail-navigation" aria-label="详情分类"><el-tab-pane label="基本信息" name="overview">
-   <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button @click="openCredit(detail)">查看履约信用</el-button></section>
+   <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button v-if="canOpen('credit')" @click="openCredit(detail)">查看履约信用</el-button></section>
    <div v-if="showMeetupConfirmation" class="confirmation-grid"><div :class="{done:detail.buyerConfirmed}"><el-icon><CircleCheck/></el-icon> 买家{{detail.buyerConfirmed?'已确认收货':'待确认收货'}}</div><div :class="{done:detail.sellerConfirmed}"><el-icon><CircleCheck/></el-icon> 卖家{{detail.sellerConfirmed?'已确认交付并收款':'待确认交付并收款'}}</div></div>
    <div v-if="imageUrls.length" class="detail-images"><ProtectedImage v-for="url in imageUrls" :key="url" :src="url" /></div>
    <dl class="detail-list"><template v-if="tab==='refunds'"><dt>退款金额</dt><dd><strong>{{amount(refundValue(detail))}}</strong></dd></template><template v-for="[key,name] in details" :key="key"><dt>{{tab==='credit'&&key==='reason'?'变动原因':name}}</dt><dd>{{fieldText(key,detail[key])}}</dd></template></dl>

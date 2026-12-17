@@ -146,3 +146,21 @@ test('评价详情显示交易类型，通知详情保持通知类型',()=>{
 test('支付详情不重复商品名与金额，交付字段留在更多信息且支付主体保持可见',async()=>{
  const p=panel('payments',async()=>({order:{id:42,title:'包装名称',goodsTitle:'实际商品',price:20,actualAmount:19,status:'PAID',goodsType:'VIRTUAL',virtualDeliveryMode:'SERVICE',paymentMethod:'ALIPAY',orderNo:'PAY-42'},logs:[]}));try{await p.inspect({orderNo:'PAY-42'});assert.equal(p.detailFields.value.includes('title'),false);assert.equal(p.detailFields.value.includes('price'),false);for(const key of ['goodsTitle','amount','status','orderNo','paymentMethod'])assert.ok(p.primaryDetailFields.value.includes(key));for(const key of ['goodsType','virtualDeliveryMode'])assert.ok(p.referenceDetailFields.value.includes(key));}finally{p.close();}
 });
+
+test('清空日志时间段不抛错且不保留旧时间',async()=>{
+ const p=panel('logs',async()=>({content:[],totalElements:0}))
+ try{
+  p.dateRange.value=['2026-01-01','2026-01-02'];p.search()
+  p.dateRange.value=null;p.search()
+  assert.equal(p.filtersChanged.value,false);assert.equal(p.hasAppliedFilters.value,false)
+ }finally{p.close()}
+})
+test('本地分类刷新后收回空页，筛选在已有记录中完成',async()=>{
+ let reads=0
+ const p=panel('categories',async()=>{reads++;return [{id:1,name:'书籍'}]})
+ try{
+  p.page.value=2;await p.load();assert.equal(p.page.value,1)
+  p.filters.keyword=' 书籍 ';p.search()
+  assert.equal(p.visibleRows.value.length,1);assert.equal(reads,1)
+ }finally{p.close()}
+})

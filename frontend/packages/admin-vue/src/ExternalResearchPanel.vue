@@ -88,7 +88,7 @@ async function exportBundle(){
 </script>
 <template>
  <div class="external-research">
-  <nav class="research-back" aria-label="返回模型管理"><a href="#/delivery-models">← 返回交付模型</a></nav>
+  <nav class="research-back" aria-label="返回模型管理"><a href="#/delivery-models">返回交付模型</a></nav>
   <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/>
   <el-card v-if="props.mode==='import'" shadow="never" class="import-page">
    <h3>选择模型文件</h3><p>上传训练结果 JSON，导入成功后返回版本列表。</p>
@@ -99,7 +99,7 @@ async function exportBundle(){
   </el-card>
   <template v-else>
    <el-skeleton v-if="loading" :rows="4" animated/>
-   <el-card v-else-if="loaded&&!bundle" shadow="never"><el-empty description="尚无评估报告"/><a href="#/delivery-import">导入模型</a></el-card>
+   <el-card v-else-if="loaded&&!bundle" shadow="never"><div class="list-blank" role="status">尚无评估报告<a href="#/delivery-import">导入模型</a></div></el-card>
    <template v-if="bundle&&!loading">
     <div class="report-overview"><strong>模型 #{{record?.recordId}} · 最新报告</strong><p>公开物流数据 · 导入于 {{date(record?.importedAt)}}</p></div>
     <el-tabs v-model="reportTab" aria-label="报告内容"><el-tab-pane label="评估结果" name="evaluation"/><el-tab-pane label="推理核验" name="verification"/><el-tab-pane label="数据来源" name="source"/></el-tabs>

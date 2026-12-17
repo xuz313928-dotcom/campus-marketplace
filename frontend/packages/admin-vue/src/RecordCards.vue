@@ -19,8 +19,8 @@ function heading(row:Row){return row.title||row.goodsTitle||row.name||row.nickna
 </template>
 <style scoped>
 .record-cards{display:none}
-@media(max-width:960px){
- .record-cards{display:block;min-width:0;padding:0 16px}
+@media(max-width:1379px){
+ .record-cards{min-width:0;padding:0 16px}
  .record-card{padding:20px 0;border-bottom:1px solid var(--admin-line,var(--brand-line))}
  .record-card:last-child{border-bottom:0}
  .record-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -33,5 +33,14 @@ function heading(row:Row){return row.title||row.goodsTitle||row.name||row.nickna
  .record-card dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
  .record-card footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}.record-card footer .record-date{margin-right:auto}
  .record-card footer :deep(.el-button){min-height:44px;margin:0;padding:10px 14px}
+}
+@media(max-width:960px){.record-cards{display:block}}
+@media(min-width:961px) and (max-width:1379px){
+ .admin-register .record-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+ .admin-register .record-card{display:flex;flex-direction:column;min-width:0;padding:20px;border-bottom:1px solid var(--admin-line)}
+ .admin-register .record-card:nth-child(odd){border-right:1px solid var(--admin-line)}
+ .admin-register .record-card:only-child{grid-column:1/-1;border:0}
+ .admin-register .record-card footer{margin-top:auto}
+ .admin-register .record-card footer :deep(.el-button){padding-inline:7px}
 }
 </style>

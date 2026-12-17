@@ -5,7 +5,25 @@ function messageDTO(r){return{messageId:r.id,conversationId:r.conversation_id,se
 async function conversation(ctx,value){const user=requireUser(ctx),record=await one(ctx.db,'SELECT * FROM conversations WHERE id=?',[id(value)]);if(!record||record.user_a!==user.id&&record.user_b!==user.id)fail(403,'无权查看该会话');return record;}
 async function postAccess(ctx,value){const record=await get(ctx.db,'post',id(value));if(record.state!=='APPROVED'&&record.owner_id!==ctx.user?.id&&!isAdmin(ctx.user))fail(404,'动态尚未公开或已下架');return record;}
 export async function postDTOs(ctx,records){if(!records.length)return[];const ids=records.map(r=>r.id),authors=[...new Set(records.map(r=>r.owner_id))],ph=v=>v.map(()=>'?').join(',');const[users,relations,replies,stats]=await Promise.all([all(ctx.db,'SELECT id,username,profile FROM users WHERE id IN ('+ph(authors)+')',authors),all(ctx.db,"SELECT kind,target_id,COUNT(*) n,MAX(CASE WHEN user_id=? THEN 1 ELSE 0 END) own FROM relations WHERE kind IN ('postLike','postCollect') AND target_id IN ("+ph(ids)+') GROUP BY kind,target_id',[ctx.user?.id||0,...ids]),all(ctx.db,"SELECT CAST(json_extract(body,'$.postId') AS INTEGER) postId,COUNT(*) n FROM records WHERE kind='reply' AND deleted_at IS NULL AND CAST(json_extract(body,'$.postId') AS INTEGER) IN ("+ph(ids)+') GROUP BY postId',ids),all(ctx.db,'SELECT * FROM record_stats WHERE record_id IN ('+ph(ids)+')',ids)]);const usersMap=new Map(users.map(r=>[r.id,r]));return records.map(r=>{const user=usersMap.get(r.owner_id),likes=relations.find(x=>x.kind==='postLike'&&x.target_id===r.id),collects=relations.find(x=>x.kind==='postCollect'&&x.target_id===r.id);return{...row(r),authorId:r.owner_id,authorName:user?.username||'已注销用户',authorAvatar:parse(user?.profile).avatar||null,campusName:parse(user?.profile).campusName||'',images:parse(r.body).images||[],videoUrl:parse(r.body).videoUrl||null,likeCount:likes?.n||0,collectCount:collects?.n||0,isLiked:!!likes?.own,isCollected:!!collects?.own,replyCount:replies.find(x=>x.postId===r.id)?.n||0,viewCount:stats.find(x=>x.record_id===r.id)?.views||0};});}
-async function postList(ctx,mode='public'){const q=ctx.params,conditions=[],values=[];if(mode==='public')conditions.push("state='APPROVED'");if(mode==='mine'){conditions.push('owner_id=?');values.push(requireUser(ctx).id);}if(mode==='collect'){conditions.push("state='APPROVED' AND id IN (SELECT target_id FROM relations WHERE kind='postCollect' AND user_id=?)");values.push(requireUser(ctx).id);}if(q.get('keyword')){conditions.push("(instr(lower(title),lower(?))>0 OR instr(lower(json_extract(body,'$.content')),lower(?))>0)");const keyword=q.get('keyword').slice(0,100);values.push(keyword,keyword);}if(mode==='admin'&&q.get('status')){conditions.push('state=?');values.push(q.get('status'));}const result=await list(ctx.db,'post',q,conditions.join(' AND '),values);const ids=result.content.map(r=>r.id);const records=ids.length?await all(ctx.db,'SELECT * FROM records WHERE id IN ('+ids.map(()=>'?').join(',')+')',ids):[];const enriched=await postDTOs(ctx,records),map=new Map(enriched.map(r=>[r.id,r]));return{...result,content:result.content.map(r=>map.get(r.id))};}
+async function postList(ctx,mode='public'){const q=ctx.params,conditions=[],values=[];if(mode==='public')conditions.push("state='APPROVED'");if(mode==='mine'){conditions.push('owner_id=?');values.push(requireUser(ctx).id);}if(mode==='collect'){conditions.push("state='APPROVED' AND id IN (SELECT target_id FROM relations WHERE kind='postCollect' AND user_id=?)");values.push(requireUser(ctx).id);}if(q.get('keyword')){conditions.push("(instr(lower(title),lower(?))>0 OR instr(lower(json_extract(body,'$.content')),lower(?))>0)");const keyword=q.get('keyword').slice(0,100);values.push(keyword,keyword);}
+ if(mode==='admin'){
+  const {page,size}=pageParams(q),status=q.get('status');
+  const base="FROM records WHERE kind='post' AND deleted_at IS NULL"+(conditions.length?' AND '+conditions.join(' AND '):'');
+  const [groups,records]=await ctx.db.batch([
+   stmt(ctx.db,'SELECT state,COUNT(*) n '+base+' GROUP BY state',values),
+   stmt(ctx.db,`SELECT * ${base} ${status?'AND state=?':''}
+     ORDER BY (state='PENDING') DESC,created_at DESC,id DESC LIMIT ? OFFSET ?`,
+     [...values,...(status?[status]:[]),size,page*size])
+  ]);
+  const statusCounts={PENDING:0,APPROVED:0,REJECTED:0};
+  let total=0;
+  for(const {state,n} of groups.results){
+   if(Object.hasOwn(statusCounts,state))statusCounts[state]=n;
+   if(!status||status===state)total+=n;
+  }
+  return {...paged(await postDTOs(ctx,records.results),total,page,size),statusCounts};
+ }
+ const result=await list(ctx.db,'post',q,conditions.join(' AND '),values);const ids=result.content.map(r=>r.id);const records=ids.length?await all(ctx.db,'SELECT * FROM records WHERE id IN ('+ids.map(()=>'?').join(',')+')',ids):[];const enriched=await postDTOs(ctx,records),map=new Map(enriched.map(r=>[r.id,r]));return{...result,content:result.content.map(r=>map.get(r.id))};}
 export async function notificationDetail(ctx,value){
  const user=requireUser(ctx),notice=await one(ctx.db,"SELECT * FROM records WHERE kind='notification' AND id=? AND owner_id=? AND deleted_at IS NULL AND state<>'DELETED'",[id(value),user.id]);
  if(!notice)fail(404,'通知不存在或已删除');

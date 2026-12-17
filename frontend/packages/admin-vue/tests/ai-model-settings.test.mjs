@@ -84,3 +84,8 @@ test('单一步骤按钮分别保存测试启用，不在保存时自动测试�
  const calls=[];const p=panel(async(path,method)=>{if(method)calls.push(path);if(method==='PUT')return saved({revision:'new-draft'});if(path.endsWith('/test'))return{success:true,message:'通过',durationMs:10,draft:saved({revision:'new-draft',canActivate:true,testStatus:'PASSED'})};if(path.endsWith('/activate'))return{revision:'new-draft',enabled:true};return initial()});try{await tick();p.form.model='new-model';assert.equal(p.setupStep.value,'save');p.continueSetup();await tick();assert.equal(calls.length,1);assert.equal(p.setupStep.value,'test');p.continueSetup();await tick();assert.equal(calls.length,2);assert.equal(p.setupStep.value,'activate');p.continueSetup();await tick();assert.equal(calls.length,3);assert.equal(p.setupStep.value,'active');assert.equal(p.setupActionLabel.value,'当前配置已启用')}finally{p.close()}
 })
 test('连接测试失败或过期时单步入口继续要求测试，不能跳到启用',async()=>{const p=panel(async path=>path.endsWith('/test')?{success:false,message:'失败',durationMs:1,draft:saved({testStatus:'FAILED'})}:initial());try{await tick();p.continueSetup();await tick();assert.equal(p.setupStep.value,'test');p.draft.value=saved({canActivate:true,testStatus:'PASSED'});p.advance(1800001);assert.equal(p.setupStep.value,'test');assert.equal(p.canActivate.value,false)}finally{p.close()}})
+
+test('尚未测试的配置不显示连接失败',async()=>{
+ const p=panel(async()=>({...initial(),draft:saved({testStatus:'NOT_TESTED'})}))
+ try{await tick();assert.equal(p.testStatusLabel.value,'尚未测试')}finally{p.close()}
+})

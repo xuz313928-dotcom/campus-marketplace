@@ -63,6 +63,8 @@ async function check(path,isAdmin){
   assert.equal(hash.split('?')[0],expected,path)
   assert.ok(content&&!/加载失败|页面不存在|权限列表加载失败/.test(content),path+' '+content)
   assert.ok(overflow<=1,path+' overflow '+overflow)
+  if(isAdmin)assert.equal(await page.locator('main .el-pagination:visible').count(),0,path+' only one page')
+  if(isAdmin&&path==='promotions')assert.match(await page.locator('main').innerText(),/顺序\s*\d+/)
   assert.deepEqual([...errors,...broken],[],path)
  }catch(error){failures.push([path,error.message.slice(0,350)])}finally{await page.close()}
 }
@@ -169,13 +171,71 @@ async function supportInbox(){
   console.log('PASS support inbox filtering, takeover, reply, close and counts')
  }finally{await staff.close()}
 }
+async function adminLists(){
+ const errors=[],p=await open('community',true,errors)
+ const main=p.locator('main.content')
+ const visit=async key=>{
+  await p.goto(origin+'/admin/#/'+key)
+  await p.waitForLoadState('networkidle')
+ }
+ const button=name=>main.getByRole('button',{name,exact:true})
+ try{
+  await visit('community')
+  await main.locator('.el-table').getByText('校园近况',{exact:true}).waitFor()
+  await main.locator('.community-toolbar button').filter({hasText:'待审核'}).click()
+  await button('查看全部动态').click()
+  await main.locator('.el-table').getByText('校园近况',{exact:true}).waitFor()
+  await visit('trades')
+  await main.locator('.el-table').getByText('¥12.00',{exact:true}).waitFor()
+  await main.getByText('线下预约',{exact:true}).click()
+  await main.locator('.el-table').getByText('LOCAL-MEET',{exact:true}).waitFor()
+  await visit('credit')
+  await button('按账号查找用户').waitFor()
+  assert.equal(await main.locator('.el-table,.el-pagination').count(),0)
+  await button('按账号查找用户').click()
+  const search=main.getByRole('textbox',{name:'搜索用户账号'})
+  await search.fill('missing-user')
+  await search.press('Enter')
+  await main.getByText('没有符合筛选条件的记录').waitFor()
+  await button('清除筛选').click()
+  await main.getByRole('row').filter({hasText:'reader'}).getByRole('button',{name:'信用流水'}).click()
+  await p.waitForURL('**/#/credit?userId='+ownerId)
+  await main.getByText('该用户暂无信用流水').waitFor()
+  await visit('categories')
+  const keywords=main.getByRole('textbox',{name:'搜索记录'})
+  await keywords.fill('不存在的分类')
+  await keywords.press('Enter')
+  await main.getByText('没有匹配的记录').waitFor()
+  await button('清除筛选').click()
+  await button('图书教材').click()
+  await p.getByRole('dialog').waitFor()
+  await p.keyboard.press('Escape')
+  await p.getByRole('dialog').waitFor({state:'hidden'})
+  await visit('ai-configuration')
+  await button('保存配置').waitFor()
+  assert.doesNotMatch(await main.innerText(),/未通过/)
+  for(let i=0;i<22;i++)await create(db,'tag',{name:'隔离标签'+i,enabled:true},{title:'隔离标签'+i,state:'ACTIVE'})
+  await visit('tags')
+  await main.locator('.el-pagination .btn-next').click()
+  await main.locator('.el-table').getByText('隔离标签0',{exact:true}).waitFor()
+  const filter=main.getByRole('textbox',{name:'搜索记录'})
+  await filter.fill('隔离标签20')
+  await filter.press('Enter')
+  await main.locator('.el-table').getByText('隔离标签20',{exact:true}).waitFor()
+  await main.locator('.el-pagination').waitFor({state:'detached'})
+  assert.deepEqual(errors,[])
+  console.log('PASS community filter, trade values, credit lookup, category detail, AI draft, paged tags')
+ }finally{await p.close()}
+}
 const failures=[]
 try{
  console.log('routes',paths.length,tabs.length)
- const items=[...paths.map(p=>[p,false]),...tabs.map(p=>[p,true])]
+ const subpages=['delivery-check','delivery-report','delivery-import','ai-configuration']
+ const items=[...paths.map(p=>[p,false]),...[...tabs,...subpages].map(p=>[p,true])]
  await Promise.all(Array.from({length:3},async()=>{while(items.length)await check(...items.shift())}))
  assert.deepEqual(failures,[])
  console.log('PASS all storefront and admin routes')
+ await adminLists()
  await aftercare()
  await supportInbox()
 }finally{await browser.close();fixture.close()}

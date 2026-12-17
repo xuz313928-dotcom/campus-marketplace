@@ -11,6 +11,7 @@ const props=defineProps<{resourceKey:string;revision:number}>()
 const config=computed(()=>resources[props.resourceKey]!)
 const summaryKeys:Record<string,string[]>={inventory:['title','price','stock','status','createdAt'],reviews:['content','rating','status','createdAt'],campuses:['name','code','status'],categories:['iconUrl','name','enabled','sortOrder'],tags:['name','enabled','usageCount'],roles:['name','description','userCount'],payments:['orderNo','goodsTitle','amount','status','paidAt'],logistics:['trackingNumber','logisticsCompany','status','updatedAt'],reports:['reason','reporterName','status','createdAt'],notifications:['title','type','status','createdAt'],logs:['operatorName','actionType','result','createdAt']}
 const listColumns=computed(()=>{const keys=summaryKeys[props.resourceKey];return keys?keys.map(key=>config.value.columns.find(column=>column.key===key)).filter((column):column is Column=>!!column):config.value.columns})
+const searchHints:Record<string,string>={categories:'搜索分类',campuses:'搜索校园名称、编码',roles:'搜索角色',tags:'搜索标签',inventory:'搜索商品',logs:'搜索操作日志',reports:'搜索举报记录',reviews:'搜索评价',payments:'搜索支付记录',notifications:'搜索通知',logistics:'搜索物流记录'}
 const filters=reactive<Row>({keyword:'',status:'',type:props.resourceKey==='reviews'?'MEETUP':''})
 const dateRange=ref<string[]>([])
 const applied=ref<Row>({...filters}),page=ref(1),rows=ref<Row[]>([]),total=ref(0),busy=ref(false),error=ref('')
@@ -25,12 +26,14 @@ async function load(){
  const request=++sequence,v=version();busy.value=true;error.value=''
  try{const data=await api(resourceUrl(config.value,applied.value,page.value));if(!current(v)||request!==sequence)return
  rows.value=Array.isArray(data)?data:data.content||[];total.value=data.totalElements??rows.value.length
- if(page.value>1&&!rows.value.length){page.value=1;void load()}
+ const last=Math.max(1,Math.ceil(count.value/20))
+ if(page.value>last){page.value=last;if(!config.value.local)await load()}
  }catch(e){if(current(v)&&request===sequence){rows.value=[];total.value=0;error.value=(e as Error).message}}
  finally{if(current(v)&&request===sequence)busy.value=false}
 }
-function search(){if(props.resourceKey==='logs'){filters.startTime=dateRange.value?.[0]||'';filters.endTime=dateRange.value?.[1]||''}applied.value={...filters};page.value=1;void load()}
-const filtersChanged=computed(()=>!!String(filters.keyword||'').trim()||!!filters.status||!!filters.operatorId||dateRange.value.length>0||!!applied.value.keyword||!!applied.value.status||!!applied.value.operatorId||!!applied.value.startTime||!!applied.value.endTime)
+function search(){if(props.resourceKey==='logs'){filters.startTime=dateRange.value?.[0]||'';filters.endTime=dateRange.value?.[1]||''}applied.value={...filters,keyword:filters.keyword.trim()};page.value=1
+ if(!config.value.local||error.value)void load()}
+const filtersChanged=computed(()=>!!String(filters.keyword||'').trim()||!!filters.status||!!filters.operatorId||!!dateRange.value?.length||!!applied.value.keyword||!!applied.value.status||!!applied.value.operatorId||!!applied.value.startTime||!!applied.value.endTime)
 const hasAppliedFilters=computed(()=>['keyword','status','operatorId','startTime','endTime'].some(key=>!!String(applied.value[key]||'').trim()))
 function columnWidth(column:Column){if(column.width)return column.width;if(column.kind==='date')return 162;if(['title','content','description','goodsTitle'].includes(column.key))return 220;if(column.key==='orderNo')return 196;if(column.key==='trackingNumber')return 170;if(column.key==='id'||column.key==='stock')return 76;if(column.kind==='money')return 100;if(/Id$/.test(column.key))return 100;return 112}
 function isRecordLink(key:string){return ['title','name','orderNo','goodsTitle','trackingNumber'].includes(key)}
@@ -62,7 +65,7 @@ function isReferenceField(key:string){return referenceKeys.has(key)||(props.reso
 const primaryDetailFields=computed(()=>detailFields.value.filter(key=>!isReferenceField(key)))
 const referenceDetailFields=computed(()=>detailFields.value.filter(isReferenceField))
 function detailFieldName(key:string){return key==='type'&&props.resourceKey==='reviews'?'交易类型':fieldNames[key]}
-function text(value:any,key=''){if(value==null||value==='')return '—';if(typeof value==='boolean')return value?'是':'否';if(/At$|Time$/.test(key))return date(value);if(['goodsType','virtualDeliveryMode','deliveryMethod'].includes(key))return label(value);if(['price','amount'].includes(key))return amount(value);if(Array.isArray(value))return value.join('、')||'无';if(props.resourceKey==='inventory'&&key==='status')return config.value.status?.find(o=>o.value===value)?.label||label(value);return displayLabels[value]||label(value)}
+function text(value:any,key=''){if(props.resourceKey==='notifications'&&key==='type'&&value==='SYSTEM')return '系统通知';if(value==null||value==='')return '—';if(typeof value==='boolean')return value?'是':'否';if(/At$|Time$/.test(key))return date(value);if(['goodsType','virtualDeliveryMode','deliveryMethod'].includes(key))return label(value);if(['price','amount'].includes(key))return amount(value);if(Array.isArray(value))return value.join('、')||'无';if(props.resourceKey==='inventory'&&key==='status')return config.value.status?.find(o=>o.value===value)?.label||label(value);return displayLabels[value]||label(value)}
 const detailImages=computed(()=>{let a=detail.value?.images||[];if(typeof a==='string'){try{a=JSON.parse(a)}catch{a=[]}}return Array.isArray(a)?a.map(safeUrl).filter(Boolean):[]})
 const uploadingIcon=ref(false)
 const form=reactive<Row>({}),editId=ref<number|null>(null),editing=ref(false),saving=ref(false),formError=ref(''),options=ref<Row[]>([]),preparing=ref(false)
@@ -163,23 +166,28 @@ onMounted(load)
   <div class="resource-toolbar">
    <el-form inline @submit.prevent="search">
     <el-form-item v-if="resourceKey==='reviews'" label="交易类型"><el-segmented v-model="filters.type" :options="[{label:'线下预约',value:'MEETUP'},{label:'线上订单',value:'ONLINE'}]" @change="changeType"/></el-form-item>
-    <el-form-item v-if="config.search"><el-input v-model="filters.keyword" :prefix-icon="Search" :placeholder="config.searchHint||'搜索关键词'" aria-label="搜索记录" clearable @clear="search"/></el-form-item>
+    <el-form-item v-if="config.search"><el-input v-model="filters.keyword" :prefix-icon="Search" :placeholder="config.searchHint||searchHints[resourceKey]||'搜索关键词'" aria-label="搜索记录" clearable @clear="search"/></el-form-item>
     <el-form-item v-if="statusOptions.length"><el-select v-model="filters.status" placeholder="全部状态" aria-label="记录状态" clearable style="width:150px" @change="search"><el-option v-for="o in statusOptions" :key="String(o.value)" :label="o.label" :value="o.value"/></el-select></el-form-item>
-    <details v-if="resourceKey==='logs'" class="advanced-filters"><summary>更多筛选<span v-if="filters.operatorId||dateRange.length"> · 已设置</span></summary><div>    <el-form-item v-if="resourceKey==='logs'"><el-input v-model="filters.operatorId" placeholder="操作人编号" inputmode="numeric" style="width:140px"/></el-form-item>
-    <el-form-item v-if="resourceKey==='logs'"><el-date-picker v-model="dateRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss" start-placeholder="开始时间" end-placeholder="结束时间" style="width:340px"/></el-form-item></div></details><el-form-item v-if="config.search||statusOptions.length"><el-button native-type="submit" type="primary" :loading="busy">查询</el-button><el-button v-if="filtersChanged" :disabled="busy" @click="resetFilters">清除筛选</el-button></el-form-item>
+    <details v-if="resourceKey==='logs'" class="advanced-filters"><summary>更多筛选<span v-if="filters.operatorId||dateRange?.length"> · 已设置</span></summary><div>    <el-form-item v-if="resourceKey==='logs'"><el-input v-model="filters.operatorId" placeholder="操作人编号" inputmode="numeric" style="width:140px"/></el-form-item>
+    <el-form-item v-if="resourceKey==='logs'"><el-date-picker v-model="dateRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss" start-placeholder="开始时间" end-placeholder="结束时间" @change="search" style="width:340px"/></el-form-item></div></details><el-form-item v-if="config.search||statusOptions.length"><el-button native-type="submit" type="primary" :loading="busy">查询</el-button><el-button v-if="filtersChanged" :disabled="busy" @click="resetFilters">清除筛选</el-button></el-form-item>
    </el-form>
-   <div class="resource-actions"><a v-if="resourceKey==='logistics'&&can('system:config:view')" href="#/service-settings" class="resource-settings-link">查询服务设置</a><el-button v-if="config.fields&&can(config.createPermission)" type="primary" :icon="Plus" :loading="preparing" @click="edit()">新增</el-button><el-button v-if="resourceKey==='roles'" @click="assigning=true;targetId='';target=null;roleError=''">分配用户角色</el-button></div>
+   <div class="resource-actions"><span class="result-count" v-if="!error&&!busy&&count">{{hasAppliedFilters?'匹配':'共'}} {{count}} 条</span><a v-if="resourceKey==='logistics'&&can('system:config:view')" href="#/service-settings" class="resource-settings-link">查询服务设置</a><el-button v-if="config.fields&&can(config.createPermission)" type="primary" :icon="Plus" :loading="preparing" @click="edit()">新增</el-button><el-button v-if="resourceKey==='roles'" @click="assigning=true;targetId='';target=null;roleError=''">分配用户角色</el-button></div>
   </div>
   <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"><el-button link :icon="Refresh" @click="load">重新加载</el-button></el-alert>
-  <RecordCards :rows="visibleRows" :fields="mobileFields" :status="mobileStatus" :busy="busy" @inspect="inspect"><template #empty><div class="table-empty-state"><span>{{error?'记录加载失败':hasAppliedFilters?'没有匹配的记录':'暂无记录'}}</span><el-button v-if="hasAppliedFilters&&!error" @click="resetFilters">清除筛选</el-button></div></template></RecordCards>
+  <div v-if="!busy&&!error&&!visibleRows.length" class="list-blank" role="status">
+   <span>{{hasAppliedFilters?'没有匹配的记录':resourceKey==='reviews'?(applied.type==='MEETUP'?'暂无线下预约评价':'暂无线上订单评价'):'暂无记录'}}</span>
+  </div>
+  <template v-if="!error&&(busy||visibleRows.length)">
+  <RecordCards :rows="visibleRows" :fields="mobileFields" :status="mobileStatus" :busy="busy" @inspect="inspect"/>
   <el-table class="record-responsive-table" :data="visibleRows" row-key="id" v-loading="busy" empty-text="暂无符合条件的记录" :highlight-current-row="true">
    <el-table-column v-for="column in listColumns" :key="column.key" :label="column.name" :min-width="columnWidth(column)" :align="column.kind==='money'?'right':'left'" show-overflow-tooltip>
-    <template #default="{row}"><el-image v-if="column.kind==='image'&&row[column.key]" class="category-table-image" :src="safeUrl(row[column.key])" fit="contain" :preview-src-list="[safeUrl(row[column.key])]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="column.key===recordLinkKey&&row[column.key]" class="record-link" link type="primary" @click.stop="inspect(row)">{{text(row[column.key],column.key)}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
+    <template #default="{row}"><el-image v-if="column.kind==='image'&&row[column.key]" class="category-table-image" :src="safeUrl(row[column.key])" fit="contain" :preview-src-list="[safeUrl(row[column.key])]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="column.key===recordLinkKey" class="record-link" link type="primary" @click.stop="inspect(row)">{{row[column.key]?text(row[column.key],column.key):'查看详情'}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
    </el-table-column>
    <el-table-column v-if="!recordLinkKey" label="操作" width="110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
-   <template #empty><div class="table-empty-state"><span>{{error?'记录加载失败':hasAppliedFilters?'没有匹配的记录':'暂无记录'}}</span><el-button v-if="hasAppliedFilters&&!error" link type="primary" @click="resetFilters">清除筛选</el-button></div></template>
+   <template #empty><span>正在加载…</span></template>
   </el-table>
-  <div class="table-footer"><span>共 {{count}} 条<span v-if="hasAppliedFilters"> · 已筛选</span></span><el-pagination :pager-count="5" v-model:current-page="page" :total="count" :page-size="20" layout="prev, pager, next" @current-change="!config.local&&load()"/></div>
+  </template>
+  <div v-if="count>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(count/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :total="count" :page-size="20" layout="prev, pager, next" @current-change="!config.local&&load()"/></div>
  </section>
  <el-drawer v-model="drawer" :title="config.name+' · 详情'" size="min(720px, 100vw)" destroy-on-close>
   <el-skeleton v-if="detailBusy" :rows="8" animated/>
