@@ -21,3 +21,9 @@ node cloudflare/resume/local.mjs
 4. 为独立 Worker 启用 workers.dev。检查首页、管理页和未登录访问 `/api/list` 的状态分别为 200、200、401。无需构建或重新部署商城。
 
 实现参考了 [Cloudflare D1 参数化查询](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) 与 [MDN 表单自动填充](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete)。
+
+## Pages 入口
+
+求职者使用 https://jianli-928.pages.dev/ ，招聘方使用 https://jianli-928.pages.dev/admin 。将 `pages-entry.mjs` 作为 [Pages 高级模式](https://developers.cloudflare.com/pages/functions/advanced-mode/) 的 `_worker.js` 部署，在生产环境添加 [服务绑定](https://developers.cloudflare.com/pages/functions/bindings/#service-bindings) `RESUME` 指向 `resume` Worker。转发时保留请求原始域名以通过同源检查。两个入口共用一份数据和管理密码。浏览器草稿仅在原标签页和原域名下可用。
+
+直连验收时分别用 `curl --noproxy "*" -4` 和 `curl --noproxy "*" -6` 检查可用网络下的页面，再使用不经过代理的浏览器验证提交、收件和管理操作。
