@@ -11,7 +11,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {searchRecords,resetSearch,initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -424,4 +424,21 @@ test('交易列表按实际金额与预约编号展示，零元与部分退款�
 test('最后一页记录移除后自动读取最后有效页',async()=>{
  const p=workbench(async url=>({totalElements:20,content:url.includes('page=0')?[{id:1}]:[]}))
  try{p.tab.value='users';p.page.value=2;await p.load();assert.equal(p.page.value,1);assert.equal(p.rows.value[0].id,1)}finally{p.close()}
+})
+
+test('云端跨页搜索按提交值翻页，清除及切换页面不会携带上次查询',async()=>{
+ const calls=[],p=workbench(async path=>{calls.push(new URL(path,'https://local.test'));return {content:[{id:120}],totalElements:25}},undefined,undefined,undefined,undefined,true)
+ try{
+  p.tab.value='meetups';p.page.value=2;p.query.value=' 预约 & #110 '
+  await p.searchRecords()
+  assert.equal(calls.at(-1).searchParams.get('page'),'0')
+  assert.equal(calls.at(-1).searchParams.get('keyword'),'预约 & #110')
+  p.page.value=2;p.query.value='未提交';await p.load()
+  assert.equal(calls.at(-1).searchParams.get('keyword'),'预约 & #110')
+  assert.equal(p.filtered.value.length,1)
+  await p.resetSearch()
+  assert.equal(calls.at(-1).searchParams.has('keyword'),false)
+  p.query.value='110';await p.searchRecords();p.navigate('disputes',false)
+  assert.equal(calls.at(-1).searchParams.has('keyword'),false)
+ }finally{p.close()}
 })

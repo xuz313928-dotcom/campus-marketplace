@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "a71b5df7-8b2c-4249-a9ee-456df81462d7",
-  "verifiedAt": "2026-12-17T11:29:30.407Z",
+  "deploymentId": "ee921838-0c90-425c-86b3-d1ee223b0c14",
+  "verifiedAt": "2026-12-17T12:08:25.552Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -6577,5 +6577,12 @@
     "publishedScriptsAndStylesVerified": 1352,
     "isolatedAdminPages": {"firefox":38,"webkit":38},
     "productionReadOnly": ["credit lookup", "user directory and credit action"]
+  },
+  "adminRegisterSearchRelease": {
+    "versionId": "78c4cceb-4185-4517-9b1e-51dafe40772d",
+    "workerSha256": "2d532409a2ff69abe7f72e36e63e94e8a98569f68b6306fb1a2337f5d24cfb5d",
+    "publishedScriptsAndStylesVerified": 1365,
+    "productionPagesReviewedBeforeFix": {"menu":34,"secondary":4},
+    "productionReadOnlyAfterFix": ["search page two case from first page", "clear filter and restore first page"]
   }
 }

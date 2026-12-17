@@ -105,9 +105,16 @@ const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), load
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
 const navigationKey=computed(()=>tab.value==='ai-configuration'?'ai-settings':['delivery-import','delivery-report'].includes(tab.value)?'delivery-models':tab.value==='delivery-check'?'delivery-priority':tab.value)
 const userStatus=ref(''),userKeyword=ref(''),refundStatus=ref(''),refundKeyword=ref('')
+const recordKeyword=ref('')
+const recordSearch=computed(()=>cloudAdmin&&['trades','meetups','disputes','credit','appeals'].includes(tab.value))
+const searchHint=computed(()=>({
+ trades:tradeType.value==='ONLINE'?'订单号、商品或用户编号':'预约编号、商品或用户编号',
+ meetups:'案件编号、预约编号或说明',disputes:'纠纷编号、订单编号或说明',
+ credit:'交易编号、商品或变动原因',appeals:'申诉编号、对象编号或原因'
+} as Record<string,string>)[tab.value])
 const filtered=computed(()=>{
  const term=query.value.trim().toLowerCase()
- if(!term||['users','refunds'].includes(tab.value))return rows.value
+ if(!term||recordSearch.value||['users','refunds'].includes(tab.value))return rows.value
  return rows.value.filter(r=>[r.id,r.title,r.goodsTitle,r.orderNo,r.tradeNo,r.disputeCode,r.descriptionSummary,r.refundNo,r.description,r.reason,r.username,r.nickname,r.reservationId,r.tradeId,r.orderId,r.buyerId,r.sellerId,rowStatus(r),tab.value==='trades'?tradeNumber(r):''].some(v=>String(v??'').toLowerCase().includes(term)))
 })
 const login=reactive({username:'',password:'',captchaCode:''}), captcha=ref<Row>({}), loginBusy=ref(false), loginError=ref(''), loginStep=ref('password'), otp=ref('')
@@ -187,7 +194,7 @@ async function logout(){const version=sessionVersion.value;try{await api('/auth/
 let loadSequence=0
 async function load():Promise<void>{ if(!session.value)return; if(workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
  try {
-  const p='page='+(page.value-1)+'&size=20'; let data:any
+  const p='page='+(page.value-1)+'&size=20'+(recordSearch.value&&recordKeyword.value?'&keyword='+encodeURIComponent(recordKeyword.value):''); let data:any
   if(tab.value==='credit'){account.value=null;if(!/^\d+$/.test(userId.value)){rows.value=[];total.value=0;account.value=null;return} data=await api('/admin/trades/credit?userId='+userId.value+'&'+p);if(sequence!==loadSequence)return;account.value=data.account;data=data.events}
   else if(tab.value==='users'){const filters=new URLSearchParams();if(userKeyword.value)filters.set('keyword',userKeyword.value);if(userStatus.value)filters.set('status',userStatus.value);data=await api('/users?'+p+(filters.size?'&'+filters:''))}
   else if(tab.value==='refunds'){const filters=new URLSearchParams();if(refundKeyword.value)filters.set('keyword',refundKeyword.value);if(refundStatus.value)filters.set('status',refundStatus.value);data=await api('/admin/refunds?'+p+(filters.size?'&'+filters:''))}
@@ -199,18 +206,20 @@ async function load():Promise<void>{ if(!session.value)return; if(workPages.some
   if(page.value>last){page.value=last;await load()}
  }catch(e){if(sequence===loadSequence){error.value=(e as Error).message;rows.value=[];total.value=0;if(tab.value==='credit')account.value=null}}finally{if(sequence===loadSequence)loading.value=false}
 }
-const serverFiltered=computed(()=>tab.value==='users'?!!(userStatus.value||userKeyword.value):tab.value==='refunds'?!!(refundStatus.value||refundKeyword.value):tab.value==='trades'&&!!tradeStatus.value)
-const pageFiltered=computed(()=>!['users','refunds'].includes(tab.value)&&!!query.value.trim())
+const serverFiltered=computed(()=>tab.value==='users'?!!(userStatus.value||userKeyword.value):tab.value==='refunds'?!!(refundStatus.value||refundKeyword.value):!!recordKeyword.value||(tab.value==='trades'&&!!tradeStatus.value))
+const pageFiltered=computed(()=>!recordSearch.value&&!['users','refunds'].includes(tab.value)&&!!query.value.trim())
 const listCaption=computed(()=>{
  if(pageFiltered.value)return '本页匹配 '+filtered.value.length+' 条'
  if(serverFiltered.value)return '筛选结果 '+total.value+' 条'
  return (tab.value==='appeals'?'待复核 ':tab.value==='credit'?'变动记录 ':'共 ')+total.value+' 条'
 })
+function searchRecords(){recordKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
 function resetSearch(){
  query.value=''
  if(tab.value==='users'){userStatus.value='';return searchUsers()}
  if(tab.value==='refunds'){refundStatus.value='';return searchRefunds()}
- if(tab.value==='trades'&&tradeStatus.value)changeTradeStatus('')
+ if(tab.value==='trades'&&tradeStatus.value)return changeTradeStatus('')
+ if(recordSearch.value)return searchRecords()
 }
 function searchUsers(){userKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
 function searchRefunds(){refundKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
@@ -234,7 +243,7 @@ const tradeStatus=ref(''),creditDraft=ref('')
 function clearList(){
  ++loadSequence
  loading.value=false;error.value='';drawer.value=false;selected.value=null;action.value=''
- page.value=1;rows.value=[];total.value=0;account.value=null;query.value=''
+ page.value=1;rows.value=[];total.value=0;account.value=null;query.value='';recordKeyword.value=''
 }
 function changeTradeType(value:string|number|boolean){
  navigate('trades',true,{type:String(value)})
@@ -377,7 +386,7 @@ watch(drawer,open=>{if(!open){++detailSequence;detail.value=null;detailError.val
 watch(sessionVersion,()=>{
  ++loadSequence;++detailSequence;rows.value=[];total.value=0;account.value=null;error.value='';loading.value=false
  drawer.value=false;detail.value=null;detailError.value='';detailBusy.value=false;selected.value=null
- action.value='';actionBusy.value=false;page.value=1;query.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';userId.value='';creditDraft.value='';expandedGroup.value=null
+ action.value='';actionBusy.value=false;page.value=1;query.value='';recordKeyword.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';userId.value='';creditDraft.value='';expandedGroup.value=null
  for(const key of Object.keys(evidenceNotes))delete evidenceNotes[key]
  for(const key of Object.keys(evidenceValidity))delete evidenceValidity[key]
 }, {flush:'sync'})
@@ -455,19 +464,25 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
     <CommunityPanel v-else-if="tab==='community'" :key="'community-'+sessionVersion" :revision="revision"/>
     <OperationsPanel v-else-if="resources[tab]" :key="tab+'-'+sessionVersion" :resource-key="tab" :revision="revision"/>
     <template v-else>
-    <div v-if="tab==='credit'" class="credit-summary"><div><label class="muted" for="credit-user">用户编号</label><div class="search-user"><el-input id="credit-user" :model-value="creditDraft" inputmode="numeric" placeholder="请输入用户编号" clearable @input="editCredit" @keyup.enter="searchCredit"/><el-button type="primary" :loading="loading" @click="searchCredit">查询</el-button></div></div><el-button v-if="!userId&&canOpen('users')" text @click="navigate('users')">按账号查找用户</el-button><CreditEvidenceSummary v-if="account" :account="account"/></div>
+    <div v-if="tab==='credit'" class="credit-summary"><div><label class="muted" for="credit-user">用户编号</label><div class="search-user"><el-input id="credit-user" :model-value="creditDraft" inputmode="numeric" placeholder="请输入用户编号" clearable @input="editCredit" @keyup.enter="searchCredit"/><el-button type="primary" :loading="loading" @click="searchCredit">查询</el-button></div></div><el-button v-if="canOpen('users')" text @click="navigate('users')">{{userId?'按账号切换用户':'按账号查找用户'}}</el-button><CreditEvidenceSummary v-if="account" :account="account"/></div>
     <el-alert v-if="tab==='credit'&&!userId&&error" type="error" :title="error" :closable="false" show-icon/>
-    <section v-if="tab!=='credit'||userId" class="table-card admin-register"><div v-if="tab==='users'||tab==='refunds'||tab==='trades'||rows.length" class="table-toolbar"><div class="toolbar-label"><template v-if="tab==='trades'">
+    <section v-if="tab!=='credit'||userId" class="table-card admin-register"><div v-if="tab==='users'||tab==='refunds'||tab==='trades'||rows.length||recordKeyword" class="table-toolbar"><div class="toolbar-label"><template v-if="tab==='trades'">
       <el-segmented :model-value="tradeType" :options="[{label:'线上订单',value:'ONLINE'},{label:'线下预约',value:'MEETUP'}]" @change="changeTradeType"/>
       <el-select class="trade-status-filter" :model-value="tradeStatus" aria-label="交易状态" placeholder="全部状态" clearable @change="changeTradeStatus">
        <el-option v-for="state in tradeStates[tradeType]" :key="state" :label="state==='AWAITING_MEETUP'?'待见面（含协商取消）':label(state)" :value="state"/>
       </el-select>
-     </template><span v-if="!loading&&!error&&(total||pageFiltered)" class="result-count">{{listCaption}}</span></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索用户账号" placeholder="搜索账号" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" aria-label="用户状态" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索退款单号或订单号" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" aria-label="退款状态" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div><el-input v-else-if="rows.length" v-model="query" :prefix-icon="Search" aria-label="查找当前页记录" :placeholder="total>20?'查找当前页记录':'查找记录'" clearable class="table-search" /></div>
+     </template><span v-if="!loading&&!error&&(total||pageFiltered)" class="result-count">{{listCaption}}</span></div><div v-if="tab==='users'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索用户账号" placeholder="搜索账号" clearable @keyup.enter="searchUsers" @clear="searchUsers"/><el-select v-model="userStatus" aria-label="用户状态" clearable placeholder="全部状态" @change="searchUsers"><el-option label="正常" value="ACTIVE"/><el-option label="已封禁" value="BANNED"/><el-option label="已注销" value="DELETED"/></el-select><el-button :loading="loading" @click="searchUsers">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div><div v-else-if="tab==='refunds'" class="user-filters"><el-input v-model="query" :prefix-icon="Search" aria-label="搜索退款单号或订单号" placeholder="搜索退款单号或订单号" clearable @keyup.enter="searchRefunds" @clear="searchRefunds"/><el-select v-model="refundStatus" aria-label="退款状态" clearable placeholder="全部状态" @change="searchRefunds"><el-option v-for="state in ['APPLIED','APPROVED','PROCESSING','FAILED','REJECTED','REFUNDED']" :key="state" :label="label(state)" :value="state"/></el-select><el-button :loading="loading" @click="searchRefunds">查询</el-button><el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button></div>
+     <form v-else-if="recordSearch" class="user-filters" @submit.prevent="searchRecords">
+      <el-input v-model="query" :prefix-icon="Search" aria-label="搜索全部记录" :placeholder="searchHint" maxlength="100" clearable @clear="searchRecords"/>
+      <el-button native-type="submit" :loading="loading">查询</el-button>
+      <el-button v-if="serverFiltered" :disabled="loading" @click="resetSearch">清除筛选</el-button>
+     </form>
+     <el-input v-else-if="rows.length" v-model="query" :prefix-icon="Search" aria-label="查找当前页记录" :placeholder="total>20?'查找当前页记录':'查找记录'" clearable class="table-search" /></div>
      <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button v-if="tab!=='credit'||userId" link @click="load">重试</el-button></el-alert>
      <div v-if="!loading&&!error&&!filtered.length" class="list-blank" role="status">
       <span>{{pageFiltered?'当前页没有匹配的记录':serverFiltered?'没有符合筛选条件的记录':tab==='credit'?'该用户暂无信用流水':tab==='appeals'?'暂无待复核申请':tab==='trades'?(tradeType==='ONLINE'?'暂无线上订单':'暂无线下预约'):'暂无记录'}}</span>
       <el-button v-if="pageFiltered" @click="query=''">清空搜索</el-button>
-      <el-button v-else-if="tab==='trades'&&tradeStatus" @click="resetSearch">清除筛选</el-button>
+      <el-button v-else-if="!recordSearch&&tab==='trades'&&tradeStatus" @click="resetSearch">清除筛选</el-button>
      </div>
      <template v-if="!error&&(loading||filtered.length)">
      <RecordCards :rows="filtered" :fields="mobileFields" :status="rowStatus" :busy="loading" action-label="查看详情" @inspect="inspect"><template v-if="tab==='users'&&canOpen('credit')" #actions="{row}"><el-button text @click="openCredit(row)">信用流水</el-button></template></RecordCards>

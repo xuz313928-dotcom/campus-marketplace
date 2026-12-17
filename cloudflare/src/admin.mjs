@@ -5,11 +5,28 @@ import{categories,goodsDTO}from'./catalog.mjs';
 import{tradeView,caseView,appealView,withCaseAppeals,reviewCaseEvidence,refundView,refundList}from'./commerce.mjs';
 import{creditAccount,rewardStatements,pendingCreditCount,pendingCreditCase,adverseCreditCase,creditEventView}from'./credit.mjs';
 async function ban(ctx,userId,days,reason){if(!ctx.user.roles.includes('ADMIN')&&!ctx.user.permissions.includes('system:user:ban'))fail(403,'没有封禁用户的权限');const target=id(userId);if(target===ctx.user.id)fail(400,'不能封禁当前管理员');const user=await one(ctx.db,'SELECT * FROM users WHERE id=?',[target]);if(!user)fail(404,'用户不存在');if(parse(user.roles).includes('ADMIN'))fail(403,'请先核实管理员角色，不能在此直接封禁管理员');const amount=Number(days);if(!Number.isInteger(amount)||amount<0||amount>3650)fail(400,'封禁天数应为 0–3650 天，0 表示长期限制');await ctx.db.batch([stmt(ctx.db,"UPDATE users SET status='BANNED',banned_until=?,ban_reason=?,updated_at=? WHERE id=?",[amount?later(amount*DAY):null,reason,now(),target]),stmt(ctx.db,'DELETE FROM sessions WHERE user_id=?',[target])]);await notify(ctx.db,target,'账号限制通知',reason);await audit(ctx,'封禁用户',target);}
+// Only match the identifiers and text shown in the register, never arbitrary order JSON.
+function addRegisterSearch(params,filters,values,textFields,idFields){
+ const keyword=params.get('keyword')?.trim().slice(0,100);
+ if(!keyword)return;
+ const clauses=textFields.map(field=>'instr(lower('+field+'),lower(?))>0');
+ values.push(...textFields.map(()=>keyword));
+ const number=keyword.match(/^(?:(?:预约|订单|案件|记录)\s*)?#?([0-9]+)$/);
+ if(number){
+  for(const field of idFields){clauses.push('CAST('+field+' AS TEXT)=?');values.push(number[1]);}
+ }
+ filters.push('('+clauses.join(' OR ')+')');
+}
 async function recordList(ctx,kind){
  const filters=[],values=[],status=ctx.params.get('status');
  if(status){filters.push('state=?');values.push(kind==='review'&&status==='NORMAL'?'PUBLISHED':status);}
  if(kind==='review'&&ctx.params.get('type')){if(ctx.params.get('type')==='MEETUP')filters.push("json_extract(body,'$.tradeType')='MEETUP'");else filters.push("json_extract(body,'$.tradeType') IN ('ORDER','ONLINE')");}
- const keyword=ctx.params.get('keyword');if(keyword){filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(body),lower(?))>0)');values.push(keyword.slice(0,100),keyword.slice(0,100));}
+ const keyword=ctx.params.get('keyword');
+ if(['case','dispute','appeal'].includes(kind)){
+  addRegisterSearch(ctx.params,filters,values,
+   ['title',"json_extract(body,'$.description')","json_extract(body,'$.reason')","json_extract(body,'$.disputeCode')","json_extract(body,'$.orderNo')"],
+   ['id',"json_extract(body,'$.tradeId')","json_extract(body,'$.orderId')","json_extract(body,'$.targetId')","json_extract(body,'$.reservationId')",'owner_id','peer_id']);
+ }else if(keyword){filters.push('(instr(lower(title),lower(?))>0 OR instr(lower(body),lower(?))>0)');values.push(keyword.slice(0,100),keyword.slice(0,100));}
  if(kind==='audit'){
   if(ctx.params.get('operatorId')){filters.push('owner_id=?');values.push(id(ctx.params.get('operatorId')));}
   const start=ctx.params.get('startTime')?dateInput(ctx.params.get('startTime')):null,end=ctx.params.get('endTime')?dateInput(ctx.params.get('endTime')):null;
@@ -59,8 +76,21 @@ export async function adminRoutes(ctx){const{path,method,db,body,params}=ctx;if(
  const report=path.match(/^\/reports\/(\d+)\/handle$/);if(report&&method==='POST'){const r=await get(db,'report',id(report[1]));return row(await update(db,r,{...parse(r.body),handleResult:text(params.get('handleResult'),5,1000),handledBy:ctx.user.id,handledAt:now()},params.get('approved')==='true'?'HANDLED':'REJECTED'));}
  if(path==='/admin/catalog/notifications'&&method==='GET'){const result=await recordList(ctx,'notification');result.content=result.content.map(r=>({...r,receiverId:r.ownerId}));return result;}
  if(path==='/audit-logs'&&method==='GET'){const result=await recordList(ctx,'audit');result.content=result.content.map(r=>({...r,operatorName:r.operator,actionType:r.action,targetId:r.target,result:'SUCCESS'}));return result;}
- if(path==='/admin/trades'&&method==='GET'){const kind=params.get('type')==='ONLINE'?'order':'meetup';let where='',values=[];if(params.get('status')){where='state=?';values.push(params.get('status'));}return list(db,kind,params,where,values,r=>tradeView(ctx,r,false));}
- if(path==='/admin/trades/credit'&&method==='GET'){const userId=id(params.get('userId'));const account=await creditAccount(db,userId);const{page,size}=pageParams(params);const total=(await one(db,'SELECT COUNT(*) n FROM credit_events WHERE user_id=?',[userId])).n;const values=await all(db,'SELECT e.*,r.title,r.body trade_body FROM credit_events e JOIN records r ON r.id=e.trade_id WHERE e.user_id=? ORDER BY e.id DESC LIMIT ? OFFSET ?',[userId,size,page*size]);return{account,events:paged(values.map(creditEventView),total,page,size)};}
+ if(path==='/admin/trades'&&method==='GET'){
+  const kind=params.get('type')==='ONLINE'?'order':'meetup',filters=[],values=[];
+  if(params.get('status')){filters.push('state=?');values.push(params.get('status'));}
+  addRegisterSearch(params,filters,values,['title',"json_extract(body,'$.orderNo')","json_extract(body,'$.tradeNo')"],['id','owner_id','peer_id']);
+  return list(db,kind,params,filters.join(' AND '),values,r=>tradeView(ctx,r,false));
+ }
+ if(path==='/admin/trades/credit'&&method==='GET'){
+  const userId=id(params.get('userId')),account=await creditAccount(db,userId),{page,size}=pageParams(params);
+  const filters=['e.user_id=?'],args=[userId];
+  addRegisterSearch(params,filters,args,['r.title','e.reason',"json_extract(r.body,'$.orderNo')"],['e.id','e.trade_id']);
+  const from=' FROM credit_events e JOIN records r ON r.id=e.trade_id WHERE '+filters.join(' AND ');
+  const total=(await one(db,'SELECT COUNT(*) n'+from,args)).n;
+  const values=await all(db,'SELECT e.*,r.title,r.body trade_body'+from+' ORDER BY e.id DESC LIMIT ? OFFSET ?',[...args,size,page*size]);
+  return{account,events:paged(values.map(creditEventView),total,page,size)};
+ }
  const tradeDetail=path.match(/^\/admin\/trades\/(MEETUP|ONLINE)\/(\d+)$/);if(tradeDetail&&method==='GET')return tradeView(ctx,await get(db,tradeDetail[1]==='MEETUP'?'meetup':'order',id(tradeDetail[2])));
  if(path==='/admin/meetups/cases'&&method==='GET')return recordList(ctx,'case');
  const evidenceReview=path.match(/^\/admin\/meetups\/evidence\/(\d+)-(\d+)\/review$/);if(evidenceReview&&method==='POST')return reviewCaseEvidence(ctx,evidenceReview[1],evidenceReview[2]);

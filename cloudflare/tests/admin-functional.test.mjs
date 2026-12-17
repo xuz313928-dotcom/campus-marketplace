@@ -29,3 +29,23 @@ test('动态管理全部页待审优先，分页和空筛选均返回各状态�
  assert.deepEqual(empty.statusCounts,{PENDING:1,APPROVED:1,REJECTED:0});
  assert.equal((await f.request('/posts/manage','GET',undefined,'')).status,401);
 });
+
+test('交易、争议和信用按条件查完整列表，再分页并保留用户与状态范围',async t=>{
+ const f=await fixture(t);
+ const first=await f.api('/admin/trades?type=ONLINE&size=1&keyword=audit-paid');
+ assert.equal(first.totalElements,1);
+ assert.equal(first.content[0].id,100);
+ assert.equal((await f.api('/admin/trades?type=ONLINE&keyword=订单&status=SHIPPED')).totalElements,1);
+ assert.equal((await f.api('/admin/trades?type=ONLINE&keyword=TRACK-101')).totalElements,0);
+ assert.equal((await f.api('/admin/meetups/cases?keyword=320&size=1')).content[0].id,320);
+ assert.equal((await f.api('/admin/meetups/cases?keyword=110')).totalElements,2);
+ assert.equal((await f.api('/admin/disputes?keyword=101')).totalElements,1);
+ assert.equal((await f.api('/admin/appeals/pending?keyword=321')).totalElements,1);
+ f.db.db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(2,3,'ORDER',100,'FULFILLMENT','SETTLED',datetime('now'),datetime('now'),'2026-12','独立查找',datetime('now'))").run();
+ for(const keyword of ['audit-paid','独立查找']){
+  const result=await f.api('/admin/trades/credit?userId=2&keyword='+keyword);
+  assert.equal(result.events.totalElements,1);
+  assert.equal(result.events.content[0].orderId,100);
+  assert.equal((await f.api('/admin/trades/credit?userId=3&keyword='+keyword)).events.totalElements,0);
+ }
+});
