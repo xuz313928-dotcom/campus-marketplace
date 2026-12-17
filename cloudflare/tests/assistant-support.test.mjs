@@ -66,3 +66,25 @@ test('客服的第二条消息实际携带当前会话原文，人工接管后�
  await h.route('/admin/support/conversations/'+created.id+'/takeover',{}, {id:1,username:'admin',roles:['ADMIN']});
  const count=h.requests.length;await h.route('/support/conversations/'+created.id+'/messages',{content:'请人工解答',clientMessageId:'human'});assert.equal(h.requests.length,count);
 });
+
+test('客服工作台按接待优先级分页，状态计数独立于筛选且仅管理员可见',async t=>{
+ const h=await fixture(t),admin={id:1,username:'admin',roles:['ADMIN']};
+ const inbox=(query='',user=admin)=>supportRoutes({...h.ctx,user,path:'/admin/support/conversations',method:'GET',params:new URLSearchParams(query)});
+ const waiting=await h.route('/support/conversations',{subject:'转人工咨询',clientRequestId:'wait',requestHuman:true});
+ const ai=await h.route('/support/conversations',{subject:'自动接待',clientRequestId:'ai'});
+ assert.equal(ai.lastMessagePreview,'助手已开始接待');
+ await create(h.db,'support',{},{ownerId:3,title:'历史咨询',state:'CLOSED'});
+ await assert.rejects(inbox('',h.ctx.user),e=>e.status===403);
+ const page=await inbox('size=1');
+ assert.equal(page.totalElements,3);
+ assert.equal(page.content[0].id,waiting.id);
+ assert.deepEqual(page.statusCounts,{WAITING:1,HUMAN:0,AI:1,CLOSED:1});
+ await h.route('/admin/support/conversations/'+waiting.id+'/takeover',{},admin);
+ const empty=await inbox('status=WAITING');
+ assert.equal(empty.totalElements,0);
+ assert.deepEqual(empty.statusCounts,{WAITING:0,HUMAN:1,AI:1,CLOSED:1});
+ assert.deepEqual((await inbox()).content.map(r=>r.status),['HUMAN','AI','CLOSED']);
+ const own=await supportRoutes({...h.ctx,method:'GET'});
+ assert.equal(own.totalElements,2);
+ assert.equal(own.statusCounts,undefined);
+});

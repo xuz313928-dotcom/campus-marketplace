@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {firefox,webkit}=require('../../frontend/node_modules/.pnpm/playwright@1.56.1/node_modules/playwright')
-const allowWrite=(method,path)=>method==='POST'&&path==='/api/orders/LOCAL-ORDER/refunds'||
+const allowWrite=(method,path)=>method==='POST'&&(path==='/api/orders/LOCAL-ORDER/refunds'||/^\/api\/admin\/support\/conversations\/\d+\/(takeover|messages|close)$/.test(path))||
  method==='PUT'&&/^\/api\/admin\/refunds\/REF[\w-]+\/reject$/.test(path)
 const fixture=await layoutFixture({allowWrite})
 const {origin,db,admin,session,asset}=fixture
@@ -125,6 +125,50 @@ async function aftercare(){
   console.log('PASS refunded shipment history on buyer and admin screens')
  }finally{await buyer.close();await staff.close()}
 }
+async function supportInbox(){
+ const errors=[],staff=await open('support',true,errors)
+ const inbox=staff.locator('.support-layout'),rows=inbox.locator('.support-row')
+ const filter=label=>inbox.locator('.support-filters button').filter({hasText:label})
+ const button=name=>inbox.getByRole('button',{name,exact:true})
+ try{
+  await staff.goto(origin+'/admin/#/support')
+  await inbox.getByText('暂无客服会话',{exact:true}).waitFor()
+  assert.equal(await inbox.locator('.support-conversation,.el-pagination').count(),0)
+  const waiting=await create(db,'support',{lastMessagePreview:'需要帮助'},{ownerId,state:'WAITING',title:'预约交付咨询'})
+  for(const title of ['退款进度','如何发布闲置','商品详情','订单确认','更改资料']){
+   await create(db,'support',{lastMessagePreview:'感谢解答'},{ownerId,state:'CLOSED',title})
+  }
+  await staff.getByRole('button',{name:'刷新',exact:true}).click()
+  await rows.first().filter({hasText:'预约交付咨询'}).waitFor()
+  assert.equal(await rows.count(),6)
+  await filter('待人工').click()
+  await rows.nth(1).waitFor({state:'detached'})
+  await rows.first().click()
+  await button('接管会话').click()
+  await inbox.locator('textarea').fill('请确认预约地点。')
+  await button('发送回复').click()
+  await inbox.locator('.role-staff').filter({hasText:'请确认预约地点。'}).waitFor()
+  assert.equal(await filter('人工中').getAttribute('aria-pressed'),'true')
+  await button('返回列表').click()
+  await filter('待人工').click()
+  await inbox.getByText('暂无等待人工接待的会话').waitFor()
+  assert.equal(await inbox.locator('.support-conversation,.el-pagination').count(),0)
+  await button('查看全部会话').click()
+  await rows.nth(5).waitFor()
+  assert.match(await rows.first().innerText(),/请确认预约地点/)
+  assert.match(await filter('人工中').innerText(),/1/)
+  assert.match(await filter('已关闭').innerText(),/5/)
+  await rows.first().click()
+  await button('关闭会话').click()
+  await staff.locator('.el-message-box').getByRole('button',{name:'关闭会话'}).click()
+  await inbox.locator('.support-composer .el-tag').filter({hasText:'已关闭'}).waitFor()
+  await filter('已关闭').filter({hasText:'6'}).waitFor()
+  assert.equal(db.db.prepare("SELECT state FROM records WHERE id=?").get(waiting.id).state,'CLOSED')
+  assert.equal(await inbox.locator('textarea').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('PASS support inbox filtering, takeover, reply, close and counts')
+ }finally{await staff.close()}
+}
 const failures=[]
 try{
  console.log('routes',paths.length,tabs.length)
@@ -133,4 +177,5 @@ try{
  assert.deepEqual(failures,[])
  console.log('PASS all storefront and admin routes')
  await aftercare()
+ await supportInbox()
 }finally{await browser.close();fixture.close()}

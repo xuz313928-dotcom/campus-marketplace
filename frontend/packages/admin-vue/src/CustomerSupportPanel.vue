@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { ChatLineSquare } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 import { api, date, session, sessionVersion, type Row } from './api'
 const props=defineProps<{revision:number,view?:'inbox'|'settings'}>()
 const emit=defineEmits<{configure:[]}>()
 const allowed=computed(()=>Array.isArray(session.value?.userInfo?.roles)&&session.value!.userInfo.roles.some((role:unknown)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(String(role))))
 const config=ref<Row|null>(null),configLoading=ref(false),configSaving=ref(false),configError=ref('')
-const rows=ref<Row[]>([]),page=ref(1),total=ref(0),status=ref('WAITING'),listLoading=ref(false),listError=ref(''),listLoaded=ref(false)
+const rows=ref<Row[]>([]),page=ref(1),total=ref(0),status=ref(''),listLoading=ref(false),listError=ref(''),listLoaded=ref(false)
 const selectedId=ref(''),detail=ref<Row|null>(null),detailLoading=ref(false),detailError=ref(''),operation=ref(''),actionError=ref('')
 const drafts=ref<Record<string,string>>({})
 const draft=computed({get:()=>drafts.value[selectedId.value]||'',set:(value:string)=>{if(selectedId.value)drafts.value[selectedId.value]=value}})
@@ -15,7 +16,9 @@ function nearLatest(){const viewport=messagesViewport.value;return !viewport||vi
 async function scrollLatest(isCurrent:()=>boolean){await nextTick();if(isCurrent()&&messagesViewport.value)messagesViewport.value.scrollTop=messagesViewport.value.scrollHeight}
 const pendingMessages=new Map<string,{content:string,clientMessageId:string}>()
 const statuses:Record<string,string>={AI:'AI 接待',WAITING:'待人工接待',HUMAN:'人工处理中',CLOSED:'已关闭'}
-const filters=[{label:'待人工',value:'WAITING'},{label:'人工中',value:'HUMAN'},{label:'AI 接待',value:'AI'},{label:'已关闭',value:'CLOSED'},{label:'全部',value:''}]
+const counts=ref<Record<string,number>|null>(null)
+const filters=[{label:'全部',value:''},{label:'待人工',value:'WAITING'},{label:'人工中',value:'HUMAN'},{label:'AI 接待',value:'AI'},{label:'已关闭',value:'CLOSED'}]
+const emptyLabel=computed(()=>({WAITING:'暂无等待人工接待的会话',HUMAN:'暂无人工处理中的会话',AI:'暂无 AI 接待的会话',CLOSED:'暂无已关闭的会话'} as Record<string,string>)[status.value]||'暂无客服会话')
 let alive=true,epoch=0,configSequence=0,listSequence=0,detailSequence=0,actionSequence=0,messageCounter=0
 let polling:ReturnType<typeof setInterval>|undefined,pollGeneration=0,listPolling=false,detailPolling=false
 const visibilityTarget=typeof document==='undefined'?null:document
@@ -70,6 +73,10 @@ async function loadList(background=false){
   const result=await api('/admin/support/conversations?page='+(p-1)+'&size=20'+(filter?'&status='+encodeURIComponent(filter):''))
   if(!active())return
   if(!result||!Array.isArray(result.content)||!Number.isInteger(result.totalElements)||result.totalElements<0||result.content.some((row:unknown)=>!validSummary(row)))throw new Error('会话列表返回格式异常，请刷新重试')
+  const stats=result.statusCounts
+  if(stats&&Object.keys(statuses).every(key=>Number.isInteger(stats[key])&&stats[key]>=0)){
+   counts.value={...stats,'':Object.keys(statuses).reduce((sum,key)=>sum+stats[key],0)}
+  }else counts.value=null
   const last=Math.max(1,Math.ceil(result.totalElements/20))
   if(p>last){page.value=last;listPolling=false;listLoading.value=false;await loadList(quiet);return}
   rows.value=result.content;total.value=result.totalElements;listLoaded.value=true;listError.value=''
@@ -119,12 +126,15 @@ async function act(kind:'takeover'|'messages'|'close'){
   if(!active())return
   detail.value=result;void scrollLatest(active)
   if(kind==='messages'){drafts.value[id]='';pendingMessages.delete(id)}
+  if(status.value&&status.value!==result.status){
+   status.value=result.status;page.value=1;rows.value=[];total.value=0;listLoaded.value=false
+  }
   void loadList()
  }catch(error){if(active()&&error!=='cancel'&&error!=='close')actionError.value=message(error)}
  finally{if(active())operation.value=''}
 }
-function refresh(){if(!allowed.value)return;void loadConfig();if(props.view!=='settings'){void loadList();if(selectedId.value)void loadDetail()}}
-function reset(){stopPolling();++epoch;++configSequence;++listSequence;clearSelection();config.value=null;configLoading.value=false;configSaving.value=false;configError.value='';rows.value=[];total.value=0;page.value=1;status.value='WAITING';listLoading.value=false;listLoaded.value=false;listError.value='';drafts.value={};pendingMessages.clear()}
+function refresh(){if(!allowed.value)return;if(props.view==='settings')void loadConfig();else{void loadList();if(selectedId.value)void loadDetail()}}
+function reset(){stopPolling();++epoch;++configSequence;++listSequence;clearSelection();config.value=null;configLoading.value=false;configSaving.value=false;configError.value='';rows.value=[];total.value=0;page.value=1;status.value='';counts.value=null;listLoading.value=false;listLoaded.value=false;listError.value='';drafts.value={};pendingMessages.clear()}
 watch(()=>[sessionVersion.value,allowed.value],()=>{
  reset();const e=epoch,v=sessionVersion.value
  // saveSession increments its version before replacing the token; read on the next microtask.
@@ -144,24 +154,34 @@ onBeforeUnmount(()=>{alive=false;visibilityTarget?.removeEventListener('visibili
     <el-alert v-if="configError" type="error" :title="configError" :closable="false" show-icon><el-button link :loading="configLoading" @click="loadConfig">重新读取配置</el-button></el-alert>
    </el-card>
    <div v-else class="support-layout" :class="{'has-selection':!!selectedId}">
+    <div class="support-filters" role="group" aria-label="客服会话状态筛选">
+     <button v-for="filter in filters" :key="filter.value" type="button" :aria-pressed="status===filter.value" :disabled="!!operation" @click="changeStatus(filter.value)">
+      {{filter.label}}<span v-if="counts">{{counts[filter.value]}}</span>
+     </button>
+    </div>
     <section class="support-inbox" aria-label="客服会话列表">
-     <div class="support-inbox-heading"><div><h2>会话列表</h2><small>{{listLoaded?total+' 条':'尚未读取'}}</small></div><a class="support-settings-link" href="#/support-settings">接待设置</a></div>
-     <el-segmented :model-value="status" :options="filters" class="support-filters" aria-label="客服会话状态筛选" @change="changeStatus"/>
      <el-alert v-if="listError" type="error" :title="listError" :closable="false" show-icon><el-button link @click="loadList()">重试</el-button></el-alert>
+     <div v-if="rows.length" class="support-columns" aria-hidden="true"><span>咨询主题</span><span>最新消息</span><span>接待状态</span><span>更新时间</span></div>
      <div v-loading="listLoading" class="support-list" :aria-busy="listLoading">
-      <button v-for="row in rows" :key="row.id" type="button" class="support-row" :class="{selected:selectedId===row.id}" :aria-pressed="selectedId===row.id" @click="selectConversation(row)">
-       <span class="support-row-top"><strong>{{row.subject}}</strong><el-tag size="small" :type="stateTone(row.status)">{{statuses[row.status]}}</el-tag></span>
-       <span class="support-preview">{{row.lastMessagePreview||'暂无消息内容'}}</span><span class="support-row-meta">{{date(row.updatedAt)}}</span>
+      <button v-for="row in rows" :key="row.id" type="button" class="support-row" :disabled="!!operation" :aria-pressed="selectedId===row.id" @click="selectConversation(row)">
+       <strong :title="row.subject">{{row.subject}}</strong>
+       <span class="support-preview">{{row.lastMessagePreview||'暂无消息'}}</span>
+       <span class="support-state" :class="'state-'+row.status">{{statuses[row.status]}}</span>
+       <time>{{date(row.updatedAt)}}</time>
       </button>
-      <el-empty v-if="listLoaded&&!listLoading&&!listError&&!rows.length" description="当前筛选下暂无客服会话" :image-size="70"/>
-      <p v-else-if="!rows.length&&!listError" class="support-placeholder">{{listLoading?'正在读取会话…':'正在准备会话列表…'}}</p>
+      <div v-if="listLoaded&&!listLoading&&!listError&&!rows.length" class="support-empty" role="status">
+       <el-icon :size="26"><ChatLineSquare/></el-icon>
+       <span>{{emptyLabel}}</span>
+       <el-button v-if="status&&counts?.['']!==0" @click="changeStatus('')">查看全部会话</el-button>
+      </div>
      </div>
-     <el-pagination :current-page="page" :page-size="20" :total="total" :disabled="listLoading" layout="prev, pager, next" :pager-count="5" small @current-change="changePage"/>
+     <el-pagination v-if="total>20" :current-page="page" :page-size="20" :total="total" :disabled="listLoading||!!operation" layout="prev, pager, next" :pager-count="5" small @current-change="changePage"/>
     </section>
-    <section class="support-conversation" aria-label="客服会话详情">
-     <el-empty v-if="!selectedId" description="选择左侧会话，查看记录并跟进处理" :image-size="90"/>
-     <template v-else>
-      <div class="support-detail-heading"><el-button class="support-back" :disabled="!!operation" @click="clearSelection">返回会话列表</el-button><div><h2>{{detail?.subject||'读取客服会话'}}</h2><p>会话 #{{selectedId}}<span v-if="context"> · {{context}}</span></p></div><el-button :loading="detailLoading" :disabled="!!operation" @click="loadDetail()">刷新记录</el-button></div>
+    <section v-if="selectedId" class="support-conversation" aria-label="客服会话详情">
+      <div class="support-detail-heading">
+       <div><h2>{{detail?.subject||'读取客服会话'}}</h2><p>会话 #{{selectedId}}<span v-if="context"> · {{context}}</span></p></div>
+       <el-button class="support-back" :disabled="!!operation" @click="clearSelection">返回列表</el-button>
+      </div>
       <el-alert v-if="detailError" type="error" :title="detailError" :closable="false" show-icon><el-button link @click="loadDetail()">重新读取</el-button></el-alert>
       <div ref="messagesViewport" v-loading="detailLoading" class="support-messages" :aria-busy="detailLoading" role="log" aria-label="客服聊天记录" aria-live="polite">
        <template v-if="detail"><article v-for="item in detail.messages" :key="item.id" class="support-message" :class="'role-'+item.role.toLowerCase()"><div class="support-message-meta"><b>{{roleName(item)}}</b><time>{{date(item.createdAt)}}</time></div><p>{{item.content}}</p><details v-if="citations(item).length" class="support-citations"><summary>查看引用依据（{{citations(item).length}}）</summary><div v-for="(citation,index) in citations(item)" :key="citation.id||index"><b>{{citation.title}}</b><p v-if="citation.text">{{citation.text}}</p></div></details></article><el-empty v-if="!detail.messages.length&&!detailError&&!detailLoading" description="该会话尚无消息" :image-size="60"/></template>
@@ -173,7 +193,6 @@ onBeforeUnmount(()=>{alive=false;visibilityTarget?.removeEventListener('visibili
        <el-alert v-if="actionError" type="error" :title="actionError" :closable="false" show-icon/>
        <el-form v-if="detail.status==='HUMAN'&&assignedToMe" @submit.prevent="act('messages')"><el-form-item label="人工回复" label-position="top"><el-input v-model="draft" type="textarea" :autosize="{minRows:3,maxRows:7}" maxlength="600" show-word-limit :disabled="!canReply" placeholder="结合会话与交易事实回复，最多 600 字"/></el-form-item><div class="support-send"><el-button native-type="submit" type="primary" :loading="operation==='messages'" :disabled="!canReply||!draft.trim()||draft.trim().length>600">{{actionError&&draft.trim()?'重试发送':'发送回复'}}</el-button></div></el-form>
       </div>
-     </template>
     </section>
    </div>
   </template>
@@ -181,12 +200,68 @@ onBeforeUnmount(()=>{alive=false;visibilityTarget?.removeEventListener('visibili
 </template>
 
 <style scoped>
-.support-config-status,.support-preview,.support-row-meta{font-size:14px!important}.support-row-top strong{font-size:15px!important}.support-settings-link{min-height:44px;display:inline-flex;align-items:center}.support-config-status>.el-button{min-height:44px}.support-detail-heading h2{overflow-wrap:anywhere}.support-inbox :deep(.el-pagination){flex-wrap:wrap;row-gap:8px}
-
+.support-layout{
+ --columns:minmax(0,1fr) minmax(0,1.35fr) 118px 158px;
+ display:grid;grid-template-columns:minmax(0,1fr);
+ min-width:0;overflow:hidden;border:1px solid var(--brand-line);
+ border-radius:14px;background:var(--brand-paper)
+}
+.support-filters{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--brand-line);flex-wrap:wrap}
+.support-filters button,.support-row{border:0;background:none;color:inherit;cursor:pointer;font:inherit}
+.support-filters button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;padding:0 14px;min-height:40px;border-radius:8px}
+.support-filters span{min-width:22px;padding:0 5px;line-height:22px;border-radius:7px;background:var(--brand-fill);font-size:13px;font-variant-numeric:tabular-nums}
+.support-filters button:hover,.support-row:hover{background:var(--brand-canvas)}
+.support-filters button[aria-pressed=true],.support-row[aria-pressed=true]{background:var(--brand-accent-soft);color:var(--brand-accent-ink)}
+.support-filters button[aria-pressed=true]{font-weight:600}
+.support-filters button[aria-pressed=true] span{background:var(--brand-paper)}
+.support-layout button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:-2px}
+.support-inbox,.support-conversation{min-width:0}
+.support-columns,.support-row{display:grid;grid-template-columns:var(--columns);gap:20px;align-items:center;padding:0 26px;text-align:left}
+.support-columns{height:44px;background:var(--brand-canvas);font-size:13px;color:var(--brand-muted)}
+.support-list{min-height:88px}
+.support-row{width:100%;min-height:76px;padding-block:15px;font-size:14px;line-height:1.6}
+.support-row+.support-row{border-top:1px solid var(--brand-line)}
+.support-row strong,.support-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.support-row strong{font-weight:600;font-size:15px}
+.support-preview,.support-row time{color:var(--brand-muted)}
+.support-row time{font-size:13px;font-variant-numeric:tabular-nums}
+.support-state{display:flex;gap:8px;align-items:center;color:var(--brand-muted);font-size:13px}
+.support-state::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.state-WAITING{color:#ad5500}.state-HUMAN{color:#08795d}.state-AI{color:#365db0}
+.support-empty{display:grid;justify-items:center;gap:16px;padding:68px 12px;font-size:15px}
+.support-empty .el-icon{width:52px;height:52px;border-radius:50%;background:var(--brand-fill);color:var(--brand-muted)}
+.support-inbox :deep(.el-pagination){flex-wrap:wrap;row-gap:8px;padding:16px 10px;justify-content:center;border-top:1px solid var(--brand-line)}
+.support-detail-heading{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.has-selection .support-inbox{border-right:1px solid var(--brand-line)}
+.has-selection .support-list{max-height:70vh;overflow:auto;overscroll-behavior:contain}
+.has-selection .support-columns{display:none}
+.has-selection .support-row{grid-template-columns:auto minmax(0,1fr);gap:6px 8px;padding:16px 20px}
+.has-selection .support-row strong,.has-selection .support-preview{grid-column:1/-1}
+.has-selection .support-row time{text-align:right}
+.has-selection .support-conversation{display:flex;flex-direction:column}
+.has-selection .support-messages{flex:1 1 auto}
 .support-message>p{font-size:15px!important;line-height:1.8!important}.support-message.role-system>p{font-size:14px!important}.support-message-meta,.support-message-meta b,.support-status-note{font-size:13px!important}
 
-.support-settings-link{font-size:14px;color:var(--brand-ink);text-underline-offset:3px;white-space:nowrap}.support-back{display:none}
-@media(max-width:850px){.support-layout.has-selection .support-inbox{display:none}.support-layout:not(.has-selection) .support-conversation{display:none}.support-back{display:inline-flex}.support-list{max-height:none!important}.support-filters{font-size:13px!important}.support-row-top strong{font-size:15px!important}.support-preview{font-size:14px!important}.support-row-meta{font-size:13px!important}.support-detail-heading{flex-direction:column}.support-messages{max-height:50dvh!important}}
-
-.support-workbench{display:grid;gap:20px;min-width:0}.support-workbench h2{font-size:17px;line-height:1.5;margin:0}.support-config-main{display:flex;justify-content:space-between;align-items:center;gap:20px}.support-config-main p{font-size:13px;line-height:1.7;color:var(--brand-muted);margin:6px 0 0}.support-config-switch{flex-shrink:0}.support-config-status{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--brand-muted)}.support-config :deep(.el-alert){margin-top:14px}.support-layout{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:20px;align-items:start}.support-inbox,.support-conversation{min-width:0;border:1px solid var(--brand-line);border-radius:14px;background:var(--brand-paper);overflow:hidden}.support-inbox-heading,.support-detail-heading{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:12px}.support-inbox-heading>div{display:flex;align-items:center;gap:10px}.support-inbox-heading small{color:var(--brand-muted);white-space:nowrap}.support-filters{display:flex;margin:0 14px 16px;min-width:0;font-size:12px;--el-segmented-padding:3px}.support-filters :deep(.el-segmented__item){padding:0 7px}.support-list{min-height:160px;max-height:580px;overflow:auto;overscroll-behavior:contain}.support-row{display:block;width:100%;text-align:left;background:white;border:0;border-top:1px solid var(--brand-line);padding:17px 20px;color:inherit}.support-row:hover{background:var(--brand-canvas)}.support-row.selected{background:var(--brand-fill);box-shadow:inset 3px 0 var(--brand-accent)}.support-row:focus-visible{outline:2px solid var(--brand-accent);outline-offset:-3px}.support-row-top{display:flex;align-items:start;gap:8px;justify-content:space-between}.support-row-top strong{font-size:13px;font-weight:600;line-height:1.6;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.support-row-top :deep(.el-tag){flex-shrink:0}.support-preview{display:block;font-size:12px;color:var(--brand-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;line-height:1.6}.support-row-meta{display:block;font-size:11px;color:var(--brand-muted);margin-top:6px;overflow-wrap:anywhere}.support-inbox :deep(.el-pagination){padding:16px 10px;justify-content:center;border-top:1px solid var(--brand-line)}.support-inbox>:deep(.el-alert){border-radius:0}.support-detail-heading{border-bottom:1px solid var(--brand-line);align-items:start}.support-detail-heading>div{min-width:0}.support-detail-heading h2{overflow-wrap:anywhere}.support-detail-heading p{font-size:12px;color:var(--brand-muted);margin:7px 0 0;line-height:1.6;overflow-wrap:anywhere}.support-detail-heading>.el-button{flex-shrink:0}.support-messages{min-height:250px;max-height:520px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:20px;background:var(--brand-canvas);overscroll-behavior:contain}.support-message{max-width:92%;min-width:0;align-self:flex-start}.support-message-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--brand-muted);margin-bottom:7px}.support-message-meta b{font-size:12px;font-weight:600;color:var(--brand-muted)}.support-message>p{margin:0;background:var(--brand-paper);border:1px solid var(--brand-line);border-radius:3px 12px 12px;padding:12px 14px;font-size:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}.support-message.role-staff{align-self:flex-end}.support-message.role-staff>p{background:var(--brand-fill);border-color:var(--brand-line);border-radius:12px 3px 12px 12px}.support-message.role-system{align-self:center;max-width:100%}.support-message.role-system>p{padding:7px 12px;background:var(--brand-fill);border:0;color:var(--brand-muted);font-size:12px}.support-message.role-system .support-message-meta{justify-content:center}.support-citations{font-size:12px;line-height:1.7;color:var(--brand-muted);margin-top:10px;overflow-wrap:anywhere}.support-citations summary{cursor:pointer}.support-citations div{padding:10px 0;border-bottom:1px solid var(--brand-line)}.support-citations p{white-space:pre-wrap;margin:4px 0 0}.support-composer{padding:20px;border-top:1px solid var(--brand-line)}.support-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.support-actions :deep(.el-button){margin-left:0}.support-status-note{font-size:12px;color:var(--brand-muted);line-height:1.7;margin:12px 0 16px}.support-composer :deep(.el-alert){margin-bottom:14px}.support-composer :deep(.el-form-item__content){min-width:0}.support-send{display:flex;justify-content:space-between;align-items:center;gap:14px}.support-send small{font-size:11px;line-height:1.6;color:var(--brand-muted)}.support-send>.el-button{flex-shrink:0}.support-placeholder{text-align:center;font-size:13px;line-height:1.7;color:var(--brand-muted);padding:35px 12px;margin:0}@media(max-width:1100px){.support-layout{grid-template-columns:minmax(245px,290px) minmax(0,1fr)}.support-filters{margin-inline:10px}.support-filters :deep(.el-segmented__item){padding-inline:5px}.support-detail-heading,.support-composer,.support-messages{padding:16px}}@media(max-width:850px){.support-layout{grid-template-columns:1fr}.support-list{max-height:280px}.support-message{max-width:96%}.support-config-main{align-items:flex-start}.support-config-main p{font-size:12px}.support-detail-heading{flex-wrap:wrap}}@media(max-width:420px){.support-config-main{flex-direction:column;gap:8px}.support-send{align-items:flex-start;flex-direction:column}.support-send>.el-button{align-self:flex-end}.support-inbox-heading{padding:16px}.support-filters{font-size:11px}}
+.support-workbench{display:grid;gap:20px;min-width:0}.support-workbench h2{font-size:17px;line-height:1.5;margin:0}.support-config-main{display:flex;justify-content:space-between;align-items:center;gap:20px}.support-config-main p{font-size:13px;line-height:1.7;color:var(--brand-muted);margin:6px 0 0}.support-config-switch{flex-shrink:0}.support-config-status{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--brand-muted)}.support-config :deep(.el-alert){margin-top:14px}.support-detail-heading{border-bottom:1px solid var(--brand-line);align-items:start}.support-detail-heading>div{min-width:0}.support-detail-heading h2{overflow-wrap:anywhere}.support-detail-heading p{font-size:12px;color:var(--brand-muted);margin:7px 0 0;line-height:1.6;overflow-wrap:anywhere}.support-detail-heading>.el-button{flex-shrink:0}.support-messages{min-height:250px;max-height:520px;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:20px;background:var(--brand-canvas);overscroll-behavior:contain}.support-message{max-width:92%;min-width:0;align-self:flex-start}.support-message-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--brand-muted);margin-bottom:7px}.support-message-meta b{font-size:12px;font-weight:600;color:var(--brand-muted)}.support-message>p{margin:0;background:var(--brand-paper);border:1px solid var(--brand-line);border-radius:3px 12px 12px;padding:12px 14px;font-size:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}.support-message.role-staff{align-self:flex-end}.support-message.role-staff>p{background:var(--brand-fill);border-color:var(--brand-line);border-radius:12px 3px 12px 12px}.support-message.role-system{align-self:center;max-width:100%}.support-message.role-system>p{padding:7px 12px;background:var(--brand-fill);border:0;color:var(--brand-muted);font-size:12px}.support-message.role-system .support-message-meta{justify-content:center}.support-citations{font-size:12px;line-height:1.7;color:var(--brand-muted);margin-top:10px;overflow-wrap:anywhere}.support-citations summary{cursor:pointer}.support-citations div{padding:10px 0;border-bottom:1px solid var(--brand-line)}.support-citations p{white-space:pre-wrap;margin:4px 0 0}.support-composer{padding:20px;border-top:1px solid var(--brand-line)}.support-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.support-actions :deep(.el-button){margin-left:0}.support-status-note{font-size:12px;color:var(--brand-muted);line-height:1.7;margin:12px 0 16px}.support-composer :deep(.el-alert){margin-bottom:14px}.support-composer :deep(.el-form-item__content){min-width:0}.support-send{display:flex;justify-content:space-between;align-items:center;gap:14px}.support-send small{font-size:11px;line-height:1.6;color:var(--brand-muted)}.support-send>.el-button{flex-shrink:0}.support-placeholder{text-align:center;font-size:13px;line-height:1.7;color:var(--brand-muted);padding:35px 12px;margin:0}
+@media(min-width:851px){.support-layout.has-selection{grid-template-columns:clamp(286px,26vw,370px) minmax(0,1fr)}}
+@media(max-width:1100px){
+ .support-columns,.support-row{gap:12px;padding-inline:16px}
+ .support-detail-heading,.support-composer,.support-messages{padding:16px}
+ .support-filters{gap:4px;padding:12px}
+ .support-filters button{padding-inline:10px}
+}
+@media(max-width:850px){
+ .has-selection .support-inbox,.has-selection .support-filters,.support-columns{display:none}
+ .support-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+ .support-state{grid-area:1/2;justify-self:end}
+ .support-message{max-width:96%}.support-config-main{align-items:flex-start}
+ .support-detail-heading{flex-wrap:wrap}.support-messages{max-height:50dvh}
+}
+@media(max-width:600px){
+ .support-filters{display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px;gap:0}
+ .support-filters button{flex-direction:column;font-size:13px;gap:3px;padding:6px 0}
+ .support-filters span{line-height:18px}
+ .support-preview,.support-row time{grid-column:1/-1}
+ .support-config-main{flex-direction:column;gap:8px}
+}
 </style>

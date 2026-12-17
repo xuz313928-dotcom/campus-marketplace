@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "4177be75-65be-4f65-bd55-a34c9da142c6",
-  "verifiedAt": "2026-12-15T17:35:51.066Z",
+  "deploymentId": "b93109bf-cad9-4987-8629-ff513a0cbd3e",
+  "verifiedAt": "2026-12-17T11:02:16.122Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -6563,5 +6563,12 @@
     "carrierLiveSyncVerified": false,
     "controlledHoldoutReplayed": true,
     "ordinaryUserCalibrationVerified": false
+  },
+  "supportInboxRelease": {
+    "versionId": "06c526c7-0b26-4f0a-89ca-0c2811566cf5",
+    "workerSha256": "6dc1657d1743d7553e8762b487e7e946c02407436bbd19c02a00cffb13caac40",
+    "publishedScriptsAndStylesVerified": 1330,
+    "productionReadOnly": ["all conversations", "empty waiting queue", "return to all"],
+    "isolatedFirefoxAndWebkit": ["takeover", "staff reply", "close", "status counts"]
   }
 }

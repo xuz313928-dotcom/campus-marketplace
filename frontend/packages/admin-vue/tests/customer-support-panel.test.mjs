@@ -18,24 +18,24 @@ function panel(api=async path=>defaults(path),confirm=async()=>{},view){
  let timerId=0
  const document={visibilityState:'visible',addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}}
  const deps={computed,nextTick,ref,watch,onBeforeUnmount:fn=>unmount.push(fn),defineProps:()=>props,defineEmits:()=>name=>events.push(name),api,date:String,session,sessionVersion:version,ElMessageBox:{confirm},document,setInterval:(fn,delay)=>{assert.equal(delay,5000);timers.set(++timerId,fn);return timerId},clearInterval:id=>timers.delete(id)}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {clearSelection,allowed,config,configLoading,configSaving,configError,rows,page,total,status,listLoading,listError,listLoaded,selectedId,detail,detailLoading,detailError,operation,actionError,draft,canReply,canTakeover,canClose,loadConfig,saveAi,loadList,changeStatus,changePage,selectConversation,loadDetail,act,refresh,roleName,messagesViewport,assignedToMe,conversationStatus,statusNote};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {counts,clearSelection,allowed,config,configLoading,configSaving,configError,rows,page,total,status,listLoading,listError,listLoaded,selectedId,detail,detailLoading,detailError,operation,actionError,draft,canReply,canTakeover,canClose,loadConfig,saveAi,loadList,changeStatus,changePage,selectConversation,loadDetail,act,refresh,roleName,messagesViewport,assignedToMe,conversationStatus,statusNote};')(...Object.values(deps)))
  return{...value,props,version,session,events,pollTick:async()=>{for(const callback of [...timers.values()])callback();await tick()},timerCount:()=>timers.size,listenerCount:()=>listeners.size,setVisible:visible=>{document.visibilityState=visible?'visible':'hidden';listeners.get('visibilitychange')?.()},switch:(roles=['ADMIN'])=>{version.value++;session.value={userInfo:{id:'7',roles}}},close:()=>{unmount.forEach(fn=>fn());scope.stop()}}
 }
 
-test('客服配置和待人工列表均来自真实接口，不预填模型成功或虚构消息',async()=>{
+test('初次加载全部会话，不自动打开详情或请求独立设置',async()=>{
  const paths=[],p=panel(async path=>{paths.push(path);return defaults(path)})
- try{await tick();assert.deepEqual(paths,['/admin/support/config','/admin/support/conversations?page=0&size=20&status=WAITING']);assert.equal(p.config.value.aiEnabled,false);assert.equal(p.rows.value[0].id,'1');assert.equal(p.detail.value,null);assert.equal(p.selectedId.value,'')}finally{p.close()}
+ try{await tick();assert.deepEqual(paths,['/admin/support/conversations?page=0&size=20']);assert.equal(p.config.value,null);assert.equal(p.rows.value[0].id,'1');assert.equal(p.detail.value,null);assert.equal(p.selectedId.value,'')}finally{p.close()}
 })
 
 test('模型未就绪阻止启用，已开启时仍允许关闭',async()=>{
  const writes=[];let enabled=false
  const p=panel(async(path,method,body)=>{if(method==='PUT'){writes.push(body);enabled=body.aiEnabled}return path.endsWith('/config')?configuration({modelReady:false,aiEnabled:enabled}):defaults(path)})
- try{await tick();await p.saveAi(true);assert.equal(writes.length,0);enabled=true;await p.loadConfig();await p.saveAi(false);assert.deepEqual(writes,[{aiEnabled:false}]);assert.equal(p.config.value.aiEnabled,false)}finally{p.close()}
+ try{await tick();await p.loadConfig();await p.saveAi(true);assert.equal(writes.length,0);enabled=true;await p.loadConfig();await p.saveAi(false);assert.deepEqual(writes,[{aiEnabled:false}]);assert.equal(p.config.value.aiEnabled,false)}finally{p.close()}
 })
 
 test('配置保存失败不乐观切换，重新读取前禁止再次盲写',async()=>{
  let writes=0;const p=panel(async(path,method)=>{if(method==='PUT'){writes++;throw new Error('网络中断，保存状态待确认')}return defaults(path)})
- try{await tick();await p.saveAi(true);assert.equal(p.config.value.aiEnabled,false);assert.match(p.configError.value,/待确认/);await p.saveAi(true);assert.equal(writes,1);await p.loadConfig();assert.equal(p.configError.value,'')}finally{p.close()}
+ try{await tick();await p.loadConfig();await p.saveAi(true);assert.equal(p.config.value.aiEnabled,false);assert.match(p.configError.value,/待确认/);await p.saveAi(true);assert.equal(writes,1);await p.loadConfig();assert.equal(p.configError.value,'')}finally{p.close()}
 })
 
 test('列表失败和空列表分开处理，错误不伪装成暂无会话',async()=>{
@@ -49,13 +49,13 @@ test('列表响应不符合契约显示格式错误，不默认为空',async()=>
 })
 
 test('状态筛选变化丢弃旧请求，分页从第一页重新读取',async()=>{
- const pending=deferred(),paths=[];const p=panel(path=>{paths.push(path);if(path.includes('status=WAITING'))return pending.promise;return Promise.resolve(path.includes('?')?list([summary('human','HUMAN')]):defaults(path))})
+ const pending=deferred(),paths=[];const p=panel(path=>{paths.push(path);if(path.endsWith('page=0&size=20'))return pending.promise;return Promise.resolve(path.includes('?')?list([summary('human','HUMAN')]):defaults(path))})
  try{await tick();p.changeStatus('HUMAN');await tick();pending.resolve(list([summary('old')]));await tick();assert.equal(p.rows.value[0].id,'human');assert.equal(p.page.value,1);assert.equal(p.listLoading.value,false);assert.ok(paths.includes('/admin/support/conversations?page=0&size=20&status=HUMAN'))}finally{p.close()}
 })
 
 test('当前页被处理至越界后读取最后有效页，不停留在空分页',async()=>{
  const paths=[];const p=panel(async path=>{paths.push(path);return path.includes('?')?list([summary()],1):defaults(path)})
- try{await tick();p.changePage(3);await tick();assert.equal(p.page.value,1);assert.equal(p.rows.value[0].id,'1');assert.equal(p.listLoading.value,false);assert.ok(paths.includes('/admin/support/conversations?page=2&size=20&status=WAITING'))}finally{p.close()}
+ try{await tick();p.changePage(3);await tick();assert.equal(p.page.value,1);assert.equal(p.rows.value[0].id,'1');assert.equal(p.listLoading.value,false);assert.ok(paths.includes('/admin/support/conversations?page=2&size=20'))}finally{p.close()}
 })
 
 test('切换选中会话后，旧聊天记录不会覆盖新会话',async()=>{
@@ -96,7 +96,7 @@ test('切换管理员清空草稿和记录，迟到的发送结果不恢复旧�
 
 test('非管理员无客服读取与写入权限，SUPER_ADMIN和ROLE_ADMIN兼容',async()=>{
  const calls=[],p=panel(async(...args)=>{calls.push(args);return defaults(args[0])})
- try{p.switch(['STUDENT']);await tick();await p.loadConfig();await p.loadList();await p.saveAi(true);assert.equal(p.allowed.value,false);assert.equal(calls.length,0);p.switch(['ROLE_SUPER_ADMIN']);await tick();assert.equal(p.allowed.value,true);assert.equal(calls.length,2)}finally{p.close()}
+ try{p.switch(['STUDENT']);await tick();await p.loadConfig();await p.loadList();await p.saveAi(true);assert.equal(p.allowed.value,false);assert.equal(calls.length,0);p.switch(['ROLE_SUPER_ADMIN']);await tick();assert.equal(p.allowed.value,true);assert.deepEqual(calls.map(args=>args[0]),['/admin/support/conversations?page=0&size=20'])}finally{p.close()}
 })
 
 test('关闭确认期间切换账号或卸载，确认结果不能继续提交',async()=>{
@@ -147,7 +147,7 @@ test('归属缺失或当前管理员ID未读取时不推断为本人接管',asyn
 test('可见客服页定时读取新咨询和学生补充消息，不改变筛选页码或草稿',async()=>{
  let revision=0;const paths=[]
  const p=panel(async path=>{paths.push(path);if(path.includes('?'))return list(revision?[summary('1','HUMAN'),summary('3')]:[summary('1','HUMAN')]);if(path.endsWith('/1'))return detail('1','HUMAN',{messages:revision?[{id:'m2',role:'USER',content:'学生刚补充的问题'}]:detail('1','HUMAN').messages});return defaults(path)})
- try{await tick();assert.equal(p.timerCount(),1);await p.selectConversation(p.rows.value[0]);p.draft.value='正在整理的回复';revision=1;const before=paths.length;await p.pollTick();assert.equal(paths.length,before+2);assert.equal(p.rows.value.length,2);assert.equal(p.detail.value.messages[0].content,'学生刚补充的问题');assert.equal(p.draft.value,'正在整理的回复');assert.equal(p.status.value,'WAITING');assert.equal(p.page.value,1);assert.equal(p.selectedId.value,'1');assert.equal(p.canReply.value,true)}finally{p.close()}
+ try{await tick();assert.equal(p.timerCount(),1);await p.selectConversation(p.rows.value[0]);p.draft.value='正在整理的回复';revision=1;const before=paths.length;await p.pollTick();assert.equal(paths.length,before+2);assert.equal(p.rows.value.length,2);assert.equal(p.detail.value.messages[0].content,'学生刚补充的问题');assert.equal(p.draft.value,'正在整理的回复');assert.equal(p.status.value,'');assert.equal(p.page.value,1);assert.equal(p.selectedId.value,'1');assert.equal(p.canReply.value,true)}finally{p.close()}
 })
 
 test('静默轮询不重复读同一资源、不锁编辑，并且旧读取不能覆盖发送结果',async()=>{
@@ -187,4 +187,14 @@ test('接待设置独立页只读取配置，不加载会话或启动会话轮�
 })
 test('返回会话列表保留未发出的回复，重新进入后可继续编辑',async()=>{
  const p=panel(async path=>path.includes('?')?list():path.endsWith('/config')?configuration():detail('1','HUMAN'));try{await tick();await p.selectConversation(p.rows.value[0]);p.draft.value='尚未发送的处理说明';p.clearSelection();assert.equal(p.selectedId.value,'');assert.equal(p.detail.value,null);await p.selectConversation(p.rows.value[0]);assert.equal(p.draft.value,'尚未发送的处理说明')}finally{p.close()}
+})
+
+test('空队列仍能看到其他状态的总数，轮询保留显式筛选，换账号清掉旧计数',async()=>{
+ const p=panel(async path=>({...list(path.includes('status=WAITING')?[]:[summary('1','HUMAN')]),statusCounts:{HUMAN:1,WAITING:0,CLOSED:0,AI:0}}))
+ try{
+  await tick();assert.equal(p.counts.value[''],1)
+  p.changeStatus('WAITING');await tick();await p.pollTick()
+  assert.equal(p.status.value,'WAITING');assert.equal(p.total.value,0);assert.equal(p.counts.value.HUMAN,1)
+  p.switch(['USER']);assert.equal(p.counts.value,null)
+ }finally{p.close()}
 })
