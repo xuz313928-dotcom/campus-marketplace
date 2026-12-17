@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+<title>填写个人简历 · 简历投递</title>
+<script src="/form.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><strong><svg width="33" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="10" fill="#4259ed"/><path d="M10 8h10l5 5v13H10z" fill="white"/><path d="M20 8v5h5" fill="#a5b6ff"/><path d="M14 16h7m-7 5h5" stroke="#4259ed" stroke-width="2" stroke-linecap="round"/></svg>简历投递</strong><span class="muted"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>仅招聘方可查看</span></div></header>
+<main class="wrap">
+  <div class="hero">
+    <h1>填写个人简历</h1>
+    <p>请如实填写以下信息，标有 <b>*</b> 的为必填项</p>
+  </div>
+  <form method="post" class="card" id="apply" novalidate>
+    <ol class="steps">
+      <li aria-current="step"><i>1</i>基本信息</li>
+      <li><i>2</i>教育与经历</li>
+      <li><i>3</i>确认投递</li>
+    </ol>
+    <section>
+      <h2 tabindex="-1">基本信息</h2>
+      <div class="grid">
+        <label>姓名<b> *</b><span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-6 16-6 16 0v2"/></svg><input name="name" placeholder="请输入真实姓名" autocomplete="name" maxlength="40" required></span></label>
+        <label>手机号码<b> *</b><span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><input name="phone" placeholder="请输入 11 位手机号" autocomplete="tel-national" type="tel" pattern="1[3-9][0-9]{9}" title="请输入 11 位中国大陆手机号" maxlength="11" required></span></label>
+        <label>应聘岗位<b> *</b><span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4h8v3M2 12q10 4 20 0M12 13v3"/></svg><input name="job" placeholder="请输入应聘岗位" maxlength="80" required></span></label>
+        <label>期望工作城市<span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><input name="city" placeholder="请输入城市名称" maxlength="60"></span></label>
+        <label>电子邮箱<span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input name="email" placeholder="请输入电子邮箱" autocomplete="email" type="email" maxlength="120" pattern=".+@.+[.].+"></span></label>
+        <label>工作年限<span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg><select name="experience" aria-label="工作年限"><option value="">请选择工作年限</option><option>在校生</option><option>应届生</option><option>1年以内</option><option>1–3年</option><option>3–5年</option><option>5–10年</option><option>10年以上</option></select></span></label>
+      </div>
+      <input type="text" name="website" hidden tabindex="-1" autocomplete="off">
+    </section>
+    <section hidden>
+      <h2 tabindex="-1">教育与经历</h2>
+      <div class="grid">
+        <label>最高学历<span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7"/></svg><select name="degree" aria-label="最高学历"><option value="">请选择最高学历</option><option>初中及以下</option><option>高中或中专</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option><option>其他</option></select></span></label>
+        <label>毕业院校<span class="control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20M4 21V8l8-5 8 5v13M9 21v-7h6v7M11 9h2"/></svg><input name="school" placeholder="请输入学校名称" maxlength="100"></span></label>
+        <label class="full">所学专业<input name="major" maxlength="80" placeholder="请输入专业名称"></label>
+        <label class="full">工作或项目经历<textarea name="details" maxlength="3000" rows="5" placeholder="可填写公司、时间、职责和成果，也可以介绍实习或校园经历"></textarea></label>
+        <label class="full">技能与自我介绍<textarea name="skills" maxlength="1000" rows="3" placeholder="介绍你的特长、证书或其他优势"></textarea></label>
+      </div>
+    </section>
+    <section hidden>
+      <h2 tabindex="-1">确认投递</h2>
+      <dl></dl>
+      <label class="consent"><input type="checkbox" name="consent" required>我同意招聘方保存上述信息，用于应聘筛选与联系。</label>
+    </section>
+    <p class="error" role="alert"></p>
+    <footer>
+      <span class="muted" id="draft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="m8 12 3 3 5-6"/></svg>提交前仅暂存于当前标签页</span>
+      <button type="button" id="back" class="light" hidden>上一步</button>
+      <button type="submit"><span id="next">下一步</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+    </footer>
+  </form>
+  <article class="card" hidden>
+    <h2 tabindex="-1">投递成功</h2>
+    <p>招聘方已收到你的简历，请保持手机畅通。</p>
+    <button id="again" class="light">重新填写</button>
+  </article>
+</main>
+</body>
+</html>

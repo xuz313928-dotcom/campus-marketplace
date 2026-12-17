@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+<title>简历管理</title>
+<script defer src="/admin.js"></script>
+</head>
+<body>
+<header><div class="wrap"><strong><svg width="33" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="10" fill="#4259ed"/><path d="M10 8h10l5 5v13H10z" fill="white"/><path d="M20 8v5h5" fill="#a5b6ff"/><path d="M14 16h7m-7 5h5" stroke="#4259ed" stroke-width="2" stroke-linecap="round"/></svg>简历投递</strong><button class="light" id="logout" hidden>退出管理</button></div></header>
+<main class="wrap">
+  <form method="post" class="card login">
+    <h2>招聘方登录</h2>
+    <label>管理密码<input type="password" autocomplete="current-password" required maxlength="100"></label>
+    <button>登录</button>
+  </form>
+  <p class="error" role="alert"></p>
+  <div id="inbox" hidden>
+    <h2>收到的简历</h2>
+    <div class="tools">
+      <input type="search" aria-label="搜索" placeholder="搜索姓名、手机、岗位或经历">
+      <select aria-label="筛选状态"><option value="">全部状态</option><option>待查看</option><option>已查看</option><option>已联系</option><option>不合适</option></select>
+      <button class="light" id="refresh">刷新</button>
+      <button id="export">导出 CSV</button>
+    </div>
+    <div class="card">
+      <p id="count" class="muted" role="status"></p>
+      <div id="items"></div>
+    </div>
+  </div>
+</main>
+<div id="printout" hidden></div>
+<dialog>
+  <div class="between"><h2>简历详情</h2><button class="light" id="close">关闭</button></div>
+  <dl></dl>
+  <p class="error" role="alert"></p>
+  <div class="tools">
+    <select aria-label="修改状态"><option>待查看</option><option>已查看</option><option>已联系</option><option>不合适</option></select>
+    <button id="status">保存状态</button>
+    <button class="light" id="print">打印 / PDF</button>
+    <button class="light danger" id="delete">删除</button>
+  </div>
+</dialog>
+</body>
+</html>
