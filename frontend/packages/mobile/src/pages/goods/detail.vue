@@ -3,15 +3,30 @@
     <view v-if="webPortal" class="detail-navigation">
       <button class="market-link" role="button" tabindex="0" aria-label="返回上一页" @click="back" @keydown.enter.space.prevent="back"><text>返回</text></button>
     </view>
-    <StatePanel v-if="loading && !goods" state="loading" title="正在加载宝贝" />
+    <view v-if="webPortal && loading && !goods" class="detail-columns product-preview" role="status" aria-label="正在加载商品">
+      <view class="photo-column">
+        <view class="preview-frame" :class="{'paper-surface':!previewCard?.cover}">
+          <image v-if="previewCard?.cover" :src="media(previewCard.cover)" mode="aspectFit"/>
+        </view>
+      </view>
+      <view class="information-column">
+        <view class="product-panel">
+          <view class="preview-seller paper-surface"/>
+          <text v-if="previewCard" class="goods-title">{{previewCard.title}}</text>
+          <view v-else class="preview-title paper-surface"/>
+          <view class="preview-price paper-surface"/>
+        </view>
+      </view>
+    </view>
+    <StatePanel v-else-if="loading && !goods" state="loading" title="正在加载宝贝" />
     <StatePanel v-if="error" state="error" title="商品暂时加载失败" :description="error" action-text="重新加载" @action="load" />
     <template v-if="goods">
       <view id="goods-overview" class="detail-columns">
         <view class="photo-column" :style="{'--photo-ratio':photoRatio}">
-          <view v-scroll-reveal="{key:'goods-photo:'+id,kind:'image',intro:true}" class="photo-stage">
+          <view v-scroll-reveal="!webPortal&&{key:'goods-photo:'+id,kind:'image',intro:true}" class="photo-stage">
             <view class="scroll-image-surface"><swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
               <swiper-item v-for="(url,index) in images" :key="url">
-                <image v-if="!failedPhotos[url]" :src="media(url)" mode="aspectFit" :aria-label="'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
+                <image v-if="!failedPhotos[url]" :class="{'photo-ready':webPortal&&photoRatios[url]}" :src="media(url)" mode="aspectFit" :aria-label="'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
                 <view v-else class="image-empty"><uni-icons type="image" size="42" color="var(--brand-muted)"/><text>图片暂时加载失败</text><button class="image-retry" @click="failedPhotos[url]=false">重新加载</button></view>
               </swiper-item>
             </swiper>
@@ -30,11 +45,11 @@
 
         <view class="information-column">
           <view class="product-panel">
-          <view v-scroll-reveal="{key:'goods-seller:'+id,replay:true}" class="seller-card">
+          <view v-scroll-reveal="!webPortal&&{key:'goods-seller:'+id,replay:true}" class="seller-card">
             <view class="seller-avatar"><image v-if="goods.seller?.avatar&&!sellerAvatarFailed" :src="media(goods.seller.avatar)" mode="aspectFill" @error="sellerAvatarFailed=true"/><text v-else>{{sellerName.slice(0,1).toUpperCase()}}</text></view>
             <view class="seller-copy"><text class="seller-name">{{sellerName}}</text><view class="seller-credit"><uni-icons type="medal" size="14" color="var(--brand-muted)"/><text>{{sellerScore===null?'信用信息暂不可用':'履约信用 '+sellerScore+' / 100'}}</text></view></view>
           </view>
-          <view v-scroll-reveal="{key:'goods-summary:'+id,replay:true}" class="goods-summary">
+          <view v-scroll-reveal="!webPortal&&{key:'goods-summary:'+id,replay:true}" class="goods-summary">
             <text class="goods-title" role="heading" aria-level="1">{{displayTitle}}</text>
             <view class="price-line"><view class="price-group"><view class="goods-price"><text class="currency">¥</text><text>{{money(goods.price)}}</text></view><text v-if="Number(goods.originalPrice)>Number(goods.price)" class="original-price">原价 ¥{{money(goods.originalPrice)}}</text></view><text :class="['goods-availability',goods.status==='APPROVED'&&'is-available']">{{statusText(goods.status)}}</text></view>
             <view v-if="conditionLabel||goods.categoryName||deliveryLabel" class="goods-attributes"><view v-if="conditionLabel"><text>成色</text><text>{{conditionLabel}}</text></view><view v-if="goods.categoryName"><text>分类</text><text>{{goods.categoryName}}</text></view><view v-if="deliveryLabel"><text>交付</text><text>{{deliveryLabel}}</text></view></view>
@@ -111,6 +126,7 @@ import GoodsReviews from '../../components/GoodsReviews.vue';
 import SimilarGoods from '../../components/SimilarGoods.vue';
 import { normalizeMeetupLocation, meetupLocationPayload } from '../../lib/meetup-location.mjs';
 import { auth, request, go, requireAuth, money, time, media, statusText, confirm, notify } from '../../lib/api';
+import {takeProduct} from '../../lib/product-continuity.mjs';
 import { createPageSession, pageAccount } from '../../lib/page-session.mjs';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 function back(){
@@ -136,6 +152,7 @@ const sellerId=computed(()=>goods.value?.seller?.id??goods.value?.sellerId??'');
 const sellerName=computed(()=>goods.value?.seller?.username||goods.value?.sellerUsername||goods.value?.sellerName||'校园卖家');
 const isOwner=computed(()=>!!sellerId.value&&String(sellerId.value)===String(auth.user?.id));
 const images=computed(()=>goods.value?.images?.length?goods.value.images:[goods.value?.coverImage].filter(Boolean));
+const previewCard=ref(null);
 const photoIndex=ref(0),failedPhotos=ref({}),photoRatios=ref({}),sellerAvatarFailed=ref(false);
 const photoRatio=computed(()=>photoRatios.value[images.value[photoIndex.value]]||4/5);
 function photoLoaded(url,event){
@@ -168,6 +185,7 @@ function scrollToSection(selector){
 const session=createPageSession(()=>pageAccount(auth)||'guest');
 let loadVersion=0;
 function resetAccount(){
+  previewCard.value=null;
   checkout.value?.close?.();
   locationPickerVersion.value++;nativeLocationPicking.value=false;meetupLocation.value=null;
   session.invalidate();loadVersion++;goods.value=null;sellerCredit.value=null;
@@ -186,7 +204,7 @@ async function load(){
   loading.value=true;error.value='';
   try{
     const value=await request('/goods/'+task.goodsId);if(!current())return;
-    goods.value=value;favorited.value=!!value.isFavorited;loading.value=false;
+    previewCard.value=null;goods.value=value;favorited.value=!!value.isFavorited;loading.value=false;
     const ownerId=value.seller?.id??value.sellerId;
     const [creditResult]=await Promise.allSettled([ownerId?request('/credit/user/'+ownerId):Promise.resolve(null)]);
     if(!current())return;
@@ -246,7 +264,7 @@ async function buy(){
   }catch(e){if(task.current()){actionError.value=e.message;notify(e.message);}}
   finally{if(task.current())busy.value=false;}
 }
-onLoad(options=>{const next=options.id||'';if(next!==id.value)resetAccount();id.value=next;});
+onLoad(options=>{const next=options.id||'';if(next!==id.value)resetAccount();id.value=next;if(webPortal&&typeof window!=='undefined')previewCard.value=takeProduct(next);});
 onShow(()=>{pageVisible.value=true;reviewRefresh.value++;return load();});
 onHide(()=>{checkout.value?.close?.();pageVisible.value=false;session.invalidate();loadVersion++;loading.value=false;busy.value=false;favoriteBusy.value=false;if(!nativeLocationPicking.value)locationPickerVersion.value++;});
 onBeforeUnmount(()=>{pageVisible.value=false;session.invalidate();loadVersion++;locationPickerVersion.value++;nativeLocationPicking.value=false;});

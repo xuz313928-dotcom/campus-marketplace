@@ -39,9 +39,12 @@
         </view>
       </view>
       <StatePanel v-if="error" state="error" title="搜索暂时没有完成" :description="error" action-text="重新搜索" compact @action="retry"/>
+      <view v-else-if="desktopPortal&&loading&&!goods.length" class="search-goods-grid catalog-preview" role="status" aria-label="正在寻找好物">
+        <view v-for="n in 3" :key="n" class="paper-surface" aria-hidden="true"/>
+      </view>
       <StatePanel v-else-if="loading" state="loading" title="正在寻找好物" compact/>
       <StatePanel v-else-if="loaded&&!goods.length" :title="appliedKeyword||categoryId?'没有符合条件的商品':'暂时没有在售商品'"  :action-text="appliedKeyword||categoryId?'查看全部商品':'刷新商品'" icon="search" @action="clearSearch"/>
-      <view v-if="goods.length" class="search-goods-grid"><GoodsCard v-for="item in goods" :key="item.id" :goods="item" :viewer-id="auth.accessToken?auth.user?.id:''" @select="openGoods"/></view>
+      <view v-if="goods.length" class="search-goods-grid"><GoodsCard v-for="(item,index) in goods" :priority="desktopPortal&&index<3" :key="item.id" :goods="item" :viewer-id="auth.accessToken?auth.user?.id:''" @select="openGoods"/></view>
       <ListPager v-if="!loading&&!error&&goods.length" :count="goods.length" :total="total" :has-more="hasMore" :loading="loadingMore" :error="moreError" @more="loadMore"/>
     </view>
   </view>

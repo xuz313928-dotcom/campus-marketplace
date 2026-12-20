@@ -19,6 +19,12 @@ function storeAuth(data) { auth.accessToken = data.accessToken; auth.refreshToke
 export function saveAuth(data) { pendingReads.clear(); favoriteReads.invalidate(); sessionVersion++; storeAuth(data); }
 export function clearAuth() { favoriteReads.invalidate(); sessionVersion++; auth.accessToken = ''; auth.refreshToken = ''; auth.user = null; uni.removeStorageSync('campus-mobile-auth'); }
 function transport(path, method, data, token) {
+  // #ifdef H5
+  if (!token && method==='GET' && data===undefined && API_BASE==='/api' && typeof window!=='undefined') {
+    const early=window.takeProductRequest?.(path);
+    if(early)return early.then(result=>result||transport(path,method,data,token));
+  }
+  // #endif
   return new Promise((resolve, reject) => uni.request({ url: API_BASE + path, method, data, timeout: /^\/logistics\/order\/\d+\/sync$/.test(path) || path === '/algorithms/assistant' || method === 'POST' && /^\/support\/conversations\/[1-9]\d*\/messages$/.test(path) ? 35000 : 20000, header: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, success: resolve, fail: () => reject(new Error('网络连接失败，请检查网络后重试')) }));
 }
 function serializeRefresh(work) {

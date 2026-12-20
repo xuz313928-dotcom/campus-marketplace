@@ -1,7 +1,7 @@
 <template>
-  <view v-scroll-reveal="scrollKey&&{key:scrollKey,stagger:true,replay:replayReveal}" class="goods-card" :class="{'is-compact':compact}" role="link" tabindex="0" :aria-label="accessibleLabel" @click="select" @keydown.enter.prevent="select">
-    <view class="goods-photo-wrap">
-      <image v-if="cover&&!coverFailed" class="goods-photo" aria-hidden="true" :src="media(cover)" mode="aspectFill" lazy-load @error="coverFailed=true" />
+  <view v-scroll-reveal="scrollKey&&{key:scrollKey,stagger:true,replay:replayReveal}" class="goods-card" :data-page="webPortal?'/pages/goods/detail':null" :class="{'is-compact':compact}" role="link" tabindex="0" :aria-label="accessibleLabel" @click="select" @keydown.enter.prevent="select">
+    <view class="goods-photo-wrap" :class="{'cover-pending':webPortal&&priority&&cover&&!coverFailed&&!coverLoaded}">
+      <image v-if="cover&&!coverFailed" class="goods-photo" aria-hidden="true" :src="media(cover)" mode="aspectFill" :lazy-load="!webPortal||!priority" @load="coverLoaded=true" @error="coverFailed=true" />
       <view v-else class="goods-photo photo-placeholder"><uni-icons type="image" :size="36" color="var(--brand-muted)" /><text>{{coverFailed?'图片加载失败':'暂无图片'}}</text></view>
       <image v-if="compact&&webPortal&&goods.images?.[1]&&!alternateFailed" class="goods-photo goods-photo-alternate" aria-hidden="true" :src="media(goods.images[1])" mode="aspectFill" lazy-load @error="alternateFailed=true"/>
     </view>
@@ -27,11 +27,12 @@ const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import { ref, computed, watch } from 'vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import { money, media } from '../lib/api';
+import {rememberProduct} from '../lib/product-continuity.mjs';
 import { availableTags } from '../lib/catalog-tags.mjs';
-const props=defineProps({goods:{type:Object,required:true},viewerId:{type:[String,Number],default:''},compact:{type:Boolean,default:true},revealKey:{type:String,default:''},replayReveal:{type:Boolean,default:true}});
+const props=defineProps({priority:Boolean,goods:{type:Object,required:true},viewerId:{type:[String,Number],default:''},compact:{type:Boolean,default:true},revealKey:{type:String,default:''},replayReveal:{type:Boolean,default:true}});
 const scrollKey=computed(()=>props.revealKey||(props.goods.id!==undefined&&props.goods.id!==null?'goods:'+props.goods.id:''));
 const emit=defineEmits(['select']);
-const coverFailed=ref(false),avatarFailed=ref(false),alternateFailed=ref(false);
+const coverLoaded=ref(false),coverFailed=ref(false),avatarFailed=ref(false),alternateFailed=ref(false);
 const cover=computed(()=>props.goods.coverImage||props.goods.images?.[0]||'');
 const sellerAvatar=computed(()=>props.goods.sellerAvatar||props.goods.seller?.avatar||'');
 const sellerName=computed(()=>props.goods.sellerUsername||props.goods.sellerName||props.goods.seller?.username||'校园卖家');
@@ -46,8 +47,12 @@ function formattedPrice(value){return value===null||value===undefined||value==='
 const price=computed(()=>formattedPrice(props.goods.price));
 const originalPrice=computed(()=>price.value!==null&&Number(props.goods.originalPrice)>Number(props.goods.price)?formattedPrice(props.goods.originalPrice):null);
 const accessibleLabel=computed(()=>[displayTitle.value,isOwner.value?'我发布的':'',price.value===null?'价格暂未提供':price.value+'元','查看详情'].filter(Boolean).join('，'));
-function select(event){if(!event?.repeat&&props.goods.id!==undefined&&props.goods.id!==null)emit('select',props.goods);}
-watch(()=>[props.goods.id,cover.value],()=>{coverFailed.value=false;},{flush:'sync'});
+function select(event){
+  if(event?.repeat||props.goods.id==null)return;
+  if(webPortal&&typeof window!=='undefined')rememberProduct(props.goods.id,displayTitle.value,coverFailed.value?'':cover.value);
+  emit('select',props.goods);
+}
+watch(()=>[props.goods.id,cover.value],()=>{coverFailed.value=false;coverLoaded.value=false;},{flush:'sync'});
 watch(()=>[props.goods.id,props.goods.images?.[1]],()=>{alternateFailed.value=false;},{flush:'sync'});
 watch(()=>[props.goods.id,sellerAvatar.value],()=>{avatarFailed.value=false;},{flush:'sync'});
 </script>

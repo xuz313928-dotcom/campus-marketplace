@@ -1,6 +1,6 @@
 <template>
  <view v-scroll-reveal="scrollKey&&{key:scrollKey,stagger:true,replay:true}" class="community-post-card" :class="{'is-text':!post.images?.length&&!post.videoUrl,'is-mobile-tile':mobile}">
-  <view v-if="post.videoUrl||post.images?.length" class="post-card-media" :class="{'is-video':!!post.videoUrl}" role="link" tabindex="0" :aria-label="(post.videoUrl?'观看视频：':'查看动态：')+title" @click="emit('open',post)" @keydown.enter.prevent="emit('open',post)">
+  <view v-if="post.videoUrl||post.images?.length" class="post-card-media" data-page="/pages/community/detail" :class="{'is-video':!!post.videoUrl}" role="link" tabindex="0" :aria-label="(post.videoUrl?'观看视频：':'查看动态：')+title" @click="emit('open',post)" @keydown.enter.prevent="emit('open',post)">
    <image v-if="post.images?.[0]&&!photoFailed" :src="media(post.images[0])" mode="aspectFill" lazy-load @error="photoFailed=true"/>
    <view v-else class="post-media-failed"><uni-icons :type="post.videoUrl?'videocam-filled':'image'" :size="32" color="currentColor"/></view>
    <view v-if="post.videoUrl" class="post-video-mark" aria-hidden="true"><uni-icons type="videocam-filled" :size="18" color="currentColor"/></view>

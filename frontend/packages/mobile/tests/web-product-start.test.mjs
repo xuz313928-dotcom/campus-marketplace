@@ -1,0 +1,68 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import vm from 'node:vm'
+import {readFileSync} from 'node:fs'
+const script=readFileSync(new URL('../src/web/early-product.js',import.meta.url),'utf8')
+const photo='https://cdn.dummyjson.com/product-images/example/1.webp'
+function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[]}={}){
+ const calls=[],links=[],events={}
+ const context={URL,URLSearchParams,AbortSignal,location:{hash,origin:'https://campus.test'},
+  document:{createElement:()=>({}),head:{append:e=>links.push(e)}},
+  localStorage:{getItem:()=>auth},addEventListener:(name,fn)=>events[name]=fn,
+  fetch:async path=>{
+   calls.push(path)
+   if(failed)throw Error('offline')
+   return {status:200,json:async()=>({code:200,data:{id:451,images:[image],content}})}
+  }}
+ context.window=context
+ vm.runInNewContext(script,context)
+ return {context,calls,links,events}
+}
+test('直接访问公开商品先取详情再预载主图，详情响应只交付一次',async()=>{
+ const {context,calls,links}=open()
+ assert.deepEqual(calls,['/api/goods/451'])
+ assert.equal(context.takeProductRequest('/goods/44'),undefined)
+ const result=await context.takeProductRequest('/goods/451')
+ assert.equal(result.data.data.id,451)
+ assert.equal(result.statusCode,200)
+ assert.equal(context.takeProductRequest,undefined)
+ assert.equal(links.find(e=>e.rel==='preload')?.href,photo)
+})
+test('账号、无效路由及其他页面不发匿名请求，离开后不复用',()=>{
+ for(const opts of [{auth:'saved'},{hash:'#/pages/search/index?keyword=a'},{hash:'#/pages/goods/detail?id=2x'}])assert.equal(open(opts).calls.length,0)
+ const {context,events}=open()
+ events.hashchange()
+ assert.equal(context.takeProductRequest,undefined)
+})
+test('预取失败交回正常请求，禁止为不明地址发起预载',async()=>{
+ const {context}=open({failed:true})
+ assert.equal(await context.takeProductRequest('/goods/451'),null)
+ for(const image of ['https://invalid.example/test','/api/private/file','//cdn.example/bad']){
+  const s=open({image})
+  await s.context.takeProductRequest('/goods/451')
+  assert.ok(!s.links.some(l=>l.rel==='preload'))
+ }
+})
+
+test('从列表带入的展示内容仅供当前商品使用一次，过期或错号即丢弃',async()=>{
+ const {rememberProduct,takeProduct}=await import('../src/lib/product-continuity.mjs')
+ rememberProduct(451,'标题',photo,10)
+ assert.equal(takeProduct(452,20),null)
+ assert.equal(takeProduct(451,30),null)
+ rememberProduct(451,'标题',photo,50)
+ assert.deepEqual(takeProduct('451',70),{title:'标题',cover:photo})
+ assert.equal(takeProduct(451,100),null)
+ rememberProduct(451,'标题',photo,110)
+ assert.equal(takeProduct(451,6000),null)
+})
+
+test('只提前读取默认集市的首屏，上传封面优先，不重复加载相同图片',async()=>{
+ const hash='#/pages/search/index'
+ const content=[{coverImage:'/api/uploads/cover.png'},{images:[photo]},{images:[photo]},{images:['/uploads/later.png']}]
+ const {context,calls,links}=open({hash,content})
+ const path='/goods?status=APPROVED&size=20&page=0&sortBy=createdAt&sortDirection=DESC'
+ assert.deepEqual(calls,['/api'+path])
+ await context.takeProductRequest(path)
+ assert.deepEqual(links.filter(x=>x.rel==='preload').map(x=>x.href),['https://campus.test/api/uploads/cover.png',photo])
+ assert.equal(open({hash,auth:'account'}).calls.length,0)
+})
