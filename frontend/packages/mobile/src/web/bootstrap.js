@@ -24,6 +24,7 @@ import './reference-pages.css';
 import './business.css';
 import './photo-motion.css';
 import './product-presentation.css';
+import './inside-edition.css';
 import {installPageGlide} from './page-glide.mjs';
 import {installEditorialMotion} from './editorial-motion.mjs';
 export function mountWebShell(){

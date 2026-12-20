@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ref,computed,watch,reactive,effectScope } from 'vue';
+import { catalogPath } from '../src/web/department.mjs';
 import { pageAccount } from '../src/lib/page-session.mjs';
 const source=readFileSync(new URL('../src/components/SimilarGoods.vue',import.meta.url),'utf8').match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import.*$/gm,'');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -9,8 +10,8 @@ const pending=()=>{let resolve,reject;return {promise:new Promise((yes,no)=>{res
 const goods=id=>({id,title:'商品'+id,status:'APPROVED',price:100,stock:1});
 function setup(options={}){
   const props=reactive({goodsId:28,active:true,refreshKey:0,...options.props}),auth=reactive({accessToken:'session',user:{id:1}}),calls=[],routes=[],hooks={},scope=effectScope();
-  const deps={ref,computed,watch,auth,pageAccount,defineProps:()=>props,onBeforeUnmount:fn=>hooks.unmount=fn,go:()=>{},getCurrentPages:()=>Array.from({length:options.depth||2}),uni:{navigateTo:args=>routes.push({method:'navigateTo',args}),redirectTo:args=>routes.push({method:'redirectTo',args}),...options.uni},request:(...args)=>{calls.push(args);return options.request?options.request(...args):Promise.resolve([goods(29)]);}};
-  const p=scope.run(()=>new Function(...Object.keys(deps),source+';return {items,loading,error,navigating,navigationError,load,openGoods};')(...Object.values(deps)));
+  const deps={ref,computed,watch,auth,pageAccount,defineProps:()=>props,onBeforeUnmount:fn=>hooks.unmount=fn,go:path=>routes.push(path),catalogPath,__CAMPUS_WEB__:options.web,getCurrentPages:()=>Array.from({length:options.depth||2}),uni:{navigateTo:args=>routes.push({method:'navigateTo',args}),redirectTo:args=>routes.push({method:'redirectTo',args}),...options.uni},request:(...args)=>{calls.push(args);return options.request?options.request(...args):Promise.resolve([goods(29)]);}};
+  const p=scope.run(()=>new Function(...Object.keys(deps),source+';return {items,loading,error,navigating,navigationError,load,openGoods,browseMarket};')(...Object.values(deps)));
   return {...p,props,auth,calls,routes,dispose:()=>{hooks.unmount();scope.stop();}};
 }
 test('使用相似推荐接口，只展示不重复的其他真实在售商品',async()=>{
@@ -53,4 +54,13 @@ test('导航只允许点击当前推荐中的有效商品',async()=>{
 test('返回页面刷新断网保留完整的真实推荐，重试可恢复',async()=>{
  let fail=false;const h=setup({request:async()=>{if(fail)throw new Error('连接暂时中断');return Array.from({length:12},(_,i)=>goods(i+40));}});
  try{await tick();h.props.active=false;fail=true;h.props.active=true;await tick();assert.equal(h.items.value.length,12);assert.equal(h.error.value,'连接暂时中断');fail=false;await h.load();assert.equal(h.items.value.length,12);assert.equal(h.error.value,'');}finally{h.dispose();}
+});
+test('详情页逛集市直达网页商品目录，移动版保留首页入口',()=>{
+ for(const web of [true,false]){
+  const h=setup({web});
+  try{
+   h.browseMarket();
+   assert.deepEqual(h.routes,[web?'/pages/search/index':'/pages/home/index']);
+  }finally{h.dispose();}
+ }
 });

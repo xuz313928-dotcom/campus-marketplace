@@ -304,3 +304,11 @@ test('Campus Life follows in both directions after entry, independent of the ima
  const positions=[600,400,200,100,200,400,600].map(y=>frame('print',y).shift);
  assert.deepEqual(positions.map(Math.round),[40,20,0,-10,0,20,40]);
 });
+test('catalogue still follows scrolling in both directions within its overscan',()=>{
+ const positions=[300,100,0,-160,-360];
+ const frames=positions.map(y=>frame('catalogPhoto',y));
+ assert.ok(frames.every(({zoom,shift})=>zoom>=1&&zoom<=1.16&&Math.abs(shift)<=8));
+ assert.ok(frames.every(({shift},i)=>!i||shift>frames[i-1].shift));
+ assert.ok(frames.at(-1).zoom>frames[0].zoom);
+ assert.deepEqual(positions.reverse().map(y=>frame('catalogPhoto',y)),frames.reverse());
+});

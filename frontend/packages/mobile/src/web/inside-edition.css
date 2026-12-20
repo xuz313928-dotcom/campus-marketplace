@@ -1,0 +1,218 @@
+/* Desktop editions keep photographs in independent frames. Only the inner
+   layers travel, so links, tab stops and the filter rail stay in place. */
+@media (min-width:1024px) {
+  html.campus-web[data-web-page="search-index"] body #app .page.search-page {
+    width:93.75%!important;
+    max-width:1760px!important;
+    margin:clamp(16px,2vw,32px) auto 72px!important;
+    padding:0!important;
+    background:white!important;
+    grid-template-columns:minmax(148px,14%) minmax(0,1fr)!important;
+    column-gap:5vw!important;
+    row-gap:0!important;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-intro {
+    grid-column:1/-1!important;
+    grid-row:1!important;
+    position:relative!important;
+    inset:auto!important;
+    display:grid!important;
+    grid-template-columns:34% 1fr;
+    grid-template-rows:1fr 1fr;
+    align-items:center!important;
+    gap:0!important;
+    height:clamp(176px,15vw,290px)!important;
+    margin:0 0 clamp(28px,2.5vw,48px)!important;
+    background:#f7f5ef!important;
+    overflow:hidden!important;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-edition {
+    align-self:end;
+    font-size:clamp(68px,6.6vw,120px)!important;
+    transform-origin:left bottom;
+    text-align:left!important;
+    padding-left:4vw;
+    translate:0 .22em;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-title {
+    grid-area:2/1;
+    align-self:start;
+    position:static!important;
+    clip-path:none!important;
+    width:auto!important;
+    height:auto!important;
+    text-align:left;
+    margin:clamp(22px,2.2vw,42px) 2vw 0 4vw!important;
+    text-overflow:ellipsis;
+    font:500 16px/1.5 var(--reference-body)!important;
+    letter-spacing:.1em!important;
+  }
+  .search-page .catalogue-picture {
+    grid-area:1/2/3/3;
+    position:relative;
+    align-self:stretch;
+    overflow:hidden;
+  }
+  .catalogue-picture::before {
+    content:"";
+    position:absolute;
+    inset:-10% 0;
+    background:center 53% / cover no-repeat url('./assets/edition-market.webp');
+    translate:0 var(--photo-shift,0%);
+    scale:var(--photo-zoom,1);
+  }
+  html.campus-web[data-web-page] body #app .page.search-page :is(.catalogue-categories,.search-results) {
+    grid-row:2!important;
+    min-width:0;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-categories {
+    top:146px!important;
+    max-height:calc(100vh - 160px);
+    overflow-y:auto!important;
+    scrollbar-width:thin;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-category {
+    flex-shrink:0;
+    min-height:42px!important;
+    padding:8px 0!important;
+    font-size:15px!important;
+    justify-content:flex-start;
+  }
+  html.campus-web[data-web-page] body #app .page.search-page .catalogue-results-bar {
+    min-height:44px!important;
+    margin:0 0 12px!important;
+    padding:0!important;
+  }
+  /* Loading and decoded product shots use exactly the same mat. */
+  html.campus-web[data-web-page] body #app .page.goods-page :is(.photo-stage,.preview-frame) {
+    background:#f6f5f2!important;
+  }
+  html.campus-web[data-web-page] body #app .page.goods-page :is(.photo-stage uni-swiper-item,.preview-frame) > uni-image {
+    width:88%!important;
+    height:88%!important;
+    position:absolute!important;
+    inset:6%!important;
+    cursor:zoom-in;
+    transform-origin:center;
+  }
+  html.campus-web #app .goods-page .price-group .goods-price {
+    font:400 clamp(36px,3.2vw,54px)/1 Forum,serif!important;
+    color:var(--brand-accent)!important;
+  }
+  html.campus-web #app .goods-page .price-group .currency {font-size:.58em!important}
+  html.campus-web #app .goods-page .description-section {
+    display:grid;
+    grid-template-columns:30% minmax(0,1fr);
+    align-items:start;
+    gap:18px 5%;
+    padding-block:clamp(40px,4vw,72px);
+  }
+  html.campus-web #app .goods-page .description-section .section-heading {
+    grid-row:span 2;
+    display:block;
+    font-size:16px!important;
+    font-weight:500!important;
+  }
+  html.campus-web #app .goods-page .goods-description {
+    font-size:17px;
+    line-height:2;
+    overflow-wrap:anywhere;
+  }
+  html.campus-web #app .goods-page .description-section .goods-meta {grid-column:2;margin:0}
+  html.campus-web #app .goods-page .similar-title {
+    display:block;
+    font-size:16px!important;
+    font-weight:500;
+  }
+  html.campus-web #app .goods-page .similar-title .uni-icons {display:none}
+  html.campus-web #app .goods-page .similar-heading {align-items:end;margin:12px 0 28px}
+  .goods-page .description-section .section-heading::before,
+  .goods-page .similar-title::before {
+    display:block;
+    margin-bottom:8px;
+    font:400 clamp(48px,4.3vw,76px)/1 Forum,serif;
+    color:var(--brand-accent);
+    letter-spacing:-.035em;
+  }
+  .goods-page .description-section .section-heading::before {content:"Details"}
+  .goods-page .similar-title::before {content:"Similar Finds"}
+  html.campus-web #app .goods-page .similar-grid .goods-photo-wrap {border-radius:0}
+
+  /* A fixed-width byline beside a flexible personal collection. */
+  html.campus-web[data-web-page="mine-index"] body #app .page.personal-page.account-sheet:not(.is-guest) {
+    display:grid!important;
+    grid-template-columns:var(--space-edge) minmax(250px,min(22vw,350px)) 6vw minmax(0,1fr) var(--space-edge)!important;
+    align-items:start;
+    gap:clamp(36px,4vw,76px) 0!important;
+  }
+  #app .personal-page .space-cover {grid-column:1/-1;height:clamp(310px,28vw,510px)}
+  .space-cover .space-photo {background-image:url('./assets/edition-studio.webp');background-position:50% 61%}
+  #app .personal-page .space-intro {padding-left:var(--space-edge)}
+  #app .personal-page:not(.is-guest) .personal-profile {
+    grid-column:2;
+    display:block;
+    padding:0;
+    margin:0;
+    border:0;
+    align-self:start;
+  }
+  #app .personal-page:not(.is-guest) .personal-workspace {grid-column:4;margin:0}
+  #app .personal-page:not(.is-guest) .personal-identity {
+    --portrait:clamp(58px,4.5vw,78px);
+    grid-template-columns:var(--portrait) minmax(0,1fr);
+    gap:4px 16px;
+    width:100%;
+    justify-items:start;
+  }
+  #app .personal-page:not(.is-guest) .personal-avatar {grid-row:1/3}
+  #app .personal-page:not(.is-guest) .personal-name {
+    font-size:clamp(20px,1.55vw,26px);
+    overflow-wrap:anywhere;
+    text-align:left;
+    max-width:100%;
+  }
+  #app .personal-page:not(.is-guest) .personal-eyebrow {grid-column:2;grid-row:2}
+  #app .personal-page:not(.is-guest) .personal-bio {margin:20px 0 0;overflow-wrap:anywhere}
+  #app .personal-page:not(.is-guest) .personal-credit {margin:8px 0 0}
+  #app .personal-page:not(.is-guest) .space-actions {
+    flex-direction:column;
+    gap:0;
+    margin-top:20px;
+    border-top:1px solid var(--brand-line);
+  }
+  #app .personal-page:not(.is-guest) .space-actions uni-button {
+    width:100%;
+    min-height:54px;
+    justify-content:space-between;
+    border-bottom:1px solid var(--brand-line);
+    font-size:16px;
+  }
+  #app .personal-page .personal-services {margin:12px 0 0;padding:0}
+  #app .personal-page .personal-service-links {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+  #app .personal-page .personal-service-links uni-button {justify-content:start}
+  #app .personal-page .personal-trade-overview {padding-top:0;margin-bottom:32px}
+  #app .personal-page .personal-collection {padding:0}
+  #app .personal-page #personal-content {min-height:clamp(228px,20vw,334px)}
+  .personal-page .space-invite {min-height:inherit}
+  #app .personal-page .space-invite-copy uni-button {white-space:nowrap;padding-inline:clamp(18px,1.8vw,28px)}
+  .personal-page .space-invite .space-still {aspect-ratio:auto;align-self:stretch;min-height:clamp(228px,20vw,334px)}
+  #app .personal-page .space-invite-copy h2 {font-size:clamp(20px,1.65vw,28px);text-wrap:balance}
+}
+@media (min-width:1024px) and (prefers-reduced-motion:no-preference) {
+  html[data-photo-motion=on] .catalogue-picture,
+  html[data-photo-motion=on] .personal-page .space-invite {animation:inside-open .85s var(--reference-expo-out) both}
+  .search-page .catalogue-category > uni-text {transition:translate .4s var(--reference-expo-out)}
+  .search-page .catalogue-category:is(:hover,:focus-visible) > uni-text {translate:6px 0}
+  html.campus-web[data-photo-motion=on] #app :is(.similar-grid,.search-goods-grid) .goods-photo-wrap > uni-image.goods-photo {
+    scale:min(1.12,var(--photo-zoom,1));
+  }
+  html.campus-web #app .goods-page .photo-stage uni-swiper-item > uni-image {
+    scale:min(1.08,calc(var(--photo-width,1) * var(--photo-zoom,1)));
+  }
+  .goods-page .photo-stage uni-swiper-item > uni-image {transition:transform .7s var(--reference-expo-out)}
+  .goods-page .photo-stage:hover uni-swiper-item > uni-image {transform:scale(1.045)}
+}
+@keyframes inside-open {
+  from {clip-path:inset(0 0 15%);opacity:.35}
+  to {clip-path:inset(0);opacity:1}
+}

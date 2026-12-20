@@ -1,6 +1,6 @@
 <template>
   <view class="similar-goods">
-    <view class="similar-heading"><view class="similar-heading-copy"><view class="similar-title"><uni-icons type="shop" size="20" color="var(--brand-accent-ink)"/><text>相似好物</text></view></view><button class="browse-market" @click="go('/pages/home/index')">逛集市</button></view>
+    <view class="similar-heading"><view class="similar-heading-copy"><view class="similar-title"><uni-icons type="shop" size="20" color="var(--brand-accent-ink)"/><text>相似好物</text></view></view><button class="browse-market" role="button" tabindex="0" @click="browseMarket" @keydown.enter.space.prevent="browseMarket">逛集市</button></view>
     <StatePanel v-if="loading&&!items.length" compact state="loading" title="正在找相似好物"/>
     <StatePanel v-else-if="error&&!items.length" compact state="error" title="相似好物暂未加载" :description="error" action-text="重试" @action="load"/>
     <view v-else-if="!items.length" class="similar-empty"><uni-icons type="shop" size="28" color="var(--brand-muted)"/><text>暂时没有合适的相似好物</text></view>
@@ -11,6 +11,9 @@
   </view>
 </template>
 <script setup>
+import { catalogPath } from '../web/department.mjs';
+const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+function browseMarket(){go(webPortal?catalogPath():'/pages/home/index');}
 import { ref,watch,onBeforeUnmount } from 'vue';
 import { auth,request,go } from '../lib/api';
 import { pageAccount } from '../lib/page-session.mjs';

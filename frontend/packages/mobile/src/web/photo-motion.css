@@ -70,10 +70,10 @@ html.campus-web .campus-film-noir::after {
   pointer-events: none;
 }
 @media (min-width: 1024px) {
-  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid) .goods-card.is-compact .goods-photo-wrap {
+  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid,.similar-grid) .goods-card.is-compact .goods-photo-wrap {
     background: #f6f5f2 !important;
   }
-  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid) .goods-card.is-compact .goods-photo-wrap > uni-image.goods-photo {
+  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid,.similar-grid) .goods-card.is-compact .goods-photo-wrap > uni-image.goods-photo {
     width: 84% !important;
     height: 84% !important;
     inset: 8% !important;

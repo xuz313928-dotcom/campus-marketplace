@@ -17,6 +17,7 @@ const interiorScenes = {
 };
 const openingScenes = {
   cover: '.market-window',
+  catalogPhoto: '.search-page .catalogue-picture',
   profileCover: '.space-cover',
   profileStill: '.space-still',
   strip: '.market-opening .showcase',
@@ -83,6 +84,8 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       const reveal = clamp(Math.min(entered, top + height) / Math.max(1, span));
       return { progress: clamp(entered / Math.max(1, span)), zoom: .8 + .2 * reveal };
     }
+    case 'catalogPhoto':
+      return {zoom:1.03 + .12 * exit, shift:16 * (travel - .5)};
     case 'profileCover': {
       const open = clamp(scrollY / Math.max(1, scrollY + top));
       const rim = clamp(exit * 2);
