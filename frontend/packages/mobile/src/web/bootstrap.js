@@ -23,6 +23,7 @@ import './editorial.css';
 import './reference-pages.css';
 import './business.css';
 import './photo-motion.css';
+import {installPageGlide} from './page-glide.mjs';
 import {installEditorialMotion} from './editorial-motion.mjs';
 export function mountWebShell(){
   if(document.getElementById('campus-desktop-shell'))return;
@@ -40,5 +41,6 @@ export function mountWebShell(){
   document.body.appendChild(host);
   createApp(DesktopShell).mount(host);
   installEditorialMotion(window);
+  installPageGlide(window);
   requestAnimationFrame(()=>requestAnimationFrame(resetScroll));
 }

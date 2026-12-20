@@ -65,8 +65,8 @@
       <section>
         <h2>逛集市</h2>
         <a v-for="link in webLinks.slice(0,3)" :key="link.path" :href="'#'+link.path" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)">{{link.label}}</a>
-        <a href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)">发布闲置</a>
-        <a href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')">助手与客服</a>
+        <a class="directory-action" href="#/pages/publish/index" @click.prevent="navigate('/pages/publish/index',true)"><ElIcon><Plus/></ElIcon>发布闲置</a>
+        <a class="directory-action" href="#/pages/assistant/index" @click.prevent="navigate('/pages/assistant/index')"><ElIcon><Service/></ElIcon>助手与客服</a>
       </section>
       <section v-if="navigationCategories.length" class="directory-categories">
         <h2>商品分类</h2>
@@ -101,6 +101,7 @@
   <LoginPrompt v-if="loginOpen" :redirect="loginTarget" :logo="media(sitePresentation.branding.logoUrl)" @close="loginOpen=false" @authenticated="onAuthenticated"/>
 </template>
 <script setup>
+import {editorialRoute} from './page-glide.mjs';
 import {motionKey,readPhotoSetting} from './photo-motion.mjs';
 import WebStartup from './WebStartup.vue';
 import {claimWebStartup,startupStateEvent} from './startup.mjs';
@@ -226,7 +227,13 @@ function syncRoute(event){
   route.value=webRoute(window.location.hash,pagesConfig.pages);currentTarget.value=webTarget(window.location.hash);
   if(route.value.path==='/pages/search/index'){const value=webSearchKeyword(getCurrentPages().at(-1));if(value!==null)keyword.value=value;}
   else if(route.value.path==='/pages/home/index')keyword.value='';
-  document.documentElement.dataset.webView=webPageLayout(route.value.path).kind;document.documentElement.dataset.webSection=section.value;document.documentElement.dataset.webLayout=layout.value;document.documentElement.dataset.webPage=route.value.path.split('/').slice(-2).join('-');applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title);unlock();
+  const root=document.documentElement;
+  root.dataset.webView=webPageLayout(route.value.path).kind;
+  root.dataset.webSection=section.value;
+  root.dataset.webLayout=layout.value;
+  root.dataset.webPage=route.value.path.split('/').slice(-2).join('-');
+  root.toggleAttribute('data-editorial-page',editorialRoute(root.dataset.webPage));
+  applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title);unlock();
   document.documentElement.dataset.webMobileDock=mobileDockVisible.value?'visible':'hidden';
   if(pageNavigation){searchOpen.value=false;mobileMenuOpen.value=false;window.scrollTo({left:0,top:0,behavior:'auto'});requestAnimationFrame(()=>focusContent());}
   if(pageNavigation)void loadSitePresentation().then(()=>applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title));

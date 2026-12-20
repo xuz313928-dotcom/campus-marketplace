@@ -3,7 +3,7 @@
 
 html.campus-web[data-photo-motion="on"] .market-window {
   transform-origin: 50% 0;
-  scale: var(--photo-width, 1) 1;
+  scale: var(--photo-width, 1);
 }
 html.campus-web[data-photo-motion="on"] .market-window img,
 html.campus-web[data-photo-motion="on"] .market-panels img,
@@ -35,11 +35,7 @@ html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
   html.campus-web[data-photo-motion="on"] .life-print > .scroll-image-surface {
     transform: translate3d(0, var(--photo-shift, 0%), 0);
   }
-  /* The Business reference eases scroll for one second. Retarget only the
-     picture frame from its current position, leaving native scrolling intact. */
-  html.campus-web[data-photo-motion="on"] .life-print[data-print-shown] > .scroll-image-surface {
-    transition: transform 1s var(--reference-expo-out, cubic-bezier(.19,1,.22,1));
-  }
+  /* The document already eases the wheel. The frame must track it exactly. */
   html.campus-web[data-photo-motion="on"] .life-print img {
     clip-path: inset(0 0 100% 0);
     transform: scale(1.2);

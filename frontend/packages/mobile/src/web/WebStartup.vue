@@ -1,6 +1,6 @@
 <template>
  <Teleport to="body">
-  <section ref="surface" class="web-startup has-started" :class="{'is-opening':opening,'is-dismissed':dismissed,'is-reduced':reduced}" :style="{'--startup-door-duration':revealMs+'ms'}" role="dialog" aria-modal="true" :aria-label="siteName+'开场'" tabindex="-1" @keydown.esc.prevent.stop="finish('skip')" @keydown.tab.prevent="focusSkip">
+  <section ref="surface" class="web-startup has-started" :class="{'is-opening':opening,'is-dismissed':dismissed,'is-reduced':reduced}" :style="{'--startup-door-duration':revealMs+'ms'}" role="dialog" aria-modal="true" :aria-label="siteName+'开场'" tabindex="-1" @wheel="leaveOnScroll" @keydown.esc.prevent.stop="finish('skip')" @keydown.tab.prevent="focusSkip">
    <component v-if="!reduced&&!filmFailed" :is="'video'" ref="film" class="web-startup-film" :src="startupFilm" autoplay muted :controls="false" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true" @error="filmFailed=true"/>
    <div v-for="side in ['top','bottom']" :key="side" class="web-startup-panel" :class="'web-startup-panel--'+side" aria-hidden="true" @animationend.self="side==='bottom'&&completeOpening()">
     <div class="web-startup-panel-scene"><img class="web-startup-split-logo" :src="logoFailed?'/static/branding/campus.svg':logo" alt="" @error="logoFailed=true"/></div>
@@ -17,8 +17,8 @@ defineProps({logo:{type:String,default:'/static/branding/campus.svg'},siteName:{
 const emit=defineEmits(['reveal','complete']);
 const film=shallowRef(null),surface=shallowRef(null),skip=shallowRef(null);
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const startupMs=3000;
-const revealMs=1300;
+const startupMs=window.innerWidth>=1024?2100:3000;
+const revealMs=window.innerWidth>=1024?1000:1300;
 const logoHoldMs=startupMs-revealMs;
 const opening=ref(false),dismissed=ref(false),logoFailed=ref(false),filmFailed=ref(false);
 let alive=true,leaving=false,deadline,exitTimer,previousOverflow='',previousFocus,background=[];
@@ -33,6 +33,12 @@ function finish(reason='skip'){
  if(!opening.value)exitTimer=setTimeout(()=>{if(alive)emit('complete',reason);},160);
 }
 
+function leaveOnScroll(event){
+ if(window.innerWidth<1024||event.ctrlKey||event.metaKey||event.shiftKey||event.deltaY<=0)return;
+ // Release the scroll lock before the first wheel event's native action.
+ document.body.style.overflow=previousOverflow;
+ emit('complete','skip');
+}
 function completeOpening(){if(alive&&opening.value)emit('complete','ended');}
 
 defineExpose({finish});

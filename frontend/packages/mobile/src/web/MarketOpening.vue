@@ -14,7 +14,7 @@
      <a href="#/pages/community/index" @click.prevent="go('/pages/community/index')"><span class="diagram-label"><span>校园<br/>动态</span></span></a>
      <a href="#/pages/messages/index" @click.prevent="emit('private','/pages/messages/index')"><span class="diagram-label"><span>消息<br/>预约</span></span></a>
     </nav>
-    <div class="impact-copy" v-scroll-reveal="{key:'market-impact-text'}">
+    <div class="impact-copy">
      <h2><span>Impact</span> 让闲置继续发光</h2>
      <p>从上学期的课本，到陪你骑过校园的单车。把用不上的好物留给需要它的同学，也在这里找到自己的下一件心头好。</p>
      <a href="#web-catalog" @click.prevent="emit('browse')">逛逛今日集市</a>
@@ -22,7 +22,7 @@
    </div>
    <slot/>
    <section v-if="categories.length" class="market-life" aria-label="分类探索">
-    <div class="life-copy" v-scroll-reveal="{key:'life-title'}">
+    <div class="life-copy">
      <h2>Campus Life</h2><h3>校园日常</h3>
      <p>挑一本想读的书，给宿舍添一盏灯，或为周末的球赛找一副球拍。</p>
     </div>
@@ -38,7 +38,7 @@
      <div class="scroll-image-surface"><img :src="photo" loading="lazy" alt=""/></div>
     </div>
    </section>
-   <nav v-if="scenes.length" class="market-panels" aria-label="探索专题" :style="{'--open-weight':Math.max(1,(scenes.length-1)*1.88)}" v-scroll-reveal="{key:'market-scenes'}">
+   <nav v-if="scenes.length" class="market-panels" aria-label="探索专题" @pointerleave="leavePanels" @focusout="blurPanel" :style="{'--open-weight':Math.max(1,(scenes.length-1)*1.88)}" v-scroll-reveal="{key:'market-scenes'}">
     <a v-for="(scene,i) in scenes" :key="scene.id" :href="'#'+target(scene)" :class="{'is-open':i===activePanel}"
      :aria-label="scene.overline||scene.title" @pointerenter="hoverPanel(i,$event)" @focus="focusPanel(i,$event)"
      @click.prevent="choosePanel(i,scene)">
@@ -69,8 +69,15 @@ const lifePhotos=computed(()=>{
  return [campus?props.art(campus):courtyard,friends,study];
 });
 const ready=ref(false);
-const chosen=ref(0);
-const activePanel=computed(()=>chosen.value<props.scenes.length?chosen.value:0);
+const chosen=ref(null);
+const desktop=()=>window.matchMedia('(min-width:1024px) and (hover:hover)').matches;
+function leavePanels(event){
+ if(event.pointerType==='mouse'&&desktop()&&!event.currentTarget.querySelector(':focus-visible'))chosen.value=null;
+}
+function blurPanel(event){
+ if(desktop()&&!event.currentTarget.contains(event.relatedTarget)&&!event.currentTarget.matches(':hover'))chosen.value=null;
+}
+const activePanel=computed(()=>chosen.value!=null&&chosen.value<props.scenes.length?chosen.value:desktop()?-1:0);
 function hoverPanel(index,event){
  if(event.pointerType==='mouse'&&window.matchMedia('(min-width:900px)').matches)chosen.value=index;
 }
@@ -78,7 +85,7 @@ function focusPanel(index,event){
  if(event.currentTarget.matches(':focus-visible'))chosen.value=index;
 }
 function choosePanel(index,scene){
- if(index!==activePanel.value){chosen.value=index;return;}
+ if(index!==activePanel.value&&!desktop()){chosen.value=index;return;}
  emit('campaign',scene);
 }
 function fallback(event){
