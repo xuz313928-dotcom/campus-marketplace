@@ -33,8 +33,8 @@ async function tradeViews(ctx,records){
  const ids=JSON.stringify(records.map(r=>r.id))
  const related=await all(ctx.db,`
   SELECT CAST(json_extract(c.body,'$.tradeId') AS INTEGER) trade_id,1 blocked,NULL kind,NULL state
-  FROM records c WHERE ${pendingCreditCase}
-   AND CAST(json_extract(c.body,'$.tradeId') AS INTEGER) IN (SELECT value FROM json_each(?))
+  FROM json_each(?) requested CROSS JOIN records c WHERE ${pendingCreditCase}
+   AND CAST(json_extract(c.body,'$.tradeId') AS INTEGER)=requested.value
   UNION ALL
   SELECT trade_id,0 blocked,kind,state FROM credit_events
    WHERE trade_id IN (SELECT value FROM json_each(?))`,[ids,ids])

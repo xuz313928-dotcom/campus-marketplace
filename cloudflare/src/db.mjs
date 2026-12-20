@@ -16,7 +16,26 @@ export const row=record=>record?{...parse(record.body),id:record.id,status:recor
 export async function get(db,kind,id){const result=await one(db,'SELECT * FROM records WHERE id=? AND kind=? AND deleted_at IS NULL',[id,kind]);if(!result)fail(404,'记录不存在或已删除');return result;}
 export function pageParams(params,defaultSize=20){const page=Math.max(0,Math.min(10000,parseInt(params.get('page')||'0')||0));const size=Math.max(1,Math.min(100,parseInt(params.get('size')||String(defaultSize))||defaultSize));return{page,size};}
 export const paged=(content,total,page=0,size=20)=>({content,totalElements:total,totalPages:Math.ceil(total/size),number:page,size,first:page===0,last:(page+1)*size>=total,numberOfElements:content.length,empty:content.length===0});
-export async function list(db,kind,params=new URLSearchParams(),where='',values=[],mapper=row){const{page,size}=pageParams(params);const filter='kind=? AND deleted_at IS NULL'+(where?' AND ('+where+')':'');const total=(await one(db,'SELECT COUNT(*) n FROM records WHERE '+filter,[kind,...values])).n;const records=await all(db,'SELECT * FROM records WHERE '+filter+' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',[kind,...values,size,page*size]);return paged(await Promise.all(records.map(mapper)),total,page,size);}
+// D1 executes the statements in one transaction and one round trip.
+export async function readBatch(db,statements){
+ const results=await db.batch(statements)
+ return results.map(result=>result.results)
+}
+
+export async function recordPage(db,filter,args,page,size,order='created_at DESC'){
+ const [counts,rows]=await readBatch(db,[
+  stmt(db,'SELECT COUNT(*) n FROM records WHERE '+filter,args),
+  stmt(db,'SELECT * FROM records WHERE '+filter+' ORDER BY '+order+',id DESC LIMIT ? OFFSET ?',[...args,size,page*size])
+ ])
+ return {total:counts[0].n,rows}
+}
+
+export async function list(db,kind,params=new URLSearchParams(),where='',values=[],mapper=row){
+ const {page,size}=pageParams(params)
+ const filter='kind=? AND deleted_at IS NULL'+(where?' AND ('+where+')':'')
+ const {total,rows}=await recordPage(db,filter,[kind,...values],page,size)
+ return paged(await Promise.all(rows.map(mapper)),total,page,size)
+}
 export function insertRecord(db,kind,body={},options={}){const time=now();return stmt(db,'INSERT INTO records(kind,owner_id,peer_id,goods_id,state,title,body,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',[kind,options.ownerId??null,options.peerId??null,options.goodsId??null,options.state||'ACTIVE',options.title??body.title??'',JSON.stringify(body),time,time]);}
 export async function create(db,kind,body={},options={}){const result=await insertRecord(db,kind,body,options).run();return get(db,kind,result.meta.last_row_id);}
 export function updateStatement(db,record,body,state=record.state,title=record.title){return stmt(db,'UPDATE records SET body=?,state=?,title=?,revision=revision+1,updated_at=? WHERE id=? AND kind=? AND revision=? AND deleted_at IS NULL',[JSON.stringify(body),state,title,now(),record.id,record.kind,record.revision]);}

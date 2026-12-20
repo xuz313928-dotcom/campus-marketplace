@@ -1,5 +1,6 @@
 import{integrationTrackingView}from'./integrations.mjs';
-import{all,one,run,stmt,get,list,row,create,insertRecord,update,updateStatement,softDelete,setting,saveSetting,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,audit,notify,now,later,chinaDate,dateInput,DAY,paged,pageParams}from'./db.mjs';
+import{overview,trend,categoryTotals}from'./statistics.mjs';
+import{readBatch,all,one,run,stmt,get,list,row,create,insertRecord,update,updateStatement,softDelete,setting,saveSetting,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,audit,notify,now,later,chinaDate,dateInput,DAY,paged,pageParams}from'./db.mjs';
 import{permissions,userInfo}from'./auth.mjs';
 import{categories,goodsDTO}from'./catalog.mjs';
 import{tradePage,tradeView,caseView,appealView,withCaseAppeals,reviewCaseEvidence,refundView,refundList}from'./commerce.mjs';
@@ -90,9 +91,11 @@ export async function adminRoutes(ctx){const{path,method,db,body,params}=ctx;if(
   const filters=['e.user_id=?'],args=[userId];
   addRegisterSearch(params,filters,args,['r.title','e.reason',"json_extract(r.body,'$.orderNo')"],['e.id','e.trade_id']);
   const from=' FROM credit_events e JOIN records r ON r.id=e.trade_id WHERE '+filters.join(' AND ');
-  const total=(await one(db,'SELECT COUNT(*) n'+from,args)).n;
-  const values=await all(db,'SELECT e.*,r.title,r.body trade_body'+from+' ORDER BY e.id DESC LIMIT ? OFFSET ?',[...args,size,page*size]);
-  return{account,events:paged(values.map(creditEventView),total,page,size)};
+  const [counts,values]=await readBatch(db,[
+   stmt(db,'SELECT COUNT(*) n'+from,args),
+   stmt(db,'SELECT e.*,r.title,r.body trade_body'+from+' ORDER BY e.id DESC LIMIT ? OFFSET ?',[...args,size,page*size])
+  ])
+  return{account,events:paged(values.map(creditEventView),counts[0].n,page,size)};
  }
  const tradeDetail=path.match(/^\/admin\/trades\/(MEETUP|ONLINE)\/(\d+)$/);if(tradeDetail&&method==='GET')return tradeView(ctx,await get(db,tradeDetail[1]==='MEETUP'?'meetup':'order',id(tradeDetail[2])));
  if(path==='/admin/meetups/cases'&&method==='GET')return recordList(ctx,'case');
@@ -107,9 +110,9 @@ export async function adminRoutes(ctx){const{path,method,db,body,params}=ctx;if(
  if(path==='/admin/payments'&&method==='GET')return adminOrderList(ctx,"json_extract(body,'$.paymentStarted')=1",'state',r=>adminPaymentDTO(ctx,r));
  const payment=path.match(/^\/admin\/payments\/([A-Za-z0-9_-]+)$/);if(payment&&method==='GET'){const record=await one(db,"SELECT * FROM records WHERE kind='order' AND json_extract(body,'$.orderNo')=?",[payment[1]]);if(!record)fail(404,'订单不存在');return{order:await tradeView(ctx,record),logs:(await all(db,"SELECT * FROM records WHERE kind='paymentLog' AND json_extract(body,'$.orderNo')=? ORDER BY id",[payment[1]])).map(row)};}
  if(path==='/admin/logistics'&&method==='GET')return adminOrderList(ctx,"json_extract(body,'$.trackingNumber') IS NOT NULL",adminLogisticsExpression,adminLogisticsDTO);
- if(path==='/admin/statistics/overview'&&method==='GET'){const midnight=chinaDate(now()).slice(0,10)+'T00:00:00+08:00',start=new Date(midnight).toISOString();const users=await one(db,'SELECT COUNT(*) total,SUM(CASE WHEN created_at>=? THEN 1 ELSE 0 END) today FROM users',[start]);const r=await one(db,"SELECT SUM(CASE WHEN kind='goods' THEN 1 ELSE 0 END) goods,SUM(CASE WHEN kind='goods' AND created_at>=? THEN 1 ELSE 0 END) todayGoods,SUM(CASE WHEN kind='order' THEN 1 ELSE 0 END) orders,SUM(CASE WHEN kind='order' AND created_at>=? THEN 1 ELSE 0 END) todayOrders,SUM(CASE WHEN kind='order' AND state='COMPLETED' THEN CAST(json_extract(body,'$.actualAmount') AS REAL) ELSE 0 END) revenue FROM records WHERE deleted_at IS NULL",[start,start]);return{totalUsers:users.total,todayNewUsers:users.today||0,totalGoods:r.goods||0,todayNewGoods:r.todayGoods||0,totalOrders:r.orders||0,todayNewOrders:r.todayOrders||0,totalRevenue:r.revenue||0};}
- if(path==='/admin/statistics/trend'&&method==='GET'){const days=Math.max(1,Math.min(30,Number(params.get('days'))||7)),dates=[];for(let i=days-1;i>=0;i--)dates.push(chinaDate(later(-i*DAY)).slice(0,10));const users=await all(db,"SELECT date(created_at,'+8 hours') day,COUNT(*) n FROM users WHERE created_at>=? GROUP BY day",[later(-days*DAY)]);const records=await all(db,"SELECT kind,date(created_at,'+8 hours') day,COUNT(*) n FROM records WHERE kind IN ('goods','order') AND deleted_at IS NULL AND created_at>=? GROUP BY kind,day",[later(-days*DAY)]);return{dates,userCounts:dates.map(d=>users.find(r=>r.day===d)?.n||0),goodsCounts:dates.map(d=>records.find(r=>r.day===d&&r.kind==='goods')?.n||0),orderCounts:dates.map(d=>records.find(r=>r.day===d&&r.kind==='order')?.n||0)};}
- if(path==='/admin/statistics/categories'&&method==='GET'){const records=await all(db,"SELECT c.title,COUNT(g.id) n FROM records c LEFT JOIN records g ON g.kind='goods' AND g.deleted_at IS NULL AND json_extract(g.body,'$.categoryId')=c.id WHERE c.kind='category' AND c.deleted_at IS NULL GROUP BY c.id,c.title");return Object.fromEntries(records.map(r=>[r.title,r.n]));}
+ if(path==='/admin/statistics/overview'&&method==='GET')return overview(db);
+ if(path==='/admin/statistics/trend'&&method==='GET')return trend(db,params);
+ if(path==='/admin/statistics/categories'&&method==='GET')return categoryTotals(db);
  return undefined;
 }
 async function resolveAppeal(ctx,appeal,approved,reason){

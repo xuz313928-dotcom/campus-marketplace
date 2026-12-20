@@ -14,6 +14,7 @@ const routes=[
  ['inventory','/admin/catalog/goods?page=1&size=20','admin'],
  ['trades','/admin/trades?type=ONLINE&page=1&size=20','admin'],
  ['appointments','/admin/trades?type=MEETUP&size=20','admin'],
+ ['categories','/admin/statistics/categories','admin'],
  ['overview','/admin/statistics/overview','admin'],
  ['trend','/admin/statistics/trend?days=14','admin'],
  ['users','/users?size=20','admin']
@@ -35,14 +36,20 @@ async function seed(f){
   db.prepare("INSERT INTO users(id,username,email,password_hash,roles,profile,created_at,updated_at) SELECT ?,?,?,password_hash,roles,profile,created_at,updated_at FROM users WHERE id=1").run(id,token,token+'@example.test')
   session.run(await hash(token),await hash(token+'-r'),id,expires,expires,stamp)
  }
- const goods={categoryId:13,price:18,images:[],stock:1,description:'书籍及校园闲置，图书馆见面',goodsType:'PHYSICAL',deliveryMethod:'SELF_PICKUP'}
+ const favorite=db.prepare("INSERT INTO relations(kind,user_id,target_id,created_at) VALUES('favorite',?,?,?)")
+ for(let i=0;i<16;i++)insert.run(8000+i,'category','ACTIVE','分类'+i,'{}',1,null,null,stamp,stamp)
+ for(let i=0;i<250;i++)insert.run(8500+i,'tag','ACTIVE','标签'+i,'{}',1,null,null,stamp,stamp)
+ const goods={tagIds:[8500],categoryId:13,price:18,images:[],stock:1,description:'书籍及校园闲置，图书馆见面',goodsType:'PHYSICAL',deliveryMethod:'SELF_PICKUP'}
  for(let i=0;i<3300;i++){
   const time=new Date(Date.now()-i*900000).toISOString()
+  goods.categoryId=i%2?13:8000+i%16
   insert.run(10000+i,'goods','APPROVED',(i%10?'教材':'手机')+i,JSON.stringify(goods),3,null,null,time,time)
+  for(let u=11;u<15;u++)favorite.run(u,10000+i,time)
  }
  for(let i=0;i<1000;i++){
   const time=new Date(Date.now()-i*900000).toISOString()
   insert.run(4000+i,'order','COMPLETED','订单'+i,JSON.stringify({orderNo:'LOAD-'+i,actualAmount:18,completedAt:time}),2,3,10000+i,time,time)
+  db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(2,3,'ORDER',?,'FULFILLMENT','SETTLED',?,?,'2026-12','隔离履约',?)").run(4000+i,time,time,time)
   if(i<300)insert.run(6000+i,'meetup','COMPLETED','预约'+i,JSON.stringify({actualAmount:18,completedAt:time}),2,3,11000+i,time,time)
   if(i<200)insert.run(7000+i,'dispute','ESCALATED','待处理'+i,JSON.stringify({tradeId:4000+i,tradeType:'ORDER'}),2,3,10000+i,time,time)
  }
@@ -79,6 +86,11 @@ async function serve(){
   const before=f.db.queryCount,r=await handle(idx)
   assert.equal(r.status,200,name+' '+r.message)
   if(r.data?.content)assert.equal(r.data.content.length,20,name)
+  if(name==='market'){
+   const item=r.data.content.find(row=>row.id>=10000)
+   assert.equal(item.favoriteCount,4)
+   assert.equal(item.tags[0].id,8500)
+  }
   if(name==='meetups')assert.equal(r.data.length,100)
   const queries=f.db.queryCount-before
   if(['orders','meetups','trades','appointments'].includes(name))assert.ok(queries<=6,name+' exceeded SQL budget: '+queries)

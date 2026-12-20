@@ -1,5 +1,5 @@
 import{canUseSandbox,meetupOnly}from'./evidence-origin.mjs';
-import{all,one,run,stmt,get,list,row,create,update,softDelete,setting,saveSetting,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,audit,now,DAY}from'./db.mjs';
+import{readBatch,recordPage,all,one,run,stmt,get,list,row,create,update,softDelete,setting,saveSetting,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,audit,now,DAY}from'./db.mjs';
 import{userInfo}from'./auth.mjs';
 export const defaultBrand={siteName:'校园集市',logoUrl:'/static/branding/campus.svg',faviconUrl:'/static/branding/campus.svg',version:0};
 export const safeMedia=value=>typeof value==='string'&&(/^(?:\/static\/|\/(?:api\/)?uploads\/)/.test(value)||/^https:\/\//.test(value));
@@ -7,11 +7,24 @@ export async function categories(ctx,admin=false){let records=await all(ctx.db,"
 export const visibleSeller=ctx=>meetupOnly(ctx)
  ?"owner_id IN (SELECT id FROM users WHERE status='ACTIVE' AND json_extract(profile,'$.qaCohort') IS NULL)"
  :"owner_id IN (SELECT id FROM users WHERE status='ACTIVE')";
-export async function goodsDTOs(ctx,records){if(!records.length)return[];
- // D1 permits 100 bound parameters; relation queries reserve one for the viewer.
- if(records.length>99){const values=[];for(let start=0;start<records.length;start+=99)values.push(...await goodsDTOs(ctx,records.slice(start,start+99)));return values;}const goodsIds=records.map(r=>r.id),owners=[...new Set(records.map(r=>r.owner_id))];const placeholders=values=>values.map(()=>'?').join(',');const [users,metadata,relations,stats]=await Promise.all([all(ctx.db,'SELECT * FROM users WHERE id IN ('+placeholders(owners)+')',owners),all(ctx.db,"SELECT * FROM records WHERE kind IN ('category','tag') AND deleted_at IS NULL"),all(ctx.db,"SELECT target_id,COUNT(*) n,MAX(CASE WHEN user_id=? THEN 1 ELSE 0 END) own FROM relations WHERE kind='favorite' AND target_id IN ("+placeholders(goodsIds)+') GROUP BY target_id',[ctx.user?.id||0,...goodsIds]),all(ctx.db,'SELECT * FROM record_stats WHERE record_id IN ('+placeholders(goodsIds)+')',goodsIds)]);const um=new Map(users.map(r=>[r.id,r])),meta=new Map(metadata.map(r=>[r.id,r])),rm=new Map(relations.map(r=>[r.target_id,r])),sm=new Map(stats.map(r=>[r.record_id,r]));return records.map(record=>{const b=parse(record.body),seller=userInfo(um.get(record.owner_id));return{...row(record),...pick(b,['description','price','condition','deliveryMethod','goodsType','virtualDeliveryMode','images','categoryId','originalPrice']),onlinePurchaseAvailable:canUseSandbox(ctx,parse(um.get(record.owner_id)?.profile).qaCohort),sellerId:record.owner_id,sellerUsername:seller?.username||'已注销用户',sellerAvatar:seller?.avatar||null,seller:seller?{...seller,email:null,phone:null}:null,categoryName:meta.get(b.categoryId)?.title||'',tags:(b.tagIds||[]).map(key=>meta.get(key)).filter(Boolean).map(r=>({...row(r),name:r.title})),coverImage:b.images?.[0]||'',viewCount:sm.get(record.id)?.views||0,favoriteCount:rm.get(record.id)?.n||0,isFavorited:!!rm.get(record.id)?.own,stock:record.state==='APPROVED'?1:0,soldCount:record.state==='SOLD'?1:0};});}
+export async function goodsDTOs(ctx,records){
+ if(!records.length)return []
+ const bodies=records.map(record=>parse(record.body))
+ const goodsIds=JSON.stringify(records.map(r=>r.id))
+ const owners=JSON.stringify([...new Set(records.map(r=>r.owner_id))])
+ const metadataIds=JSON.stringify([...new Set(bodies.flatMap(b=>[b.categoryId,...(b.tagIds||[])]).filter(id=>id!=null))])
+ // One parameter per ID set, including pages of 100 goods with multiple tags.
+ const {db}=ctx
+ const [users,metadata,relations,stats]=await readBatch(db,[
+  stmt(db,'SELECT id,username,roles,profile,status FROM users WHERE id IN (SELECT value FROM json_each(?))',[owners]),
+  stmt(db,"SELECT * FROM records WHERE kind IN ('category','tag') AND deleted_at IS NULL AND id IN (SELECT value FROM json_each(?))",[metadataIds]),
+  stmt(db,"SELECT target_id,COUNT(*) n,MAX(CASE WHEN user_id=? THEN 1 ELSE 0 END) own FROM relations WHERE kind='favorite' AND target_id IN (SELECT value FROM json_each(?)) GROUP BY target_id",[ctx.user?.id||0,goodsIds]),
+  stmt(db,'SELECT * FROM record_stats WHERE record_id IN (SELECT value FROM json_each(?))',[goodsIds])
+ ])
+ const um=new Map(users.map(r=>[r.id,r])),meta=new Map(metadata.map(r=>[r.id,r])),rm=new Map(relations.map(r=>[r.target_id,r])),sm=new Map(stats.map(r=>[r.record_id,r]));
+ return records.map((record,i)=>{const b=bodies[i],seller=userInfo(um.get(record.owner_id));return{...row(record),...pick(b,['description','price','condition','deliveryMethod','goodsType','virtualDeliveryMode','images','categoryId','originalPrice']),onlinePurchaseAvailable:canUseSandbox(ctx,parse(um.get(record.owner_id)?.profile).qaCohort),sellerId:record.owner_id,sellerUsername:seller?.username||'已注销用户',sellerAvatar:seller?.avatar||null,seller:seller?{...seller,email:null,phone:null}:null,categoryName:meta.get(b.categoryId)?.title||'',tags:(b.tagIds||[]).map(key=>meta.get(key)).filter(Boolean).map(r=>({...row(r),name:r.title})),coverImage:b.images?.[0]||'',viewCount:sm.get(record.id)?.views||0,favoriteCount:rm.get(record.id)?.n||0,isFavorited:!!rm.get(record.id)?.own,stock:record.state==='APPROVED'?1:0,soldCount:record.state==='SOLD'?1:0};});}
 export async function goodsDTO(ctx,record){return(await goodsDTOs(ctx,[record]))[0];}
-async function goodsList(ctx,own=false,admin=false){const q=ctx.params,conditions=[],values=[];if(own){conditions.push('owner_id=?');values.push(requireUser(ctx).id);}else if(!admin){conditions.push("state='APPROVED'",visibleSeller(ctx));}if((own||admin)&&q.get('status')){conditions.push('state=?');values.push(q.get('status'));}if(q.get('categoryId')){const tree=await categories(ctx,admin);const matching=[];function find(nodes,take=false){for(const n of nodes){const chosen=take||String(n.id)===q.get('categoryId');if(chosen)matching.push(n.id);find(n.children,chosen);}}find(tree);if(!matching.length)return{content:[],totalElements:0,totalPages:0,number:0,size:20,last:true,first:true};conditions.push("CAST(json_extract(body,'$.categoryId') AS INTEGER) IN ("+matching.map(()=>'?').join(',')+')');values.push(...matching);}
+async function goodsList(ctx,own=false,admin=false){const q=ctx.params,conditions=[],values=[];if(own){conditions.push('owner_id=?');values.push(requireUser(ctx).id);}else if(!admin){conditions.push("state='APPROVED'",visibleSeller(ctx));}if((own||admin)&&q.get('status')){conditions.push('state=?');values.push(q.get('status'));}if(q.get('categoryId')){const tree=await categories(ctx,admin);const matching=[];function find(nodes,take=false){for(const n of nodes){const chosen=take||String(n.id)===q.get('categoryId');if(chosen)matching.push(n.id);find(n.children,chosen);}}find(tree);if(!matching.length)return{content:[],totalElements:0,totalPages:0,number:0,size:20,last:true,first:true};conditions.push("CAST(json_extract(body,'$.categoryId') AS INTEGER) IN (SELECT value FROM json_each(?))");values.push(JSON.stringify(matching));}
  const keyword=(q.get('keyword')||'').normalize('NFKC').trim().slice(0,100);
  for(const[key,op]of[['minPrice','>='],['maxPrice','<=']])if(q.has(key)&&q.get(key)!==''){const price=Number(q.get(key));if(!Number.isFinite(price)||price<0)fail(400,'价格筛选格式不正确');conditions.push("CAST(json_extract(body,'$.price') AS REAL)"+op+'?');values.push(price);}
  const tags=q.getAll('tags').flatMap(v=>v.split(',')).filter(Boolean).slice(0,20);for(const tag of tags){conditions.push("EXISTS(SELECT 1 FROM json_each(json_extract(records.body,'$.tagIds')) WHERE CAST(value AS INTEGER)=?)");values.push(id(tag));}
@@ -37,8 +50,7 @@ async function goodsList(ctx,own=false,admin=false){const q=ctx.params,condition
   total=result[0].n
   rows=result.filter(r=>r.id!=null)
  }else{
-  total=(await one(ctx.db,'SELECT COUNT(*) n FROM records WHERE '+where,values)).n
-  rows=await all(ctx.db,'SELECT * FROM records WHERE '+where+' ORDER BY '+by+' '+direction+',id DESC LIMIT ? OFFSET ?',[...values,size,p*size])
+  ;({total,rows}=await recordPage(ctx.db,where,values,p,size,by+' '+direction))
  }
  return{content:await goodsDTOs(ctx,rows),totalElements:total,totalPages:Math.ceil(total/size),number:p,size,last:(p+1)*size>=total,first:p===0}
 }
