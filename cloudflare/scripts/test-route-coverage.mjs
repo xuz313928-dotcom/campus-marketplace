@@ -87,7 +87,15 @@ async function aftercare(){
   await buyer.getByRole('button',{name:'查看第 1 张商品图片'}).click()
   await buyer.locator('.photo-counter').filter({hasText:'1 / 2'}).waitFor()
   console.log('PASS gallery')
-  await buyer.goto(orderUrl)
+  let releaseOrder
+  const waiting=new Promise(resolve=>{releaseOrder=resolve})
+  await buyer.route('**/api/orders/LOCAL-ORDER',async route=>{await waiting;return route.fallback()},{times:1})
+  try{
+   await buyer.goto(orderUrl)
+   await buyer.locator('.purchase-page .state-panel-loading').waitFor()
+   assert.ok(await buyer.locator('.web-footer').evaluate(el=>el.getBoundingClientRect().top>=innerHeight-1),
+    'order details must reserve the viewport while loading')
+  }finally{releaseOrder()}
   await buyer.getByText('LOCAL-TRACK-001',{exact:true}).waitFor()
   await buyer.locator('.tracking-unavailable').filter({hasText:'可凭运单号'}).waitFor()
   await buyer.locator('.refund-toggle').click()

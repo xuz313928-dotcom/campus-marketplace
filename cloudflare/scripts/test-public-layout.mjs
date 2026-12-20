@@ -81,7 +81,16 @@ async function navigation(browser){
   await page.locator('.dept-hero').waitFor();
   await page.waitForFunction(()=>document.documentElement.dataset.webSection==='home');
   assert.equal(await page.locator('.campaign-hero').count(),0);
-  await page.locator('.web-nav-link').filter({hasText:'校园动态'}).click();
+  // A partially scrolled masthead must not move under the pointer on focus.
+  await page.evaluate(()=>window.scrollTo({top:60,behavior:'instant'}))
+  await page.waitForFunction(()=>scrollY===60&&document.documentElement.dataset.marketHeader==='full')
+  const community=page.locator('.web-nav-link').filter({hasText:'校园动态'})
+  await community.hover()
+  const beforePress=await community.boundingBox()
+  await page.mouse.down()
+  const pressed=await community.boundingBox()
+  await page.mouse.up()
+  assert.ok(Math.abs(pressed.y-beforePress.y)<1,'pressing a nav link must not move the masthead')
   await page.locator('.community-page').waitFor();
   await page.waitForFunction(()=>document.documentElement.dataset.webSection==='community');
   await page.locator('.web-nav-support').click();

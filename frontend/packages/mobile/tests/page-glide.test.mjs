@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {installPageGlide} from '../src/web/page-glide.mjs'
+import {editorialRoute,installPageGlide} from '../src/web/page-glide.mjs'
+
+test('独立滚动的会话保留原生输入，列表、详情和表单外层共享回滚导航',()=>{
+ for(const page of ['home-categories','mine-settings','mine-favorites','mine-publications','mine-history',
+  'search-image','knowledge-detail','orders-detail','reservations-detail','notifications-detail','notifications-index',
+  'refunds-index','credit-index','disputes-index','community-publish','publish-index'])assert.ok(editorialRoute(page),page)
+ for(const page of ['chat-index','support-index','assistant-index','auth-index'])assert.equal(editorialRoute(page),false)
+})
 
 function scene(){
  const handlers={},root={dataset:{webPage:'home-index',photoMotion:'on'},scrollHeight:3400}

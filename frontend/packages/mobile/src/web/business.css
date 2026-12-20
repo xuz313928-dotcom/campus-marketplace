@@ -333,13 +333,13 @@ html.campus-web[data-web-page] #web-category-menu{
   font-size:13px!important;font-weight:500!important;margin-block:0!important
  }
  html.campus-web[data-editorial-page] #campus-desktop-shell .web-account .el-avatar{width:22px;height:22px}
- html.campus-web[data-editorial-page][data-market-header=full] #campus-desktop-shell .web-header:not(:focus-within):not(:has([aria-expanded=true])){
+ html.campus-web[data-editorial-page][data-market-header=full] #campus-desktop-shell .web-header{
   position:absolute!important;translate:none;transition:none!important
  }
  html.campus-web[data-editorial-page]:is([data-market-header=away],[data-market-header=compact]) #campus-desktop-shell .web-header{
   --edge:20px;
   height:68px!important;min-height:68px!important;position:fixed!important;
-  display:grid!important;align-items:center;transition:translate .36s cubic-bezier(.22,1,.36,1)!important
+  display:grid!important;align-items:center;transition:translate .5s cubic-bezier(.165,.84,.44,1)!important
  }
  html.campus-web[data-editorial-page][data-market-header=away] #campus-desktop-shell .web-header:not(:has(:focus-visible)):not(:has([aria-expanded=true])){translate:0 -105%}
  html.campus-web[data-editorial-page]:is([data-market-header=away],[data-market-header=compact]) #campus-desktop-shell .web-header-main{
@@ -359,6 +359,9 @@ html.campus-web[data-web-page] #web-category-menu{
  html.campus-web[data-editorial-page] #campus-desktop-shell :is(.web-nav>a,.web-categories-trigger,#web-category-menu){pointer-events:auto}
  html.campus-web[data-editorial-page] #campus-desktop-shell .web-nav-wrap:has([aria-expanded=true]){pointer-events:auto}
  html.campus-web[data-editorial-page] #campus-desktop-shell .web-header:has(.web-search.is-open) .web-nav-wrap{visibility:hidden}
+ html.campus-web[data-editorial-page][data-market-header=compact] #campus-desktop-shell .web-header{
+  transition-duration:.75s!important
+ }
  .directory-grid{width:min(77.78vw,1320px);gap:6.66vw}
  .directory-grid .directory-action{
   display:flex;justify-content:space-between;flex-direction:row-reverse;

@@ -1,6 +1,12 @@
 // Desktop editorial routes only. Keep touch, precision scrolling, forms and
 // independently scrolling panes under the browser's own control.
-const pages=new Set(['home-index','community-index','community-detail','search-index','mine-index','goods-detail','goods-reviews','orders-index','messages-index','reservations-index'])
+const pages=new Set([
+ 'home-index','home-categories','search-index','search-image','goods-detail','goods-reviews',
+ 'community-index','community-detail','community-publish','publish-index','knowledge-detail',
+ 'mine-index','mine-settings','mine-publications','mine-history','mine-favorites',
+ 'orders-index','orders-detail','messages-index','reservations-index','reservations-detail',
+ 'notifications-index','notifications-detail','credit-index','refunds-index','disputes-index'
+])
 export const editorialRoute=page=>pages.has(page)
 export function installPageGlide(env){
  const {document:doc}=env,root=doc.documentElement

@@ -22,6 +22,8 @@ const openingScenes = {
   strip: '.market-opening .showcase',
   print: '.life-print',
   panel: '.market-panels > a',
+  // The desktop category and appointment grids use different wrappers than the feed.
+  tile: '.market-category-list .category-picture, .reservation-card .product-photo',
 };
 const scenes = {
   ...interiorScenes,
@@ -118,6 +120,7 @@ export function photoFrame(kind, top, height, viewport, narrow, scrollY) {
       return { inset, zoom: .8 + .2 * center };
     case 'thumb':
       return { zoom: .86 + .14 * clamp(entered / Math.min(viewport / 3, height * 1.5)) };
+    case 'tile':
     case 'profileStill':
     case 'card':
       return { inset, zoom: 1 + .22 * (1 - clamp(entered / Math.min(height, viewport * .46))) };

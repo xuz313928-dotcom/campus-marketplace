@@ -137,3 +137,73 @@ html.campus-web[data-photo-motion="on"] :is(.detail-photo, .notification-goods-p
 html.campus-web[data-photo-motion="on"] :is(uni-image.journal-order-image, uni-image.reviews-product-image, .post-goods > uni-image) {
   scale: var(--photo-zoom, 1);
 }
+
+/* Keep the footer below the fold during the first fetch, without stretching
+   the grid tracks or affecting nested loaders (e.g. paginated comments). */
+@media (min-width: 1024px) {
+  html.campus-web[data-editorial-page] body #app:is(:has(.state-panel-loading, .uni-async-loading), :not(:has(uni-page-body > *))) {
+    min-height: calc(100svh - var(--web-header-height, 130px)) !important;
+  }
+  /* A supplied brand mark is a placeholder, not a full-bleed product shot. */
+  html.campus-web #app .mine-product-cover .mine-product-image:has(> img[src$="/static/branding/campus.svg"]) > div {
+    background-size: min(25%, 78px) auto !important;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: var(--brand-canvas);
+  }
+  html.campus-web[data-editorial-page] #app .page :is(.category-picture, .product-photo, .journal-order-image) {
+    overflow: hidden;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  /* Keep controls stationary when changing roles, tabs or an article. */
+  html.campus-web[data-photo-motion=on] #app :is(
+    #personal-content > *, .journal-empty, .notification-article, .post-content,
+    .reading-page .document-chunk, .case-main .case-facts, .case-main .case-appeal,
+    .page > .state-panel-empty, .settings-section, .order-card, .reservation-detail .detail-card
+  ) {
+    animation: sheet-in .52s cubic-bezier(.165,.84,.44,1);
+  }
+  @keyframes sheet-in {
+    from { opacity: .35; translate: 0 10px }
+    to { opacity: 1; translate: 0 0 }
+  }
+  html.campus-web[data-photo-motion=on] #app .page :is(
+    .market-category-list .category-cutout, .reservation-card .product-photo > uni-image
+  ) {
+    scale: var(--photo-zoom, 1);
+  }
+  /* Reveal only the photograph. Keyboard focus and the caption stay visible. */
+  html.campus-web[data-photo-motion=on] #app .market-category-list .category-picture {
+    animation: category-in .78s cubic-bezier(.19,1,.22,1) backwards;
+  }
+  html.campus-web[data-photo-motion=on] #app .market-category:nth-child(4n+2) .category-picture { animation-delay: 50ms }
+  html.campus-web[data-photo-motion=on] #app .market-category:nth-child(4n+3) .category-picture { animation-delay: 100ms }
+  html.campus-web[data-photo-motion=on] #app .market-category:nth-child(4n) .category-picture { animation-delay: 150ms }
+  @keyframes category-in {
+    from { clip-path: inset(0 0 100% 0) }
+    to { clip-path: inset(0) }
+  }
+}
+@media (min-width: 1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  /* Match the reference News and Move Stories crops. The scroll scale belongs
+     to the outer frame and the pointer zoom to its photographic layer. */
+  html.campus-web[data-photo-motion=on] #app .page :is(
+    .journal-order-image > div, .product-photo > uni-image, .mine-product-image, .category-cutout
+  ) {
+    transition: transform .5s cubic-bezier(.165,.84,.44,1) !important;
+  }
+  html.campus-web[data-photo-motion=on] #app .page :is(
+    .journal-order:is(:hover,:focus-visible) .journal-order-image > div,
+    .product-main:is(:hover,:focus-visible) .product-photo > uni-image,
+    .mine-product:is(:hover,:focus-visible) .mine-product-image,
+    .market-category:is(:hover,:focus-visible) .category-cutout
+  ) {
+    transform: scale(1.2) !important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html.campus-web[data-editorial-page][data-market-header] #campus-desktop-shell .web-header {
+    transition: none !important;
+  }
+}
