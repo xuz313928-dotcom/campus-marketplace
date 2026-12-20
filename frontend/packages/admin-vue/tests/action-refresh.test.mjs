@@ -1,3 +1,4 @@
+import * as workspace from '../src/workspace.ts'
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ const source=ts.transpileModule(setup,{compilerOptions:{target:ts.ScriptTarget.E
 const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});return{promise,resolve};};
 function workbench(api,confirm=async()=>{}){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
-  const dependencies={resources:{},can:()=>true,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:String,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
+  const dependencies={...workspace,resources:{},can:()=>true,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:String,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
   const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {tab,rows,total,account,error,loading,drawer,detail,inspect,begin,form,action,actionBusy,submitAction,load,claim,logout};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};

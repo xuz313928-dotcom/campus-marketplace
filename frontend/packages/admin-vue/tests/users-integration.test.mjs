@@ -1,3 +1,4 @@
+import * as workspace from '../src/workspace.ts'
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,8 +11,8 @@ const source=ts.transpileModule(setup,{compilerOptions:{target:ts.ScriptTarget.E
 const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});return{promise,resolve};};
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
-  const dependencies={__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {searchRecords,resetSearch,initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const dependencies={...workspace,__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {accessReady,recentPages,reopen,changeListPage,searchRecords,resetSearch,initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -501,5 +502,42 @@ test('快速重复刷新只启动一次查询，切到其他页面后旧刷新�
   assert.equal(calls.length,1)
   p.navigate('refunds');waiting.resolve({content:[],totalElements:0})
   await Promise.all([a,b]);assert.equal(p.tab.value,'refunds')
+ }finally{p.close()}
+})
+
+test('跨模块返回恢复已提交的筛选和页码，重新读取数据且退出后不留记录',async()=>{
+ const b=navigationBrowser(),calls=[]
+ const p=workbench(async url=>{calls.push(url);return {content:[{id:calls.length}],totalElements:61}},undefined,b,()=>true,String,true)
+ try{
+  p.accessReady.value=true
+  p.navigate('users')
+  p.query.value='student';p.userStatus.value='ACTIVE';await p.searchUsers()
+  p.page.value=2;p.query.value='未提交'
+  p.navigate('dashboard')
+  assert.ok(!b.location.hash.includes('student'))
+  const entry=p.recentPages.value.find(e=>e.key==='users')
+  p.reopen(entry.key,entry.options)
+  await Promise.resolve()
+  assert.equal(p.page.value,2)
+  assert.equal(p.query.value,'student')
+  assert.equal(p.userStatus.value,'ACTIVE')
+  assert.match(calls.at(-1),/page=1.*keyword=student.*status=ACTIVE/)
+  assert.ok(!b.location.hash.includes('student'))
+  assert.equal(p.rows.value[0].id,calls.length)
+  p.switch()
+  assert.deepEqual(p.recentPages.value,[])
+ }finally{p.close()}
+})
+test('刷新撤销用户权限时释放列表和最近访问，并切换到可用功能',async()=>{
+ let users=true
+ const p=workbench(async()=>({content:[{id:2}],totalElements:1}),undefined,navigationBrowser(),k=>k==='system:order:view'||users&&k==='system:user:view',String,true)
+ try{
+  p.accessReady.value=true;p.navigate('users');p.navigate('refunds');p.navigate('users')
+  await Promise.resolve()
+  users=false;await p.initAccess()
+  assert.equal(p.tab.value,'trades')
+  assert.deepEqual(p.rows.value,[])
+  assert.equal(p.recentPages.value.some(e=>e.key==='users'),false)
+  p.navigate('users');assert.equal(p.tab.value,'trades')
  }finally{p.close()}
 })

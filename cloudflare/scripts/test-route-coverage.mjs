@@ -25,8 +25,8 @@ const notice=await create(db,'notification',{type:'GOODS',content:'商品消息'
 const doc=await create(db,'knowledge',{filename:'rules.txt',enabled:true,chunks:[{chunkNo:0,text:'阅读测试',pageNumber:null}]},{ownerId:admin.userInfo.id,title:'帮助资料',state:'READY'})
 const params={'orders/detail':'orderNo=LOCAL-ORDER','reservations/detail':'id='+meetup.id,'goods/detail':'id='+goodsId,'goods/reviews':'goodsId='+goodsId,'chat/index':'userId='+peerId+'&goodsId='+goodsId,'community/detail':'id='+post.id,'notifications/detail':'id='+notice.id,'knowledge/detail':'id='+doc.id}
 const paths=JSON.parse(await readFile(new URL('../../frontend/packages/mobile/src/pages.json',import.meta.url))).pages.map(x=>x.path.slice(6))
-const source=await readFile(new URL('../../frontend/packages/admin-vue/src/App.vue',import.meta.url),'utf8')
-const tabs=[...source.matchAll(/keys:\s*\[([^\]]+)\]/g)].flatMap(m=>m[1].split(',').map(k=>k.trim().replaceAll("'","")))
+const {pages}=await import('../../frontend/packages/admin-vue/src/pages.ts')
+const tabs=pages.map(page=>page.key)
 assert.ok(paths.includes('home/index')&&paths.includes('refunds/index')&&paths.length===new Set(paths).size)
 assert.ok(tabs.includes('dashboard')&&tabs.includes('refunds')&&tabs.length===new Set(tabs).size)
 const engine=process.argv.includes('--webkit')?webkit:firefox
@@ -244,12 +244,26 @@ async function adminLists(){
   await main.locator('.el-pagination .btn-next').click()
   await main.locator('.el-table').getByText('隔离标签0',{exact:true}).waitFor()
   assert.ok(await p.evaluate(()=>window.scrollY<5),'翻页应回到列表顶部')
+  const returnToTags=async()=>{
+   await p.locator('#admin-navigation').getByText('数据概览',{exact:true}).click()
+   await p.locator('.trend-metrics').waitFor()
+   await p.getByRole('button',{name:'最近访问'}).click()
+   await p.getByRole('navigation',{name:'最近访问的页面'}).getByRole('button',{name:/标签管理/}).click()
+  }
+  await returnToTags()
+  await main.locator('.el-table').getByText('隔离标签0',{exact:true}).waitFor()
   const filter=main.getByRole('textbox',{name:'搜索记录'})
   await filter.fill('隔离标签20')
   await filter.press('Enter')
   await main.locator('.el-table').getByText('隔离标签20',{exact:true}).waitFor()
   await main.locator('.el-pagination').waitFor({state:'detached'})
   assert.deepEqual(errors,[])
+  await returnToTags()
+  await main.locator('.el-table').getByText('隔离标签20',{exact:true}).waitFor()
+  assert.equal(await filter.inputValue(),'隔离标签20')
+  assert.equal(await main.locator('.el-pagination').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('PASS recent page, pagination, filters and re-fetch')
   console.log('PASS community filter, trade values, credit lookup, category detail, AI draft, paged tags')
  }finally{await p.close()}
 }
@@ -272,6 +286,8 @@ async function adminResponse(){
   }finally{release()}
   await p.locator('.page-actions button[aria-busy="false"]').waitFor()
   const search=p.getByRole('searchbox',{name:'查找管理功能'})
+  await p.keyboard.press('Control+k')
+  await p.locator('.nav-search input:focus').waitFor()
   await search.fill('用户管理')
   await search.press('ArrowDown')
   assert.equal(await p.locator('#admin-navigation button:focus').innerText(),'用户管理')
@@ -316,11 +332,10 @@ async function reservationWindowTest(){
 const failures=[]
 try{
  console.log('routes',paths.length,tabs.length)
- const subpages=['delivery-check','delivery-report','delivery-import','ai-configuration']
- const items=[...paths.map(p=>[p,false]),...paths.map(p=>[p,false,true]),...[...tabs,...subpages].map(p=>[p,true])]
+ const items=[...paths.map(p=>[p,false]),...paths.map(p=>[p,false,true]),...tabs.map(p=>[p,true])]
  await Promise.all(Array.from({length:3},async()=>{while(items.length)await check(...items.shift())}))
  assert.deepEqual(failures,[])
- console.log('PASS desktop',paths.length,'mobile',paths.length,'admin',tabs.length+subpages.length)
+ console.log('PASS desktop',paths.length,'mobile',paths.length,'admin',tabs.length)
  await adminResponse()
  await adminLists()
  await aftercare()

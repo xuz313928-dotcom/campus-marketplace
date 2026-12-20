@@ -9,14 +9,16 @@ import { api, sessionVersion, date, amount, label, tone, safeUrl, type Row } fro
 import { resources, resourceUrl, formPayload, displayLabels, opts, type Field, type Column } from './resources'
 import { can } from './access'
 import ProtectedImage from './ProtectedImage.vue'
-const props=defineProps<{resourceKey:string;revision:number}>()
+import type { OperationPosition } from './workspace'
+const props=defineProps<{resourceKey:string;revision:number;position?:OperationPosition;onPositionChange?:(value:OperationPosition)=>void}>()
 const config=computed(()=>resources[props.resourceKey]!)
 const summaryKeys:Record<string,string[]>={inventory:['title','price','stock','status','createdAt'],reviews:['content','rating','status','createdAt'],campuses:['name','code','status'],categories:['iconUrl','name','enabled','sortOrder'],tags:['name','enabled','usageCount'],roles:['name','description','userCount'],payments:['orderNo','goodsTitle','amount','status','paidAt'],logistics:['trackingNumber','logisticsCompany','status','updatedAt'],reports:['reason','reporterName','status','createdAt'],notifications:['title','type','status','createdAt'],logs:['operatorName','actionType','result','createdAt']}
 const listColumns=computed(()=>{const keys=summaryKeys[props.resourceKey];return keys?keys.map(key=>config.value.columns.find(column=>column.key===key)).filter((column):column is Column=>!!column):config.value.columns})
 const searchHints:Record<string,string>={categories:'搜索分类',campuses:'搜索校园名称、编码',roles:'搜索角色',tags:'搜索标签',inventory:'搜索商品',logs:'搜索操作日志',reports:'搜索举报记录',reviews:'搜索评价',payments:'搜索支付记录',notifications:'搜索通知',logistics:'搜索物流记录'}
-const filters=reactive<Row>({keyword:'',status:'',type:props.resourceKey==='reviews'?'MEETUP':''})
-const dateRange=ref<string[]>([])
-const applied=ref<Row>({...filters}),page=ref(1),rows=ref<Row[]>([]),total=ref(0),busy=ref(false),error=ref('')
+const filters=reactive<Row>({keyword:'',status:'',type:props.resourceKey==='reviews'?'MEETUP':'',...props.position?.filters})
+const dateRange=ref<string[]>(filters.startTime&&filters.endTime?[filters.startTime,filters.endTime]:[])
+const applied=ref<Row>({...filters}),page=ref(props.position?.page||1),rows=ref<Row[]>([]),total=ref(0),busy=ref(false),error=ref('')
+watch([applied,page],()=>props.onPositionChange?.({page:page.value,filters:{...applied.value}}),{flush:'sync'})
 let sequence=0,detailSequence=0,alive=true
 const version=()=>sessionVersion.value
 function current(v:number){return alive&&version()===v}
