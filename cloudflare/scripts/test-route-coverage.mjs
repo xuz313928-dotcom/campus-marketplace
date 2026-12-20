@@ -14,7 +14,8 @@ const ownerId=member.userInfo.id,peerId=seller.userInfo.id
 const images=[asset('campus-campaign-'),asset('campus-bicycle-')]
 const goods=await create(db,'goods',{description:'隔离测试商品',price:12,images,categoryId:1,stock:1,goodsType:'PHYSICAL',condition:'LIKE_NEW'},{ownerId:peerId,title:'校园单车',state:'APPROVED'})
 const goodsId=goods.id
-const trade={ownerId,peerId,goodsId,title:goods.title}
+const shipped=await create(db,'goods',{price:12,images,categoryId:1},{ownerId:peerId,title:'已发货单车',state:'APPROVED'})
+const trade={ownerId,peerId,goodsId:shipped.id,title:shipped.title}
 const stamp=new Date().toISOString()
 const order=await create(db,'order',{trackingNumber:'LOCAL-TRACK-001',company:'YUNDA',shippedAt:stamp,orderNo:'LOCAL-ORDER',actualAmount:12,deliveryMethod:'EXPRESS',paymentVerified:true,paidAt:stamp,goodsType:'PHYSICAL',pendingCaseCount:0},{...trade,state:'SHIPPED'})
 const reserved=await create(db,'goods',{price:12,images,categoryId:1},{ownerId:peerId,title:'预约单车',state:'APPROVED'})
@@ -31,8 +32,8 @@ assert.ok(tabs.includes('dashboard')&&tabs.includes('refunds')&&tabs.length===ne
 const engine=process.argv.includes('--webkit')?webkit:firefox
 const browser=await engine.launch({headless:true})
 console.log('Testing',engine.name(),browser.version(),origin)
-async function open(path,isAdmin,errors){
- const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'})
+async function open(path,isAdmin,errors,mobile=false){
+ const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},serviceWorkers:'block'})
  page.setDefaultTimeout(8000)
  page.on('pageerror',e=>errors.push(e.message.slice(0,150)))
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+new URL(r.url()).pathname)})
@@ -47,26 +48,33 @@ async function open(path,isAdmin,errors){
  },{admin:isAdmin?admin:null,member:!isAdmin&&path!=='auth/index'?member:null})
  return page
 }
-async function check(path,isAdmin){
- const errors=[],page=await open(path,isAdmin,errors)
+async function check(path,isAdmin,mobile=false){
+ const errors=[],page=await open(path,isAdmin,errors,mobile)
  try{
-  const dest=isAdmin?'/admin/#/'+path:'/#/pages/'+path+(params[path]?'?'+params[path]:'')
+  const dest=isAdmin?'/admin/#/'+path:(mobile?'/mobile/':'/')+'#/pages/'+path+(params[path]?'?'+params[path]:'')
   await page.goto(origin+dest,{waitUntil:'domcontentloaded'})
-  await page.waitForSelector(isAdmin?'main.content':path==='auth/index'?'.campus-login-dialog':'uni-page-body .page')
+  await page.waitForSelector(isAdmin?'main.content':!mobile&&path==='auth/index'?'.campus-login-dialog':'uni-page-body .page')
   await page.waitForLoadState('networkidle')
   const info=await page.evaluate(isAdmin=>{
    const main=document.querySelector(isAdmin?'main.content':'.campus-login-dialog,uni-page-body .page')
    return [location.hash,main?.innerText.trim().replace(/\s+/g,' ').slice(0,55),document.documentElement.scrollWidth-innerWidth,...[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.getAttribute('src')&&i.clientWidth).map(i=>i.getAttribute('src').slice(0,40)).slice(0,2)]
   },isAdmin)
   const [hash,content,overflow,...broken]=info
-  const expected=path==='auth/index'?'#/':path==='support/index'?'#/pages/assistant/index':dest.slice(dest.indexOf('#')).split('?')[0]
+  const expected=!mobile&&path==='auth/index'?'#/':path==='support/index'?'#/pages/assistant/index':dest.slice(dest.indexOf('#')).split('?')[0]
   assert.equal(hash.split('?')[0],expected,path)
   assert.ok(content&&!/加载失败|页面不存在|权限列表加载失败/.test(content),path+' '+content)
   assert.ok(overflow<=1,path+' overflow '+overflow)
+  if(!isAdmin&&path==='goods/detail'){
+   assert.equal(await page.locator('.purchase-action-button:visible').count(),0)
+   await page.getByRole('button',{name:'预约见面',exact:true}).click()
+   await page.locator('#reservation-form .reserve-submit-button').click()
+   await page.getByText('请填写见面地点、日期和时间',{exact:true}).waitFor()
+  }
+  if(!isAdmin&&path==='publish/index')assert.equal(await page.locator('#publish-type:visible').count(),0)
   if(isAdmin)assert.equal(await page.locator('main .el-pagination:visible').count(),0,path+' only one page')
   if(isAdmin&&path==='promotions')assert.match(await page.locator('main').innerText(),/顺序\s*\d+/)
   assert.deepEqual([...errors,...broken],[],path)
- }catch(error){failures.push([path,error.message.slice(0,350)])}finally{await page.close()}
+ }catch(error){failures.push([mobile?'mobile/'+path:path,error.message.slice(0,350)])}finally{await page.close()}
 }
 async function aftercare(){
  const errors=[],buyer=await open('orders/detail',false,errors),staff=await open('refunds',true,errors)
@@ -242,10 +250,10 @@ const failures=[]
 try{
  console.log('routes',paths.length,tabs.length)
  const subpages=['delivery-check','delivery-report','delivery-import','ai-configuration']
- const items=[...paths.map(p=>[p,false]),...[...tabs,...subpages].map(p=>[p,true])]
+ const items=[...paths.map(p=>[p,false]),...paths.map(p=>[p,false,true]),...[...tabs,...subpages].map(p=>[p,true])]
  await Promise.all(Array.from({length:3},async()=>{while(items.length)await check(...items.shift())}))
  assert.deepEqual(failures,[])
- console.log('PASS all storefront and admin routes')
+ console.log('PASS desktop',paths.length,'mobile',paths.length,'admin',tabs.length+subpages.length)
  await adminLists()
  await aftercare()
  await supportInbox()

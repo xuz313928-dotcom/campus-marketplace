@@ -62,3 +62,33 @@ test('无效封禁期限不能变成永久封禁，联合操作失败时商品�
  assert.equal((await f.api('/goods/64')).status,'OFFLINE')
  assert.equal((await f.api('/users/3')).status,'BANNED')
 })
+
+test('公开站普通用户只能预约，沙箱订单只允许同批受控买卖双方',async t=>{
+ const f=await fixture(t)
+ f.db.db.prepare(`UPDATE users SET roles='["USER"]' WHERE id=1`).run()
+ f.env.SANDBOX_AUDIENCE='CONTROLLED'
+ const read=async path=>(await f.request(path)).data
+ const reserve={goodsId:64,meetupTime:new Date(Date.now()+3600000).toISOString(),meetupPlace:'校园图书馆'}
+ assert.equal((await read('/payment/availability')).mode,'MEETUP_ONLY')
+ assert.equal((await read('/goods/64')).onlinePurchaseAvailable,false)
+ assert.equal((await f.request('/orders','POST',{goodsId:64})).status,403)
+ assert.equal(f.db.db.prepare('SELECT COUNT(*) n FROM trade_locks WHERE goods_id=64').get().n,0)
+ assert.equal((await f.request('/meetups','POST',reserve)).status,200)
+ const setCohort=(id,cohort)=>f.db.db.prepare("UPDATE users SET profile=json_set(profile,'$.qaCohort',?) WHERE id=?").run(cohort,id)
+ f.db.db.prepare("INSERT INTO records(id,kind,state,title,body,owner_id,created_at,updated_at) SELECT 801,kind,'APPROVED',title,body,owner_id,created_at,updated_at FROM records WHERE id=64").run()
+ f.db.db.prepare("INSERT INTO records(id,kind,state,title,body,owner_id,created_at,updated_at) SELECT 802,kind,'APPROVED',title,body,1,created_at,updated_at FROM records WHERE id=64").run()
+ setCohort(3,'group-a')
+ assert.equal((await f.request('/goods/801')).status,404)
+ assert.ok(!(await read('/goods/802/similar')).some(row=>row.id===801))
+ setCohort(3,null)
+ setCohort(1,'group-a')
+ assert.equal((await f.request('/orders','POST',{goodsId:801})).status,403)
+ assert.equal((await f.request('/meetups','POST',{...reserve,goodsId:801})).status,403)
+ setCohort(3,'group-b')
+ assert.equal((await f.request('/orders','POST',{goodsId:801})).status,403)
+ setCohort(3,'group-a')
+ assert.equal((await f.request('/orders','POST',{goodsId:801})).status,200)
+ setCohort(1,null)
+ const no=f.db.db.prepare("SELECT json_extract(body,'$.orderNo') no FROM records WHERE kind='order' AND goods_id=801 AND state='PENDING_PAYMENT'").get().no
+ assert.equal((await f.request('/orders/'+no+'/pay','POST',{})).status,403)
+})

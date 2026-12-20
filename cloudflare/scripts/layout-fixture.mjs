@@ -21,7 +21,7 @@ export async function layoutFixture({allowWrite=()=>false}={}){
   await create(db,'category',{enabled:true},{title,state:'ENABLED'})
  }
  await create(db,'banner',{placement:'HOME',imageUrl:asset('campus-campaign-'),videoUrl:asset('campus-market-mobile-'),linkUrl:'/pages/community/index'},{title:'校园生活',state:'ENABLED'})
- const env={DB:db,PUBLIC_ORIGIN:origin,ASSETS:{async fetch(request){
+ const env={DB:db,SANDBOX_AUDIENCE:'CONTROLLED',PUBLIC_ORIGIN:origin,ASSETS:{async fetch(request){
   const pathname=decodeURIComponent(new URL(request.url).pathname)
   const file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''))
   const relative=path.relative(root,file)

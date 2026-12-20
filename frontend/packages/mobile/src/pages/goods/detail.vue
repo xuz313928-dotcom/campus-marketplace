@@ -45,8 +45,8 @@
             <view v-if="!isOwner&&goods.status==='APPROVED'" class="goods-actions-inner">
               <button class="tool-button" :disabled="favoriteBusy||(!favorited&&goods.status!=='APPROVED')" :aria-label="favorited?'取消收藏':'收藏商品'" role="button" tabindex="0" @click="favorite" @keydown.enter.prevent="favorite" @keydown.space.prevent="favorite"><uni-icons :type="favorited?'heart-filled':'heart'" size="23" :color="favorited?'var(--brand-accent-ink)':'var(--brand-ink)'"/><text>{{favorited?'已收藏':'收藏'}}</text></button>
               <button class="tool-button" :disabled="!sellerId" role="button" tabindex="0" @click="contact" @keydown.enter.prevent="contact" @keydown.space.prevent="contact"><uni-icons type="chatbubble" size="23" color="var(--brand-ink)"/><text>聊一聊</text></button>
-              <button class="reserve-action-button" :disabled="busy||loading||!!error||!sellerId" role="button" tabindex="0" @click="openReserve" @keydown.enter.prevent="openReserve" @keydown.space.prevent="openReserve">预约见面</button>
-              <button class="purchase-action-button" :loading="busy&&!reserveOpen" :disabled="busy||loading||!!error||!sellerId" role="button" tabindex="0" @click="buy" @keydown.enter.prevent="buy" @keydown.space.prevent="buy"><text>立即购买</text></button>
+              <button class="reserve-action-button" :class="{'meetup-primary':goods.onlinePurchaseAvailable===false}" :disabled="busy||loading||!!error||!sellerId" role="button" tabindex="0" @click="openReserve" @keydown.enter.prevent="openReserve" @keydown.space.prevent="openReserve">预约见面</button>
+              <button v-if="goods.onlinePurchaseAvailable!==false" class="purchase-action-button" :loading="busy&&!reserveOpen" :disabled="busy||loading||!!error||!sellerId" role="button" tabindex="0" @click="buy" @keydown.enter.prevent="buy" @keydown.space.prevent="buy"><text>立即购买</text></button>
             </view>
             <view v-else-if="isOwner" class="goods-actions-secondary owner-actions"><button class="reserve-action-button" role="button" tabindex="0" @click="go('/pages/mine/publications')" @keydown.enter.prevent="go('/pages/mine/publications')" @keydown.space.prevent="go('/pages/mine/publications')">我的发布</button><button class="purchase-action-button" role="button" tabindex="0" @click="go('/pages/messages/index')" @keydown.enter.prevent="go('/pages/messages/index')" @keydown.space.prevent="go('/pages/messages/index')"><uni-icons type="chatbubble" size="18" color="var(--brand-ink)"/><text>查看买家消息</text></button></view>
             <view v-else class="goods-actions-secondary"><button class="tool-button" :disabled="favoriteBusy||!favorited" :aria-label="favorited?'取消收藏':'收藏商品'" role="button" tabindex="0" @click="favorite" @keydown.enter.prevent="favorite" @keydown.space.prevent="favorite"><uni-icons :type="favorited?'heart-filled':'heart'" size="23" :color="favorited?'var(--brand-accent-ink)':'var(--brand-ink)'"/><text>{{favorited?'已收藏':'收藏'}}</text></button><button class="reserve-action-button" :disabled="!sellerId" role="button" tabindex="0" @click="contact" @keydown.enter.prevent="contact" @keydown.space.prevent="contact"><uni-icons type="chatbubble" size="18" color="var(--brand-accent-ink)"/><text>聊一聊</text></button><button class="unavailable-action-button" role="button" tabindex="0" @click="scrollToSection('#goods-reviews')" @keydown.enter.space.prevent="scrollToSection('#goods-reviews')"><text>{{statusText(goods.status)}}</text><text class="purchase-price">查看交易评价</text></button></view>
@@ -144,7 +144,7 @@ function photoLoaded(url,event){
 }
 const detailRoot=ref(null);
 const conditionLabel=computed(()=>goodsConditionText(goods.value?.condition));
-const deliveryLabel=computed(()=>goodsDeliveryText(goods.value?.deliveryMethod));
+const deliveryLabel=computed(()=>goods.value?.onlinePurchaseAvailable===false?'当面交付':goodsDeliveryText(goods.value?.deliveryMethod));
 const virtualDeliveryHint=computed(()=>({DIGITAL_FILE:'卖家在订单内提供文件或领取方式，核验内容后确认收货。',SERVICE:'先在站内确认服务内容与完成标准，完成后在订单内确认。',ACCOUNT_ITEM:'先确认账号或道具的交接要求，完成交接后在订单内确认。'}[goods.value?.virtualDeliveryMode]||'在订单内核对卖家提供的交付内容，确认无误后收货。'));
 const sellerScore=computed(()=>{
   const score=sellerCredit.value?.bayesianScore??sellerCredit.value?.creditScore;
@@ -235,6 +235,7 @@ async function reserve(){
   finally{if(task.current())busy.value=false;}
 }
 async function buy(){
+  if(goods.value?.onlinePurchaseAvailable===false)return;
   if(!sellerId.value||isOwner.value||!requireAuth()||busy.value||loading.value||error.value||goods.value.status!=='APPROVED')return;
   const task=operation();busy.value=true;actionError.value='';
   try{
@@ -378,4 +379,5 @@ onBeforeUnmount(()=>{pageVisible.value=false;session.invalidate();loadVersion++;
 }
 @media(min-width:1024px){.detail-columns{gap:clamp(48px,5vw,72px)}}
 @media(hover:hover){.goods-page .purchase-action-button:hover{background:var(--brand-accent-ink)}.goods-page .owner-actions .purchase-action-button:hover{background:var(--brand-ink);opacity:.88}.goods-page .reserve-action-button:hover{background:var(--brand-fill)}.goods-page .market-link:hover{color:var(--brand-accent-ink)}}
+.goods-page .goods-actions-inner .meetup-primary{grid-column:3 / -1;background:var(--brand-accent-ink);color:var(--brand-paper)}
 </style>

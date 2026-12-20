@@ -32,7 +32,7 @@
           <uni-easyinput v-model="description" type="textarea" :maxlength="2000" :disabled="busy" :focus="focusedField==='description'" :error-message="invalidField==='description'" :cursor-spacing="18" placeholder="说说使用情况、瑕疵和配件，至少 10 个字" primary-color="var(--brand-accent)" @focus="focusInput('description')" @blur="blurField('description')" @keyboardheightchange="keyboardChanged" @input="clearFieldError('description')" />
           <view class="description-footer"><text v-if="invalidField==='description'" class="field-error" role="alert">{{error}}</text><text class="character-count">{{description.length}} / 2000</text></view>
         </view>
-        <view id="publish-type" class="form-field">
+        <view v-if="!meetupOnly" id="publish-type" class="form-field">
           <view class="field-heading"><text class="field-label">交易类型<text class="required-mark">*</text></text></view>
           <uni-data-checkbox selected-color="var(--brand-accent)" selected-text-color="var(--brand-paper)" v-model="goodsType" class="condition-options" mode="tag" :localdata="goodsTypeOptions" :disabled="busy" />
           <view v-if="goodsType==='VIRTUAL'" class="virtual-delivery-hint"><text class="virtual-hint-title">虚拟商品交付</text><text>卖家交付后由买家确认；7 天无异议自动收货。</text><uni-data-checkbox v-model="virtualDeliveryMode" class="condition-options" mode="tag" :localdata="virtualDeliveryModeOptions" :disabled="busy" /></view>
@@ -81,6 +81,14 @@ const tags=ref([]),tagIds=ref([]),tagsLoading=ref(false),tagsError=ref('');
 const uncertainPublish=ref(false),retryConfirming=ref(false),openingPublications=ref(false),publishedId=ref('');
 const editingId=ref(''),revision=ref(null),editError=ref(''),editLoading=ref(false);
 const originalDelivery=ref('BOTH');
+const meetupOnly=ref(true);
+async function loadPaymentMode(){
+  const version=sessionVersion;
+  try{
+    const mode=await request('/payment/availability');
+    if(version===sessionVersion)meetupOnly.value=mode?.mode==='MEETUP_ONLY';
+  }catch{if(version===sessionVersion)meetupOnly.value=true;}
+}
 onLoad(options=>{
   if(options?.edit===undefined)return;
   editingId.value=String(options.edit)||'invalid';
@@ -125,7 +133,7 @@ function selectCategory(event){categoryId.value=categories.value[Number(event.de
 let sessionVersion=0,focusRevision=0,navigationRevision=0,pageVisible=true;
 function resetDraft(){title.value='';description.value='';price.value='';images.value=[];categoryId.value='';condition.value='';goodsType.value='PHYSICAL';virtualDeliveryMode.value='SERVICE';tagIds.value=[];invalidField.value='';focusedField.value='';keyboardHeight.value=0;descriptionHelp.value=false;publishedId.value='';uncertainPublish.value=false;retryConfirming.value=false;openingPublications.value=false;focusRevision++;navigationRevision++;}
 watch([()=>auth.user?.id,()=>!!auth.accessToken],()=>{
-  sessionVersion++;resetDraft();revision.value=null;editError.value='';editLoading.value=false;error.value='';categoryError.value='';categories.value=[];
+  sessionVersion++;meetupOnly.value=true;resetDraft();revision.value=null;editError.value='';editLoading.value=false;error.value='';categoryError.value='';categories.value=[];
   busy.value=false;uploading.value=false;categoriesLoading.value=false;tags.value=[];tagsLoading.value=false;tagsError.value='';
 },{flush:'sync'});
 function resetEditing(){focusRevision++;focusedField.value='';keyboardHeight.value=0;}
@@ -240,7 +248,7 @@ async function loadTags(){
   }catch(e){if(version===sessionVersion)tagsError.value=e.message;}
   finally{if(version===sessionVersion)tagsLoading.value=false;}
 }
-onShow(()=>{pageVisible=true;resetEditing();navigationRevision++;openingPublications.value=false;if(publishedId.value){completePublish(publishedId.value);return;}if(auth.accessToken){loadCategories();if(editingId.value)void loadEdit().then(()=>{if(pageVisible&&revision.value!==null)loadTags();});else loadTags();}});
+onShow(()=>{pageVisible=true;resetEditing();navigationRevision++;openingPublications.value=false;if(publishedId.value){completePublish(publishedId.value);return;}if(auth.accessToken){void loadPaymentMode();loadCategories();if(editingId.value)void loadEdit().then(()=>{if(pageVisible&&revision.value!==null)loadTags();});else loadTags();}});
 onHide(()=>{pageVisible=false;resetEditing();navigationRevision++;openingPublications.value=false;});
 onUnload(()=>{pageVisible=false;resetEditing();sessionVersion++;navigationRevision++;openingPublications.value=false;retryConfirming.value=false;busy.value=false;uploading.value=false;categoriesLoading.value=false;tagsLoading.value=false;focusedField.value='';keyboardHeight.value=0;});
 </script>

@@ -14,6 +14,7 @@
     "run_worker_first": ["/api/*", "/admin/assets/*", "/mobile/assets/campus-market-mobile-*", "/assets/campus-market-mobile-*", "/assets/campus-startup-*"]
   },
   "vars": {
+    "SANDBOX_AUDIENCE": "CONTROLLED",
     "ALIPAY_NOTIFY_URL": "https://campus-marketplace-notify.pages.dev/api/payment/alipay/notify",
     "PUBLIC_ORIGIN": "https://campus-marketplace.campus-xuz313928.workers.dev"
   },
