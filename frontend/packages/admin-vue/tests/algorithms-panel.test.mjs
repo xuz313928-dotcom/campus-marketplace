@@ -10,7 +10,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return{p
 function panel(api,initialSection='risk'){
  const scope=effectScope(),version=ref(0),props=reactive({revision:0,initialSection}),downloads=[]
  const deps={location:{origin:'https://campus.example'},computed,ref,watch,onBeforeUnmount:()=>{},defineProps:()=>props,defineEmits:()=>()=>{},api,sessionVersion:version,date:String,ElMessage:{success:()=>{}},Blob:globalThis.Blob,URL:{createObjectURL:()=>{downloads.push(true);return 'blob:unit'},revokeObjectURL:()=>{}},document:{createElement:()=>({click:()=>{}})}}
- const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {activeId,sampleProgress,poolSize,poolTarget,modelSummary,intakeSummary,scenarioPassed,calibrationLabel,changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
+ const value=scope.run(()=>new Function(...Object.keys(deps),source+';return {page,changeReviewPage,activeId,sampleProgress,poolSize,poolTarget,modelSummary,intakeSummary,scenarioPassed,calibrationLabel,changeExposure,changingExposure,canChangeExposure,exposureLabel,controlled,controlledReport,controlledResult,canTrainControlled,trainControlled,linkModel,linkProof,linkProofBusy,linkProofError,loadLinkProof,load,rows,status,busy,error,review,save,selected,reviewOpen,label,reason,saving,train,training,result,report,reportHeading,loadErrors,modeName,snapshotScore,readiness,canTrain,reviewAllowed,canSave,reviewName,reviewState,reviewRestriction,goodsState,goodsUrl,snapshotFeatures,selectedFeatures,riskName,missingNames,section,exportData,exporting,evidenceRows,evidenceLoading,evidenceError,loadEvidence};')(...Object.values(deps)))
  return{...value,version,props,downloads,close:()=>scope.stop()}
 }
 const response=path=>path.endsWith('/status')?{mode:'RULE_ONLY',assistant:{configured:false},trainingReadiness:{available:true}}:path.includes('/assessments?')?{content:[],totalElements:0}:{rules:[]}
@@ -188,4 +188,18 @@ test('训练就绪不能冒充线上版本，进度封顶且不把未知目标�
   assert.equal(p.activeId.value,13)
   assert.match(p.modelSummary.value,/受控样本/)
  }finally{p.close()}
+})
+
+test('复核翻页只取新页，主动刷新仍同步状态',async()=>{
+ const calls=[]
+ const h=panel(async path=>{calls.push(path);return path.includes('/assessments?')?{content:[{id:calls.length}],totalElements:42}:response(path)})
+ try{
+  await tick()
+  h.page.value=2
+  await h.changeReviewPage()
+  assert.deepEqual(calls.slice(2),['/admin/algorithms/assessments?page=1&size=20'])
+  assert.equal(h.rows.value[0].id,3)
+  await h.load()
+  assert.equal(calls.filter(url=>url.endsWith('/status')).length,2)
+ }finally{h.close()}
 })

@@ -34,7 +34,7 @@
     <StatePanel v-else-if="!items.length" title="还没有预约记录" action-text="去集市看看" compact @action="go('/pages/home/index')" />
     <StatePanel v-else-if="!visibleItems.length" title="当前筛选下暂无预约" action-text="查看全部预约" compact @action="activeFilter='all'"/>
     <view v-else class="reservation-list">
-      <view v-for="item in visibleItems" :key="item.id" v-scroll-reveal="{key:'reservation:'+item.id,replay:true,stagger:true}" class="reservation-card">
+      <view v-for="item in renderedItems" :key="item.id" v-scroll-reveal="{key:'reservation:'+item.id,replay:true,stagger:true}" class="reservation-card">
         <button role="button" tabindex="0" class="reservation-main" :disabled="busyId===String(item.id)" @click="openDetail(item)" @keydown.enter.prevent="openDetail(item)">
           <view class="reservation-thumb"><image v-if="item.goodsCoverImage&&!failedImages[item.id]" :src="media(item.goodsCoverImage)" mode="aspectFill" lazy-load @error="failedImages[item.id]=true" /><view v-else><uni-icons type="shop" :size="22" color="var(--brand-muted)" /></view></view>
           <view class="reservation-copy">
@@ -57,6 +57,7 @@
       </view>
     </view>
     
+    <button v-if="renderedItems.length<visibleItems.length" :key="renderedItems.length" ref="moreButton" class="reservation-more" @click="more">查看更多预约</button>
   </view>
 </template>
 
@@ -67,7 +68,7 @@ import StatePanel from './StatePanel.vue';
 import StatusSelect from './StatusSelect.vue';
 import { auth, go, media, notify, query, request, statusText, time } from '../lib/api.js';
 import { reservationTone } from '../lib/reservation-ui.mjs';
-import { reservationActionLabel, reservationListNextStep, reservationNeedsAction, reservationPartyLabel, reservationPrice, filters, matchesReservationFilter } from '../lib/reservation-list.mjs';
+import { useReservationWindow, reservationActionLabel, reservationListNextStep, reservationNeedsAction, reservationPartyLabel, reservationPrice, filters, matchesReservationFilter } from '../lib/reservation-list.mjs';
 
 const props = defineProps({ active: Boolean, compact: Boolean });
 const roles = [{ value: '', label: '全部预约' }, { value: 'buyer', label: '我买入的' }, { value: 'seller', label: '我卖出的' }];
@@ -78,6 +79,7 @@ const role = ref(''), items = ref([]), loading = ref(false), loaded = ref(false)
 const failedImages = ref({}), busyId = ref('');
 let revision = 0;
 const visibleItems=computed(()=>items.value.filter(item=>matchesReservationFilter(item,activeFilter.value)));
+const {renderedItems,more,moreButton}=useReservationWindow(visibleItems,activeFilter,role);
 const filterCounts=computed(()=>Object.fromEntries(filters.map(filter=>[filter.value,items.value.filter(item=>matchesReservationFilter(item,filter.value)).length])));
 const actionCount = computed(() => items.value.filter(item => reservationNeedsAction(item)).length);
 const currentAccount = () => `${auth.user?.id || ''}:${auth.user?.campusId || ''}`;
@@ -135,4 +137,6 @@ onBeforeUnmount(() => { revision++; });
 .reservation-inbox-mobile .reservation-footer{padding-top:8px}
 .reservation-inbox-mobile .reservation-action{min-height:44px;padding:6px 9px;border-radius:8px;font-size:14px}
 .reservation-inbox-mobile .reservation-price text:last-child{font-size:16px}
+
+.reservation-more{margin:16px auto;padding:0 20px;min-height:42px;font-size:14px;background:var(--brand-paper);color:var(--brand-ink)}
 </style>

@@ -99,9 +99,18 @@ function riskName(row:Row){return row.resultAvailable===false?'历史核验结�
 function goodsState(row:Row){if(row.goodsAvailability==='DELETED')return '商品已删除';if(row.goodsAvailability==='NOT_FOUND')return '商品记录缺失';return ({SOLD:'已售出',LOCKED:'交易锁定',APPROVED:'在售',OFFLINE:'已下架',REJECTED:'已下架',PENDING:'历史待处理'} as Row)[row.goodsStatus]||(row.goodsAvailability==='OFFLINE'?'已下架':'商品状态未读取')}
 function goodsUrl(row:Row){return /^\d+$/.test(String(row.goodsId))&&Number(row.goodsId)>0&&!['DELETED','NOT_FOUND'].includes(row.goodsAvailability)?location.origin+'/#/pages/goods/detail?id='+encodeURIComponent(row.goodsId):''}
 function current(s:number,v:number){return alive&&s===sequence&&v===sessionVersion.value}
-async function load():Promise<void>{
+function changeReviewPage(){
+ return load(true)
+}
+async function load(pageOnly=false):Promise<void>{
+ const reuseStatus=pageOnly===true&&section.value==='risk'&&!loadErrors.value[0]&&!!status.value.mode
  const s=++sequence,v=sessionVersion.value;busy.value=true;loadErrors.value={}
- const requests: Array<[number,string]>=section.value==='rules'?[[2,'/admin/algorithms/knowledge']]:['model','links'].includes(section.value)?[[0,'/admin/algorithms/status']]:[[0,'/admin/algorithms/status'],[1,'/admin/algorithms/assessments?page='+(page.value-1)+'&size=20']]
+ const requests: Array<[number,string]>=[]
+ if(section.value==='rules') requests.push([2,'/admin/algorithms/knowledge'])
+ else {
+  if(!reuseStatus) requests.push([0,'/admin/algorithms/status'])
+  if(section.value==='risk') requests.push([1,'/admin/algorithms/assessments?page='+(page.value-1)+'&size=20'])
+ }
  const names=['算法状态','决策快照','平台规则']
  try{
   const data=await Promise.allSettled(requests.map(([,path])=>api(path)))
@@ -114,7 +123,7 @@ async function load():Promise<void>{
    if(index===2)knowledge.value=entry.value.rules||[]
   })
   const last=Math.max(1,Math.ceil(total.value/20))
-  if(section.value==='risk'&&!loadErrors.value[1]&&page.value>last){page.value=last;await load()}
+  if(section.value==='risk'&&!loadErrors.value[1]&&page.value>last){page.value=last;await load(true)}
  }finally{if(current(s,v))busy.value=false}
 }
 watch(()=>[props.revision,sessionVersion.value],(value,old)=>{
@@ -171,7 +180,7 @@ async function exportData(){
 <template>
 <div class="algorithm-workbench">
  <el-alert v-if="error&&!reviewOpen" type="error" :title="error" :closable="false" show-icon/>
- <div v-if="Object.keys(loadErrors).length" class="refresh-errors"><el-alert v-for="(message,key) in loadErrors" :key="key" type="warning" :title="message" :closable="false" show-icon/><el-button :loading="busy" @click="load">重新读取</el-button></div>
+ <div v-if="Object.keys(loadErrors).length" class="refresh-errors"><el-alert v-for="(message,key) in loadErrors" :key="key" type="warning" :title="message" :closable="false" show-icon/><el-button :loading="busy" @click="load()">重新读取</el-button></div>
  <el-card v-if="section==='risk'" shadow="never" class="review-page">
   <div class="section-heading review-heading"><div class="review-counts"><span>待人工复核 <strong>{{intake?.manualPending??status.pendingSnapshots??'—'}}</strong></span><span>有效商品 <strong>{{status.trainableSamples??'—'}}</strong></span></div><div class="compact-actions"><el-tag :type="runtimeKnown?'success':'info'">{{runtimeKnown?'核验服务已启用':'服务状态待确认'}}</el-tag><el-button v-if="Number(status.trainableSamples)>0" :loading="exporting" @click="exportData">导出复核结果</el-button></div></div>
   <div class="snapshot-list" v-loading="busy">
@@ -181,7 +190,7 @@ async function exportData(){
     <div class="snapshot-action"><el-button :type="row.canReview===true?'primary':'default'" :disabled="saving" @click="review(row)">{{row.canReview===true&&reviewState(row)==='PENDING'?'处理':'查看'}}</el-button></div>
    </article>
   </div>
-  <el-pagination v-if="total>20" :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev,pager,next" @current-change="load"/>
+  <el-pagination v-if="total>20" :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev,pager,next" :disabled="busy" @current-change="changeReviewPage"/>
  </el-card>
  <template v-else-if="section==='links'">
   <el-card v-if="linkModel" shadow="never" class="link-model-page">

@@ -2,7 +2,7 @@ import{integrationTrackingView}from'./integrations.mjs';
 import{all,one,run,stmt,get,list,row,create,insertRecord,update,updateStatement,softDelete,setting,saveSetting,parse,pick,text,id,fail,requireUser,requireAdmin,isAdmin,audit,notify,now,later,chinaDate,dateInput,DAY,paged,pageParams}from'./db.mjs';
 import{permissions,userInfo}from'./auth.mjs';
 import{categories,goodsDTO}from'./catalog.mjs';
-import{tradeView,caseView,appealView,withCaseAppeals,reviewCaseEvidence,refundView,refundList}from'./commerce.mjs';
+import{tradePage,tradeView,caseView,appealView,withCaseAppeals,reviewCaseEvidence,refundView,refundList}from'./commerce.mjs';
 import{creditAccount,rewardStatements,pendingCreditCount,pendingCreditCase,adverseCreditCase,creditEventView}from'./credit.mjs';
 async function ban(ctx,userId,days,reason,goods=null){if(!ctx.user.roles.includes('ADMIN')&&!ctx.user.permissions.includes('system:user:ban'))fail(403,'没有封禁用户的权限');const target=id(userId);if(target===ctx.user.id)fail(400,'不能封禁当前管理员');const user=await one(ctx.db,'SELECT * FROM users WHERE id=?',[target]);if(!user)fail(404,'用户不存在');if(parse(user.roles).includes('ADMIN'))fail(403,'请先核实管理员角色，不能在此直接封禁管理员');const amount=typeof days==='string'&&/^\d+$/.test(days)?Number(days):days;if(!Number.isInteger(amount)||amount<0||amount>3650)fail(400,'封禁天数应为 0–3650 天，0 表示长期限制');const changes=[stmt(ctx.db,"UPDATE users SET status='BANNED',banned_until=?,ban_reason=?,updated_at=? WHERE id=?",[amount?later(amount*DAY):null,reason,now(),target]),stmt(ctx.db,'DELETE FROM sessions WHERE user_id=?',[target])];
  if(goods)await update(ctx.db,goods,{...parse(goods.body),moderationReason:reason},'OFFLINE',goods.title,changes);
@@ -83,7 +83,7 @@ export async function adminRoutes(ctx){const{path,method,db,body,params}=ctx;if(
   const kind=params.get('type')==='ONLINE'?'order':'meetup',filters=[],values=[];
   if(params.get('status')){filters.push('state=?');values.push(params.get('status'));}
   addRegisterSearch(params,filters,values,['title',"json_extract(body,'$.orderNo')","json_extract(body,'$.tradeNo')"],['id','owner_id','peer_id']);
-  return list(db,kind,params,filters.join(' AND '),values,r=>tradeView(ctx,r,false));
+  return tradePage(ctx,kind,filters.join(' AND '),values);
  }
  if(path==='/admin/trades/credit'&&method==='GET'){
   const userId=id(params.get('userId')),account=await creditAccount(db,userId),{page,size}=pageParams(params);

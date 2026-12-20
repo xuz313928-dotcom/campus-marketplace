@@ -13,7 +13,7 @@
       <StatePanel v-else-if="!visibleItems.length&&loaded" :title="activeFilter==='all'?'还没有预约记录':'暂时没有'+currentFilterLabel+'的预约'"  :action-text="activeFilter!=='all'?'查看全部预约':roleIndex===2?'发布闲置':'去集市看看'" @action="emptyAction"/>
       <view v-if="navigationError" class="navigation-error" role="alert">{{navigationError}}</view>
       <view class="reservation-list">
-        <view v-for="item in visibleItems" :key="item.id" class="reservation-card" :class="{'is-closed':isClosed(item)}">
+        <view v-for="item in renderedItems" :key="item.id" class="reservation-card" :class="{'is-closed':isClosed(item)}">
           <view class="reservation-header">
             <view class="counterparty"><image v-if="item.counterpartyAvatar&&!failedAvatars[item.id]" class="party-avatar" :src="media(item.counterpartyAvatar)" mode="aspectFill" @error="failedAvatars[item.id]=true"/><view v-else class="party-avatar avatar-placeholder"><uni-icons type="person-filled" size="14" color="var(--brand-muted)"/></view><text class="party-name">{{item.counterpartyName||reservationPartyLabel(item)}}</text><text v-if="item.counterpartyName" class="party-role">{{reservationPartyLabel(item)}}</text></view>
             <text :class="['reservation-status','tone-'+reservationTone(item)]">{{item.statusLabel||statusText(item.status)}}</text>
@@ -29,6 +29,7 @@
           <view class="reservation-footer"><view v-if="reservationNeedsAction(item)" :class="['next-step','next-step-active']"><view class="step-dot"/><text>{{reservationListNextStep(item)}}</text></view><view class="card-actions"><button v-if="canContact(item)" class="contact-button" :disabled="navigating" @click="contact(item)"><uni-icons type="chatbubble" size="14" color="var(--brand-muted)"/><text>联系对方</text></button><button :class="['detail-button',reservationNeedsAction(item)&&'action-needed']" :disabled="navigating" @click="openReservation(item)">{{reservationActionLabel(item)}}</button></view></view>
         </view>
       </view>
+      <button v-if="renderedItems.length<visibleItems.length" :key="renderedItems.length" ref="moreButton" class="reservation-more" @click="more">查看更多预约</button>
     </template>
   </view>
 </template>
@@ -40,13 +41,14 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import StatePanel from '../../components/StatePanel.vue';
 import { auth, request, query, go, media, time, statusText } from '../../lib/api';
 import { reservationTone } from '../../lib/reservation-ui.mjs';
-import { filters, reservationListNextStep, matchesReservationFilter, reservationActionLabel, reservationNeedsAction, reservationPartyLabel, reservationPrice } from '../../lib/reservation-list.mjs';
+import { useReservationWindow, filters, reservationListNextStep, matchesReservationFilter, reservationActionLabel, reservationNeedsAction, reservationPartyLabel, reservationPrice } from '../../lib/reservation-list.mjs';
 import { pageAccount, createPageSession } from '../../lib/page-session.mjs';
 
 const roles=['','buyer','seller'],roleLabels=['全部预约','我买入的','我卖出的'];
 const roleIndex=ref(0),activeFilter=ref('all'),items=ref([]),loading=ref(false),loaded=ref(false),error=ref('');
 const expandedPlaces=ref({}),failedImages=ref({}),failedAvatars=ref({}),navigating=ref(false),navigationError=ref('');
 const visibleItems=computed(()=>items.value.filter(item=>matchesReservationFilter(item,activeFilter.value)));
+const {renderedItems,more,moreButton}=useReservationWindow(visibleItems,activeFilter,roleIndex);
 const filterCounts=computed(()=>Object.fromEntries(filters.map(filter=>[filter.value,items.value.filter(item=>matchesReservationFilter(item,filter.value)).length])));
 const currentFilterLabel=computed(()=>activeFilter.value==='all'?'预约':filters.find(filter=>filter.value===activeFilter.value)?.label||'预约');
 let loadVersion=0,visible=false;
@@ -105,4 +107,6 @@ onBeforeUnmount(()=>{visible=false;reset();});
 @media(min-width:768px){.meetups-page{padding:0 24px 34px}.reservation-controls{margin:0 -24px;border-radius:0;}.reservation-toolbar{padding:22px 26px 15px}.channel-title{font-size:16px;font-weight:600;}.role-tabs{margin-left:24px;max-width:360px}.status-tabs{max-width:560px;padding-left:19px;justify-content:flex-start}.meetups-page .status-tab{flex:0 0 98px;font-size:14px}.list-summary{min-height:48px}.reservation-card{padding:13px;border-radius:6px;margin-bottom:9px;}.product-photo{width:78px;height:78px;flex-basis:78px;border-radius:4px;}.goods-title{font-size:16px;line-height:23px}.meetups-page .product-main{gap:16px}.product-copy{position:relative;padding-right:165px}.amount-line{position:absolute;right:0;top:0;width:155px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding:0;margin:0}.amount{font-size:25px}.amount-label{font-size:14px}.meeting-details{margin-left:104px;margin-top:6px;padding-top:0;border-radius:4px;padding:9px 10px;background:var(--brand-canvas);}.meeting-row{font-size:14px}.meeting-label{width:58px}.reservation-footer{padding-top:0;margin-top:12px}.next-step{font-size:14px}.meetups-page .detail-button,.meetups-page .contact-button{min-height:36px;min-width:92px;font-size:14px}}
 @media(max-width:420px){.reservation-footer{align-items:flex-start;flex-direction:column;gap:7px}.card-actions{align-self:flex-end}.next-step{font-size:14px}.reservation-header{gap:7px}.party-role{display:none}}
 @media(max-width:360px){.meetups-page{padding-left:9px;padding-right:9px}.reservation-controls{margin:0 -9px;border-radius:0;}.reservation-toolbar{padding-left:14px;padding-right:14px}.channel-title{font-size:16px;font-weight:600;}.role-tabs{margin-left:12px;margin-right:12px}.reservation-card{padding:13px;border-radius:6px;margin-bottom:9px;}.product-photo{width:78px;height:78px;flex-basis:78px;border-radius:4px;}.goods-title{font-size:14px;line-height:20px}.product-tags{font-size:14px}.amount{font-size:21px}.meetups-page .product-main{min-height:80px;gap:10px}.list-summary{font-size:14px}.status-tabs{padding-left:7px;padding-right:7px}}
+
+.reservation-more{margin:16px auto;padding:0 20px;min-height:42px;font-size:14px;background:var(--brand-paper);color:var(--brand-ink)}
 </style>

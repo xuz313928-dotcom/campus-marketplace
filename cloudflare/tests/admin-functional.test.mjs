@@ -92,3 +92,41 @@ test('公开站普通用户只能预约，沙箱订单只允许同批受控买�
  const no=f.db.db.prepare("SELECT json_extract(body,'$.orderNo') no FROM records WHERE kind='order' AND goods_id=801 AND state='PENDING_PAYMENT'").get().no
  assert.equal((await f.request('/orders/'+no+'/pay','POST',{})).status,403)
 })
+
+test('交易列表批量读取信用状态，分页、争议和结算不串单',async t=>{
+ const f=await fixture(t),db=f.db.db
+ const time=new Date().toISOString()
+ const add=db.prepare('INSERT INTO records(id,kind,state,title,body,owner_id,peer_id,goods_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+ for(let i=0;i<100;i++){
+  add.run(1000+i,'goods','APPROVED','教材','{}',3,null,null,time,time)
+  add.run(2000+i,'meetup','COMPLETED','预约',JSON.stringify({completedAt:time}),2,3,1000+i,time,time)
+ }
+ add.run(3000,'case','PENDING','争议',JSON.stringify({tradeId:'2099',tradeType:'MEETUP'}),2,3,1099,time,time)
+ for(const [id,state] of [[2098,'SETTLED'],[2097,'REVOKED'],[2096,'PENDING']]){
+  db.prepare("INSERT INTO credit_events(user_id,opponent_id,trade_type,trade_id,kind,state,completed_at,mature_at,month,reason,created_at) VALUES(2,3,'MEETUP',?,'FULFILLMENT',?,?,?,'2026-12','批量核验',?)").run(id,state,time,time,time)
+ }
+ const before=f.db.queryCount
+ const page=await f.api('/admin/trades?type=MEETUP&size=100')
+ assert.ok(f.db.queryCount-before<=6,'列表不能按交易逐条查询')
+ const states=new Map(page.content.map(row=>[row.id,row.creditStatus]))
+ for(const [id,state] of [[2099,'BLOCKED'],[2098,'REWARDED'],[2097,'REVOKED'],[2096,'OBSERVING'],[2095,'LEGACY']]){
+  assert.equal(states.get(id),state)
+  assert.equal((await f.api('/admin/trades/MEETUP/'+id)).creditStatus,state)
+ }
+ assert.equal(page.totalElements,101)
+ assert.deepEqual((await f.api('/admin/trades?type=MEETUP&size=100&page=2')).content,[])
+})
+test('手机别名匹配兼顾描述、价格、分页及越界的总数',async t=>{
+ const f=await fixture(t)
+ f.db.db.prepare("INSERT INTO records(id,kind,state,title,body,owner_id,created_at,updated_at) SELECT 863,kind,'APPROVED',title,body,owner_id,created_at,updated_at FROM records WHERE id=63").run()
+ for(const [id,title,description] of [[863,'课本','一台 iPhOnE'],[64,'华为手机','毕业转让']]){
+  f.db.db.prepare("UPDATE records SET title=?,body=json_set(body,'$.description',?) WHERE id=?").run(title,description,id)
+ }
+ const url='/goods?keyword='+encodeURIComponent('手机')+'&sortBy=price&sortDirection=ASC&size=1'
+ const page=await f.api(url)
+ assert.equal(page.totalElements,2)
+ assert.equal(page.content[0].id,863)
+ assert.equal((await f.api(url+'&page=1')).content[0].id,64)
+ assert.equal((await f.api(url+'&page=3')).totalElements,2)
+ assert.equal((await f.api(url+'&maxPrice=103')).totalElements,1)
+})

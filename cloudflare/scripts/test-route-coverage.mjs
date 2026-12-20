@@ -290,6 +290,29 @@ async function adminResponse(){
   console.log('PASS admin deep link, trend-only reload and metric shortcut')
  }finally{await p.close()}
 }
+async function reservationWindowTest(){
+ for(let i=0;i<40;i++){
+  const item=await create(db,'goods',{price:12,images,categoryId:1},{ownerId:peerId,title:'预约读物'+i,state:'APPROVED'})
+  await create(db,'meetup',{tradeNo:'LOCAL-LIST-'+i,appointmentTime:stamp,meetupLocation:'图书馆',actualAmount:12,events:[]},{ownerId,peerId,goodsId:item.id,title:item.title,state:'AWAITING_MEETUP'})
+ }
+ for(const [path,mobile] of [['reservations/index',false],['messages/index?section=reservations',true]]){
+  const errors=[],p=await open(path,false,errors,mobile)
+  try{
+   await p.goto(origin+(mobile?'/mobile/':'/')+'#/pages/'+path,{waitUntil:'networkidle'})
+   const cards=p.locator('.reservation-card'),more=p.locator('.reservation-more')
+   await cards.first().waitFor()
+   assert.equal(await cards.count(),16)
+   for(const n of [32,41]){
+    await more.scrollIntoViewIfNeeded()
+    await cards.nth(n-1).waitFor({state:'attached'})
+    assert.equal(await cards.count(),n)
+   }
+   assert.equal(await more.count(),0)
+   assert.deepEqual(errors,[])
+   console.log('PASS',path,'16 / 32 / 41')
+  }finally{await p.close()}
+ }
+}
 const failures=[]
 try{
  console.log('routes',paths.length,tabs.length)
@@ -302,4 +325,5 @@ try{
  await adminLists()
  await aftercare()
  await supportInbox()
+ await reservationWindowTest()
 }finally{await browser.close();fixture.close()}

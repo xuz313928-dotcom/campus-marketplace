@@ -1,3 +1,4 @@
+import {computed,ref,watch} from 'vue';
 import { isFinishedReservation, reservationNextStep } from './reservation-ui.mjs';
 
 export const filters = [
@@ -77,4 +78,23 @@ export function reservationPrice(item) {
   if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim())) return null;
   const price = Number(value);
   return Number.isFinite(price) && price >= 0 && price <= Number.MAX_SAFE_INTEGER ? price.toFixed(2) : null;
+}
+// Keep counts and filtering on the complete response. Mount cards only near the viewport.
+export function useReservationWindow(visibleItems,activeFilter,role) {
+  const batch=16, limit=ref(batch), moreButton=ref(null);
+  const renderedItems=computed(()=>visibleItems.value.slice(0,limit.value));
+  const more=()=>{limit.value+=batch;};
+  watch([activeFilter,role,()=>visibleItems.value.length===0],()=>{limit.value=batch;},{flush:'sync'});
+  watch(moreButton,(button,_,cleanup)=>{
+    if(!button||typeof IntersectionObserver==='undefined')return;
+    const target=button.$el||button;
+    const observer=new IntersectionObserver(entries=>{
+      if(moreButton.value!==button||!entries.some(entry=>entry.isIntersecting))return;
+      observer.disconnect();
+      more();
+    },{rootMargin:'320px'});
+    observer.observe(target);
+    cleanup(()=>observer.disconnect());
+  },{flush:'post'});
+  return {renderedItems,more,moreButton};
 }

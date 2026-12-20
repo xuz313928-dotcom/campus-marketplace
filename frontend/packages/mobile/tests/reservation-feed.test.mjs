@@ -12,7 +12,7 @@ const row=(id,extra={})=>({id:String(id),status:'PENDING_SELLER',viewerRole:'BUY
 function page(request=async()=>[]){
  const auth=vue.reactive({accessToken:'token-a',user:{id:1,campusId:1}}),hooks={},calls=[],routes=[],scope=vue.effectScope();
  const deps={ref:vue.ref,computed:vue.computed,watch:vue.watch,...display,...list,pageAccount,createPageSession,auth,query:params=>'?'+new URLSearchParams(Object.entries(params).filter(([,value])=>value!=='')).toString(),request:async(path,...args)=>{calls.push(path);return request(path,...args);},go:path=>routes.push({url:path}),media:value=>value,time:value=>value||'待定',statusText:value=>value,onShow:fn=>hooks.show=fn,onHide:fn=>hooks.hide=fn,onBeforeUnmount:fn=>hooks.unmount=fn,uni:{navigateTo:options=>routes.push(options)}};
- const state=scope.run(()=>new Function(...Object.keys(deps),source+';return {items,visibleItems,roleIndex,activeFilter,filterCounts,loading,loaded,error,load,changeRole,changeFilter,openReservation,contact,canContact,navigating,navigationError,expandedPlaces,togglePlace,failedImages,failedAvatars};')(...Object.values(deps)));
+ const state=scope.run(()=>new Function(...Object.keys(deps),source+';return {items,visibleItems,renderedItems,more,roleIndex,activeFilter,filterCounts,loading,loaded,error,load,changeRole,changeFilter,openReservation,contact,canContact,navigating,navigationError,expandedPlaces,togglePlace,failedImages,failedAvatars};')(...Object.values(deps)));
  return {...state,auth,hooks,calls,routes,close:()=>{hooks.unmount();scope.stop();}};
 }
 test('按完整真实数组筛选预约和计数，不请求假状态分页',async()=>{
@@ -47,4 +47,19 @@ test('联系对方使用服务端真实身份与商品，上下文安全编码�
 });
 test('缺失、非法或本人身份不可联系，地点展开不触发跳转',async()=>{
  const h=page(async()=>[row(1,{meetupPlace:'完整地点文字'})]);try{await h.hooks.show();const item=h.items.value[0];for(const counterpartyId of [null,0,'','2&x=1',1]){h.contact({...item,counterpartyId});}assert.equal(h.routes.length,0);h.togglePlace(item);assert.equal(h.expandedPlaces.value['1'],true);assert.equal(h.routes.length,0);h.togglePlace(item);assert.equal(h.expandedPlaces.value['1'],false);}finally{h.close();}
+});
+
+test('预约长列表分批展示，切换筛选恢复首批并保留完整计数',async()=>{
+ const h=page(async()=>Array.from({length:100},(_,i)=>row(i+1)));
+ try{
+  await h.hooks.show();
+  assert.equal(h.filterCounts.value.all,100);
+  assert.equal(h.renderedItems.value.length,16);
+  h.more();assert.equal(h.renderedItems.value.length,32);
+  h.activeFilter.value='action';h.activeFilter.value='all';
+  assert.equal(h.renderedItems.value.length,16);
+  for(let i=0;i<6;i++)h.more();
+  assert.deepEqual(h.renderedItems.value,h.visibleItems.value);
+  assert.equal(h.calls.length,1);
+ }finally{h.close();}
 });

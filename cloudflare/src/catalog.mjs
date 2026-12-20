@@ -12,10 +12,36 @@ export async function goodsDTOs(ctx,records){if(!records.length)return[];
  if(records.length>99){const values=[];for(let start=0;start<records.length;start+=99)values.push(...await goodsDTOs(ctx,records.slice(start,start+99)));return values;}const goodsIds=records.map(r=>r.id),owners=[...new Set(records.map(r=>r.owner_id))];const placeholders=values=>values.map(()=>'?').join(',');const [users,metadata,relations,stats]=await Promise.all([all(ctx.db,'SELECT * FROM users WHERE id IN ('+placeholders(owners)+')',owners),all(ctx.db,"SELECT * FROM records WHERE kind IN ('category','tag') AND deleted_at IS NULL"),all(ctx.db,"SELECT target_id,COUNT(*) n,MAX(CASE WHEN user_id=? THEN 1 ELSE 0 END) own FROM relations WHERE kind='favorite' AND target_id IN ("+placeholders(goodsIds)+') GROUP BY target_id',[ctx.user?.id||0,...goodsIds]),all(ctx.db,'SELECT * FROM record_stats WHERE record_id IN ('+placeholders(goodsIds)+')',goodsIds)]);const um=new Map(users.map(r=>[r.id,r])),meta=new Map(metadata.map(r=>[r.id,r])),rm=new Map(relations.map(r=>[r.target_id,r])),sm=new Map(stats.map(r=>[r.record_id,r]));return records.map(record=>{const b=parse(record.body),seller=userInfo(um.get(record.owner_id));return{...row(record),...pick(b,['description','price','condition','deliveryMethod','goodsType','virtualDeliveryMode','images','categoryId','originalPrice']),onlinePurchaseAvailable:canUseSandbox(ctx,parse(um.get(record.owner_id)?.profile).qaCohort),sellerId:record.owner_id,sellerUsername:seller?.username||'已注销用户',sellerAvatar:seller?.avatar||null,seller:seller?{...seller,email:null,phone:null}:null,categoryName:meta.get(b.categoryId)?.title||'',tags:(b.tagIds||[]).map(key=>meta.get(key)).filter(Boolean).map(r=>({...row(r),name:r.title})),coverImage:b.images?.[0]||'',viewCount:sm.get(record.id)?.views||0,favoriteCount:rm.get(record.id)?.n||0,isFavorited:!!rm.get(record.id)?.own,stock:record.state==='APPROVED'?1:0,soldCount:record.state==='SOLD'?1:0};});}
 export async function goodsDTO(ctx,record){return(await goodsDTOs(ctx,[record]))[0];}
 async function goodsList(ctx,own=false,admin=false){const q=ctx.params,conditions=[],values=[];if(own){conditions.push('owner_id=?');values.push(requireUser(ctx).id);}else if(!admin){conditions.push("state='APPROVED'",visibleSeller(ctx));}if((own||admin)&&q.get('status')){conditions.push('state=?');values.push(q.get('status'));}if(q.get('categoryId')){const tree=await categories(ctx,admin);const matching=[];function find(nodes,take=false){for(const n of nodes){const chosen=take||String(n.id)===q.get('categoryId');if(chosen)matching.push(n.id);find(n.children,chosen);}}find(tree);if(!matching.length)return{content:[],totalElements:0,totalPages:0,number:0,size:20,last:true,first:true};conditions.push("CAST(json_extract(body,'$.categoryId') AS INTEGER) IN ("+matching.map(()=>'?').join(',')+')');values.push(...matching);}
- const keyword=(q.get('keyword')||'').normalize('NFKC').trim().slice(0,100);if(keyword){const terms=[keyword,...(keyword==='手机'?['iPhone','华为','小米','Redmi','OPPO','vivo','荣耀']:[])];conditions.push('('+terms.map(()=>"(instr(lower(title),lower(?))>0 OR instr(lower(json_extract(body,'$.description')),lower(?))>0)").join(' OR ')+')');for(const term of terms)values.push(term,term);}
+ const keyword=(q.get('keyword')||'').normalize('NFKC').trim().slice(0,100);
  for(const[key,op]of[['minPrice','>='],['maxPrice','<=']])if(q.has(key)&&q.get(key)!==''){const price=Number(q.get(key));if(!Number.isFinite(price)||price<0)fail(400,'价格筛选格式不正确');conditions.push("CAST(json_extract(body,'$.price') AS REAL)"+op+'?');values.push(price);}
  const tags=q.getAll('tags').flatMap(v=>v.split(',')).filter(Boolean).slice(0,20);for(const tag of tags){conditions.push("EXISTS(SELECT 1 FROM json_each(json_extract(records.body,'$.tagIds')) WHERE CAST(value AS INTEGER)=?)");values.push(id(tag));}
- const p=Math.max(0,parseInt(q.get('page')||'0')||0),size=Math.max(1,Math.min(100,parseInt(q.get('size')||'20')||20));const where="kind='goods' AND deleted_at IS NULL"+(conditions.length?' AND '+conditions.join(' AND '):'');const total=(await one(ctx.db,'SELECT COUNT(*) n FROM records WHERE '+where,values)).n;const by=q.get('sortBy')==='price'?"CAST(json_extract(body,'$.price') AS REAL)":'created_at';const direction=q.get('sortDirection')==='ASC'?'ASC':'DESC';const rows=await all(ctx.db,'SELECT * FROM records WHERE '+where+' ORDER BY '+by+' '+direction+',id DESC LIMIT ? OFFSET ?',[...values,size,p*size]);return{content:await goodsDTOs(ctx,rows),totalElements:total,totalPages:Math.ceil(total/size),number:p,size,last:(p+1)*size>=total,first:p===0};}
+ const p=Math.max(0,parseInt(q.get('page')||'0')||0),size=Math.max(1,Math.min(100,parseInt(q.get('size')||'20')||20))
+ const where="kind='goods' AND deleted_at IS NULL"+(conditions.length?' AND '+conditions.join(' AND '):'')
+ const by=q.get('sortBy')==='price'?"CAST(json_extract(body,'$.price') AS REAL)":'created_at'
+ const direction=q.get('sortDirection')==='ASC'?'ASC':'DESC'
+ let total,rows
+ if(keyword){
+  const terms=keyword==='手机'?['手机','iPhone','华为','小米','Redmi','OPPO','vivo','荣耀']:[keyword]
+  const matches=terms.map(()=>'(instr(t,lower(?))>0 OR instr(d,lower(?))>0)').join(' OR ')
+  // Parse descriptions once for aliases. Sort only IDs and hydrate one page.
+  const result=await all(ctx.db,`
+   WITH candidates AS ${terms.length>1?'MATERIALIZED ':''}(
+    SELECT id,${by} sort_key,lower(title) t,lower(json_extract(body,'$.description')) d
+    FROM records WHERE ${where}
+   ), hits AS MATERIALIZED (SELECT id,sort_key FROM candidates WHERE ${matches}),
+   page AS (SELECT * FROM hits ORDER BY sort_key ${direction},id DESC LIMIT ? OFFSET ?)
+   SELECT totals.n,r.* FROM (SELECT COUNT(*) n FROM hits) totals
+   LEFT JOIN page ON 1 LEFT JOIN records r ON r.id=page.id
+   ORDER BY page.sort_key ${direction},page.id DESC
+  `,[...values,...terms.flatMap(term=>[term,term]),size,p*size])
+  total=result[0].n
+  rows=result.filter(r=>r.id!=null)
+ }else{
+  total=(await one(ctx.db,'SELECT COUNT(*) n FROM records WHERE '+where,values)).n
+  rows=await all(ctx.db,'SELECT * FROM records WHERE '+where+' ORDER BY '+by+' '+direction+',id DESC LIMIT ? OFFSET ?',[...values,size,p*size])
+ }
+ return{content:await goodsDTOs(ctx,rows),totalElements:total,totalPages:Math.ceil(total/size),number:p,size,last:(p+1)*size>=total,first:p===0}
+}
 export async function goodsAccess(ctx,goodsId){const r=await get(ctx.db,'goods',id(goodsId));if(meetupOnly(ctx)&&!isAdmin(ctx.user)&&await one(ctx.db,"SELECT 1 FROM users WHERE id=? AND json_extract(profile,'$.qaCohort') IS NOT NULL",[r.owner_id]))fail(404,'商品已下架或不可查看');if(!['APPROVED','LOCKED','SOLD'].includes(r.state)&&r.owner_id!==ctx.user?.id&&!isAdmin(ctx.user))fail(404,'商品已下架或不可查看');return r;}
 export async function catalogRoutes(ctx){const{path,method,db,body,params}=ctx;
  if(path==='/site/presentation'&&method==='GET'||path==='/admin/presentation'&&method==='GET'){const admin=path.startsWith('/admin/');if(admin)requireAdmin(ctx);const brand=await setting(db,'branding',defaultBrand);const banners=await all(db,"SELECT * FROM records WHERE kind='banner' AND deleted_at IS NULL ORDER BY CAST(json_extract(body,'$.sortOrder') AS INTEGER),id");return{branding:{...brand,version:brand.revision??0},banners:banners.filter(r=>admin||(r.state==='ENABLED'&&(!parse(r.body).startTime||parse(r.body).startTime<=now())&&(!parse(r.body).endTime||parse(r.body).endTime>=now()))).map(row)};}
