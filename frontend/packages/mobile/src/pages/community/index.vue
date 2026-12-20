@@ -134,7 +134,10 @@ const mobileColumns=computed(()=>{
  return columns;
 });
 const mediaEmptyTitle=computed(()=>appliedKeyword.value?'没有找到相关动态':mode.value==='collected'?'收藏你喜欢的校园瞬间':mode.value==='mine'?'你的分享，从这里开始':mediaFilter.value==='video'?'还没有视频动态':mediaFilter.value==='goods'?'来聊聊你的校园好物':'分享你的第一条动态');
-const campusImage=computed(()=>campaignsAt(sitePresentation.banners,'COMMUNITY')[0]?.imageUrl||campusArtwork);
+const campusImage=computed(()=>{
+ const cover=campaignsAt(sitePresentation.banners,'COMMUNITY')[0];
+ return (webPortal&&cover?.desktopImageUrl)||cover?.imageUrl||campusArtwork;
+});
 function scrollFeed(){
  if(!active)return;
  // #ifdef H5

@@ -1,9 +1,9 @@
 <template>
   <view v-scroll-reveal="scrollKey&&{key:scrollKey,stagger:true,replay:replayReveal}" class="goods-card" :data-page="webPortal?'/pages/goods/detail':null" :class="{'is-compact':compact}" role="link" tabindex="0" :aria-label="accessibleLabel" @click="select" @keydown.enter.prevent="select">
     <view class="goods-photo-wrap" :class="{'cover-pending':webPortal&&priority&&cover&&!coverFailed&&!coverLoaded}">
-      <image v-if="cover&&!coverFailed" class="goods-photo" aria-hidden="true" :src="media(cover)" mode="aspectFill" :lazy-load="!webPortal||!priority" @load="coverLoaded=true" @error="coverFailed=true" />
+      <image v-if="cover&&!coverFailed" class="goods-photo" aria-hidden="true" :src="media(cover)" :mode="webPortal&&compact?'aspectFit':'aspectFill'" :lazy-load="!webPortal||!priority" @load="coverLoaded=true" @error="coverFailed=true" />
       <view v-else class="goods-photo photo-placeholder"><uni-icons type="image" :size="36" color="var(--brand-muted)" /><text>{{coverFailed?'图片加载失败':'暂无图片'}}</text></view>
-      <image v-if="compact&&webPortal&&goods.images?.[1]&&!alternateFailed" class="goods-photo goods-photo-alternate" aria-hidden="true" :src="media(goods.images[1])" mode="aspectFill" lazy-load @error="alternateFailed=true"/>
+      <image v-if="compact&&webPortal&&goods.images?.[1]&&!alternateFailed" class="goods-photo goods-photo-alternate" aria-hidden="true" :src="media(goods.images[1])" mode="aspectFit" lazy-load @error="alternateFailed=true"/>
     </view>
     <view class="goods-copy">
       <text class="goods-name">{{displayTitle}}</text>

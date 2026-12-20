@@ -13,14 +13,14 @@ html.campus-web[data-photo-motion="on"] .market-opening .showcase-card-image {
 html.campus-web[data-photo-motion="on"] #app .market-opening .showcase {
   position: relative;
   isolation: isolate;
-  background: var(--accent);
+  background: #791c27;
 }
 html.campus-web[data-photo-motion="on"] .market-opening .showcase::before {
   content: '';
   position: absolute;
   inset: -20% 0 -80%;
   z-index: -1;
-  background: linear-gradient(180deg, var(--accent) 5%, #b50020 52%, #650016);
+  background: linear-gradient(180deg, #9f1b2a 5%, #751825 52%, #42191e);
   translate: 0 var(--photo-shift, 0%);
   pointer-events: none;
 }
@@ -57,6 +57,27 @@ html.campus-web[data-photo-motion="on"] .mine-product-cover { overflow: hidden; 
 html.campus-web[data-photo-motion="on"] .mine-product-cover .mine-product-image,
 html.campus-web[data-photo-motion="on"] .goods-photo-wrap > uni-image.goods-photo {
   scale: var(--photo-zoom, 1);
+}
+/* The original night film keeps its playback controls and timing. */
+html.campus-web .campus-film-noir :is(.dept-hero-image,.movie-native) {
+  filter: grayscale(1) sepia(.16) contrast(.94);
+}
+html.campus-web .campus-film-noir::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #190f09a3, transparent 65%);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid) .goods-card.is-compact .goods-photo-wrap {
+    background: #f6f5f2 !important;
+  }
+  html.campus-web[data-web-page] #app .page :is(.dept-catalog-grid,.search-goods-grid) .goods-card.is-compact .goods-photo-wrap > uni-image.goods-photo {
+    width: 84% !important;
+    height: 84% !important;
+    inset: 8% !important;
+  }
 }
 /* A changing crop leaves the measured box and keyboard hit area stable. */
 html.campus-web[data-photo-motion="on"] :is(.dept-community-photo, .post-card-media):not(:focus-visible) {

@@ -131,7 +131,7 @@ html.campus-web[data-web-page="mine-index"] body #app .page.personal-page.accoun
   background:center / cover no-repeat url('./assets/campus-camera.webp');
   scale:var(--photo-zoom,1);
 }
-.my-works-panel .space-still::before {background-image:url('./assets/campus-courtyard.webp')}
+.my-works-panel .space-still::before {background-image:url('./assets/edition-bookstall.webp')}
 .space-invite-copy {padding:28px 12%}
 #app .personal-page .space-invite-copy h2 {font-size:clamp(21px,2vw,36px);font-weight:500;letter-spacing:.035em}
 #app .personal-page .space-invite-copy uni-button {

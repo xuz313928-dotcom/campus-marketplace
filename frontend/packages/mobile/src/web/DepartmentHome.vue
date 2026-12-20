@@ -7,7 +7,7 @@
   </MarketOpening>
   <div ref="filmFrame" v-if="slides.length" class="editorial-hero-frame">
   <section v-if="slides.length" class="dept-hero" :class="{'has-movie':!!slides[index]?.videoUrl}" aria-label="校园集市宣传" @focusin="pauseForKeyboard" @focusout="leaveHero" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
-   <article v-for="(slide,n) in slides" :key="slide.id" :class="['dept-hero-slide',n===index&&'is-current',slide.textTone==='DARK'&&'dark-copy',slide.textTone==='NONE'&&'no-copy']" :aria-hidden="n!==index">
+   <article v-for="(slide,n) in slides" :key="slide.id" :class="['dept-hero-slide',n===index&&'is-current',webPortal&&slide.videoUrl&&slide.imageUrl==='/api/uploads/1a008430-320c-45f6-8b54-03938149cdfc.jpg'&&'campus-film-noir',slide.textTone==='DARK'&&'dark-copy',slide.textTone==='NONE'&&'no-copy']" :aria-hidden="n!==index">
     <img class="dept-hero-image" :src="art(slide)" :alt="slide.title" :loading="n===0?'eager':'lazy'" @error="fallbackImage"/>
     <PlayableMovie v-if="slide.videoUrl&&n===index&&active&&filmVisible" :key="slide.id" :src="media(slide.videoUrl)" :poster="art(slide)" fit="cover" :active="active&&!hidden" :reduced="reduced" sound-control autoplay hide-pause-control :motion-enabled="slide.motionEnabled!==false" :loop="slides.length===1" @ended="move(1)"/>
     <div v-if="!slide.videoUrl" class="dept-hero-shade"/>
@@ -104,7 +104,8 @@ import {cleanTitle,filmLines,activeCampaigns} from './department.mjs';
 import pages from '../pages.json';
 import GoodsCard from '../components/GoodsCard.vue';
 import CategoryThumbnail from '../components/CategoryThumbnail.vue';
-import campusArtwork from './assets/editorial-style.webp';
+import defaultArtwork from './assets/editorial-style.webp';
+import marketArtwork from './assets/campus-campaign.webp';
 import PlayableMovie from './PlayableMovie.vue';
 import {defineAsyncComponent} from 'vue';
 import MarketOpening from './MarketOpening.vue';
@@ -112,6 +113,7 @@ import {marketScenes} from './business.mjs';
 import ShowcaseCarousel from './ShowcaseCarousel.vue';
 import {youtubeFilm} from '../lib/official-film.mjs';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
+const campusArtwork=webPortal?marketArtwork:defaultArtwork;
 const CampusGallery=webPortal?defineAsyncComponent(()=>import('./CampusGallery.vue')):null;
 const props=defineProps({active:Boolean,navigationBusy:Boolean,goods:{type:Array,default:()=>[]},categories:{type:Array,default:()=>[]},loading:Boolean,error:String,total:Number,hasMore:Boolean,categoryId:[String,Number],sort:Number,hasFilters:Boolean,videos:{type:Array,default:()=>[]}});
 const emit=defineEmits(['category','sort','filters','refresh','load-more','all','search','publish']);

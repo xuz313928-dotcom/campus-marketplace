@@ -34,10 +34,10 @@ import courtyard from './assets/campus-courtyard.webp';
 import camera from './assets/campus-camera.webp';
 import bicycle from './assets/campus-bicycle.webp';
 import campus from './assets/campus-campaign.webp';
-import style from './assets/editorial-style.webp';
-import desk from '../../../../../cloudflare/content/photography/study-wide.webp';
-import ride from '../../../../../cloudflare/content/photography/city-ride.webp';
-import sound from '../../../../../cloudflare/content/photography/sound-detail.webp';
+import style from './assets/edition-wardrobe.webp';
+import desk from './assets/edition-library.webp';
+import ride from './assets/edition-ride.webp';
+import sound from './assets/edition-sound.webp';
 import friends from '../../../../../cloudflare/content/photography/conversation-wide.webp';
 
 const props=defineProps({categories:Array,scenes:Array,art:Function,active:Boolean,target:Function});

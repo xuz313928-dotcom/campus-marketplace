@@ -20,9 +20,9 @@ html.campus-web #app .market-cover .edition-title{
 }
 .market-cover .edition-letter-mask{padding-top:0}
 .market-cover .edition-letter{animation-delay:calc(250ms + var(--letter-index)*50ms)}
-.market-window{position:relative;display:block;aspect-ratio:1.6;overflow:hidden}
-.market-window:after{content:'';position:absolute;inset:0;background:linear-gradient(#fff6,transparent 12%);pointer-events:none}
-.market-window img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;transform-origin:50% 0;display:block}
+.market-window{position:relative;display:block;aspect-ratio:16/9;overflow:hidden}
+.market-window:after{content:'';position:absolute;inset:0;background:linear-gradient(#ffffffa6,transparent 7%);pointer-events:none}
+.market-window img{width:100%;height:100%;object-fit:cover;object-position:56% 52%;transform-origin:56% 48%;display:block}
 @media(prefers-reduced-motion:no-preference){
  .market-window{animation:market-open 2s var(--reference-expo-in-out) both}
  .market-window img{animation:market-settle 2s cubic-bezier(.215,.61,.355,1) both}
@@ -54,27 +54,28 @@ html.campus-web #app .market-opening :is(.impact-map,.life-wheel)[data-scroll-st
 .impact-map a:nth-child(4){left:0;bottom:9.7%;--from:125% 12%}
 .impact-map a:is(:hover,:focus-visible){scale:1.1;background:#9a0018}
 .impact-copy h2{font-size:clamp(22px,2.08vw,38px);font-weight:500;color:var(--accent)}
-.impact-copy h2 span{font-size:1.2em;margin-right:.25em}
+.impact-copy h2 span{display:block;font:400 clamp(46px,4.1vw,80px)/1.12 var(--display);margin-bottom:8px}
+.impact-copy h2{font-size:clamp(16px,1.35vw,22px);letter-spacing:.035em}
 .impact-copy p,.life-copy p{font-size:clamp(15px,1.13vw,20px);line-height:1.9;margin:1.7em 0 0;color:#484848}
 .impact-copy a{display:inline-flex;align-items:center;margin-top:14px;min-height:44px;font-size:15px}
 .impact-copy a:hover{color:var(--accent)}
 /* Full-bleed continuous strip, aligned with the reference's 775 x 517 cards. */
 html.campus-web #app .market-opening .showcase{
  display:flex;flex-direction:column-reverse;padding:10.42vw 0 11.1vw;margin:0;width:100%;max-width:none;
- background:linear-gradient(180deg,var(--accent) 0%,#770014 100%);color:white;overflow:hidden;
+ background:linear-gradient(180deg,#8b1826 0%,#471822 100%);color:white;overflow:hidden;
  --slide-width:53.82vw;--slide-gap:3.47vw;--slide-inset:2.78vw
 }
 html.campus-web #app .market-opening .showcase-rail{gap:var(--slide-gap);padding:0 calc((100% - var(--slide-width)) / 2);width:100%;box-sizing:border-box;scroll-padding:0;overflow-anchor:none}
 html.campus-web #app .market-opening .showcase-card{flex:0 0 var(--slide-width);height:35.9vw;min-height:330px;border-radius:0;color:white}
 html.campus-web #app .market-opening .showcase-card-image{width:126%;max-width:none;margin-left:-13%;translate:var(--pan,0%) 0;transition:transform .65s var(--ease)}
 html.campus-web #app .market-opening .showcase-card-copy{
- padding:var(--slide-inset);color:white;background:linear-gradient(165deg,#0006,transparent 42%),linear-gradient(18deg,#000c,#0003 65%,#0001)
+ padding:var(--slide-inset);color:white;background:linear-gradient(135deg,#160e0999,transparent 33%),linear-gradient(27deg,#130903de 0%,#21150560 38%,transparent 72%)
 }
 .market-opening .impact-folio{position:absolute;z-index:1;pointer-events:none;left:calc(var(--slide-inset) - .5em);top:var(--slide-inset);font-size:13px;line-height:1.4}
 .impact-folio span{display:block;padding-left:6px;font:400 clamp(28px,2.5vw,48px)/1.1 Forum,serif}
-html.campus-web #app .market-opening .showcase-card-kicker{font-size:14px;line-height:1.5;border:1px solid #fff7;padding:2px 7px;margin:0 0 12px}
+html.campus-web #app .market-opening .showcase-card-kicker{font-size:14px;line-height:1.5;letter-spacing:.14em;margin:0 0 12px}
 html.campus-web #app .market-opening .showcase-card-copy h3{max-width:100%;font:500 clamp(22px,1.94vw,38px)/1.5 var(--reference-body);letter-spacing:.04em}
-html.campus-web #app .market-opening .showcase-card-description{margin-top:3px;line-height:1.6;font-size:clamp(16px,1.55vw,28px)}
+html.campus-web #app .market-opening .showcase-card-description{margin-top:6px;line-height:1.6;font-size:clamp(15px,1.2vw,20px)}
 .market-opening .showcase-card-cta{padding-bottom:6px;margin-top:18px}
 .market-opening .impact-toolbar{display:flex;align-items:center;gap:9px;padding:2vw 3.125vw 0;font-size:14px;font-variant-numeric:tabular-nums}
 .impact-timer{width:54px;height:2px;background:#ffffff50}

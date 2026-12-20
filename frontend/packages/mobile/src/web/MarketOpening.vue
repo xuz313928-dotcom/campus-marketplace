@@ -3,7 +3,7 @@
   <div class="market-cover" :class="{'is-ready':ready}">
    <h1 aria-label="校园集市"><EditionTitle text="Campus Market"/></h1>
    <a href="#web-catalog" class="market-window" aria-label="逛逛今日集市" @click.prevent="emit('browse')">
-    <img :src="courtyard" alt="草坪与树荫间的校园钟楼" fetchpriority="high" width="2240" height="1400" @load="ready=true" @error="fallback"/>
+    <img :src="ride" alt="学生骑着载有旧书的红色单车驶过校园拱廊" fetchpriority="high" width="1672" height="941" @load="ready=true" @error="fallback"/>
    </a>
   </div>
   <template v-if="marketing">
@@ -15,8 +15,8 @@
      <a href="#/pages/messages/index" @click.prevent="emit('private','/pages/messages/index')"><span class="diagram-label"><span>消息<br/>预约</span></span></a>
     </nav>
     <div class="impact-copy">
-     <h2><span>Impact</span> 让闲置继续发光</h2>
-     <p>从上学期的课本，到陪你骑过校园的单车。把用不上的好物留给需要它的同学，也在这里找到自己的下一件心头好。</p>
+     <h2><span>Pass It On</span> 让闲置继续发光</h2>
+     <p>一本写满批注的课本，一辆陪你赶过早课的单车。把它们交给下一位同学，故事就在校园里接着往下写。</p>
      <a href="#web-catalog" @click.prevent="emit('browse')">逛逛今日集市</a>
     </div>
    </div>
@@ -58,15 +58,15 @@ import {ref,computed} from 'vue';
 import EditionTitle from '../components/EditionTitle.vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import {go} from '../lib/api';
+import ride from './assets/edition-ride.webp';
 import courtyard from './assets/campus-courtyard.webp';
 import alternative from './assets/campus-campaign.webp';
-import study from '../../../../../cloudflare/content/photography/study-wide.webp';
-import friends from '../../../../../cloudflare/content/photography/conversation-wide.webp';
+import camera from './assets/campus-camera.webp';
 const props=defineProps({categories:Array,scenes:Array,art:Function,target:Function,marketing:Boolean});
 const emit=defineEmits(['browse','category','campaign','private']);
 const lifePhotos=computed(()=>{
  const campus=props.scenes.find(scene=>props.target(scene)?.startsWith('/pages/community/'));
- return [campus?props.art(campus):courtyard,friends,study];
+ return [campus?props.art(campus):alternative,camera,courtyard];
 });
 const ready=ref(false);
 const chosen=ref(null);
