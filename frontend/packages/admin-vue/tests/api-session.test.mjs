@@ -198,3 +198,10 @@ test('仲裁和审批退款为渠道验签查单预留时间且不自动重发',
   assert.equal(timers.pending[0]?.ms,60_000);timers.fire(60_000);await rejected;assert.equal(calls,1)
  }
 })
+
+test('原单重试为渠道二次查单预留时间，超时不重发退款',async()=>{
+ const timers=clock();let calls=0
+ const h=harness(()=>{calls++;return new Promise(()=>{})},timers)
+ const rejected=assert.rejects(h.api('/admin/refunds/ARB6-test/approve','PUT',{operation:'retry',revision:2}),/超时.*核对/)
+ assert.equal(timers.pending[0]?.ms,80_000);timers.fire(80_000);await rejected;assert.equal(calls,1)
+})

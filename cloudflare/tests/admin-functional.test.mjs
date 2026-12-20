@@ -49,3 +49,16 @@ test('交易、争议和信用按条件查完整列表，再分页并保留用�
   assert.equal((await f.api('/admin/trades/credit?userId=3&keyword='+keyword)).events.totalElements,0);
  }
 });
+
+test('无效封禁期限不能变成永久封禁，联合操作失败时商品保持上架',async t=>{
+ const f=await fixture(t),reason='隔离环境验证期限校验'
+ for(const days of [null,'',false,1.5,-1,3651]){
+  assert.equal((await f.request('/admin/users/ban','POST',{userId:4,days,reason})).status,400)
+  assert.equal((await f.request('/admin/catalog/goods/64/violation','POST',{action:'BAN',days,reason})).status,400)
+ }
+ assert.equal((await f.api('/users/4')).status,'ACTIVE')
+ assert.equal((await f.api('/goods/64')).status,'APPROVED')
+ await f.api('/admin/catalog/goods/64/violation','POST',{action:'BAN',days:1,reason})
+ assert.equal((await f.api('/goods/64')).status,'OFFLINE')
+ assert.equal((await f.api('/users/3')).status,'BANNED')
+})

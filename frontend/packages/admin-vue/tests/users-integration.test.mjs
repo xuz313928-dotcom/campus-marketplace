@@ -378,7 +378,7 @@ test('退款列表按本次退款额展示，切到交易列表仍显示订单�
  }finally{p.close()}
 })
 
-test('退款确认框渲染原单、退款单和金额，超时后的核对入口与首次审批分开',async()=>{
+test('操作确认框显示退款、用户和审核目标，并校验封禁期限',async()=>{
  const {compile,h,createSSRApp,proxyRefs}=await import('vue')
  const {renderToString}=await import('vue/server-renderer')
  const {ElAlert,ElButton,ElForm,ElFormItem,ElInput,ElInputNumber,ElSelect,ElOption}=await import('element-plus')
@@ -387,8 +387,8 @@ test('退款确认框渲染原单、退款单和金额，超时后的核对入�
  assert.ok(start>=0)
  const render=compile(template.slice(start,template.indexOf('</el-dialog>',start)+12))
  const p=workbench(async()=>({}))
- async function markup(status){
-  p.begin('refundApprove',{status,orderNo:'ORD-7',refundNo:'REF-7',amount:20,refundAmount:0.02})
+ async function markup(status,kind='refundApprove',row={status,orderNo:'ORD-7',refundNo:'REF-7',amount:20,refundAmount:0.02}){
+  p.begin(kind,row)
   const app=createSSRApp({setup:()=>proxyRefs(p),render})
   // Render the actual action slots inline without a browser teleport target.
   app.component('ElDialog',{inheritAttrs:false,props:['title'],setup:(props,{slots})=>()=>h('section',[props.title,slots.default(),slots.footer()])})
@@ -408,6 +408,21 @@ test('退款确认框渲染原单、退款单和金额，超时后的核对入�
    assert.match(html,/订单 ORD-7 · 原路退款 0\.02/)
    assert.match(html,/退款单 REF-7/)
   }
+  p.tab.value='users'
+  const user={id:4,username:'audit_other'}
+  for(const kind of ['unban','ban']){
+   const html=await markup(null,kind,user)
+   assert.match(html,/audit_other/)
+   assert.match(html,/#4/)
+   assert.match(html,kind==='ban'?/确认封禁/:/确认解封/)
+  }
+  p.form.reason='已核实的违规事实'
+  for(const days of [null,undefined,'',-1,1.2,3651]){p.form.days=days;assert.equal(p.actionValid.value,false)}
+  for(const days of [0,1,3650]){p.form.days=days;assert.equal(p.actionValid.value,true)}
+  p.form.reason='禁'.repeat(201)
+  assert.equal(p.actionValid.value,false)
+  p.tab.value='goods'
+  assert.match(await markup(null,'approveGoods',{id:21,title:'待审课本'}),/待审课本/)
  }finally{p.close()}
 })
 
@@ -440,5 +455,27 @@ test('云端跨页搜索按提交值翻页，清除及切换页面不会携带�
   assert.equal(calls.at(-1).searchParams.has('keyword'),false)
   p.query.value='110';await p.searchRecords();p.navigate('disputes',false)
   assert.equal(calls.at(-1).searchParams.has('keyword'),false)
+ }finally{p.close()}
+})
+
+test('原单重试失败保留原因，下一步只能重新查单',async()=>{
+ const calls=[]
+ const p=workbench(async(path,method,body)=>{
+  if(method==='PUT'){
+   calls.push(body.operation)
+   if(body.operation==='retry')throw new Error('渠道超时')
+   return {status:'PROCESSING',retryAllowed:true,revision:3}
+  }
+  return {content:[],totalElements:0}
+ },undefined,undefined,undefined,undefined,true)
+ try{
+  p.tab.value='refunds'
+  p.begin('refundApprove',{status:'PROCESSING',refundNo:'REF-7'})
+  await p.submitAction();await p.submitAction()
+  assert.equal(p.action.value,'refundApprove')
+  assert.equal(p.actionError.value,'渠道超时')
+  assert.equal(p.confirmLabel.value,'仅核对结果')
+  await p.submitAction()
+  assert.deepEqual(calls,['check','retry','check'])
  }finally{p.close()}
 })

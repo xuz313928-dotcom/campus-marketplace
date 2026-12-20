@@ -5,8 +5,8 @@
   "databaseId": "a9e7c6d1-9b44-4621-9f9e-bcc6ea036923",
   "mediaDatabaseId": "d8e10dd3-96bc-453d-8da8-052ac971352b",
   "status": "DEPLOYED",
-  "deploymentId": "ee921838-0c90-425c-86b3-d1ee223b0c14",
-  "verifiedAt": "2026-12-17T12:08:25.552Z",
+  "deploymentId": "ac4c2dcb-98a9-4056-a5f6-f728ad817b20",
+  "verifiedAt": "2026-12-20T14:42:23.009Z",
   "origin": "https://campus-marketplace.campus-xuz313928.workers.dev",
   "entries": {
     "web": "https://campus-marketplace.campus-xuz313928.workers.dev/",
@@ -14,9 +14,9 @@
     "admin": "https://campus-marketplace.campus-xuz313928.workers.dev/admin/"
   },
   "vectorIndex": "campus-knowledge",
-  "workerSha256": "b57a3594595da42910658f8dfc5082287715953ce1cb05356a01b5e3df9fac79",
-  "staticAssetFiles": 1140,
-  "staticAssetBytes": 53329008,
+  "workerSha256": "56b8e044cb45cc6eab350e4f20b41327d9c4b213a47947faa3f0ebd54bbc993d",
+  "staticAssetFiles": 1487,
+  "staticAssetBytes": 66229961,
   "cloudApiChecksPassed": 33,
   "isolatedSqliteTestsPassed": 41,
   "localVersionPreserved": true,
@@ -121,7 +121,7 @@
   "currentRegistrationInboxReceiptVerified": true,
   "playbackWatchdogDeployed": true,
   "playbackWatchdogTestsPassed": 19,
-  "versionId": "f35c2523-358a-406e-84bf-75b850a40473",
+  "versionId": "5d768dc3-6f84-49f5-b676-051910ef10bd",
   "webVideoSoundControlDeployed": true,
   "mobileVideoPlaybackControlsDeployed": true,
   "minePromoLayoutDeployed": true,
@@ -6584,5 +6584,12 @@
     "publishedScriptsAndStylesVerified": 1365,
     "productionPagesReviewedBeforeFix": {"menu":34,"secondary":4},
     "productionReadOnlyAfterFix": ["search page two case from first page", "clear filter and restore first page"]
+  },
+  "adminWriteRelease": {
+    "versionId": "5d768dc3-6f84-49f5-b676-051910ef10bd",
+    "workerSha256": "56b8e044cb45cc6eab350e4f20b41327d9c4b213a47947faa3f0ebd54bbc993d",
+    "publishedScriptsAndStylesVerified": 1403,
+    "testsPassed": {"admin":305,"worker":342},
+    "controlledChecks": ["temporary ban and restore", "disabled tag soft delete", "delivery model disable and restore", "sandbox payment notification and same-request refund"]
   }
 }

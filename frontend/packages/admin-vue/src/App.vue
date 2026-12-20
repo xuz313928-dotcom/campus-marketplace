@@ -140,6 +140,9 @@ const imageUrls=computed<string[]>(()=>{
 const canApproveRefund=computed(()=>tab.value==='refunds'&&['APPLIED','FAILED','APPROVED','PROCESSING'].includes(detail.value?.status))
 const canRejectRefund=computed(()=>tab.value==='refunds'&&detail.value?.status==='APPLIED'&&!detail.value?.disputeId&&!detail.value?.executionStartedAt)
 const confirmLabel=computed(()=>{
+ if(action.value==='ban')return form.days===0?'确认永久封禁':'确认封禁'
+ if(action.value==='unban')return '确认解封'
+ if(action.value==='approveGoods')return '确认通过'
  if(action.value!=='refundApprove'||selected.value?.status!=='PROCESSING')return '确认提交'
  if(!cloudAdmin)return '按原单核对并重试'
  return form.retryRevision==null?'仅核对结果':'确认按原单重试'
@@ -169,7 +172,8 @@ const actionValid=computed(()=>{
   if(needsReason.value && form.reason.trim().length<(action.value==='arbitrate'?20:5)) return false
   if(['decide','meetupAppeal','arbitrate','appeal'].includes(action.value)&&!form.result) return false
   if(action.value==='decide' && form.result==='UPHELD' && !form.penaltyType) return false
-  if(action.value==='rejectGoods' && form.reason.trim().length>200) return false
+  if(action.value==='ban' && (!Number.isInteger(form.days)||form.days<0||form.days>3650)) return false
+  if(['rejectGoods','ban'].includes(action.value) && form.reason.trim().length>200) return false
   if(action.value==='arbitrate' && form.penaltyType && ![selected.value?.initiatorId,selected.value?.respondentId].map(String).includes(String(form.responsibleUserId))) return false
   if(action.value==='arbitrate' && ['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)){
     const total=Number(selected.value?.amount), refund=Number(form.refundAmount)
@@ -373,7 +377,21 @@ async function submitAction(){if(actionBusy.value || !selected.value || !actionV
  }
  if(version!==sessionVersion.value)return
  ElMessage.success('处理结果已保存');action.value='';await load();if(version===sessionVersion.value)await refreshOpenDetail(r)
- }catch(e){if(version!==sessionVersion.value)return;actionError.value=(e as Error).message;ElMessage.error(actionError.value);if(['refundApprove','arbitrate'].includes(action.value)){if(action.value==='refundApprove')action.value='';await load();if(version===sessionVersion.value)await refreshOpenDetail(r)}}finally{if(version===sessionVersion.value)actionBusy.value=false}}
+ }catch(e){
+  if(version!==sessionVersion.value)return
+  actionError.value=(e as Error).message
+  if(cloudAdmin&&action.value==='refundApprove'&&r.status==='PROCESSING'&&selected.value===r){
+   // Never leave a retry token armed after an inconclusive channel response.
+   form.retryRevision=null
+   return
+  }
+  ElMessage.error(actionError.value)
+  if(['refundApprove','arbitrate'].includes(action.value)){
+   if(action.value==='refundApprove')action.value=''
+   await load()
+   if(version===sessionVersion.value)await refreshOpenDetail(r)
+  }
+ }finally{if(version===sessionVersion.value)actionBusy.value=false}}
 async function claim(row:Row){const version=sessionVersion.value;try{await ElMessageBox.confirm('认领后由你负责审核证据与提交仲裁。','认领纠纷',{confirmButtonText:'确认认领',cancelButtonText:'取消'});if(version!==sessionVersion.value)return;await api('/admin/disputes/'+row.id+'/claim','POST');if(version!==sessionVersion.value)return;ElMessage.success('已认领');await load();if(version===sessionVersion.value)await refreshOpenDetail(row)}catch(e){if(version===sessionVersion.value&&e instanceof Error)ElMessage.error(e.message)}}
 async function reviewEvidence(e:Row){const version=sessionVersion.value;const reason=evidenceNotes[e.id]||'',validity=evidenceValidity[e.id]||e.validity;if(!['VALID','INVALID','DOUBTFUL'].includes(validity)){ElMessage.warning('请选择证据受理结果');return}if(reason.trim().length<5){ElMessage.warning('请填写至少 5 字的受理说明');return}try{
  if(tab.value==='meetups')await api('/admin/meetups/evidence/'+e.id+'/review','POST',{validity,reason})
@@ -542,6 +560,10 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  </el-drawer>
  <el-dialog :model-value="!!action" :title="actionTitle" width="min(560px, 94vw)" :close-on-click-modal="!actionBusy" :close-on-press-escape="!actionBusy" :show-close="!actionBusy" @update:model-value="!actionBusy&&(action='')">
   <el-alert v-if="actionError" type="error" :closable="false" :title="actionError" role="alert"/>
+  <el-alert v-if="action==='ban'||action==='unban'" :type="action==='ban'?'warning':'info'" :closable="false"
+    :title="(selected?.username||selected?.nickname||'用户')+' · #'+selected?.id"
+    :description="action==='unban'?'解除后，该账号可重新登录。':form.days===0?'永久封禁，需手动解除。':'封禁将立即退出该账号的所有会话。'"/>
+  <el-alert v-if="action==='approveGoods'" type="info" :closable="false" :title="(selected?.title||'商品')+' · #'+selected?.id"/>
   <el-alert v-if="action==='refundApprove'" type="warning" :closable="false" :title="refundSummary" :description="'退款单 '+selected?.refundNo+(form.retryRevision!=null?'。暂无成功回执，确认后将按原单号重试。':'')"/>
 
   <el-form label-position="top" @submit.prevent="submitAction">
@@ -553,7 +575,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    <el-form-item v-if="action==='arbitrate'&&form.penaltyType" label="责任用户编号"><el-select v-model="form.responsibleUserId"><el-option :label="'发起人 #'+selected?.initiatorId" :value="String(selected?.initiatorId)"/><el-option :label="'被投诉人 #'+selected?.respondentId" :value="String(selected?.respondentId)"/></el-select></el-form-item>
    <el-form-item v-if="action==='arbitrate'&&['FULL_REFUND','PARTIAL_REFUND'].includes(form.result)" label="退款金额"><strong v-if="form.result==='FULL_REFUND'">{{amount(selected?.amount)}}</strong><el-input-number v-else v-model="form.refundAmount" :min="0.01" :max="partialMax" :step="0.01" :precision="2" :placeholder="'最多 '+amount(partialMax)"/></el-form-item>
    <el-form-item v-if="action==='ban'" label="封禁天数（0 为永久）"><el-input-number v-model="form.days" :min="0" :max="3650" :precision="0"/></el-form-item>
-   <el-form-item v-if="needsReason" :label="action==='arbitrate'?'处理依据（至少 20 字）':'处理依据（至少 5 字）'"><el-input v-model="form.reason" type="textarea" :rows="4" :maxlength="action==='rejectGoods'?200:500" show-word-limit placeholder="说明核实了哪些事实，以及作出该结论的依据"/></el-form-item>
+   <el-form-item v-if="needsReason" :label="action==='arbitrate'?'处理依据（至少 20 字）':'处理依据（至少 5 字）'"><el-input v-model="form.reason" type="textarea" :rows="4" :maxlength="['rejectGoods','ban'].includes(action)?200:500" show-word-limit placeholder="说明核实了哪些事实，以及作出该结论的依据"/></el-form-item>
   </el-form>
   <template #footer><el-button :disabled="actionBusy" @click="action=''">取消</el-button><el-button type="primary" :loading="actionBusy" :disabled="!actionValid" @click="submitAction">{{confirmLabel}}</el-button></template>
  </el-dialog>

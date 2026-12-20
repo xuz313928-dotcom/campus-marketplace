@@ -116,6 +116,8 @@ export async function approveRefund(ctx,record){
  }
  if(operation==='retry'){
   if(record.state!=='EXECUTING'||record.revision!==revision||!mayRetry(record))fail(409,'请先核对原退款单，首次提交后至少等待一分钟')
+  // Retry only the receipt lookup on a transient gateway error, never the transfer.
+  return refundPayment(ctx,record,{retryRead:true})
  }else if(operation!=='approve'||record.state==='EXECUTING'){
   fail(409,'退款已在处理，请刷新后核对原退款单')
  }

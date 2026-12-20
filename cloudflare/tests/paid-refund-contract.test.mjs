@@ -529,3 +529,11 @@ test('HTTP notification of a closed unpaid trade cannot record payment',async t=
   assert.equal(f.status(),'PENDING_PAYMENT');
   assert.deepEqual(f.logs(),[]);
 });
+
+for (const firstQueryFailure of ['gateway','system']) test('manual retry recovers a delayed receipt without another transfer: '+firstQueryFailure,async t=>{
+ const f=await closedRefundFixture(t,{state:'EXECUTING',firstQueryFailure,query:{...partialQuery,refund_amount:'1.00'}})
+ const result=await decideRefund(f,{operation:'retry',revision:f.refund.revision})
+ assert.equal(result.status,'REFUNDED')
+ assert.deepEqual(f.requests.map(r=>r.method),['alipay.trade.fastpay.refund.query','alipay.trade.fastpay.refund.query'])
+ assert.ok(f.requests.every(r=>r.biz.out_request_no==='ISOLATED-CLOSED'))
+})
