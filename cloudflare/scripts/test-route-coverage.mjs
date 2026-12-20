@@ -190,6 +190,12 @@ async function adminLists(){
  try{
   await visit('community')
   await main.locator('.el-table').getByText('校园近况',{exact:true}).waitFor()
+  await p.route('**/api/posts/'+post.id,route=>route.abort(),{times:1})
+  await main.locator('.el-table').getByRole('button',{name:'查看详情'}).first().click()
+  await p.getByRole('button',{name:'重新加载',exact:true}).click()
+  await p.locator('.el-drawer').getByText('测试正文',{exact:true}).waitFor()
+  await p.keyboard.press('Escape')
+  await p.getByRole('dialog',{name:'动态内容与审核'}).waitFor({state:'hidden'})
   await main.locator('.community-toolbar button').filter({hasText:'待审核'}).click()
   await button('查看全部动态').click()
   await main.locator('.el-table').getByText('校园近况',{exact:true}).waitFor()
@@ -237,6 +243,7 @@ async function adminLists(){
   await visit('tags')
   await main.locator('.el-pagination .btn-next').click()
   await main.locator('.el-table').getByText('隔离标签0',{exact:true}).waitFor()
+  assert.ok(await p.evaluate(()=>window.scrollY<5),'翻页应回到列表顶部')
   const filter=main.getByRole('textbox',{name:'搜索记录'})
   await filter.fill('隔离标签20')
   await filter.press('Enter')
@@ -244,6 +251,43 @@ async function adminLists(){
   await main.locator('.el-pagination').waitFor({state:'detached'})
   assert.deepEqual(errors,[])
   console.log('PASS community filter, trade values, credit lookup, category detail, AI draft, paged tags')
+ }finally{await p.close()}
+}
+async function adminResponse(){
+ const errors=[],p=await open('tags',true,errors),reads=[]
+ p.on('request',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/admin/'))reads.push(u.pathname+u.search)})
+ try{
+  await p.goto(origin+'/admin/#/tags',{waitUntil:'networkidle'})
+  await p.locator('main .resource-toolbar').waitFor()
+  assert.equal(reads.filter(path=>path.includes('/statistics/')).length,0,'子页面不预载概览')
+  let release
+  const delay=new Promise(resolve=>{release=resolve})
+  await p.route('**/api/admin/tags*',async route=>{await delay;await route.fallback()},{times:1})
+  const refresh=p.locator('.page-actions button').filter({hasText:'刷新'})
+  const started=p.waitForRequest('**/api/admin/tags*')
+  await refresh.click()
+  try{
+   await started
+   assert.equal(await refresh.getAttribute('aria-busy'),'true')
+  }finally{release()}
+  await p.locator('.page-actions button[aria-busy="false"]').waitFor()
+  const search=p.getByRole('searchbox',{name:'查找管理功能'})
+  await search.fill('用户管理')
+  await search.press('ArrowDown')
+  assert.equal(await p.locator('#admin-navigation button:focus').innerText(),'用户管理')
+  await search.fill('')
+  await p.locator('#admin-navigation').getByText('数据概览',{exact:true}).click()
+  await p.locator('.trend-metrics').waitFor()
+  await p.waitForLoadState('networkidle')
+  reads.length=0
+  await p.getByRole('button',{name:'近7天',exact:true}).click()
+  await p.waitForLoadState('networkidle')
+  assert.deepEqual(reads,['/api/admin/statistics/trend?days=7'])
+  await p.getByRole('button',{name:'查看注册用户'}).click()
+  await p.locator('main .user-filters').waitFor()
+  await p.waitForLoadState('networkidle')
+  assert.deepEqual(errors,[])
+  console.log('PASS admin deep link, trend-only reload and metric shortcut')
  }finally{await p.close()}
 }
 const failures=[]
@@ -254,6 +298,7 @@ try{
  await Promise.all(Array.from({length:3},async()=>{while(items.length)await check(...items.shift())}))
  assert.deepEqual(failures,[])
  console.log('PASS desktop',paths.length,'mobile',paths.length,'admin',tabs.length+subpages.length)
+ await adminResponse()
  await adminLists()
  await aftercare()
  await supportInbox()

@@ -235,3 +235,7 @@ body { background:var(--admin-canvas); }
 @media(min-width:961px) and (max-width:1379px){
  .admin-register .record-responsive-table{display:none}
 }
+
+.workspace-start{width:min(92%,680px);margin:12vh auto;color:var(--brand-muted)}
+
+.panel-retry{background:white;color:var(--brand-accent-ink);cursor:pointer;border:1px solid currentColor;border-radius:6px;padding:8px 16px}

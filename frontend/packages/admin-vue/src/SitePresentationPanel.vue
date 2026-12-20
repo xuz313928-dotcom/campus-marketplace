@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ElDatePicker } from 'element-plus'
+import 'element-plus/es/components/date-picker/style/css.mjs'
 import {computed,reactive,ref,watch,onBeforeUnmount} from 'vue'
 import {ElMessage,ElMessageBox} from 'element-plus'
 import {youtubeFilm,youtubeEmbed} from '../../mobile/src/lib/official-film.mjs'

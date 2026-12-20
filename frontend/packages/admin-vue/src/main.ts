@@ -1,5 +1,5 @@
 import { createApp, h } from 'vue'
-import { ElConfigProvider, ElLoading, ElAlert, ElAvatar, ElButton, ElCard, ElCheckbox, ElCollapse, ElCollapseItem, ElDatePicker, ElDescriptions, ElDescriptionsItem, ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElIcon, ElImage, ElInput, ElInputNumber, ElOption, ElPagination, ElPopover, ElProgress, ElRadio, ElRadioButton, ElRadioGroup, ElRate, ElSegmented, ElSelect, ElSkeleton, ElSwitch, ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag, ElTimeline, ElTimelineItem, ElTooltip, ElUpload } from 'element-plus'
+import { ElConfigProvider, ElLoading, ElAlert, ElAvatar, ElButton, ElCard, ElCheckbox, ElCollapse, ElCollapseItem, ElDescriptions, ElDescriptionsItem, ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElIcon, ElImage, ElInput, ElInputNumber, ElOption, ElPagination, ElPopover, ElProgress, ElRadio, ElRadioButton, ElRadioGroup, ElRate, ElSegmented, ElSelect, ElSkeleton, ElSwitch, ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag, ElTimeline, ElTimelineItem, ElTooltip } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import 'element-plus/es/components/loading/style/css.mjs'
 import 'element-plus/es/components/message/style/css.mjs'
@@ -11,7 +11,6 @@ import 'element-plus/es/components/card/style/css.mjs'
 import 'element-plus/es/components/checkbox/style/css.mjs'
 import 'element-plus/es/components/collapse/style/css.mjs'
 import 'element-plus/es/components/collapse-item/style/css.mjs'
-import 'element-plus/es/components/date-picker/style/css.mjs'
 import 'element-plus/es/components/descriptions/style/css.mjs'
 import 'element-plus/es/components/descriptions-item/style/css.mjs'
 import 'element-plus/es/components/dialog/style/css.mjs'
@@ -43,7 +42,6 @@ import 'element-plus/es/components/tag/style/css.mjs'
 import 'element-plus/es/components/timeline/style/css.mjs'
 import 'element-plus/es/components/timeline-item/style/css.mjs'
 import 'element-plus/es/components/tooltip/style/css.mjs'
-import 'element-plus/es/components/upload/style/css.mjs'
 import '../../../shared/brand.css'
 import './style.css'
 import './login.css'
@@ -51,7 +49,7 @@ import '../../../shared/fields.css'
 import App from './App.vue'
 
 const app=createApp({render:()=>h(ElConfigProvider,{locale:zhCn},{default:()=>h(App)})})
-const components=[ElAlert, ElAvatar, ElButton, ElCard, ElCheckbox, ElCollapse, ElCollapseItem, ElDatePicker, ElDescriptions, ElDescriptionsItem, ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElIcon, ElImage, ElInput, ElInputNumber, ElOption, ElPagination, ElPopover, ElProgress, ElRadio, ElRadioButton, ElRadioGroup, ElRate, ElSegmented, ElSelect, ElSkeleton, ElSwitch, ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag, ElTimeline, ElTimelineItem, ElTooltip, ElUpload]
+const components=[ElAlert, ElAvatar, ElButton, ElCard, ElCheckbox, ElCollapse, ElCollapseItem, ElDescriptions, ElDescriptionsItem, ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElIcon, ElImage, ElInput, ElInputNumber, ElOption, ElPagination, ElPopover, ElProgress, ElRadio, ElRadioButton, ElRadioGroup, ElRate, ElSegmented, ElSelect, ElSkeleton, ElSwitch, ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag, ElTimeline, ElTimelineItem, ElTooltip]
 for(const component of components)if(component.name)app.component(component.name,component)
 app.directive('loading',ElLoading.directive)
 app.mount('#app')

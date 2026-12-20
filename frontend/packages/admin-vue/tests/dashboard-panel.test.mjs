@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {ref,computed,watch,effectScope} from 'vue';import {parse} from 'vue/compiler-sfc';import ts from 'typescript';
 const source=ts.transpileModule(parse(readFileSync(new URL('../src/DashboardPanel.vue',import.meta.url),'utf8')).descriptor.scriptSetup.content.replace(/^import.*$/gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-function panel(api,can=()=>true){const scope=effectScope(),sessionVersion=ref(0),hooks={};const deps={ref,computed,watch,api,can,sessionVersion,defineProps:()=>({revision:0}),defineEmits:()=>()=>{},onBeforeUnmount:fn=>hooks.close=fn,onMounted:()=>{}};const value=scope.run(()=>new Function(...Object.keys(deps),source+';return{load,data,trend,categories,meetupCount,busy,error,panelErrors,days,chart,maximum,chartTicks,selectedMetric,visibleSeries,totals,selectMetric,categoryRows,categoryTotal,categoryShare,slices,lines,hasActivity,showDate};')(...Object.values(deps)));return{...value,sessionVersion,close(){hooks.close();scope.stop();}};}
+function panel(api,can=()=>true){const scope=effectScope(),sessionVersion=ref(0),hooks={};const deps={ref,computed,watch,api,can,sessionVersion,defineProps:()=>({revision:0}),defineEmits:()=>()=>{},onBeforeUnmount:fn=>hooks.close=fn,onMounted:()=>{}};const value=scope.run(()=>new Function(...Object.keys(deps),source+';return{load,changePeriod,trendBusy,data,trend,categories,meetupCount,busy,error,panelErrors,days,chart,maximum,chartTicks,selectedMetric,visibleSeries,totals,selectMetric,categoryRows,categoryTotal,categoryShare,slices,lines,hasActivity,showDate};')(...Object.values(deps)));return{...value,sessionVersion,close(){hooks.close();scope.stop();}};}
 const overview={totalUsers:3,todayNewUsers:1,totalGoods:4,todayNewGoods:2,totalOrders:0,todayNewOrders:0,totalRevenue:0};
 test('趋势读取失败保留真实概览、分类和预约，不把局部错误变成空白工作台',async()=>{const p=panel(async path=>{if(path.includes('/trend'))throw Error('network');if(path.includes('/overview'))return overview;if(path.includes('/categories'))return{教材:2};return{totalElements:3};});try{await p.load();assert.equal(p.data.value.totalUsers,3);assert.equal(p.categories.value.教材,2);assert.equal(p.meetupCount.value,3);assert.ok(p.panelErrors.value.trend);assert.equal(p.error.value,'');assert.equal(p.busy.value,false);}finally{p.close();}});
 test('没有交易查看权限时不请求受限接口，概览仍然展示，预约不伪装为零',async()=>{const calls=[],p=panel(async path=>{calls.push(path);return path.includes('/overview')?overview:path.includes('/trend')?{dates:[]}:{};},permission=>permission!=='system:order:view');try{await p.load();assert.ok(p.data.value);assert.equal(calls.length,3);assert.ok(calls.every(x=>!x.includes('/admin/trades')));assert.equal(p.meetupCount.value,null);}finally{p.close();}});
@@ -53,5 +53,29 @@ test('时间轴保留起止日期，窄屏减少标签但不丢失每日数据',
    assert.ok(dates(true).length<dates(false).length)
    assert.equal(p.lines.value[0].points.length,days)
   }
+ }finally{p.close()}
+})
+
+test('分类返回慢时概览可用，连续切换天数只读趋势且旧响应不能覆盖新结果',async()=>{
+ const calls=[],pending={}
+ const p=panel(path=>{
+  calls.push(path)
+  if(path.includes('categories'))return new Promise(resolve=>pending.categories=resolve)
+  if(path.includes('/trend'))return new Promise(resolve=>pending[path.split('=')[1]]=resolve)
+  return Promise.resolve(path.includes('overview')?overview:{totalElements:2})
+ })
+ try{
+  const initial=p.load()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(p.data.value.totalUsers,3)
+  const short=p.changePeriod(7),long=p.changePeriod(30)
+  assert.equal(p.trendBusy.value,true)
+  pending[30]({dates:['最新']});await long
+  pending[7]({dates:['较早']});pending[14]({dates:['原始']});pending.categories({书:1})
+  await Promise.all([short,initial])
+  assert.equal(p.chart.value[0].date,'最新')
+  assert.equal(p.trendBusy.value,false)
+  assert.equal(p.categoryTotal.value,1)
+  assert.equal(calls.length,6)
  }finally{p.close()}
 })

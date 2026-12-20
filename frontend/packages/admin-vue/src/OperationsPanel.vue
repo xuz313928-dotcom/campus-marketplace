@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ElDatePicker } from 'element-plus'
+import 'element-plus/es/components/date-picker/style/css.mjs'
 import RecordCards from './RecordCards.vue'
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -41,7 +43,10 @@ const recordLinkKey=computed(()=>listColumns.value.find(column=>isRecordLink(col
 function resetFilters(){filters.keyword='';filters.status='';filters.operatorId='';dateRange.value=[];search()}
 function changeType(){filters.status='';search()}
 const detail=ref<Row|null>(null),drawer=ref(false),detailBusy=ref(false),detailError=ref('')
+const inspected=ref<Row|null>(null)
+function revealList(){window.scrollTo(0,0)}
 async function inspect(row:Row){
+ inspected.value=row
  const request=++detailSequence,v=version();drawer.value=true;detail.value=null;detailBusy.value=true;detailError.value=''
  try{const data=config.value.detailPath?await api(config.value.detailPath+'/'+encodeURIComponent(row[config.value.detailKey||'id'])):row
  if(current(v)&&request===detailSequence&&drawer.value)detail.value=props.resourceKey==='payments'&&data?.order?{...data.order,amount:data.order.actualAmount,paymentLogs:data.logs||[]}:data
@@ -154,7 +159,7 @@ async function assignRoles(){
  }catch(e){if(current(v)&&e instanceof Error)roleError.value=e.message}finally{if(current(v))saving.value=false}
 }
 watch(targetId,()=>{target.value=null;selectedRoles.value=[]})
-watch(drawer,open=>{if(!open){++detailSequence;detail.value=null;syncingTracking.value=false}})
+watch(drawer,open=>{if(!open){++detailSequence;inspected.value=null;detail.value=null;syncingTracking.value=false}})
 watch(()=>props.revision,load)
 watch(sessionVersion,()=>{++sequence;++detailSequence;rows.value=[];drawer.value=false;editing.value=false;decision.value=null;violation.value=null;violationReason.value='';violationError.value='';violationAction.value='WARN';banDays.value=7;assigning.value=false;saving.value=false;uploadingIcon.value=false;syncingTracking.value=false},{flush:'sync'})
 onBeforeUnmount(()=>{alive=false;++sequence;++detailSequence})
@@ -187,11 +192,11 @@ onMounted(load)
    <template #empty><span>正在加载…</span></template>
   </el-table>
   </template>
-  <div v-if="count>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(count/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :total="count" :page-size="20" layout="prev, pager, next" @current-change="!config.local&&load()"/></div>
+  <div v-if="count>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(count/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :total="count" :page-size="20" layout="prev, pager, next" @current-change="revealList();!config.local&&load()"/></div>
  </section>
  <el-drawer v-model="drawer" :title="config.name+' · 详情'" size="min(720px, 100vw)" destroy-on-close>
   <el-skeleton v-if="detailBusy" :rows="8" animated/>
-  <el-alert v-else-if="detailError" :title="detailError" type="error" :closable="false"/>
+  <el-alert v-else-if="detailError" :title="detailError" type="error" :closable="false"><el-button v-if="inspected" @click="inspect(inspected)">重新加载</el-button></el-alert>
   <div v-else-if="detail">
    <div v-if="detailImages.length" class="detail-images"><ProtectedImage v-for="url in detailImages" :key="url" :src="url"/></div>
    <el-descriptions :column="1" border><el-descriptions-item v-for="key in primaryDetailFields" :key="key" :label="detailFieldName(key)"><span class="long-text">{{text(detail[key],key)}}</span></el-descriptions-item></el-descriptions>

@@ -10,21 +10,56 @@ const data=ref<Row|null>(null),trend=ref<Row>({}),categories=ref<Row>({}),meetup
 const panelErrors=ref<Row>({})
 const canReadTrades=computed(()=>can('system:order:view'))
 let sequence=0,alive=true
-async function load(){
- const request=++sequence,version=sessionVersion.value;busy.value=true;error.value=''
+const trendBusy=ref(false),categoryBusy=ref(false)
+let trendSequence=0
+function current(request:number,version:number){
+ return alive&&request===sequence&&version===sessionVersion.value
+}
+async function loadTrend(){
+ const request=++trendSequence,version=sessionVersion.value
+ const active=()=>alive&&request===trendSequence&&version===sessionVersion.value
+ trendBusy.value=true;delete panelErrors.value.trend
  try{
- const [overview,series,distribution,meetups]=await Promise.allSettled([api('/admin/statistics/overview'),api('/admin/statistics/trend?days='+days.value),api('/admin/statistics/categories'),canReadTrades.value?api('/admin/trades?type=MEETUP&page=0&size=1'):Promise.resolve(null)])
- if(!alive||request!==sequence||version!==sessionVersion.value)return
- if(overview.status==='rejected')throw overview.reason
- if(!overview.value||typeof overview.value!=='object'||Array.isArray(overview.value))throw new Error('概览数据未完整返回')
- data.value=overview.value;panelErrors.value={}
- trend.value=series.status==='fulfilled'?series.value:{};if(series.status==='rejected')panelErrors.value.trend='趋势暂未同步，请重试'
- categories.value=distribution.status==='fulfilled'?distribution.value:{};if(distribution.status==='rejected')panelErrors.value.categories='分类分布暂未同步，请重试'
- const count=meetups.status==='fulfilled'?meetups.value?.totalElements:null
- meetupCount.value=Number.isSafeInteger(count)&&count>=0?count:null
- if(canReadTrades.value&&meetupCount.value===null)panelErrors.value.meetups='预约数量暂未同步'
- }catch(e){if(alive&&request===sequence&&version===sessionVersion.value){data.value=null;trend.value={};categories.value={};panelErrors.value={};meetupCount.value=null;error.value=(e as Error).message}}
- finally{if(alive&&request===sequence&&version===sessionVersion.value)busy.value=false}
+  const result=await api('/admin/statistics/trend?days='+days.value)
+  if(active())trend.value=result||{}
+ }catch{
+  if(active()){trend.value={};panelErrors.value.trend='趋势暂未同步，请重试'}
+ }finally{if(active())trendBusy.value=false}
+}
+async function loadCategories(){
+ const request=sequence,version=sessionVersion.value
+ categoryBusy.value=true;delete panelErrors.value.categories
+ try{
+  const result=await api('/admin/statistics/categories')
+  if(current(request,version))categories.value=result||{}
+ }catch{
+  if(current(request,version)){categories.value={};panelErrors.value.categories='分类分布暂未同步，请重试'}
+ }finally{if(current(request,version))categoryBusy.value=false}
+}
+async function load(){
+ const request=++sequence,version=sessionVersion.value
+ busy.value=true;error.value='';panelErrors.value={};meetupCount.value=null
+ async function overview(){
+  try{
+   const result=await api('/admin/statistics/overview')
+   if(!current(request,version))return
+   if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('概览数据未完整返回')
+   data.value=result
+  }catch(e){
+   if(current(request,version)){
+    data.value=null;error.value=(e as Error).message
+   }
+  }finally{if(current(request,version))busy.value=false}
+ }
+ async function meetups(){
+  if(!canReadTrades.value)return
+  let count
+  try{count=(await api('/admin/trades?type=MEETUP&page=0&size=1'))?.totalElements}catch{}
+  if(!current(request,version))return
+  if(Number.isSafeInteger(count)&&count>=0)meetupCount.value=count
+  else panelErrors.value.meetups='预约数量暂未同步'
+ }
+ await Promise.all([overview(),loadTrend(),loadCategories(),meetups()])
 }
 const chart=computed(()=>Array.isArray(trend.value.dates)?trend.value.dates.map((day:string,i:number)=>({date:day,users:trend.value.userCounts?.[i]||0,goods:trend.value.goodsCounts?.[i]||0,orders:trend.value.orderCounts?.[i]||0})):[])
 const series=[{key:'users',label:'用户',color:'#485db8'},{key:'goods',label:'商品',color:'#e41943'},{key:'orders',label:'线上订单',color:'#168e82'}] as const
@@ -71,8 +106,8 @@ const highlighted=computed(()=>hoverSlice.value===null?null:slices.value[hoverSl
 function changePeriod(period:number){
  if(period===days.value)return
  days.value=period
- hoverDay.value=null
- load()
+ hoverDay.value=null;dailyView.value=false
+ return loadTrend()
 }
 function showDate(i:number,narrow=false){
  const last=chart.value.length-1
@@ -81,14 +116,14 @@ function showDate(i:number,narrow=false){
 }
 const shortcuts=[{key:'refunds',name:'退款处理',permission:'system:order:view'},{key:'reports',name:'举报处理',permission:'system:report:handle'}]
 watch(()=>props.revision,load)
-watch(sessionVersion,()=>{++sequence;selectedMetric.value='all';data.value=null;trend.value={};categories.value={};panelErrors.value={};meetupCount.value=null;busy.value=false;error.value=''},{flush:'sync'})
+watch(sessionVersion,()=>{++sequence;++trendSequence;trendBusy.value=false;categoryBusy.value=false;selectedMetric.value='all';data.value=null;trend.value={};categories.value={};panelErrors.value={};meetupCount.value=null;busy.value=false;error.value=''},{flush:'sync'})
 onBeforeUnmount(()=>{alive=false;++sequence})
 onMounted(load)
 </script>
 <template>
  <el-alert v-if="error" title="概览加载失败" :description="error" type="error" :closable="false" show-icon><el-button link @click="load">重试</el-button></el-alert>
  <el-skeleton v-if="busy&&!data" :rows="10" animated/>
- <div v-else-if="data" class="dashboard" v-loading="busy">
+ <div v-else-if="data" class="dashboard" :aria-busy="busy">
   <section class="overview-cards">
    <article><div class="metric-label"><span>注册用户</span><span class="metric-icon"><el-icon><User/></el-icon></span></div><strong>{{data.totalUsers}}</strong><small>今日新增 <b>{{data.todayNewUsers}}</b></small><button v-if="can('system:user:view')" type="button" class="metric-open" aria-label="查看注册用户" @click="emit('navigate','users')"></button></article>
    <article><div class="metric-label"><span>全部商品</span><span class="metric-icon"><el-icon><Goods/></el-icon></span></div><strong>{{data.totalGoods}}</strong><small>今日发布 <b>{{data.todayNewGoods}}</b></small><button v-if="can('system:goods:view')" type="button" class="metric-open" aria-label="查看全部商品" @click="emit('navigate','inventory')"></button></article>
@@ -105,7 +140,8 @@ onMounted(load)
       <button v-for="period in [7,14,30]" :key="period" :aria-pressed="days===period" @click="changePeriod(period)">近{{period}}天</button>
      </div>
     </div>
-    <el-alert v-if="panelErrors.trend" :title="panelErrors.trend" type="warning" :closable="false" show-icon><el-button link @click="load">重试</el-button></el-alert>
+    <el-skeleton v-if="trendBusy" :rows="6" animated aria-label="加载趋势"/>
+    <el-alert v-else-if="panelErrors.trend" :title="panelErrors.trend" type="warning" :closable="false" show-icon><el-button link @click="loadTrend">重试</el-button></el-alert>
     <template v-else-if="chart.length">
      <div class="trend-metrics" role="group" aria-label="选择趋势指标">
       <button v-for="item in series" :key="item.key" :style="{'--series-color':item.color}"
@@ -155,7 +191,8 @@ onMounted(load)
      <h3>商品分类分布</h3>
      <button v-if="categoryRows.length" :aria-pressed="categoryView" @click="categoryView=!categoryView;hoverSlice=null">{{categoryView?'返回分布':'全部分类'}}</button>
     </div>
-    <el-alert v-if="panelErrors.categories" :title="panelErrors.categories" type="warning" :closable="false" show-icon><el-button link @click="load">重试</el-button></el-alert>
+    <el-skeleton v-if="categoryBusy" :rows="6" animated aria-label="加载分类"/>
+    <el-alert v-else-if="panelErrors.categories" :title="panelErrors.categories" type="warning" :closable="false" show-icon><el-button link @click="loadCategories">重试</el-button></el-alert>
     <el-table v-else-if="categoryView&&categoryRows.length" :data="categoryRows" max-height="390">
      <el-table-column prop="name" label="分类" min-width="110"/>
      <el-table-column prop="count" label="数量" align="right"/>

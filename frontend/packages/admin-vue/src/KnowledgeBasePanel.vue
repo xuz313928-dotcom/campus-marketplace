@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ElUpload } from 'element-plus'
+import 'element-plus/es/components/upload/style/css.mjs'
 import RecordCards from './RecordCards.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

@@ -479,3 +479,27 @@ test('原单重试失败保留原因，下一步只能重新查单',async()=>{
   assert.deepEqual(calls,['check','retry','check'])
  }finally{p.close()}
 })
+
+test('订单状态与关键词组合筛选，重置后两项同时清空',async()=>{
+ const calls=[],p=workbench(async path=>{calls.push(path);return{content:[],totalElements:0}},undefined,undefined,()=>true,String,true)
+ try{
+  p.navigate('trades');p.query.value=' ORD123 ';await p.searchRecords()
+  p.changeTradeStatus('PAID')
+  assert.match(calls.at(-1),/status=PAID/)
+  assert.match(calls.at(-1),/keyword=ORD123/)
+  assert.equal(p.query.value.trim(),'ORD123')
+  await p.resetSearch()
+  assert.doesNotMatch(calls.at(-1),/keyword=|status=/)
+ }finally{p.close()}
+})
+test('快速重复刷新只启动一次查询，切到其他页面后旧刷新不能影响新页面',async()=>{
+ const waiting=deferred(),calls=[],p=workbench(path=>{calls.push(path);return waiting.promise})
+ try{
+  p.tab.value='users'
+  const a=p.refreshView(),b=p.refreshView()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(calls.length,1)
+  p.navigate('refunds');waiting.resolve({content:[],totalElements:0})
+  await Promise.all([a,b]);assert.equal(p.tab.value,'refunds')
+ }finally{p.close()}
+})

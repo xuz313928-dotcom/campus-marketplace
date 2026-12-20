@@ -9,6 +9,18 @@ export function saveSession(value: Row | null) { pendingReads.clear(); sessionVe
 let refreshing: { version: number; promise: Promise<void> } | null=null
 
 const pendingReads=new Map<string,Promise<unknown>>()
+// Collect only the GETs requested by the panel during its revision update.
+const observers=new Set<Set<Promise<unknown>>>()
+export async function refreshPanel(update:()=>Promise<void>){
+  const reads=new Set<Promise<unknown>>()
+  observers.add(reads)
+  try{await update()}finally{observers.delete(reads)}
+  await Promise.allSettled(reads)
+}
+function observeRead<T>(read:Promise<T>){
+  for(const observer of observers)observer.add(read)
+  return read
+}
 // Reuse the storefront's cross-tab refresh pattern, with a separate admin lock.
 function synchronizeStoredSession(){
   const stored=restore(),current=session.value
@@ -22,10 +34,10 @@ export function api<T=any>(path: string, method='GET', body?: unknown, retry=tru
   synchronizeStoredSession()
   const read=method.toUpperCase()==='GET'&&body===undefined&&retry
   const key=sessionVersion.value+':'+path
-  if(read&&pendingReads.has(key))return pendingReads.get(key) as Promise<T>
+  if(read&&pendingReads.has(key))return observeRead(pendingReads.get(key) as Promise<T>)
   if(!read)pendingReads.clear()
   const operation=performRequest<T>(path,method,body,retry).then(value=>{if(!read)pendingReads.clear();return value}).finally(()=>{if(pendingReads.get(key)===operation)pendingReads.delete(key)})
-  if(read)pendingReads.set(key,operation)
+  if(read)pendingReads.set(key,observeRead(operation))
   return operation
 }
 

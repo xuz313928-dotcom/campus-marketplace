@@ -1,24 +1,36 @@
 <script setup lang="ts">
-const SitePresentationPanel=defineAsyncComponent(()=>import('./SitePresentationPanel.vue'))
-const CommunityPanel=defineAsyncComponent(()=>import('./CommunityPanel.vue'))
+import { h, type Component } from 'vue'
+import { ElSkeleton } from 'element-plus'
+
+function lazyPanel(loader:()=>Promise<{default:Component}>){
+ return defineAsyncComponent({
+  loader,delay:150,
+  loadingComponent:()=>h(ElSkeleton,{rows:6,animated:true,'aria-label':'页面加载中'}),
+  errorComponent:()=>h('div',{class:'list-blank',role:'alert'},[
+   '页面加载失败',h('button',{type:'button',class:'panel-retry',onClick:()=>window.location.reload()},'重新加载')
+  ])
+ })
+}
+const SitePresentationPanel=lazyPanel(()=>import('./SitePresentationPanel.vue'))
+const CommunityPanel=lazyPanel(()=>import('./CommunityPanel.vue'))
 import ProtectedImage from './ProtectedImage.vue'
-const OperationsPanel=defineAsyncComponent(()=>import('./OperationsPanel.vue'))
+const OperationsPanel=lazyPanel(()=>import('./OperationsPanel.vue'))
 import RecordCards from './RecordCards.vue'
-const DashboardPanel=defineAsyncComponent(()=>import('./DashboardPanel.vue'))
-const AlgorithmsPanel=defineAsyncComponent(()=>import('./AlgorithmsPanel.vue'))
-const AiModelSettings=defineAsyncComponent(()=>import('./AiModelSettings.vue'))
-const IntegrationSettings=defineAsyncComponent(()=>import('./IntegrationSettings.vue'))
-const DeliveryPredictionPanel=defineAsyncComponent(()=>import('./DeliveryPredictionPanel.vue'))
-const ExternalResearchPanel=defineAsyncComponent(()=>import('./ExternalResearchPanel.vue'))
-const CustomerSupportPanel=defineAsyncComponent(()=>import('./CustomerSupportPanel.vue'))
-const KnowledgeBasePanel=defineAsyncComponent(()=>import('./KnowledgeBasePanel.vue'))
+const DashboardPanel=lazyPanel(()=>import('./DashboardPanel.vue'))
+const AlgorithmsPanel=lazyPanel(()=>import('./AlgorithmsPanel.vue'))
+const AiModelSettings=lazyPanel(()=>import('./AiModelSettings.vue'))
+const IntegrationSettings=lazyPanel(()=>import('./IntegrationSettings.vue'))
+const DeliveryPredictionPanel=lazyPanel(()=>import('./DeliveryPredictionPanel.vue'))
+const ExternalResearchPanel=lazyPanel(()=>import('./ExternalResearchPanel.vue'))
+const CustomerSupportPanel=lazyPanel(()=>import('./CustomerSupportPanel.vue'))
+const KnowledgeBasePanel=lazyPanel(()=>import('./KnowledgeBasePanel.vue'))
 import CreditEvidenceSummary from './CreditEvidenceSummary.vue'
 import { resources } from './resources'
 import { can, refreshAccess } from './access'
 import { computed, onMounted, onBeforeUnmount, nextTick, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Shop, Tickets, Warning, Refresh, User, Medal, QuestionFilled, SwitchButton, Search, CircleCheck, ChatLineSquare, DataAnalysis, Grid, School, PriceTag, Key, Wallet, Van, Bell, Document, Star, Picture, Menu } from '@element-plus/icons-vue'
-import { api, session, sessionVersion, saveSession, date, amount, label, tone, safeUrl, type Row } from './api'
+import { api, refreshPanel, session, sessionVersion, saveSession, date, amount, label, tone, safeUrl, type Row } from './api'
 const legacyTabs=[{key:'goods',name:'商品审核',icon:Shop,note:'检查商品信息与图片，让真实闲置放心上架。'},{key:'trades',name:'交易订单',icon:Tickets,note:'查看线上订单、线下预约和双方交付进度。'},{key:'meetups',name:'预约争议',icon:Warning,note:'核对预约证据、说明裁决依据，处理后续申诉。'},{key:'disputes',name:'线上纠纷',icon:ChatLineSquare,note:'跟进协商与仲裁；未解决的争议会暂停交易完成和信用结算。'},{key:'refunds',name:'退款处理',icon:Refresh,note:'查看退款凭证与渠道结果，失败时使用原退款单重试。'},{key:'appeals',name:'申诉复核',icon:CircleCheck,note:'重新核对证据，成立的申诉撤销相应信用处罚并保留流水。'},{key:'users',name:'用户管理',icon:User,note:'按明确违规事实处理账号，并保留处理原因。'},{key:'credit',name:'信用流水',icon:Medal,note:'按用户核对衰减信用、证据量及记账快照。评价星级独立于信用分。'}]
 const extraIcons:Row={inventory:Shop,reviews:Star,campuses:School,categories:Grid,tags:PriceTag,roles:Key,payments:Wallet,logistics:Van,reports:Warning,notifications:Bell,logs:Document}
 const algorithmPages=[
@@ -38,6 +50,9 @@ const algorithmPages=[
 const algorithmPage=(key:string)=>algorithmPages.find(page=>page.key===key)
 const workPages=[{key:'promotions',name:'宣传内容',icon:Picture,note:'按展示位置管理首页、登录页和社区的宣传内容。'},{key:'knowledge-search',name:'检索测试',icon:Search,note:'输入问题，检查助手能够检索到的已发布文档。'},{key:'support-settings',name:'接待设置',icon:ChatLineSquare,note:'设置 AI 自动接待，查看模型是否可用。'}]
 const tabs=[{key:'presentation',name:'网站品牌',icon:Picture,note:'设置网站名称、页头与页脚标志、浏览器标签图标。'},{key:'community',name:'社区动态',icon:ChatLineSquare,note:'查看学生上传的商品实拍与视频，审核后展示到校园社区。'},{key:'knowledge',name:'知识文档',icon:Document,note:'上传平台资料，核对索引与检索证据，发布后提供给交易助手与客服。'},{key:'support',name:'客服会话',icon:ChatLineSquare,note:'查看真实咨询记录，接管人工会话，并管理 AI 客服接待开关。'},...algorithmPages,...workPages,{key:'dashboard',name:'数据概览',icon:DataAnalysis,note:'掌握发布、交易与待办情况，快速进入处理流程。'},...legacyTabs,...Object.entries(resources).map(([key,r])=>({key,name:r.name,note:r.note,icon:extraIcons[key]}))]
+const accessReady=ref(false),refreshing=ref(false)
+let refreshSequence=0
+function resetRefresh(){++refreshSequence;refreshing.value=false}
 const revision=ref(0),accessError=ref('')
 declare const __CAMPUS_CLOUD_ADMIN__:boolean
 const cloudAdmin=typeof __CAMPUS_CLOUD_ADMIN__!=='undefined'&&__CAMPUS_CLOUD_ADMIN__
@@ -96,10 +111,16 @@ const navGroups=computed(()=>{
   [group.name,item.name,menuAliases[item.key]||''].some(value=>value.toLowerCase().includes(term))
  )}))
 })
+function focusMenuResult(){
+ if(typeof document==='undefined')return
+ const items=document.querySelectorAll<HTMLButtonElement>('#admin-navigation .nav-group > div > button')
+ Array.from(items).find(item=>item.getClientRects().length)?.focus()
+}
 function openSearchHit(event?:KeyboardEvent){
  if(event?.isComposing||!menuSearch.value.trim())return
  const hits=navGroups.value.flatMap(group=>group.items)
  if(hits.length===1)navigate(hits[0].key)
+ else if(hits.length)focusMenuResult()
 }
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('ONLINE'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>tabs.find(t=>t.key===tab.value)!)
@@ -183,7 +204,7 @@ const actionValid=computed(()=>{
   return true
 })
 async function newCaptcha(){try {captcha.value=await api('/captcha/image'); login.captchaCode=''}catch(e){loginError.value=(e as Error).message}}
-function acceptLogin(data:Row){ if(cloudAdmin?(!Array.isArray(data.userInfo?.permissions)||!data.userInfo.permissions.length):!data.userInfo?.roles?.some((r:string)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(r))) throw new Error('此账号没有管理员权限，请使用管理员账号'); saveSession(data); login.password=''; otp.value=''; loginStep.value='password'; void initAccess().then(syncLocation) }
+function acceptLogin(data:Row){ if(cloudAdmin?(!Array.isArray(data.userInfo?.permissions)||!data.userInfo.permissions.length):!data.userInfo?.roles?.some((r:string)=>['ADMIN','ROLE_ADMIN','SUPER_ADMIN','ROLE_SUPER_ADMIN'].includes(r))) throw new Error('此账号没有管理员权限，请使用管理员账号'); saveSession(data); login.password=''; otp.value=''; loginStep.value='password' }
 async function signIn(){if(loginBusy.value)return;
  const fields=loginStep.value==='2fa'?[['admin-otp',otp.value.trim(),'请输入动态验证码或恢复码']]:[['admin-username',login.username.trim(),'请输入管理员账号'],['admin-password',login.password,'请输入密码'],['admin-captcha',login.captchaCode.trim(),'请输入图片验证码']];
  const missing=fields.find(([,value])=>!value);
@@ -194,9 +215,10 @@ async function signIn(){if(loginBusy.value)return;
   const data=await api<Row>('/auth/login','POST',{username:login.username,password:login.password,captchaToken:verified.captchaToken})
   if(data.requires2FA){otp.value='';loginStep.value='2fa';return} acceptLogin(data)
 }catch(e){loginError.value=(e as Error).message;if(loginStep.value==='password') await newCaptcha()}finally{loginBusy.value=false}}
-async function logout(){const version=sessionVersion.value;try{await api('/auth/logout','POST')}catch{}if(version!==sessionVersion.value)return;saveSession(null);drawer.value=false;await newCaptcha()}
+async function logout(){const version=sessionVersion.value;try{await api('/auth/logout','POST')}catch{}if(version!==sessionVersion.value)return;saveSession(null);drawer.value=false}
 let loadSequence=0
-async function load():Promise<void>{ if(!session.value)return; if(workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
+function panelPage(){return workPages.some(item=>item.key===tab.value)||tab.value==='presentation'||tab.value==='dashboard'||!!algorithmPage(tab.value)||tab.value==='support'||tab.value==='knowledge'||tab.value==='community'||resources[tab.value]}
+async function load():Promise<void>{ if(!session.value)return; if(panelPage()){revision.value++;return} const sequence=++loadSequence;loading.value=true;error.value='';
  try {
   const p='page='+(page.value-1)+'&size=20'+(recordSearch.value&&recordKeyword.value?'&keyword='+encodeURIComponent(recordKeyword.value):''); let data:any
   if(tab.value==='credit'){account.value=null;if(!/^\d+$/.test(userId.value)){rows.value=[];total.value=0;account.value=null;return} data=await api('/admin/trades/credit?userId='+userId.value+'&'+p);if(sequence!==loadSequence)return;account.value=data.account;data=data.events}
@@ -228,10 +250,19 @@ function resetSearch(){
 function searchUsers(){userKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
 function searchRefunds(){refundKeyword.value=query.value.trim();page.value=1;drawer.value=false;return load()}
 async function refreshView(){
+ if(refreshing.value||loading.value)return
+ const request=++refreshSequence
+ refreshing.value=true
+ try{
  const version=sessionVersion.value,currentTab=tab.value,currentDetail=drawer.value?selected.value:null,currentSequence=detailSequence
- await initAccess();if(version!==sessionVersion.value||tab.value!==currentTab)return
- await load();if(version!==sessionVersion.value||tab.value!==currentTab||!currentDetail||!drawer.value||currentSequence!==detailSequence||String(selected.value?.id)!==String(currentDetail.id))return
+ await initAccess()
+ if(request!==refreshSequence||version!==sessionVersion.value||accessError.value)return
+ if(tab.value!==currentTab){rememberLocation(true);await load();return}
+ if(panelPage())await refreshPanel(async()=>{revision.value++;await nextTick()})
+ else await load()
+ if(version!==sessionVersion.value||tab.value!==currentTab||!currentDetail||!drawer.value||currentSequence!==detailSequence||String(selected.value?.id)!==String(currentDetail.id))return
  await refreshOpenDetail(currentDetail)
+ }finally{if(request===refreshSequence)refreshing.value=false}
 }
 const expandedGroup=ref<string|null>(null)
 const currentGroup=computed(()=>availableGroups.value.find(g=>g.items.some(item=>item.key===navigationKey.value))?.name)
@@ -249,11 +280,18 @@ function clearList(){
  loading.value=false;error.value='';drawer.value=false;selected.value=null;action.value=''
  page.value=1;rows.value=[];total.value=0;account.value=null;query.value='';recordKeyword.value=''
 }
+function revealList(){window.scrollTo(0,0)}
 function changeTradeType(value:string|number|boolean){
  navigate('trades',true,{type:String(value)})
 }
+function normalizeTradeStatus(value=''){
+ if(tradeType.value==='MEETUP'&&['ACCEPTED','CANCEL_PENDING'].includes(value))return 'AWAITING_MEETUP'
+ return tradeStates[tradeType.value].includes(value)?value:''
+}
 function changeTradeStatus(value:string){
- navigate('trades',true,{type:tradeType.value,status:value})
+ tradeStatus.value=normalizeTradeStatus(value)
+ rememberLocation()
+ return searchRecords()
 }
 function openCredit(row:Row){
  if(/^[1-9]\d*$/.test(String(row.id)))navigate('credit',true,{userId:String(row.id)})
@@ -274,12 +312,13 @@ function navigate(key:string,remember=true,options:RouteOptions={}){
  if(!tabs.some(item=>item.key===key)||!canOpen(key))return
  algorithmSection.value=algorithmPage(key)?.section||'risk'
  menuOpen.value=false;menuSearch.value='';expandedGroup.value=null
+ resetRefresh()
+ if(typeof window!=='undefined')window.scrollTo?.(0,0)
  clearList()
  tab.value=key;userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value=''
  if(key==='trades'){
   tradeType.value=options.type==='MEETUP'?'MEETUP':'ONLINE'
-  const status=tradeType.value==='MEETUP'&&['ACCEPTED','CANCEL_PENDING'].includes(options.status||'')?'AWAITING_MEETUP':options.status
-  tradeStatus.value=status&&tradeStates[tradeType.value].includes(status)?status:''
+  tradeStatus.value=normalizeTradeStatus(options.status)
  }
  userId.value=key==='credit'&&options.userId&&/^[1-9]\d*$/.test(options.userId)?options.userId:''
  creditDraft.value=userId.value
@@ -402,6 +441,7 @@ async function reviewEvidence(e:Row){const version=sessionVersion.value;const re
 function fieldText(key:string,value:unknown){if(key==='channelVerified')return value===true?'已核验':'未核验';if(key==='eventType')return creditKind({eventType:value});if(key==='decision'&&[detail.value?.status,detail.value?.appealStatus].includes('OVERTURNED'))return '已撤销（原裁决：'+label(value)+'）';if(key.endsWith('At')||key.endsWith('Time')||key.endsWith('Deadline'))return date(value);if(['goodsType','creditStatus','deliveryMethod','targetType','penaltyType','appealStatus','decision','channel'].includes(key))return label(value);return typeof value==='object'?JSON.stringify(value):String(value)}
 watch(drawer,open=>{if(!open){++detailSequence;detail.value=null;detailError.value='';detailBusy.value=false}}, {flush:'sync'})
 watch(sessionVersion,()=>{
+ accessReady.value=false;accessError.value='';resetRefresh()
  ++loadSequence;++detailSequence;rows.value=[];total.value=0;account.value=null;error.value='';loading.value=false
  drawer.value=false;detail.value=null;detailError.value='';detailBusy.value=false;selected.value=null
  action.value='';actionBusy.value=false;page.value=1;query.value='';recordKeyword.value='';userStatus.value='';userKeyword.value='';refundStatus.value='';refundKeyword.value='';userId.value='';creditDraft.value='';expandedGroup.value=null
@@ -439,8 +479,18 @@ function mobileFields(row:Row){
 const loginArtwork=ref<Row|null>(null);
 const siteBrand=ref<Row>({siteName:'校园集市',logoUrl:'/static/branding/campus.svg',faviconUrl:'/static/branding/campus.svg'})
 async function loadBranding(){try{const data=await api('/site/presentation');siteBrand.value=data.branding;loginArtwork.value=(data.banners||[]).find((item:Row)=>item.placement==='AUTH'&&item.imageUrl)||null;document.title=siteBrand.value.siteName+' · 管理后台';let icon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon)}icon.href=safeUrl(siteBrand.value.faviconUrl)}catch{}}
-onMounted(()=>{menuMedia=window.matchMedia('(max-width:960px)');updateNavigationViewport();menuMedia.addEventListener('change',updateNavigationViewport);window.addEventListener('hashchange',syncLocation);void loadBranding();return session.value?initAccess().then(syncLocation):newCaptcha()})
-onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationViewport);window.removeEventListener('hashchange',syncLocation)})
+async function enterWorkspace(){
+ const version=sessionVersion.value
+ await initAccess()
+ if(version!==sessionVersion.value||!session.value||accessError.value)return
+ syncLocation()
+ accessReady.value=true
+}
+function onHashChange(){if(accessReady.value&&session.value)syncLocation()}
+onMounted(()=>{
+ watch(sessionVersion,()=>{if(session.value)void enterWorkspace();else resetLogin()},{flush:'post'})
+ menuMedia=window.matchMedia('(max-width:960px)');updateNavigationViewport();menuMedia.addEventListener('change',updateNavigationViewport);window.addEventListener('hashchange',onHashChange);void loadBranding();return session.value?enterWorkspace():newCaptcha()})
+onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationViewport);window.removeEventListener('hashchange',onHashChange)})
 </script>
 
 <template>
@@ -458,8 +508,14 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
    </div>
   </section>
  </main>
+ <main v-else-if="!accessReady" class="workspace-start">
+  <el-alert v-if="accessError" title="工作台加载失败" type="error" :closable="false">
+   <p>{{accessError}}</p><el-button @click="enterWorkspace">重试</el-button><el-button text @click="logout">退出</el-button>
+  </el-alert>
+  <template v-else><p role="status">正在打开工作台…</p><el-skeleton :rows="6" animated/></template>
+ </main>
  <div v-else class="workspace" :class="{'is-nav-open':menuOpen}" @keydown.esc="menuOpen=false"><button v-if="menuOpen" class="nav-backdrop" aria-label="关闭管理导航" @click="menuOpen=false"/>
-  <aside class="sidebar"><div class="brand"><img :src="safeUrl(siteBrand.logoUrl)" alt="网站 Logo" style="width:42px;height:42px;object-fit:contain;margin-right:12px"/><div>{{siteBrand.siteName}}<small>运营工作台</small></div></div><el-input v-model="menuSearch" class="nav-search" @keydown.enter="openSearchHit" @keydown.esc="menuSearch=''" type="search" name="admin-module-search" autocomplete="off" :prefix-icon="Search" placeholder="查找功能" clearable aria-label="查找管理功能"/><nav id="admin-navigation" aria-label="管理导航">
+  <aside class="sidebar"><div class="brand"><img :src="safeUrl(siteBrand.logoUrl)" alt="网站 Logo" style="width:42px;height:42px;object-fit:contain;margin-right:12px"/><div>{{siteBrand.siteName}}<small>运营工作台</small></div></div><el-input v-model="menuSearch" class="nav-search" @keydown.enter="openSearchHit" @keydown.down.prevent="focusMenuResult" @keydown.esc="menuSearch=''" type="search" name="admin-module-search" autocomplete="off" :prefix-icon="Search" placeholder="查找功能" clearable aria-label="查找管理功能"/><nav id="admin-navigation" aria-label="管理导航">
      <div v-for="group in navGroups" :key="group.name" v-show="group.items.length" class="nav-group" :class="{'is-current':currentGroup===group.name,'has-children':group.keys[0]!=='dashboard'}">
       <button v-if="group.keys[0]!=='dashboard'" class="nav-group-name" :aria-expanded="groupOpen(group.name)" @click="toggleGroup(group.name)"><el-icon><component :is="group.icon"/></el-icon>{{group.name}}</button>
       <div v-show="group.keys[0]==='dashboard'||groupOpen(group.name)">
@@ -468,8 +524,8 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
      </div>
     </nav><div v-if="!navGroups.some(group=>group.items.length)" class="nav-no-results">没有匹配的功能</div></aside>
   <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>管理后台</b><span v-if="currentGroup" class="topbar-context">{{currentGroup}}</span></div><div><a class="visit-market" :href="publicHome" target="_blank" rel="noopener"><el-icon><Shop/></el-icon>查看前台</a><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
-   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)&&(tab!=='credit'||!!userId)" :icon="Refresh" @click="refreshView" :loading="loading">刷新</el-button></div></div>
-    <el-alert v-if="accessError" title="权限列表加载失败" type="error" :closable="false"><span>{{accessError}}</span> <el-button link @click="initAccess">重试</el-button></el-alert>
+   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)&&(tab!=='credit'||!!userId)" :icon="Refresh" @click="refreshView" :loading="loading||refreshing" :aria-busy="loading||refreshing">刷新</el-button></div></div>
+    <el-alert v-if="accessError" title="权限列表加载失败" type="error" :closable="false"><span>{{accessError}}</span> <el-button link @click="refreshView">重试</el-button></el-alert>
     <SitePresentationPanel v-if="['presentation','promotions'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="tab==='promotions'?'banners':'branding'" @changed="loadBranding" :can-review-posts="can('system:post:approve')" @navigate="navigate"/>
     <DashboardPanel v-else-if="tab==='dashboard'" :can-manage-site="supportAllowed" :key="'dashboard-'+sessionVersion" :revision="revision" @navigate="dashboardNavigate"/>
     <AlgorithmsPanel v-else-if="['risk-reviews','risk-training','link-safety-model','platform-rules'].includes(tab)" :key="tab+'-'+sessionVersion" :revision="revision" :initial-section="algorithmSection" @section-change="chooseAlgorithmSection"/>
@@ -519,7 +575,7 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
       <el-table-column label="操作" :width="tab==='users'&&canOpen('credit')?174:110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button><el-button v-if="tab==='users'&&canOpen('credit')" link @click="openCredit(row)">信用流水</el-button></template></el-table-column>
      </el-table>
      </template>
-     <div v-if="total>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(total/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="load" /></div>
+     <div v-if="total>20" class="table-footer"><span>第 {{page}} / {{Math.ceil(total/20)}} 页</span><el-pagination :pager-count="5" v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next" @current-change="revealList();load()" /></div>
     </section>
     </template>
    </main>
