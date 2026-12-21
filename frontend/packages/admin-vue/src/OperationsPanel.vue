@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { categoryArtwork } from '../../mobile/src/lib/category-artwork.mjs'
 import { ElDatePicker } from 'element-plus'
 import 'element-plus/es/components/date-picker/style/css.mjs'
 import RecordCards from './RecordCards.vue'
@@ -188,7 +189,7 @@ onMounted(load)
   <RecordCards :rows="visibleRows" :fields="mobileFields" :status="mobileStatus" :busy="busy" @inspect="inspect"/>
   <el-table class="record-responsive-table" :data="visibleRows" row-key="id" v-loading="busy" empty-text="暂无符合条件的记录" :highlight-current-row="true">
    <el-table-column v-for="column in listColumns" :key="column.key" :label="column.name" :min-width="columnWidth(column)" :align="column.kind==='money'?'right':'left'" show-overflow-tooltip>
-    <template #default="{row}"><el-image v-if="column.kind==='image'&&row[column.key]" class="category-table-image" :src="safeUrl(row[column.key])" fit="contain" :preview-src-list="[safeUrl(row[column.key])]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="column.key===recordLinkKey" class="record-link" link type="primary" @click.stop="inspect(row)">{{row[column.key]?text(row[column.key],column.key):'查看详情'}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
+    <template #default="{row}"><el-image v-if="column.kind==='image'&&categoryArtwork(row.name,row[column.key])" class="category-table-image" :src="safeUrl(categoryArtwork(row.name,row[column.key]))" fit="contain" :preview-src-list="[safeUrl(categoryArtwork(row.name,row[column.key]))]" preview-teleported><template #error><span>图片不可用</span></template></el-image><span v-else-if="column.kind==='image'">未设置</span><el-rate v-else-if="column.kind==='rating'" :model-value="Number(row[column.key])" disabled/><el-tag v-else-if="column.kind==='status'" :type="tone(row[column.key])">{{text(row[column.key],column.key)}}</el-tag><el-button v-else-if="column.key===recordLinkKey" class="record-link" link type="primary" @click.stop="inspect(row)">{{row[column.key]?text(row[column.key],column.key):'查看详情'}}</el-button><span v-else>{{column.kind==='money'?amount(row[column.key]):text(row[column.key],column.key)}}</span></template>
    </el-table-column>
    <el-table-column v-if="!recordLinkKey" label="操作" width="110" fixed="right"><template #default="{row}"><el-button link type="primary" @click="inspect(row)">查看详情</el-button></template></el-table-column>
    <template #empty><span>正在加载…</span></template>
@@ -225,7 +226,7 @@ onMounted(load)
     <el-input-number v-else-if="f.kind==='number'" v-model="form[f.key]" :min="0" :max="99999"/>
     <el-select v-else-if="f.kind==='select'" v-model="form[f.key]" filterable :clearable="f.key==='parentId'" :placeholder="f.key==='parentId'?'无上级分类（一级分类）':'请选择'"><el-option v-for="o in fieldOptions(f)" :key="String(o.value)" :label="o.label" :value="o.value"/></el-select>
     <el-select v-else-if="f.kind==='permissions'" v-model="form[f.key]" multiple filterable collapse-tags collapse-tags-tooltip placeholder="搜索并选择权限" style="width:100%"><el-option v-for="o in options" :key="o.name" :label="o.description+' · '+o.name" :value="o.name"/></el-select>
-    <div v-else-if="f.kind==='image'" class="category-image-editor"><el-image :src="safeUrl(form[f.key])" fit="contain"><template #error><span>{{form[f.key]?'图片不可用':'未设置'}}</span></template></el-image><label class="category-image-upload">{{uploadingIcon?'上传中…':'上传分类图片'}}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="saving||uploadingIcon" @change="uploadIcon"/></label><el-input v-model="form[f.key]" :maxlength="f.max" clearable placeholder="也可填写图片地址，留空使用默认图标"/></div>
+    <div v-else-if="f.kind==='image'" class="category-image-editor"><el-image :src="safeUrl(categoryArtwork(form.name,form[f.key]))" fit="contain"><template #error><span>{{form[f.key]?'图片不可用':'未设置'}}</span></template></el-image><label class="category-image-upload">{{uploadingIcon?'上传中…':'上传分类图片'}}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="saving||uploadingIcon" @change="uploadIcon"/></label><el-input v-model="form[f.key]" :maxlength="f.max" clearable placeholder="也可填写图片地址，留空使用默认图标"/></div>
     <el-input v-else v-model="form[f.key]" :type="f.kind==='textarea'?'textarea':'text'" :rows="3" :maxlength="f.max" show-word-limit :disabled="!!editId&&f.createOnly"/>
    </el-form-item>
   </el-form>

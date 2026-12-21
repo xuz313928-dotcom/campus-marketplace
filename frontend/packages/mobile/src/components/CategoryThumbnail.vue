@@ -10,7 +10,7 @@ import { media } from '../lib/api';
 import { categoryArtwork } from '../lib/category-artwork.mjs';
 const props=defineProps({category:{type:Object,required:true}});
 const failedUrls=ref([]);
-const configured=computed(()=>media(props.category.iconUrl));
+const configured=computed(()=>props.category.iconUrl ? media(categoryArtwork(props.category.name,props.category.iconUrl)) : '');
 const fallback=computed(()=>categoryArtwork(props.category.name));
 const source=computed(()=>[configured.value,fallback.value].find(url=>url&&!failedUrls.value.includes(url))||'');
 function failed(url){if(url&&!failedUrls.value.includes(url))failedUrls.value=[...failedUrls.value,url];}

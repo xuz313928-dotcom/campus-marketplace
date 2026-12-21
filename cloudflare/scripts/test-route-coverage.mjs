@@ -64,6 +64,18 @@ async function check(path,isAdmin,mobile=false){
   assert.equal(hash.split('?')[0],expected,path)
   assert.ok(content&&!/加载失败|页面不存在|权限列表加载失败/.test(content),path+' '+content)
   assert.ok(overflow<=1,path+' overflow '+overflow)
+  if(!isAdmin&&!mobile&&path==='home/categories'){
+   const heading=await page.locator('.directory-name').boundingBox()
+   const all=await page.locator('.market-category-all').boundingBox()
+   assert.ok(heading.y<250&&all.y<heading.y+heading.height&&all.x>heading.x+heading.width,'compact category header')
+   const tiles=page.locator('.market-category-list .market-category')
+   const boxes=await tiles.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
+   assert.ok(boxes.length>=6&&boxes[0].width<245&&boxes[0].y===boxes[4].y&&boxes[5].y>boxes[0].y,'five-column directory')
+   const label=await tiles.first().getAttribute('aria-label')
+   await tiles.first().click()
+   await page.waitForURL('**/pages/search/index?categoryId=*')
+   await page.locator('.catalogue-title').filter({hasText:label}).waitFor({state:'attached'})
+  }
   if(!isAdmin&&path==='goods/detail'){
    assert.equal(await page.locator('.purchase-action-button:visible').count(),0)
    await page.getByRole('button',{name:'预约见面',exact:true}).click()

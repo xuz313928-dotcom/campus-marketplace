@@ -47,6 +47,21 @@ test('后台换图、清空图片或切换分类后重置加载失败状态，�
     assert.equal(h.source.value,'');
   }finally{h.close();}
 });
+test('十个分类各有专属图片，已有站点的旧默认图自动更新并保留自定义图',()=>{
+  const legacy=[['文具办公','books','office'],['影音娱乐','digital','entertainment'],['骑行出行','sports','ride'],['其他闲置','living','misc']];
+  const names=['数码电子','图书教材','运动户外','服饰鞋包','美妆个护','生活用品',...legacy.map(row=>row[0])];
+  assert.equal(new Set(names.map(name=>categoryArtwork(name))).size,10);
+  for(const [name,old,key] of legacy){
+    const path='/static/categories/'+key+'.png';
+    assert.equal(categoryArtwork(name),path);
+    assert.equal(categoryArtwork(name,'/static/categories/'+old+'.png'),path);
+    assert.equal(categoryArtwork(name,'/uploads/custom.png'),'/uploads/custom.png');
+    const h=thumbnail({id:key,name,iconUrl:'/static/categories/'+old+'.png'});
+    try{assert.equal(h.source.value,path)}finally{h.close()}
+    assert.ok(fs.statSync(new URL('..'+'/src'+path,import.meta.url)).size<100000);
+  }
+});
+
 test('六类导航示意图为真实存在的本地素材，未知类不伪造商品或分类',()=>{
   const cases=[['数码电子','digital'],['图书教材','books'],['运动户外','sports'],['服饰鞋包','fashion'],['美妆个护','beauty'],['生活用品','living']];
   for(const [name,key] of cases){

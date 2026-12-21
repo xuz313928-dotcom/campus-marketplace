@@ -6,6 +6,8 @@
 后台配置图片优先；缺省或加载失败时使用匹配的示意图。未知分类保留通用入口。
 交付为透明 PNG，192×192；原始生成图保留在工具默认产出目录，项目仅打包缩略图。
 
+补充的 office、entertainment、ride、misc 分别为文具笔筒、便携音箱、校园自行车和收纳纸箱。使用同一工具生成并导出透明缩略图。旧站中这四个分类借用的默认路径仅在名称与旧路径都匹配时替换，自定义上传地址优先。
+
 共用生成提示词：
 Use case: product-mockup. Asset type: small mobile ecommerce category thumbnail.
 Style: premium realistic ecommerce studio product cutout, accurate materials,

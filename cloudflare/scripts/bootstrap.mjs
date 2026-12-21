@@ -13,7 +13,7 @@ sql.push(`INSERT OR IGNORE INTO users(username,email,password_hash,roles,profile
 const permissions=[...new Set([...(await fs.readFile(path.join(root,'backend/src/main/java/com/campus/marketplace/common/security/PermissionCodes.java'),'utf8')).matchAll(/public static final String \w+\s*=\s*"([^"]+)"/g)].map(m=>m[1]))];
 function addRecord(kind,title,body,state='ACTIVE'){sql.push(`INSERT INTO records(kind,state,title,body,created_at,updated_at) SELECT ${[kind,state,title,JSON.stringify(body),time,time].map(esc).join(',')} WHERE NOT EXISTS(SELECT 1 FROM records WHERE kind=${esc(kind)} AND title=${esc(title)});`);}
 addRecord('role','ADMIN',{description:'平台管理员',permissions});addRecord('role','USER',{description:'学生用户',permissions:[]});
-const categories=[['数码电子','digital'],['图书教材','books'],['运动户外','sports'],['服饰鞋包','fashion'],['美妆个护','beauty'],['生活用品','living'],['文具办公','books'],['影音娱乐','digital'],['骑行出行','sports'],['其他闲置','living']];
+const categories=[['数码电子','digital'],['图书教材','books'],['运动户外','sports'],['服饰鞋包','fashion'],['美妆个护','beauty'],['生活用品','living'],['文具办公','office'],['影音娱乐','entertainment'],['骑行出行','ride'],['其他闲置','misc']];
 categories.forEach(([name,image],i)=>addRecord('category',name,{name,description:'',enabled:true,parentId:null,sortOrder:i,iconUrl:'/static/categories/'+image+'.png'}));
 ['全新','二手','正品','可议价','当面交易','快递寄送'].forEach(name=>addRecord('tag',name,{name,description:'',enabled:true}));
 addRecord('campus','默认校区',{code:'DEFAULT',name:'默认校区',status:'ACTIVE'});
