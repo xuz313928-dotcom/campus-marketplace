@@ -1,6 +1,6 @@
 <template>
   <view :class="['publications-panel',showcase&&'is-showcase']">
-    <PageHeader v-if="!showcase" title="我的发布"><template #actions><text v-if="auth.accessToken&&!loading&&!error&&page>=0" class="publication-count">{{total}} 件</text>
+    <PageHeader task="listings" v-if="!showcase" title="我的发布"><template #actions><text v-if="auth.accessToken&&!loading&&!error&&page>=0" class="publication-count">{{total}} 件</text>
       <view class="publication-tools"><button v-if="auth.accessToken" class="refresh-publications" :disabled="loading||loadingMore" @click="load" aria-label="刷新我的发布"><uni-icons type="refreshempty" size="15" color="var(--brand-muted)"/><text>刷新</text></button><button v-if="!webPortal&&auth.accessToken&&(goods.length||error)" class="publish-link" @click="go('/pages/publish/index')"><uni-icons type="plusempty" size="15" color="currentColor"/><text>发布闲置</text></button></view></template></PageHeader>
     <StatePanel v-if="!auth.accessToken" title="登录后查看我的发布"  action-text="登录 / 注册" @action="go('/pages/auth/index')"/>
     <template v-else>

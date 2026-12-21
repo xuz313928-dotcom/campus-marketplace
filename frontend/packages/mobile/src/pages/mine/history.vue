@@ -1,12 +1,12 @@
 <template>
   <view class="page customer-page recent-page">
-    <PageHeader title="浏览足迹"><template #actions><button class="clear-button" :disabled="clearing||loading||!items.length" @click="clearHistory"><uni-icons type="trash" size="17" color="var(--brand-muted)"/><text>{{clearing?'处理中':'清空足迹'}}</text></button></template></PageHeader>
+    <PageHeader task="history" title="浏览足迹"><template #actions><button class="clear-button" :disabled="clearing||loading||!items.length" @click="clearHistory"><uni-icons type="trash" size="17" color="var(--brand-muted)"/><text>{{clearing?'处理中':'清空足迹'}}</text></button></template></PageHeader>
     <view v-if="!auth.accessToken" class="history-state"><StatePanel title="登录后查看浏览足迹" action-text="去登录" @action="go('/pages/auth/index')"/></view>
     <template v-else>
       <view class="history-summary"><text>最近 {{items.length}} 件</text><button class="refresh-button" :disabled="loading||clearing" @click="load"><uni-icons type="refreshempty" size="15" color="var(--brand-muted)"/><text>刷新</text></button></view>
       <StatePanel v-if="loading" state="loading" title="正在找回浏览记录"/>
       <StatePanel v-else-if="error" state="error" title="足迹暂未加载" :description="error" action-text="重新加载" @action="load"/>
-      <StatePanel v-else-if="!items.length" title="还没有浏览足迹"  action-text="去逛集市" @action="go('/pages/home/index')"/>
+      <StatePanel v-else-if="!items.length" title="还没有浏览足迹"  action-text="去逛集市" @action="go(webPortal?'/pages/search/index':'/pages/home/index')"/>
       <template v-else>
         <text v-if="actionError" class="history-error" role="alert">{{actionError}}</text>
         <view class="history-grid"><view v-for="item in items" :key="item.id" class="history-item"><GoodsCard compact :goods="item" :viewer-id="auth.user?.id" @select="openGoods"/><view v-if="item.status!=='APPROVED'" class="history-status"><StatusPill :text="statusText(item.status)" :tone="item.status==='APPROVED'?'success':'neutral'"/></view></view></view>
@@ -15,6 +15,7 @@
   </view>
 </template>
 <script setup>
+const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import PageHeader from '../../components/PageHeader.vue';
 import { ref, watch, onBeforeUnmount } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';

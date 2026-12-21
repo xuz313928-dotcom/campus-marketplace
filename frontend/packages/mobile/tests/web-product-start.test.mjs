@@ -66,3 +66,12 @@ test('只提前读取默认集市的首屏，上传封面优先，不重复加�
  assert.deepEqual(links.filter(x=>x.rel==='preload').map(x=>x.href),['https://campus.test/api/uploads/cover.png',photo])
  assert.equal(open({hash,auth:'account'}).calls.length,0)
 })
+test('网页首屏主样式加载失败时只原位重试一次，其他资源不受影响',()=>{
+ const {events}=open({hash:'#/pages/messages/index'})
+ let count=0
+ function sheet(href){return {tagName:'LINK',rel:'stylesheet',href,dataset:{},cloneNode(){return sheet(this.href)},replaceWith(el){count++;events.error({target:el})}}}
+ for(const href of ['https://other.test/assets/index-A.css','https://campus.test/assets/other.css'])events.error({target:sheet(href)})
+ assert.equal(count,0)
+ events.error({target:sheet('https://campus.test/assets/index-Ab_7.css')})
+ assert.equal(count,1)
+})

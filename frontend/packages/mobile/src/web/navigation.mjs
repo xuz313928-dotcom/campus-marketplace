@@ -1,10 +1,11 @@
+import {tasks} from './task-links.mjs';
 import {webPageLayout} from './page-layout.mjs';
 export const webLinks=[
   {label:'首页',path:'/pages/home/index',section:'home'},
   {label:'闲置集市',path:'/pages/search/index',section:'catalog'},
   {label:'校园动态',path:'/pages/community/index',section:'community'},
-  {label:'消息与预约',path:'/pages/messages/index',section:'messages'},
-  {label:'我的订单',path:'/pages/orders/index',section:'orders',private:true},
+  {label:tasks.messages.label,path:tasks.messages.path,section:'messages'},
+  {label:tasks.orders.label,path:tasks.orders.path,section:'orders',private:true},
   {label:'个人中心',path:'/pages/mine/index',section:'account',private:true},
 ];
 export function webSearchPath(value){
@@ -23,8 +24,8 @@ export function webRoute(hash,pages){
   return {path,title:page?.style?.navigationBarTitleText||'校园集市',known:!!page};
 }
 export function webSection(path){
-  if(/^\/pages\/(chat|messages|reservations|notifications|disputes)\//.test(path))return 'messages';
-  if(/^\/pages\/(orders|refunds)\//.test(path))return 'orders';
+  if(/^\/pages\/(chat|messages|reservations|notifications)\//.test(path))return 'messages';
+  if(/^\/pages\/(orders|refunds|disputes)\//.test(path))return 'orders';
   if(path.startsWith('/pages/community/'))return 'community';
   if(path.startsWith('/pages/home/'))return 'home';
   if(/^\/pages\/(goods|search|publish)\//.test(path))return 'catalog';
@@ -46,7 +47,8 @@ export function webWorkspace(path){
  if(path==='/pages/messages/index')return 'inbox';
  // 详情页有自己的内容层级，侧栏只服务于列表型工作区。
  if(path==='/pages/orders/detail'||path==='/pages/reservations/detail'||path==='/pages/chat/index'||path==='/pages/assistant/index'||path==='/pages/notifications/detail')return '';
- if(/^\/pages\/(notifications|disputes)\//.test(path))return 'inbox';
+ if(path===tasks.notices.path)return 'inbox';
+ if(path===tasks.disputes.path)return 'orders';
  // 预约和私信属于同一个“消息与预约”工作区，兼容旧的预约路由时也回到消息侧栏。
  if(/^\/pages\/reservations\//.test(path))return 'inbox';
  // 个人中心首页是概览页，内容卡片本身就是入口；不要再叠加一整套工作台侧栏。
@@ -59,47 +61,28 @@ export function webWorkspace(path){
  if(/^\/pages\/(mine|credit)\//.test(path))return '';
  return '';
 }
-export const workspaceGroups=[
- {title:'交易管理',links:[{label:'我买到的',path:'/pages/orders/index?role=buyer',icon:'cart'},{label:'我卖出的',path:'/pages/orders/index?role=seller',icon:'shop'},{label:'我的发布',path:'/pages/mine/publications',icon:'edit'},{label:'线下预约',path:'/pages/messages/index?section=reservations',icon:'calendar'},{label:'退款售后',path:'/pages/refunds/index',icon:'refresh'}]},
- {title:'我的账户',links:[{label:'个人中心',path:'/pages/mine/index',icon:'user'},{label:'我的收藏',path:'/pages/mine/favorites',icon:'star'},{label:'浏览足迹',path:'/pages/mine/history',icon:'view'},{label:'履约信用',path:'/pages/credit/index',icon:'medal'},{label:'资料与设置',path:'/pages/mine/settings',icon:'settings'}]},
- {title:'消息与服务',links:[{label:'交易私信',path:'/pages/messages/index',icon:'chat'},{label:'系统通知',path:'/pages/notifications/index',icon:'bell'},{label:'纠纷与申诉',path:'/pages/disputes/index',icon:'help'}]},
-];
-export const inboxLinks=[
- {label:'交易私信',path:'/pages/messages/index',icon:'chat'},
- {label:'线下预约',path:'/pages/messages/index?section=reservations',icon:'calendar'},
- {label:'系统通知',path:'/pages/notifications/index',icon:'bell'},
-];
-export const ordersLinks=[
- {label:'我买到的',path:'/pages/orders/index?role=buyer',icon:'cart'},
- {label:'我卖出的',path:'/pages/orders/index?role=seller',icon:'shop'},
- {label:'退款售后',path:'/pages/refunds/index',icon:'refresh'},
-];
-export const accountLinks=[
- {label:'个人中心',path:'/pages/mine/index',icon:'user'},
- {label:'我的发布',path:'/pages/mine/publications',icon:'edit'},
- {label:'我的收藏',path:'/pages/mine/favorites',icon:'star'},
- {label:'浏览足迹',path:'/pages/mine/history',icon:'view'},
+const reservations={label:'线下预约',path:'/pages/messages/index?section=reservations',icon:'calendar'};
+const buyer={label:'我买到的',path:'/pages/orders/index?role=buyer',icon:'cart'};
+const seller={label:'我卖出的',path:'/pages/orders/index?role=seller',icon:'shop'};
+const privateMessages={...tasks.messages,label:'交易私信'};
+const profile={label:'个人中心',path:'/pages/mine/index',icon:'user'};
+const settings=[
+ profile,tasks.saved,tasks.history,
  {label:'履约信用',path:'/pages/credit/index',icon:'medal'},
  {label:'资料与设置',path:'/pages/mine/settings',icon:'settings'},
 ];
-// The account workspace keeps the global header focused on top-level destinations.
-// These groups expose the complete account task set without mixing messages into
-// the personal workspace rail.
+const trade=[buyer,seller,tasks.listings,reservations,tasks.refunds,tasks.disputes];
+export const inboxLinks=[privateMessages,reservations,tasks.notices];
+export const ordersLinks=[buyer,seller,tasks.refunds,tasks.disputes];
+export const accountLinks=[profile,tasks.listings,...settings.slice(1)];
+export const workspaceGroups=[
+ {title:'交易管理',links:trade},
+ {title:'我的账户',links:settings},
+ {title:'消息与服务',links:[privateMessages,tasks.notices]},
+];
 export const accountWorkspaceGroups=[
- {title:'我的交易',links:[
-  {label:'我买到的',path:'/pages/orders/index?role=buyer',icon:'cart'},
-  {label:'我卖出的',path:'/pages/orders/index?role=seller',icon:'shop'},
-  {label:'我的发布',path:'/pages/mine/publications',icon:'edit'},
-  {label:'线下预约',path:'/pages/messages/index?section=reservations',icon:'calendar'},
-  {label:'退款售后',path:'/pages/refunds/index',icon:'refresh'},
- ]},
- {title:'账户设置',links:[
-  {label:'个人中心',path:'/pages/mine/index',icon:'user'},
-  {label:'我的收藏',path:'/pages/mine/favorites',icon:'star'},
-  {label:'浏览足迹',path:'/pages/mine/history',icon:'view'},
-  {label:'履约信用',path:'/pages/credit/index',icon:'medal'},
-  {label:'资料与设置',path:'/pages/mine/settings',icon:'settings'},
- ]},
+ {title:'我的交易',links:trade},
+ {title:'账户设置',links:settings},
 ];
 export function workspaceLinkActive(current,target){
  const a=webTarget(current),b=webTarget(target);

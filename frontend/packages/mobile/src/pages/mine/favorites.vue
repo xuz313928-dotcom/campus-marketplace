@@ -1,9 +1,9 @@
 <template>
   <view class="page customer-page saved-page">
-    <PageHeader title="我的收藏"><template #actions><button class="refresh-button" :disabled="loading||!!removingId" @click="load"><uni-icons type="refreshempty" :size="18"/><text>刷新</text></button></template></PageHeader>
+    <PageHeader task="saved" title="我的收藏"><template #actions><button class="refresh-button" :disabled="loading||!!removingId" @click="load"><uni-icons type="refreshempty" :size="18"/><text>刷新</text></button></template></PageHeader>
     <StatePanel v-if="loading" state="loading" title="正在读取收藏"/>
     <StatePanel v-else-if="error" state="error" title="收藏加载失败" :description="error" action-text="重试" @action="load"/>
-    <StatePanel v-else-if="!items.length" state="empty" title="还没有收藏"  action-text="去逛集市" @action="go('/pages/home/index')"/>
+    <StatePanel v-else-if="!items.length" state="empty" title="还没有收藏"  action-text="去逛集市" @action="go(webPortal?'/pages/search/index':'/pages/home/index')"/>
     <template v-else>
       <view class="favorite-count"><text>{{total}} 件收藏</text></view>
       <view class="favorite-grid"><view v-for="item in items" :key="item.id" class="favorite-card">
@@ -16,6 +16,7 @@
   </view>
 </template>
 <script setup>
+const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import PageHeader from '../../components/PageHeader.vue';
 import { ref, watch, onBeforeUnmount } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app';

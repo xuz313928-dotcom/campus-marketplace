@@ -76,8 +76,7 @@
         <h2>我的校园</h2>
         <a v-if="!auth.accessToken" href="#/pages/auth/index" @click.prevent="navigate('/pages/auth/index')">登录 / 注册</a>
         <a v-for="link in webLinks.slice(3)" :key="link.path" :href="'#'+link.path" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)">{{link.label}}</a>
-        <a href="#/pages/refunds/index" @click.prevent="navigate('/pages/refunds/index',true)">退款与售后</a>
-        <a href="#/pages/disputes/index" @click.prevent="navigate('/pages/disputes/index',true)">纠纷与申诉</a>
+        <a v-for="link in [tasks.refunds,tasks.disputes,tasks.notices]" :key="link.path" :href="'#'+link.path" @click.prevent="navigate(link.path,true)">{{link.label}}</a>
         <button class="photo-motion-toggle" role="switch" tabindex="0" :aria-checked="photoMotion" @click="togglePhotos" @keydown.enter.space.prevent="togglePhotos">图片滚动动效<span class="switch-track" aria-hidden="true"></span></button>
       </section>
     </nav>
@@ -129,6 +128,8 @@ const LoginPrompt=defineAsyncComponent(()=>import('./LoginPrompt.vue'));
 import {loginPromptEvent,loginPromptTarget} from '../lib/login-prompt.mjs';
 import {createCategoryMenu} from './category-menu.mjs';
 import {catalogPath,leafCategories} from './department.mjs';
+import { restoreList } from './list-return.mjs';
+import { tasks } from './task-links.mjs';
 import { webLinks,webRoute,webSearchPath,webSearchKeyword,webSection,webTarget,webWorkspace,webExperience,webHasPageHeading } from './navigation.mjs';
 const searchOpen=ref(false);
 watch(searchOpen,async value=>{if(value){await nextTick();document.getElementById('campus-product-search')?.focus();}});
@@ -219,6 +220,8 @@ const routePending=ref(false);
 let navigationBusy=false,navigationTimer,navigationVersion=0;
 function focusContent(){document.getElementById('app')?.focus({preventScroll:true});}
 function unlock(){routePending.value=false;navigationBusy=false;clearTimeout(navigationTimer);navigationRecovery.finish();}
+let cancelReturn;
+onBeforeUnmount(()=>cancelReturn?.());
 function syncRoute(event){
   const previousTarget=currentTarget.value;
   const changed=previousTarget!==webTarget(window.location.hash);
@@ -235,7 +238,16 @@ function syncRoute(event){
   root.toggleAttribute('data-editorial-page',editorialRoute(root.dataset.webPage));
   applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title);unlock();
   document.documentElement.dataset.webMobileDock=mobileDockVisible.value?'visible':'hidden';
-  if(pageNavigation){searchOpen.value=false;mobileMenuOpen.value=false;window.scrollTo({left:0,top:0,behavior:'auto'});requestAnimationFrame(()=>focusContent());}
+  if(pageNavigation||event?.type==='campus-web-context')cancelReturn?.();
+  if(pageNavigation){
+   searchOpen.value=false;mobileMenuOpen.value=false;
+   const top=event?.type==='popstate'&&event.state?.scroll?.top;
+   const list=['catalogue','community','inbox','trade-list','collection','notifications','service-list','account','storefront'].includes(root.dataset.webView);
+   if(list&&Number.isFinite(top)&&top>0&&window.matchMedia('(min-width:1024px)').matches){
+    cancelReturn=restoreList(window,top);
+   }else window.scrollTo({left:0,top:0,behavior:'auto'});
+   requestAnimationFrame(()=>focusContent());
+  }
   if(pageNavigation)void loadSitePresentation().then(()=>applySiteHead(route.value.path==='/pages/home/index'?'':route.value.title));
   if(route.value.path==='/pages/auth/index'){
    const destination=loginPromptTarget(currentTarget.value);

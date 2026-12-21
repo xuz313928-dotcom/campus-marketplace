@@ -1,6 +1,17 @@
 // Inlined in the desktop entry before the application bundle. Never start a
 // business request on hover: opening a detail page records a product view.
 ;(()=>{
+ // The main stylesheet loads before the Vue shell. Recover a lost transfer
+ // in place, retaining crossorigin, integrity and the original cascade order.
+ addEventListener('error',event=>{
+  const link=event.target
+  if(link?.tagName!=='LINK'||link.rel!=='stylesheet'||link.dataset.retried)return
+  const url=new URL(link.href)
+  if(url.origin!==location.origin||!/^\/assets\/index-[\w-]+\.css$/.test(url.pathname))return
+  const retry=link.cloneNode(false)
+  retry.dataset.retried='1'
+  link.replaceWith(retry)
+ },true)
  const landing=location.hash
  const [route,query]=landing.split('?')
  const entries=/* page entries */{}

@@ -17,7 +17,7 @@ const interiorScenes = {
 };
 const openingScenes = {
   cover: '.market-window',
-  catalogPhoto: '.search-page .catalogue-picture',
+  catalogPhoto: '.search-page .catalogue-picture, .page-heading .task-photo',
   profileCover: '.space-cover',
   profileStill: '.space-still',
   strip: '.market-opening .showcase',

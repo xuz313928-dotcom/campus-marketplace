@@ -1,6 +1,6 @@
 <template>
   <view class="page order-journal-page account-sheet account-index">
-    <PageHeader title="我的订单"/>
+    <PageHeader task="orders" title="我的订单"/>
     <view class="journal-controls">
       <view class="journal-roles" role="group" aria-label="买卖角色"><button role="button" tabindex="0" :class="{selected:role==='buyer'}" :aria-pressed="role==='buyer'" @click="changeRole('buyer')" @keydown.enter.space.prevent="changeRole('buyer')">我买到的</button><button role="button" tabindex="0" :class="{selected:role==='seller'}" :aria-pressed="role==='seller'" @click="changeRole('seller')" @keydown.enter.space.prevent="changeRole('seller')">我卖出的</button></view>
       <StatusSelect :model-value="status" :options="filters" label="筛选订单状态" @change="changeStatus"/>

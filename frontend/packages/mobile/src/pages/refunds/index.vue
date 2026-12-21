@@ -1,6 +1,6 @@
 <template>
   <view class="page customer-page narrow aftercare-page">
-    <PageHeader title="退款与售后"><template #actions><button class="refresh-button" :disabled="loading" @click="load"><uni-icons type="refreshempty" size="17"/><text>刷新</text></button></template></PageHeader>
+    <PageHeader task="refunds" title="退款与售后"><template #actions><button class="refresh-button" :disabled="loading" @click="load"><uni-icons type="refreshempty" size="17"/><text>刷新</text></button></template></PageHeader>
     <view class="refund-spread">
     <view class="refund-controls">
 

@@ -1,6 +1,6 @@
 <template>
   <view class="page customer-page narrow updates-page">
-    <PageHeader title="系统通知">
+    <PageHeader task="notices" title="系统通知">
       <template #actions><button class="text-button" :disabled="loading||busy" @click="load(true)">刷新</button></template>
     </PageHeader>
     <StatePanel v-if="!auth.accessToken" title="登录后查看通知" action-text="去登录" @action="go('/pages/auth/index')" />

@@ -1,6 +1,6 @@
 <template>
   <view class="page messages-page account-sheet account-index">
-    <PageHeader title="消息与预约" />
+    <PageHeader task="messages" :notice-count="notificationCount" title="消息与预约" />
     <view class="hub-switch">
       <view class="hub-switch-tabs" role="group" aria-label="消息分区">
         <button role="button" tabindex="0" :class="['hub-switch-tab',activeSection==='messages'&&'is-selected']" :aria-pressed="activeSection==='messages'" aria-controls="message-conversations" @click="switchSection('messages')" @keydown.enter.space.prevent="switchSection('messages')">私信</button>
@@ -36,7 +36,7 @@
           <view class="empty-symbol"><uni-icons type="chatbubble" :size="34" color="var(--brand-accent-ink)" /><view class="empty-dot" /></view>
           <text class="empty-title">暂无私信</text>
           
-          <button role="button" tabindex="0" class="browse-button" @click="go('/pages/home/index')" @keydown.enter.prevent="go('/pages/home/index')">去逛集市</button>
+          <button role="button" tabindex="0" class="browse-button" @click="go(webPortal?'/pages/search/index':'/pages/home/index')" @keydown.enter.prevent="go(webPortal?'/pages/search/index':'/pages/home/index')">去逛集市</button>
         </view>
         <view v-else-if="loaded && !visibleItems.length" class="filtered-empty">
           <uni-icons :type="searchText.trim()?'search':'chatbubble'" :size="29" color="var(--brand-muted)" />

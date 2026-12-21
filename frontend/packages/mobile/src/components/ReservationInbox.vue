@@ -31,7 +31,7 @@
     <StatePanel v-if="!auth.accessToken" title="登录后查看预约" action-text="去登录" @action="go('/pages/auth/index')" />
     <StatePanel v-else-if="loading&&!items.length" state="loading" title="正在读取预约" compact />
     <StatePanel v-else-if="error&&!items.length" state="error" title="预约暂时加载失败" :description="error" action-text="重新加载" compact @action="load" />
-    <StatePanel v-else-if="!items.length" title="还没有预约记录" action-text="去集市看看" compact @action="go('/pages/home/index')" />
+    <StatePanel v-else-if="!items.length" title="还没有预约记录" action-text="去集市看看" compact @action="go(webPortal?'/pages/search/index':'/pages/home/index')" />
     <StatePanel v-else-if="!visibleItems.length" title="当前筛选下暂无预约" action-text="查看全部预约" compact @action="activeFilter='all'"/>
     <view v-else class="reservation-list">
       <view v-for="item in renderedItems" :key="item.id" v-scroll-reveal="{key:'reservation:'+item.id,replay:true,stagger:true}" class="reservation-card">
@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import StatePanel from './StatePanel.vue';
