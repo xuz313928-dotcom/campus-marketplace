@@ -1,12 +1,40 @@
 import test from 'node:test'
-import assert from 'node:assert/strict'
-import { pages, groups, canVisit, pageByKey, resolveRoute, routeHash, createRecents } from '../src/workspace.ts'
 import { resources } from '../src/resources.ts'
+import assert from 'node:assert/strict'
+import { workMenu, workArea, storefrontPath, pages, canVisit, pageByKey, resolveRoute, routeHash, createRecents } from '../src/workspace.ts'
+test('部分授权时保留可用子页，搜索和导航都不泄露其他入口',()=>{
+ const can=key=>['logistics','appeals','tags','payments'].includes(key)
+ assert.deepEqual(workMenu(can).flatMap(g=>g.items.map(item=>item.key)),['tags','payments','appeals'])
+ assert.deepEqual(workArea('logistics',can).map(p=>p.key),['payments','logistics'])
+ assert.deepEqual(workMenu(can,'交易订单').flatMap(g=>g.items),[])
+ assert.equal(workMenu(can,'申诉复核').flatMap(g=>g.items)[0].name,'申诉复核')
+ assert.equal(workMenu(()=>true,'导入交付模型').flatMap(g=>g.items)[0].key,'delivery-import')
+})
+test('前台入口只使用已注册路径，不附带后台查询条件',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const paths=JSON.parse(readFileSync(new URL('../../mobile/src/pages.json',import.meta.url))).pages.map(p=>'#/'+p.path)
+ for(const page of pages)assert.ok(paths.includes(storefrontPath(page.key,'ONLINE')),page.key)
+ assert.equal(storefrontPath('trades','MEETUP'),'#/pages/reservations/index')
+ assert.equal(storefrontPath('refunds'),'#/pages/refunds/index')
+ assert.equal(storefrontPath('promotions','COMMUNITY'),'#/pages/community/index')
+ assert.equal(storefrontPath('promotions','MESSAGES'),'#/pages/messages/index')
+ assert.equal(storefrontPath('promotions','AUTH'),'#/pages/auth/index')
+ assert.equal(storefrontPath('promotions','SHOWCASE'),'#/pages/home/index')
+ assert.equal(storefrontPath('community'),'#/pages/community/index')
+})
+
 
 test('所有管理功能均有独立入口或有效父页面，受同一权限检查',()=>{
  assert.equal(pages.length,38)
  assert.equal(new Set(pages.map(p=>p.key)).size,pages.length)
- assert.equal(groups.flatMap(g=>g.items).length,34)
+ const menu=workMenu(()=>true).flatMap(group=>group.items)
+ assert.equal(menu.length,25)
+ for(const page of pages){
+  const key=page.parent||page.key
+  const entry=workArea(key,()=>true)[0]?.key||key
+  assert.equal(menu.filter(item=>item.key===entry).length,1,page.key)
+  assert.equal(workMenu(()=>true,page.name).flatMap(g=>g.items).filter(item=>item.key===page.key).length,1)
+ }
  for(const page of pages){
   assert.ok(page.name && page.note && page.icon && page.view && page.permission,page.key)
   if(page.parent)assert.equal(pageByKey.get(page.parent).permission,page.permission)

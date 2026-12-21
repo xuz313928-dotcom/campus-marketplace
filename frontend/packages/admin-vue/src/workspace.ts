@@ -1,7 +1,7 @@
 export { listRequest, listResult } from './record-list.ts'
 import { shallowRef } from 'vue'
 import { algorithmPages, pageByKey } from './pages.ts'
-export { algorithmPages, pageByKey, groups, pages, canVisit } from './pages.ts'
+export { workMenu, workArea, storefrontPath, algorithmPages, pageByKey, groups, pages, canVisit } from './pages.ts'
 
 export interface OperationPosition {
  page:number

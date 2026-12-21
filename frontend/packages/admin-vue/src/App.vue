@@ -5,7 +5,7 @@ import RecentPages from './RecentPages.vue'
 import ProtectedImage from './ProtectedImage.vue'
 import RecordCards from './RecordCards.vue'
 import CreditEvidenceSummary from './CreditEvidenceSummary.vue'
-import { listRequest, listResult, type OperationPosition, pageByKey, groups, canVisit, algorithmPages, routeHash, resolveRoute, userStates, refundStates, createRecents, type RouteOptions } from './workspace'
+import { listRequest, listResult, type OperationPosition, pageByKey, workMenu, workArea, storefrontPath, canVisit, algorithmPages, routeHash, resolveRoute, userStates, refundStates, createRecents, type RouteOptions } from './workspace'
 import { can, refreshAccess } from './access'
 import { computed, onMounted, onBeforeUnmount, nextTick, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -51,16 +51,8 @@ watch(menuOpen,async open=>{if(!compactNavigation.value)return;await nextTick();
 const algorithmSection=ref('risk')
 function dashboardNavigate(key:string){if(key==='reservations')navigate('trades',true,{type:'MEETUP'});else navigate(key)}
 function configureSupportModel(){navigate('ai-settings')}
-const availableGroups=computed(()=>groups.map(group=>({
- ...group,items:group.items.filter(item=>canOpen(item.key))
-})))
-const navGroups=computed(()=>{
- const term=menuSearch.value.trim().toLowerCase()
- if(!term)return availableGroups.value
- return availableGroups.value.map(group=>({...group,items:group.items.filter(item=>
-  [group.name,item.name,item.aliases||''].some(value=>value.toLowerCase().includes(term))
- )}))
-})
+const availableGroups=computed(()=>workMenu(canOpen))
+const navGroups=computed(()=>menuSearch.value.trim()?workMenu(canOpen,menuSearch.value):availableGroups.value)
 function focusMenuResult(){
  if(typeof document==='undefined')return
  const items=document.querySelectorAll<HTMLButtonElement>('#admin-navigation .nav-group > div > button')
@@ -74,7 +66,14 @@ function openSearchHit(event?:KeyboardEvent){
 }
 const tab=ref('dashboard'), page=ref(1), rows=ref<Row[]>([]), total=ref(0), loading=ref(false), error=ref(''), query=ref(''), tradeType=ref('ONLINE'), userId=ref(''), account=ref<Row|null>(null)
 const active=computed(()=>pageByKey.get(tab.value)!)
-const navigationKey=computed(()=>active.value?.parent||tab.value)
+const areaPages=computed(()=>workArea(tab.value,canOpen))
+const navigationKey=computed(()=>active.value?.parent||areaPages.value[0]?.key||tab.value)
+const areaTitle=computed(()=>availableGroups.value.flatMap(group=>group.items).find(item=>item.key===navigationKey.value)?.name)
+const placement=ref('HOME')
+const previewPath=computed(()=>storefrontPath(tab.value,tab.value==='promotions'?placement.value:tradeType.value))
+function switchArea(key:string){
+ if(key!==tab.value)navigate(key,true,recentPages.value.find(item=>item.key===key)?.options)
+}
 const recentPages=computed(()=>recents.entries.value.filter(item=>item.key!==tab.value&&canOpen(item.key)))
 function reopen(key:string,options:RouteOptions){navigate(key,true,options)}
 function focusSearch(e:KeyboardEvent){
@@ -237,6 +236,7 @@ const tradeStates:Record<string,string[]>={
 }
 const tradeStatus=ref(''),creditDraft=ref('')
 function clearList(){
+ sourceRecord.value=null
  ++loadSequence
  loading.value=false;error.value='';drawer.value=false;selected.value=null;action.value=''
  page.value=1;rows.value=[];total.value=0;account.value=null;query.value='';recordKeyword.value=''
@@ -272,6 +272,7 @@ function navigate(key:string,remember=true,options:RouteOptions={}){
  if(!canOpen(key))return
  if(accessReady.value&&canOpen(tab.value))recents.remember(tab.value,currentOptions())
  operationPosition.value=options.operation
+ placement.value='HOME'
  algorithmSection.value=pageByKey.get(key)?.section||'risk'
  menuOpen.value=false;menuSearch.value='';expandedGroup.value=null
  resetRefresh()
@@ -333,6 +334,49 @@ function rowStatus(row:Row){
  return label(row.status);
 }
 
+// 只保存一次返回所需的标识和筛选，不缓存详情、证据或表单。
+interface RelatedLink {name:string;key:string;options:RouteOptions;record?:Row}
+const sourceRecord=ref<{key:string;options:RouteOptions;record:Row}|null>(null)
+const relatedLinks=computed(()=>{
+ const d=detail.value,links:RelatedLink[]=[]
+ if(!cloudAdmin||!d)return links
+ const validId=(id:unknown)=>/^[1-9]\d*$/.test(String(id))
+ const add=(name:string,key:string,options:RouteOptions,record?:Row)=>{
+  if(canOpen(key))links.push({name,key,options,record})
+ }
+ if(tab.value==='trades'){
+  const online=tradeType.value==='ONLINE'
+  if(online&&d.orderNo){
+   const lookup={operation:{page:1,filters:{keyword:d.orderNo}}}
+   if(d.paymentStarted)add('查支付','payments',lookup)
+   if(d.trackingNumber)add('查物流','logistics',lookup)
+   add('查退款','refunds',{keyword:d.orderNo})
+  }
+  for(const item of Array.isArray(d.cases)?d.cases:[]){
+   if(validId(item.id))add((online?'纠纷':'争议')+' #'+item.id,online?'disputes':'meetups',{},{id:item.id})
+  }
+  if(validId(d.buyerId))add('买家信用','credit',{userId:String(d.buyerId)})
+  if(validId(d.sellerId))add('卖家信用','credit',{userId:String(d.sellerId)})
+ }else if(['refunds','meetups','disputes','appeals'].includes(tab.value)){
+  const meetup=tab.value==='meetups'||d.tradeType==='MEETUP'
+  const id=d.tradeId??(meetup?d.reservationId:d.orderId)
+  if(validId(id))add(meetup?'查看预约':'查看订单','trades',{type:meetup?'MEETUP':'ONLINE',keyword:d.orderNo||''},{id})
+  else if(d.orderNo)add('查订单','trades',{keyword:d.orderNo})
+ }
+ return links
+})
+function openRelated(link:RelatedLink){
+ if(!detail.value||!canOpen(link.key))return
+ const {id,refundNo}=detail.value
+ const source={key:tab.value,options:currentOptions(),record:{id,refundNo}}
+ if(!navigate(link.key,true,link.options))return
+ sourceRecord.value=source
+ if(link.record)void inspect(link.record)
+}
+function returnToSource(){
+ const source=sourceRecord.value
+ if(source&&navigate(source.key,true,source.options))void inspect(source.record)
+}
 async function inspect(row:Row){
  if(selected.value?.id!==row.id||!drawer.value)detailSection.value='overview'
  const sequence=++detailSequence
@@ -493,13 +537,19 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
  </main>
  <div v-else class="workspace" :class="{'is-nav-open':menuOpen}" @keydown.esc="menuOpen=false"><button v-if="menuOpen" class="nav-backdrop" aria-label="关闭管理导航" @click="menuOpen=false"/>
   <WorkspaceNavigation v-model="menuSearch" :brand="siteBrand.siteName" :logo="safeUrl(siteBrand.logoUrl)"
-   :groups="navGroups" :current="currentGroup" :selected="navigationKey" :expanded="groupOpen"
+   :groups="navGroups" :current="currentGroup" :selected="menuSearch.trim()?tab:navigationKey" :expanded="groupOpen"
    @toggle="toggleGroup" @navigate="navigate" @confirm="openSearchHit" @focus-result="focusMenuResult"/>
-  <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>管理后台</b><span v-if="currentGroup" class="topbar-context">{{currentGroup}}</span></div><div><RecentPages v-if="recentPages.length" :items="recentPages" @open="reopen"/><a class="visit-market" :href="publicHome" target="_blank" rel="noopener"><el-icon><Shop/></el-icon>查看前台</a><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
-   <main class="content"><div class="page-title"><h1>{{active.name}}</h1><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)&&(tab!=='credit'||!!userId)" :icon="Refresh" @click="refreshView" :loading="loading||refreshing" :aria-busy="loading||refreshing">刷新</el-button></div></div>
+  <div class="main-column" :inert="menuOpen&&compactNavigation?true:undefined"><header class="topbar"><div class="topbar-location"><el-button class="nav-toggle" text :icon="Menu" aria-label="打开管理导航" aria-controls="admin-navigation" :aria-expanded="menuOpen" @click="menuOpen=!menuOpen"/><b>管理后台</b><span v-if="currentGroup" class="topbar-context">{{currentGroup}}</span></div><div><RecentPages v-if="recentPages.length" :items="recentPages" @open="reopen"/><a class="visit-market" :href="publicHome+previewPath" target="_blank" rel="noopener"><el-icon><Shop/></el-icon>{{previewPath==='#/pages/home/index'?'查看前台':'查看对应前台页'}}</a><span class="user-badge">{{session.userInfo?.username?.slice(0,1).toUpperCase()}}</span><span>{{session.userInfo?.username}}</span><el-button text :icon="SwitchButton" @click="logout">退出</el-button></div></header>
+   <main class="content"><div class="page-title"><div class="area-heading">
+     <h1>{{areaPages.length>1?areaTitle:active.name}}</h1>
+     <nav v-if="areaPages.length>1" class="area-switch" :aria-label="areaTitle">
+      <button v-for="item in areaPages" :key="item.key" type="button" :aria-current="item.key===tab?'page':undefined" @click="switchArea(item.key)">{{item.name}}</button>
+     </nav>
+    </div><div class="page-actions"><el-popover placement="bottom-end" :width="320" trigger="click"><template #reference><el-button class="page-help" text circle :icon="QuestionFilled" aria-label="使用说明"/></template><p class="page-help-copy">{{active.note}}</p></el-popover><el-button v-if="!['delivery-import','ai-configuration'].includes(tab)&&(tab!=='credit'||!!userId)" :icon="Refresh" @click="refreshView" :loading="loading||refreshing" :aria-busy="loading||refreshing">刷新</el-button></div></div>
     <el-alert v-if="accessError" title="权限列表加载失败" type="error" :closable="false"><span>{{accessError}}</span> <el-button link @click="refreshView">重试</el-button></el-alert>
+    <el-button v-if="sourceRecord&&canOpen(sourceRecord.key)" class="return-record" plain @click="returnToSource">返回{{pageByKey.get(sourceRecord.key)?.name}}详情</el-button>
     <WorkspacePanel v-if="active.view!=='list'" :key="tab+'-'+sessionVersion" :page="active" :revision="revision" v-model:position="operationPosition"
-     :support-allowed="supportAllowed" @changed="loadBranding" @navigate="dashboardNavigate"
+     :support-allowed="supportAllowed" @changed="loadBranding" @navigate="dashboardNavigate" @placement="placement=$event"
      @section-change="chooseAlgorithmSection" @configure="configureSupportModel"/>
     <template v-else>
     <div v-if="tab==='credit'" class="credit-summary"><div><label class="muted" for="credit-user">用户编号</label><div class="search-user"><el-input id="credit-user" :model-value="creditDraft" inputmode="numeric" placeholder="请输入用户编号" clearable @input="editCredit" @keyup.enter="searchCredit"/><el-button type="primary" :loading="loading" @click="searchCredit">查询</el-button></div></div><el-button v-if="canOpen('users')" text @click="navigate('users')">{{userId?'按账号切换用户':'按账号查找用户'}}</el-button><CreditEvidenceSummary v-if="account" :account="account"/></div>
@@ -550,6 +600,9 @@ onBeforeUnmount(()=>{menuMedia?.removeEventListener('change',updateNavigationVie
   <el-alert v-else-if="detailError" title="详情加载失败" type="error" :closable="false" show-icon><p>{{detailError}}</p><el-button @click="selected&&inspect(selected)">重新加载</el-button></el-alert>
   <div v-else-if="detail" class="detail-body"><div class="detail-heading"><h2>{{(tab==='users'&&(detail.nickname || detail.username)) || detail.title || detail.goodsTitle || detail.orderNo || detail.refundNo || ('记录 #'+detail.id)}}</h2><el-tag :type="tone(detail.status)">{{tab==='trades'?rowStatus(detail):detail.statusLabel || label(detail.status || detail.changeType)}}</el-tag></div>
 
+   <nav v-if="relatedLinks.length" class="record-links" aria-label="关联记录">
+    <el-button v-for="link in relatedLinks" :key="link.name" plain @click="openRelated(link)">{{link.name}}</el-button>
+   </nav>
    <el-tabs v-model="detailSection" class="detail-navigation" aria-label="详情分类"><el-tab-pane label="基本信息" name="overview">
    <section v-if="tab==='users'" class="user-profile-summary"><el-avatar :size="58" :src="safeUrl(detail.avatar)">{{String(detail.nickname||detail.username||'用户').slice(0,1)}}</el-avatar><div><b>{{detail.username}}</b><small>用户 #{{detail.id}}</small></div><el-button v-if="canOpen('credit')" @click="openCredit(detail)">查看履约信用</el-button></section>
    <div v-if="showMeetupConfirmation" class="confirmation-grid"><div :class="{done:detail.buyerConfirmed}"><el-icon><CircleCheck/></el-icon> 买家{{detail.buyerConfirmed?'已确认收货':'待确认收货'}}</div><div :class="{done:detail.sellerConfirmed}"><el-icon><CircleCheck/></el-icon> 卖家{{detail.sellerConfirmed?'已确认交付并收款':'待确认交付并收款'}}</div></div>

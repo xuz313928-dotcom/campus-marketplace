@@ -6,7 +6,7 @@ import {ElMessage,ElMessageBox} from 'element-plus'
 import {youtubeFilm,youtubeEmbed} from '../../mobile/src/lib/official-film.mjs'
 import {Plus,Upload,Picture,VideoPlay,Refresh} from '@element-plus/icons-vue'
 import {api,safeUrl,date,sessionVersion,type Row} from './api'
-const props=defineProps<{revision:number,canReviewPosts?:boolean,initialSection?:'branding'|'banners'}>(),emit=defineEmits<{changed:[],navigate:[key:string]}>()
+const props=defineProps<{revision:number,canReviewPosts?:boolean,initialSection?:'branding'|'banners'}>(),emit=defineEmits<{changed:[],navigate:[key:string],placement:[value:string]}>()
 const placements=[
  {value:'HOME',label:'首页宣传',note:'集市大图与宣传视频'},
  {value:'SHOWCASE',label:'本期精选',note:'首页横向滚动的精选图组'},
@@ -58,7 +58,7 @@ function state(row:Row){if(row.status==='DISABLED')return '已停用';const now=
   </div>
   <div v-else>
    <div class="campaign-positions" role="group" aria-label="宣传展示位置">
-    <button v-for="item in placements" :key="item.value" type="button" :aria-pressed="placement===item.value" @click="placement=item.value">{{item.label}}</button>
+    <button v-for="item in placements" :key="item.value" type="button" :aria-pressed="placement===item.value" @click="placement=item.value;emit('placement',item.value)">{{item.label}}</button>
    </div>
    <div class="campaign-actions">
     <span>{{placementNote}} · {{visibleBanners.length}} 条</span>
@@ -71,10 +71,8 @@ function state(row:Row){if(row.status==='DISABLED')return '已停用';const now=
     <el-table-column label="展示时间" min-width="160"><template #default="{row}"><div>{{row.startTime?date(row.startTime):'立即展示'}}</div><small>{{row.endTime?'至 '+date(row.endTime):'长期有效'}}</small></template></el-table-column>
     <el-table-column label="操作" width="122"><template #default="{row}"><el-button link type="primary" :disabled="locked" @click="edit(row)">编辑</el-button><el-button link type="danger" :disabled="locked" @click="remove(row)">移除</el-button></template></el-table-column>
    </el-table>
-   <div v-if="placement==='HOME'" class="home-links">
-    <span>首页其他内容</span>
-    <el-button v-if="canReviewPosts" text @click="emit('navigate','community')">校园视频审核</el-button>
-    <el-button text @click="emit('navigate','presentation')">页头与页脚品牌</el-button>
+   <div v-if="placement==='HOME'&&canReviewPosts" class="home-links">
+    <el-button text @click="emit('navigate','community')">校园视频审核</el-button>
    </div>
   </div>
   <el-drawer v-model="drawer" :title="editing?'编辑宣传':'新增宣传'" size="min(720px, 100vw)" :close-on-click-modal="!locked" :close-on-press-escape="!locked" :show-close="!locked">
@@ -111,7 +109,7 @@ function state(row:Row){if(row.status==='DISABLED')return '已停用';const now=
 .campaign-positions button[aria-pressed=true]{color:var(--brand-accent);background:#fff0f2;font-weight:650}
 .campaign-actions,.home-links{color:var(--brand-muted);font-size:14px}
 .campaign-actions{justify-content:space-between;gap:12px;margin:22px 0 16px;padding-top:18px;border-top:1px solid var(--admin-line)}
-.home-links{margin-top:20px}.home-links span{margin-right:10px}.home-links .el-button{margin:0}
+.home-links{margin-top:20px}.home-links .el-button{margin:0}
 
 .placement-tabs{display:flex;flex-wrap:wrap;gap:12px;padding-top:16px}.placement-tabs button{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;background:var(--brand-paper);border:1px solid var(--brand-line);border-radius:4px;cursor:pointer;color:var(--brand-muted);text-align:left}.placement-tabs button.selected{border-color:var(--brand-accent);background:var(--brand-fill);color:var(--brand-accent-ink)}.placement-tabs strong{font-size:13px;font-weight:500}.placement-tabs span{font-size:12px}.campaign-toolbar>span>small{display:block;margin-top:6px}.banner-preview{position:relative}.banner-preview .preview-copy{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:pre-line;text-align:left;pointer-events:none;color:var(--brand-paper);background:linear-gradient(90deg,rgba(var(--brand-ink-rgb), 0.333),transparent)}.preview-copy strong{font-size:24px;line-height:1.4;font-weight:500}.preview-copy small{color:inherit;font-size:11px}.preview-copy p{font-size:12px;margin:6px 0}.preview-copy>span{font-size:12px;margin-top:6px}.banner-preview.tone-DARK .preview-copy{color:var(--brand-ink);background:linear-gradient(90deg,rgba(255, 255, 255, 0.6),transparent)}.banner-preview.is-editorial .preview-copy{right:58%;background:var(--brand-fill);color:var(--brand-ink);padding:16px}.banner-preview.is-editorial .preview-copy strong{font-size:20px}.banner-preview.is-editorial img{position:absolute;right:0;width:58%}.banner-form .upload-control{margin-top:8px}.placement-tabs button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:3px}
 

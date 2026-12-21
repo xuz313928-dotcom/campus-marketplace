@@ -9,6 +9,7 @@ const position=defineModel<OperationPosition>('position')
 const props=defineProps<{page:WorkspacePage;revision:number;supportAllowed:boolean}>()
 const emit=defineEmits<{
  navigate:[key:string]
+ placement:[value:string]
  changed:[]
  configure:[]
  sectionChange:[section:string]
@@ -29,7 +30,7 @@ const panels: Record<Panel,Adapter>={
  site:{
   load:()=>import('./SitePresentationPanel.vue'),
   bindings:()=>({initialSection:props.page.mode,canReviewPosts:can('system:post:approve'),
-   onChanged:()=>emit('changed'),onNavigate:(key:string)=>emit('navigate',key)})
+   onChanged:()=>emit('changed'),onPlacement:(value:string)=>emit('placement',value),onNavigate:(key:string)=>emit('navigate',key)})
  },
  algorithms:{
   load:()=>import('./AlgorithmsPanel.vue'),

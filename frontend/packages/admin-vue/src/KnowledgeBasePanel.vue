@@ -105,7 +105,7 @@ onBeforeUnmount(()=>{alive=false;visibilityTarget?.removeEventListener('visibili
  <div class="knowledge-workbench">
   <el-alert v-if="!allowed" title="当前账号没有知识库管理权限" type="warning" :closable="false" show-icon/>
   <template v-else>
-   <div class="knowledge-overview"><div><el-tag :type="service?.ready?'success':'info'">{{statusLoading?'读取中':!service?'状态待确认':service.ready?'知识库可用':'服务待检查'}}</el-tag><span v-if="props.view!=='search'">已发布 {{service?.publishedCount??'—'}} 份</span></div><a :href="props.view==='search'?'#/knowledge':'#/knowledge-search'">{{props.view==='search'?'管理文档':'检索测试'}}</a></div>
+   <div class="knowledge-overview"><div><el-tag :type="service?.ready?'success':'info'">{{statusLoading?'读取中':!service?'状态待确认':service.ready?'知识库可用':'服务待检查'}}</el-tag><span v-if="props.view!=='search'">已发布 {{service?.publishedCount??'—'}} 份</span></div></div>
    <el-alert v-if="statusError" :title="statusError" type="error" :closable="false" show-icon><el-button link @click="loadStatus()">重新读取状态</el-button></el-alert>
    <details class="knowledge-service-details"><summary>查看服务状态</summary><div class="service-details"><span>{{service?.engine||'引擎未读取'}}</span><span>Embedding：{{service?.model||'未读取'}}</span><span>维度 {{service?.dimensions??'—'}}</span></div><p class="service-message">{{service?.message||'正在读取连接状态。'}}</p><p>知识分段 {{service?.chunkCount??'—'}} · 处理中 {{service?.indexingCount??'—'}}</p></details>
    <template v-if="props.view==='search'">

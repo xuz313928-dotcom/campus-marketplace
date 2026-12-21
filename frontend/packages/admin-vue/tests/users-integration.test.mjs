@@ -12,7 +12,7 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 function workbench(api,confirm=async()=>{},browser,permission=()=>true,formatLabel=String,cloud=false){
   const scope=effectScope(),messages=[],session=ref({userInfo:{id:'1'}}),sessionVersion=ref(0);
   const dependencies={...workspace,__CAMPUS_CLOUD_ADMIN__:cloud,window:browser,resources:{},can:permission,refreshAccess:async()=>{},defineAsyncComponent,computed,onMounted:()=>{},onBeforeUnmount:()=>{},reactive,ref,watch,api,session,sessionVersion,saveSession:value=>{sessionVersion.value++;session.value=value;},date:String,amount:String,label:formatLabel,tone:()=>'',safeUrl:String,ElMessage:{success:message=>messages.push(message),error:message=>messages.push(message),warning:message=>messages.push(message)},ElMessageBox:{confirm},...Object.fromEntries(['Shop','Tickets','Warning','Refresh','User','Medal','SwitchButton','Search','CircleCheck','ChatLineSquare','DataAnalysis','Grid','School','PriceTag','Key','Wallet','Van','Bell','Document','Star','Picture'].map(name=>[name,{}]))};
-  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {accessReady,recentPages,reopen,changeListPage,searchRecords,resetSearch,initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
+  const page=scope.run(()=>new Function(...Object.keys(dependencies),source+';return {relatedLinks,openRelated,returnToSource,areaPages,accessReady,recentPages,reopen,changeListPage,searchRecords,resetSearch,initAccess,accessError,changeTradeType,changeTradeStatus,tradeStatus,creditDraft,searchCredit,editCredit,groupOpen,toggleGroup,menuSearch,currentGroup,openSearchHit,navigationKey,tab,page,query,userStatus,userKeyword,refundStatus,refundKeyword,searchRefunds,filtered,rows,total,account,error,loading,drawer,detail,detailError,details,selected,inspect,begin,form,canArbitrate,changeRefundResult,actionValid,action,actionBusy,submitAction,load,claim,logout,searchUsers,refreshView,openCredit,userId,navigate,navGroups,locationTarget,syncLocation,chooseAlgorithmSection,rowStatus,tradeType,tradeNumber,listAmount,mobileFields,showMeetupConfirmation,fieldText,refundSummary,confirmLabel,actionTitle,needsReason,canApproveRefund,canRejectRefund,actionError,creditTitle,hasScoreSnapshots};')(...Object.values(dependencies)));
   page.tab.value='goods';
   return {...page,messages,session,sessionVersion,switch:(id='2')=>{sessionVersion.value++;session.value={userInfo:{id}};},close:()=>scope.stop()};
 }
@@ -121,9 +121,33 @@ test('独立功能在侧栏仅有一个入口，不再提供算法大杂烩页�
 });
 
 test('客服设置检索测试与宣传独立地址支持刷新，侧栏入口不重复且仍受管理员限制',()=>{
- const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser);try{p.session.value={userInfo:{id:1,roles:['ADMIN']}};for(const key of ['support','support-settings','knowledge','knowledge-search','presentation','promotions']){browser.location.hash='#/'+key;p.syncLocation();assert.equal(p.tab.value,key);p.syncLocation();assert.equal(p.tab.value,key);assert.equal(p.navGroups.value.flatMap(x=>x.items).filter(x=>x.key===key).length,1)}p.session.value={userInfo:{id:2,roles:['STUDENT']}};for(const key of ['support-settings','knowledge-search','promotions']){assert.equal(p.navigate(key),undefined);assert.ok(!p.navGroups.value.flatMap(x=>x.items).some(x=>x.key===key))}}finally{p.close()}
+ const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser);try{p.session.value={userInfo:{id:1,roles:['ADMIN']}};for(const key of ['support','support-settings','knowledge','knowledge-search','presentation','promotions']){browser.location.hash='#/'+key;p.syncLocation();assert.equal(p.tab.value,key);p.syncLocation();assert.equal(p.tab.value,key);assert.equal(p.navGroups.value.flatMap(x=>x.items).filter(x=>x.key===p.navigationKey.value).length,1);assert.ok(p.areaPages.value.some(x=>x.key===key))}p.session.value={userInfo:{id:2,roles:['STUDENT']}};for(const key of ['support-settings','knowledge-search','promotions']){assert.equal(p.navigate(key),undefined);assert.ok(!p.navGroups.value.flatMap(x=>x.items).some(x=>x.key===key))}}finally{p.close()}
 })
 
+
+test('交易详情按权限关联退款、争议和双方信用，返回时恢复筛选并重新读取原详情',async()=>{
+ const calls=[]
+ const p=workbench(async path=>{calls.push(path);return {content:[],totalElements:0}},undefined,undefined,perm=>perm==='system:order:view',String,true)
+ try{
+  p.navigate('trades',true,{page:2,keyword:'检索词',status:'SHIPPED'})
+  p.detail.value={id:12,orderNo:'ABC-123',cases:[{id:89}],buyerId:2,sellerId:3}
+  assert.deepEqual(p.relatedLinks.value.map(link=>link.name),['查退款','买家信用','卖家信用'])
+  p.openRelated(p.relatedLinks.value[0])
+  assert.equal(p.tab.value,'refunds')
+  assert.equal(p.refundKeyword.value,'ABC-123')
+  assert.equal(new URL(calls.at(-1),'https://local.test').searchParams.get('keyword'),'ABC-123')
+  p.returnToSource()
+  assert.equal(p.page.value,2);assert.equal(p.query.value,'检索词');assert.equal(p.tradeStatus.value,'SHIPPED')
+  assert.equal(calls.at(-1),'/admin/trades/ONLINE/12')
+  p.detail.value={id:12,orderNo:'ABC-123',paymentStarted:true,trackingNumber:'LOG-1'}
+  assert.deepEqual(p.relatedLinks.value.map(link=>link.name),['查支付','查退款'])
+  p.openRelated(p.relatedLinks.value[0])
+  assert.equal(p.tab.value,'payments')
+  p.navigate('trades',true,{type:'MEETUP'})
+  p.detail.value={id:67,buyerId:2}
+  assert.deepEqual(p.relatedLinks.value.map(link=>link.name),['买家信用'])
+ }finally{p.close()}
+})
 
 test('交付子页面独立保留地址并高亮主入口，权限不被子地址绕过',()=>{
  const browser={location:{hash:''},history:{pushState(_s,_t,hash){browser.location.hash=hash},replaceState(_s,_t,hash){browser.location.hash=hash}}};const p=workbench(async()=>({}),async()=>{},browser)
