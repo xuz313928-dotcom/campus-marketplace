@@ -2,6 +2,19 @@
 
 已在 Cloudflare 发布网页端、H5 和 Vue 管理后台，后端、数据库、文件、向量索引与信用结算在云端运行，无需保持本机开机。本地 Spring Boot / MySQL / Redis / Qdrant 数据保留，未重启本地服务。复用前端源代码中的登录与注册页面已完善；网页端现采用百货商城布局，接入可管理的视频宣传与专题橱窗。
 
+## Pages 访问入口
+
+- [网页端](https://campus-market-xuz313928.pages.dev/)
+- [移动端](https://campus-market-xuz313928.pages.dev/mobile/)
+- [管理后台](https://campus-market-xuz313928.pages.dev/admin/)
+- [健康检查](https://campus-market-xuz313928.pages.dev/api/health)
+
+Pages 项目 `campus-market-xuz313928` 将 `src/pages-gateway.mjs` 作为 [高级模式](https://developers.cloudflare.com/pages/functions/advanced-mode/) 的 `_worker.js`，生产环境通过 [服务绑定](https://developers.cloudflare.com/pages/functions/bindings/) `MARKET` 访问 `campus-marketplace`。只接受正式域名，前台、后台、图片和接口共用现有 Worker，常规发布不需要另行同步静态文件。换域名后用原账号重新登录。所有转发请求均消耗 [Pages Functions 配额](https://developers.cloudflare.com/pages/functions/pricing/)。不同地区和网络的可达性可能不同。
+
+在 cloudflare 目录运行 `node scripts/verify-release-navigation.mjs --gateway` 校验线上三个入口和当前构建的脚本、样式。构建产物需与已发布版本一致。
+
+## 原 Worker 访问入口
+
 - 网页端：https://campus-marketplace.campus-xuz313928.workers.dev/
 - H5：https://campus-marketplace.campus-xuz313928.workers.dev/mobile/
 - 管理后台：https://campus-marketplace.campus-xuz313928.workers.dev/admin/
@@ -11,7 +24,7 @@
 
 ## 支付宝沙箱异步通知
 
-支付页的 `return_url` 仍使用 `PUBLIC_ORIGIN`。新订单优先使用 `ALIPAY_NOTIFY_URL` 作为签名参数，未设置时沿用本站 `/api/payment/alipay/notify`。更换部署账户时请修改或移除 wrangler.jsonc 中的通知地址。
+通过上方正式 Pages 入口发起沙箱付款时，`return_url` 返回该入口的订单详情。其他来源沿用 `PUBLIC_ORIGIN`。新订单优先使用 `ALIPAY_NOTIFY_URL` 作为签名参数，未设置时沿用本站 `/api/payment/alipay/notify`。更换部署账户时请修改或移除 wrangler.jsonc 中的通知地址。
 
 本项目使用独立 Pages 项目 `campus-marketplace-notify`。将 `src/alipay-notify-entry.mjs` 作为 [Pages 高级模式](https://developers.cloudflare.com/pages/functions/advanced-mode/) 的 `_worker.js` 发布，在生产环境将 [服务绑定](https://developers.cloudflare.com/pages/functions/bindings/) `MARKET` 指向 `campus-marketplace` Worker。入口只转交指定路径的 POST 表单，无需复制密钥或数据库绑定。先部署入口再更新主服务配置。
 

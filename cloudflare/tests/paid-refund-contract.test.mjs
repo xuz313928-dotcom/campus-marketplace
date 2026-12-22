@@ -168,6 +168,19 @@ test('a channel-refunded order still permits responsibility dispute within after
  assert.ok(id);assert.equal(db.db.prepare('SELECT state FROM records WHERE id=?').get(trade.id).state,'REFUNDED');
 });
 
+test('Pages payment returns to the same trusted site and keeps the independent callback', async t => {
+  const {ctx, config, db} = await paymentFixture(t);
+  const env = {DB:db, ALIPAY_CONFIG:JSON.stringify(config), PUBLIC_ORIGIN:'https://market.example.test', ALIPAY_NOTIFY_URL:'https://notify.example.test/api/payment/alipay/notify'};
+  const pages = 'https://campus-market-xuz313928.pages.dev';
+  for (const [origin, expected] of [[pages, pages], [pages+'.invalid', env.PUBLIC_ORIGIN]]) {
+    const request = new Request(origin+'/api/orders/ISOLATED-REFUND/pay', {method:'POST'});
+    const {paymentUrl} = await paymentRoutes({...ctx, env, request, user:{id:2}, path:'/orders/ISOLATED-REFUND/pay'});
+    const params = new URL(paymentUrl).searchParams;
+    assert.equal(params.get('notify_url'), env.ALIPAY_NOTIFY_URL);
+    assert.equal(params.get('return_url'), expected+'/#/pages/orders/detail?orderNo=ISOLATED-REFUND&paymentReturn=1');
+  }
+});
+
 test("return URL requests a verified sync and scheduled reconciliation records a missed callback just once", async t => {
   const {db, ctx, trade, config} = await paymentFixture(t);
   const env = {DB:db, ALIPAY_CONFIG: JSON.stringify(config), PUBLIC_ORIGIN: 'https://market.example.test'};
