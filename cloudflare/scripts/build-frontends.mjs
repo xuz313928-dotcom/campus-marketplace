@@ -71,6 +71,34 @@ await run('后台类型检查', vueTsc, ['--noEmit'], adminRoot);
 await run('管理后台', adminVite, ['build', '--config', path.join(cloudRoot, 'config/admin.vite.mjs'), '--base', '/admin/', '--outDir', adminOutput, '--emptyOutDir'], adminRoot);
 }
 
+// Warm only the public entry point the visitor opened. Version the browser
+// cache with the entry documents, so a release can retire obsolete bundles.
+const entries={}
+const register=`<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/campus-shell.js').then(()=>navigator.serviceWorker.ready).then(r=>r.active?.postMessage('warm')).catch(()=>{})}</script>`
+const workerSource=await readFile(path.join(cloudRoot,'src/shell-worker.js'),'utf8')
+const fingerprint=createHash('sha256').update(workerSource)
+async function writeBuiltText(file,content){
+  const tmp=file+'.tmp'
+  await writeFile(tmp,content)
+  if(await readFile(tmp,'utf8')!==content)throw Error('Incomplete shell build')
+  await rename(tmp,file)
+}
+for(const prefix of ['/','/admin/','/mobile/']){
+  const file=path.join(assetsRoot,prefix,'index.html')
+  let html=await readFile(file,'utf8')
+  if(!process.argv.includes('--verify-only')){
+    html=html.replace('</head>',register+'</head>')
+    await writeBuiltText(file,html)
+  }
+  if(!html.includes(register))throw Error('Missing shell registration '+prefix)
+  fingerprint.update(html)
+  entries[prefix]=[...html.matchAll(/(?:src|href)=["'](\/(?:mobile\/|admin\/)?assets\/[\w.-]+\.(?:js|css))["']/g)].map(m=>m[1])
+}
+const swPath=path.join(assetsRoot,'campus-shell.js')
+const source=`const CACHE="campus-shell-${fingerprint.digest('hex').slice(0,16)}", ENTRIES=${JSON.stringify(entries)};\n${workerSource}`
+if(!process.argv.includes('--verify-only'))await writeBuiltText(swPath,source)
+if(await readFile(swPath,'utf8')!==source)throw Error('Stale shell worker')
+
 // Directly served Worker Assets do not infer MIME types from every uploaded
 // extension. Keep the public entry documents and bundles browser-readable.
 await writeFile(path.join(assetsRoot, '_headers'), [

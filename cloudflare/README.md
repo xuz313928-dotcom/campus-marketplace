@@ -13,6 +13,12 @@ Pages 项目 `campus-market-xuz313928` 将 `src/pages-gateway.mjs` 作为 [高�
 
 在 cloudflare 目录运行 `node scripts/verify-release-navigation.mjs --gateway` 校验线上三个入口和当前构建的脚本、样式。构建产物需与已发布版本一致。
 
+### 弱网检查
+
+首次访问仍需网络成功建立 HTTPS 连接。浏览器支持 Service Worker 时，成功打开后会保存当前入口的公共 HTML 和已访问的带版本号脚本、样式及字体。再次导航优先使用线上页面，等待超过 2.5 秒或网关暂时不可用时可以显示已缓存界面。账号、订单、统计和其他 API 响应不进入这份缓存。浏览器清理站点数据后需要重新联网加载。
+
+在 cloudflare 目录构建三端后运行 `node scripts/test-shell-recovery.mjs`。此检查依赖本机 Chrome，在本地回环地址模拟 503 和离线导航，不连接线上业务库。更新 `src/pages-gateway.mjs` 时单独发布到全站 Pages 项目，保留原有 MARKET 绑定，避免改动支付通知项目。
+
 ## 原 Worker 访问入口
 
 - 网页端：https://campus-marketplace.campus-xuz313928.workers.dev/

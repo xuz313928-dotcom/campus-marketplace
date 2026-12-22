@@ -8,6 +8,21 @@ const source=ts.transpileModule(readFileSync(new URL('../src/api.ts',import.meta
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
 const response=(status,data,code=status)=>({status,ok:status>=200&&status<300,text:async()=>JSON.stringify({code,data})});
 const ok=data=>response(200,data), unauthorized=()=>response(401,null);
+test('统计 GET 仅重试临时连接和网关故障，拒绝访问和写入不重试',async()=>{
+ for(const failure of [new TypeError('network'),response(522,null),{status:200,text:()=>Promise.reject(new Error())}]){
+  let calls=0
+  const h=harness(async()=>{if(++calls>1)return ok('loaded');if(failure instanceof Error)throw failure;return failure})
+  assert.equal(await h.api('/admin/statistics/overview'),'loaded')
+  assert.equal(calls,2)
+ }
+ for(const [method,status] of [['GET',403],['GET',429],['PUT',502],['POST',504]]){
+  let calls=0
+  const h=harness(async()=>{calls++;return response(status,null)})
+  await assert.rejects(h.api('/admin/statistics/overview',method))
+  assert.equal(calls,1)
+ }
+})
+
 function harness(fetch, timers={setTimeout,clearTimeout},shared={}){
   const stored=shared.stored??new Map([['campus.admin.vue.session',JSON.stringify({accessToken:'a',refreshToken:'ra',userInfo:{id:'1'}})]]);
   const localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
@@ -54,6 +69,24 @@ const clock=()=>{
     fire(ms){const entries=[...tasks.entries()].filter(([,value])=>value.ms===ms);assert.equal(entries.length,1,'预期只有一个对应时限的请求');const [id,value]=entries[0];tasks.delete(id);value.fn();}
   };
 };
+
+test('统计超时中止首个连接，第二次仍受总预算约束且不再重发',async()=>{
+  const timers=clock(),second=deferred(),signals=[]
+  const h=harness(async(_,options)=>{
+    signals.push(options.signal)
+    if(signals.length===2)second.resolve()
+    return new Promise(()=>{})
+  },timers)
+  const rejected=assert.rejects(h.api('/admin/statistics/trend?days=7'),/超时/)
+  timers.fire(8000)
+  await second.promise
+  assert.equal(signals[0].aborted,true)
+  timers.fire(12000)
+  await rejected
+  assert.equal(signals.length,2)
+  assert.equal(signals[1].aborted,true)
+  assert.equal(timers.pending.length,0)
+})
 
 test('普通写请求20秒超时会中止连接，保留登录且不自动重试',async()=>{
   const timers=clock();let calls=0,signal;

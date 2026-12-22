@@ -13,16 +13,27 @@ export function createSessionRequest({ getSession, transport, saveRefreshedAuth,
     const assertCurrent = () => {
       if (getSession().version !== initial.version) throw new Error('登录账号已切换，请重新操作');
     };
+    // GET /goods/:id records a view. Only repeat known read-only lists.
+    let recover = method === 'GET' && data === undefined && sendTransport === transport &&
+      /^\/(goods|categories\/tree|tags|banners|auth\/capabilities)(?:\?|$)/.test(path);
     async function send(token) {
       assertCurrent();
       let response;
-      try { response = await sendTransport(path, method, data, token); }
+      const retryable = recover;
+      recover = false;
+      try {
+        response = await sendTransport(path, method, data, token, retryable ? 8000 : undefined);
+      }
       catch (error) {
         assertCurrent();
         if (writing) throw new Error('网络连接异常，' + uncertainWrite);
-        throw error;
+        if (!retryable || error?.name === 'AbortError') throw error;
       }
       assertCurrent();
+      if (retryable && (!response || [502,503,504,520,522,523,524].includes(response.statusCode))) {
+        try { response = await sendTransport(path, method, data, token, 12000); }
+        finally { assertCurrent(); }
+      }
       return response;
     }
     let response = await send(initial.accessToken);

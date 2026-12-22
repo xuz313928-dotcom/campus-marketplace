@@ -41,6 +41,7 @@ export function api<T=any>(path: string, method='GET', body?: unknown, retry=tru
   return operation
 }
 
+class TransportError extends Error {}
 class SessionExpiredError extends Error {}
 function requestDeadline(path: string, method: string, body?: unknown) {
   const route=path.split('?')[0]
@@ -58,23 +59,41 @@ async function performRequest<T=any>(path: string, method='GET', body?: unknown,
   const version=sessionVersion.value, initialToken=session.value?.accessToken
   const assertCurrent=()=>{synchronizeStoredSession();if(version!==sessionVersion.value)throw new Error('登录账号已切换，请重新操作')}
   const unauthorized=(value: {response:Response;result:Row})=>value.response.status===401 || [401,40101].includes(value.result.code)
+  let canRecover=method==='GET' && body===undefined && /^\/admin\/(statistics\/|goods(?:\?|$)|users(?:\?|$)|orders(?:\?|$)|categories(?:\?|$))/.test(path)
   async function send(target: string, verb: string, payload: unknown, token?: string) {
+    const recover=canRecover && target===path
+    if(recover)canRecover=false
+    try { return await once(target,verb,payload,token,recover?8000:undefined) }
+    catch(error) {
+      assertCurrent()
+      if(!recover || !(error instanceof TransportError))throw error
+      return once(target,verb,payload,token,12000)
+    }
+  }
+  async function once(target: string, verb: string, payload: unknown, token?: string, budget?: number) {
     assertCurrent()
     const controller=new AbortController(), deadline=requestDeadline(target,verb,payload)
     const multipart=typeof FormData!=='undefined'&&payload instanceof FormData
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout=new Promise<never>((_,reject)=>{
-      timer=setTimeout(()=>{reject(new Error(deadline.message));controller.abort()},deadline.ms)
+      timer=setTimeout(()=>{reject(new TransportError(deadline.message));controller.abort()},budget??deadline.ms)
     })
-    // The same deadline covers both headers and body; cancellation is never a retry signal.
+    // Each attempt includes the body. Caller cancellations and business rejections are final.
     const request=(async()=>{
       let response: Response
       try {
         response=await fetch('/api'+target, {method:verb, signal:controller.signal, headers:{...(payload!==undefined&&!multipart?{'Content-Type':'application/json'}:{}), ...(token?{Authorization:'Bearer '+token}:{})}, body:payload===undefined?undefined:multipart?payload as FormData:JSON.stringify(payload)})
-      } catch { throw new Error('网络连接异常，请检查网络后重试') }
+      } catch (error) {
+        if((error as Error)?.name==='AbortError')throw error
+        throw new TransportError('网络连接异常，请检查网络后重试')
+      }
+      if(budget===8000 && [502,503,504,520,522,523,524].includes(response.status)){
+        controller.abort()
+        throw new TransportError('网关连接异常')
+      }
       assertCurrent()
       let text: string
-      try { text=await response.text() } catch { throw new Error('网络连接中断，请稍后重试') }
+      try { text=await response.text() } catch { throw new TransportError('网络连接中断，请稍后重试') }
       assertCurrent()
       let result: Row
       try { result=JSON.parse(text) } catch { if(response.status===401)result={code:401};else throw new Error('服务返回了无法识别的内容，请稍后重试') }

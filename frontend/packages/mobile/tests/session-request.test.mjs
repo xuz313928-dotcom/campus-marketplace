@@ -14,6 +14,24 @@ function harness(transport) {
   });
   return { request, session: () => session, cleared: () => cleared, switch: () => { session = { version: session.version + 1, accessToken: 'b', refreshToken: 'rb' }; } };
 }
+test('商品列表弱网失败只恢复一次，复用总等待预算', async () => {
+  const attempts=[];
+  const h=harness(async (...args)=>{attempts.push(args[4]);return attempts.length===1?{statusCode:522}:ok('loaded')});
+  assert.equal(await h.request('/goods?page=1'),'loaded');
+  assert.deepEqual(attempts,[8000,12000]);
+  let count=0;
+  const fail=harness(async()=>{count++;throw new Error('网络连接失败')});
+  await assert.rejects(fail.request('/categories/tree'),/网络/);
+  assert.equal(count,2);
+  await assert.rejects(fail.request('/goods/8'),/网络/);
+  assert.equal(count,3);
+});
+test('切换账号后不重发旧商品请求', async()=>{
+  let count=0;
+  const h=harness(async()=>{count++;h.switch();throw new Error('网络连接失败')});
+  await assert.rejects(h.request('/goods'),/账号已切换/);
+  assert.equal(count,1);
+});
 test('late success from the previous account cannot populate current account pages', async () => {
   const pending = deferred(); const h = harness(() => pending.promise);
   const result = h.request('/credit/my'); h.switch(); pending.resolve(ok({ creditScore: 90 }));
