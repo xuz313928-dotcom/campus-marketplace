@@ -1,7 +1,7 @@
 <template>
  <div :class="['movie-surface',compactSound&&'movie-compact',hidePauseControl&&status==='blocked'&&'movie-blocked',fit==='contain'&&'movie-fit-contain',controls&&'movie-has-controls',status==='playing'&&'is-ready',hasFrame&&'has-frame']" :data-playback-state="status" :aria-label="soundControl?'宣传视频':''" @click.stop="resumeAutoplay">
-  <component :is="'video'" ref="element" class="movie-native" :src="src" :poster="poster" :muted="muted" :defaultMuted="muted" :autoplay="autoplay&&active&&motionEnabled" :loop="loop" playsinline webkit-playsinline :preload="reduced&&!autoplay?'none':'auto'" :controls="controls" disablepictureinpicture @click.stop @loadeddata="onLoadedData" @canplay="onCanPlay" @playing="playing" @timeupdate="timeUpdated" @pause="paused" @ended="ended" @error="failed" @waiting="onWaiting"/>
-  <button v-if="!hidePauseControl&&compactSound&&(status==='blocked'||status==='error'||reduced&&!autoplay&&status==='poster')" class="movie-play-trigger" aria-label="播放宣传视频" role="button" tabindex="0" @click.stop="playFromPoster" @keydown.enter.space.prevent.stop="playFromPoster"><span aria-hidden="true"/></button>
+  <component :is="'video'" ref="element" class="movie-native" :src="src" :poster="poster" :muted="muted" :defaultMuted="muted" :autoplay="autoplay&&active&&motionEnabled&&!startupPaused" :loop="loop" playsinline webkit-playsinline :preload="reduced&&!autoplay?'none':'auto'" :controls="controls" disablepictureinpicture @click.stop @loadeddata="onLoadedData" @canplay="onCanPlay" @playing="playing" @timeupdate="timeUpdated" @pause="paused" @ended="ended" @error="failed" @waiting="onWaiting"/>
+  <button v-if="active&&motionEnabled&&((compactSound||hidePauseControl)&&(status==='blocked'||status==='error')||!hidePauseControl&&compactSound&&reduced&&!autoplay&&status==='poster')" class="movie-play-trigger" aria-label="播放宣传视频" role="button" tabindex="0" @click.stop="playFromPoster" @keydown.enter.space.prevent.stop="playFromPoster"><span aria-hidden="true"/></button>
   <button v-if="soundControl" class="movie-sound-toggle" :class="{'is-compact':compactSound}" type="button" role="button" tabindex="0" :aria-label="muted?'开启视频声音':'关闭视频声音'" :aria-pressed="!muted" @click.stop="toggleMute" @keydown.enter.prevent.stop="toggleMute" @keydown.space.prevent.stop="toggleMute"><span v-if="compactSound" class="movie-sound-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path v-if="muted" d="m16 9 5 6m0-6-5 6"/><template v-else><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></template></svg></span><template v-else>{{muted?'♫ 开启声音':'♫ 已开启'}}</template></button>
  </div>
 </template>
@@ -12,59 +12,124 @@ const props=defineProps({src:String,poster:String,fit:{type:String,default:'cove
 const element=shallowRef(null),status=ref('poster'),muted=ref(true),hasFrame=ref(false);
  const startupPaused=ref(typeof document!=='undefined'&&document.documentElement.dataset.webStartup==='playing');
 function startupChanged(event){startupPaused.value=!!event.detail?.active;if(startupPaused.value)pause();else if(props.active&&(!props.reduced||props.autoplay||manual))void start();}
- let alive=true,manual=false,wanted=false,starting=false,version=0,timer,resumeTimer;
-// UniApp template refs point to its component, not directly to HTMLVideoElement.
-function videoElement(){const raw=element.value?toRaw(element.value):null;const root=raw?.$el||raw;return typeof root?.play==='function'?root:root?.querySelector?.('video')||null;}
+let alive=true,manual=false,wanted=false,starting=false,version=0,timer,resumeTimer;
+let networkRetried=false,interruptions=0;
+// UniApp template refs point to the component rather than the media element.
+function videoElement(){
+ const raw=element.value?toRaw(element.value):null;
+ const root=raw?.$el||raw;
+ return typeof root?.play==='function'?root:root?.querySelector?.('video')||null;
+}
+function available(){return alive&&props.active&&props.motionEnabled&&!startupPaused.value;}
 function stopTimer(){clearTimeout(timer);timer=null;}
- function stopResume(){clearTimeout(resumeTimer);resumeTimer=null;}
- function playing(){if(!wanted){videoElement()?.pause();return;}starting=false;stopTimer();stopResume();status.value='playing';emit('playing');}
-function timeUpdated(){const video=videoElement();if(video?.currentTime>0&&video.videoWidth>0)hasFrame.value=true;if(wanted&&status.value!=='playing'&&video?.currentTime>0)playing();}
-function failed(){stopTimer();wanted=false;version++;hasFrame.value=false;status.value='error';}
- function scheduleResume(){if(!alive||!wanted||!props.active||!props.motionEnabled)return;stopResume();resumeTimer=setTimeout(()=>{resumeTimer=null;if(alive&&wanted&&props.active&&props.motionEnabled)void start();},140);}
- function paused(){if(status.value!=='error'&&status.value!=='blocked'&&status.value!=='poster')status.value='paused';stopTimer();emit('paused');scheduleResume();}
-function ended(){stopTimer();status.value='paused';wanted=false;emit('ended');}
- function mediaReady(){const video=videoElement();if(!wanted||!video)return;if(!video.paused){playing();return;}if(status.value==='poster'||status.value==='loading'||status.value==='paused')void start();}
- function onLoadedData(){mediaReady();}
- function onCanPlay(){mediaReady();}
-function onWaiting(){if(wanted)status.value='loading';}
+function stopResume(){clearTimeout(resumeTimer);resumeTimer=null;}
+function watchBuffer(){
+ if(timer!=null)return;
+ timer=setTimeout(()=>{
+  timer=null;
+  if(!wanted||!available()||status.value!=='loading')return;
+  // Expose a retry on slow links, but don't throw away an in-flight autoplay download.
+  if(!props.autoplay){wanted=false;version++;videoElement()?.pause();}
+  starting=false;
+  status.value='blocked';
+ },12000);
+}
+function playing(){
+ const video=videoElement();
+ if(!wanted||!available()){video?.pause();return;}
+ if(video?.paused)return;
+ starting=false;interruptions=0;stopTimer();stopResume();
+ if(status.value!=='playing'){status.value='playing';emit('playing');}
+}
+function timeUpdated(){
+ const video=videoElement();
+ if(video?.currentTime>0&&video.videoWidth>0)hasFrame.value=true;
+ if(wanted&&status.value!=='playing'&&video?.currentTime>0&&!video.paused&&(video.readyState==null||video.readyState>=3))playing();
+}
+function failed(){
+ stopTimer();stopResume();version++;starting=false;hasFrame.value=false;
+ if(wanted&&available()&&props.autoplay&&!networkRetried&&videoElement()?.error?.code===2){
+  networkRetried=true;status.value='loading';
+  resumeTimer=setTimeout(()=>{
+   resumeTimer=null;
+   if(!wanted||!available())return;
+   videoElement()?.load();void start();
+  },700);
+  return;
+ }
+ wanted=false;status.value='error';
+}
+function scheduleResume(){
+ if(!wanted||!available()||resumeTimer!=null)return;
+ if(++interruptions>2){wanted=false;status.value='blocked';return;}
+ resumeTimer=setTimeout(()=>{resumeTimer=null;if(wanted&&available())void start();},140);
+}
+function paused(){
+ if(videoElement()?.paused===false)return;
+ if(status.value!=='error'&&status.value!=='blocked'&&status.value!=='poster')status.value='paused';
+ starting=false;stopTimer();emit('paused');scheduleResume();
+}
+function ended(){stopTimer();stopResume();status.value='paused';wanted=false;emit('ended');}
+function mediaReady(){
+ const video=videoElement();
+ if(!wanted||!available()||!video)return;
+ if(video.paused){void start();return;}
+ if(video.readyState>=3)playing();
+}
+function onLoadedData(){mediaReady();}
+function onCanPlay(){mediaReady();}
+function onWaiting(){if(wanted&&available()){status.value='loading';watchBuffer();}}
 function onKeydown(event){if(event?.code!=='Space')return;event.preventDefault?.();if(status.value==='playing')pause();else void start(true);}
-async function toggleMute(){const video=videoElement();const next=!(video?Boolean(video.muted):muted.value);muted.value=next;if(video){video.muted=next;video.defaultMuted=next;if(next)video.setAttribute?.('muted','');else video.removeAttribute?.('muted');if(!next&&video.paused){wanted=true;status.value='loading';try{await video.play();if(!video.paused)playing();}catch{muted.value=true;video.muted=true;video.defaultMuted=true;video.setAttribute?.('muted','');status.value='blocked';}}}}
- function retry(){stopResume();const video=videoElement();if(video?.load)video.load();status.value='poster';wanted=false;return start(true);}
+function setMuted(video,value){
+ muted.value=value;
+ video.muted=value;video.defaultMuted=value;
+ if(value)video.setAttribute?.('muted','');else video.removeAttribute?.('muted');
+}
+async function toggleMute(){
+ const video=videoElement();
+ if(!video||!available())return;
+ setMuted(video,!video.muted);
+ if(video.paused||status.value==='error')await playFromPoster();
+}
+function retry(){
+ stopTimer();stopResume();version++;starting=false;wanted=false;
+ videoElement()?.load();status.value='poster';return start(true);
+}
 function playFromPoster(){if(status.value==='error')return retry();return start(true);}
 function resumeAutoplay(){if(props.hidePauseControl&&props.autoplay&&status.value==='blocked')void start(true);}
- function NativeVideo(){return {type:'video',props:{src:props.src,autoplay:Boolean(props.autoplay&&props.active&&props.motionEnabled),muted:muted.value,onPlaying:playing,onPause:paused,onKeydown}};}
+function NativeVideo(){return {type:'video',props:{src:props.src,autoplay:Boolean(props.autoplay&&props.active&&props.motionEnabled),muted:muted.value,onPlaying:playing,onPause:paused,onKeydown}};}
 async function start(explicit=false){
- if(!alive||!props.active||!props.motionEnabled||startupPaused.value)return;
- if(explicit)manual=true;if(props.reduced&&!props.autoplay&&!manual)return;
- // Keep the playback request until UniApp has mounted its native media element.
- wanted=true;if(!videoElement())return;
- if(!explicit&&starting)return;
- if(!explicit&&status.value==='playing'&&videoElement()&&!videoElement().paused)return;
- if(!explicit&&status.value==='loading'&&videoElement()&&!videoElement().paused)return;
- const attempt=++version;starting=true;wanted=true;status.value='loading';stopTimer();
- const initialVideo=videoElement();
- if(!initialVideo){wanted=false;status.value='error';return;}
-  // Chromium/内嵌浏览器有时不会把模板中的 muted 属性同步到 DOM 属性。
-  // 在发起 play() 前显式设置，确保静音自动播放满足浏览器策略。
-  initialVideo.muted=Boolean(muted.value);
-  initialVideo.defaultMuted=Boolean(muted.value);
-  initialVideo.playsInline=true;
-  initialVideo.autoplay=Boolean(props.autoplay&&props.active&&props.motionEnabled);
-  if(muted.value)initialVideo.setAttribute?.('muted','');else initialVideo.removeAttribute?.('muted');
-  initialVideo.setAttribute?.('playsinline','');
- timer=setTimeout(()=>{if(alive&&attempt===version&&status.value==='loading'){wanted=false;version++;videoElement()?.pause();status.value='blocked';}},12000);
- 
-  try{
-   const playable=videoElement();
-   if(!playable)return;
-   await playable.play();
-   // 某些内嵌浏览器不会派发 playing，而且 Promise 成功时 readyState/currentTime 仍可能是 0。
-   // play() 已成功且原生 video 没有暂停，就应立即移除封面；否则封面会盖住正在播放的画面。
-   if(alive&&attempt===version&&wanted&&!playable.paused)playing();
-   }catch(error){if(!alive||attempt!==version)return;stopTimer();if(error?.name==='AbortError'){starting=false;status.value='paused';scheduleResume();return;}starting=false;wanted=false;status.value=error?.name==='NotAllowedError'?'blocked':'error';}
-   finally{if(attempt===version)starting=false;}
+ if(!available())return;
+ if(explicit)manual=true;
+ if(props.reduced&&!props.autoplay&&!manual)return;
+ if(!wanted||explicit){networkRetried=false;interruptions=0;}
+ wanted=true;
+ const video=videoElement();
+ if(!video||(!explicit&&(starting||status.value==='playing'&&!video.paused)))return;
+ const attempt=++version;
+ stopResume();stopTimer();starting=true;status.value='loading';
+ setMuted(video,muted.value);
+ video.playsInline=true;video.autoplay=Boolean(props.autoplay);
+ video.setAttribute?.('playsinline','');
+ watchBuffer();
+ try{
+  await video.play();
+  if(alive&&attempt===version&&wanted&&!video.paused)playing();
+ }catch(error){
+  if(!alive||attempt!==version)return;
+  starting=false;stopTimer();
+  if(error?.name==='AbortError'){status.value='paused';scheduleResume();return;}
+  if(error?.name==='NotAllowedError'){
+   // A tab may lose permission to resume with sound. Retry once without audio.
+   const retryMuted=props.autoplay&&!muted.value;
+   setMuted(video,true);
+   if(retryMuted)return start();
+   wanted=false;status.value='blocked';return;
+  }
+  failed();
+ }finally{if(attempt===version)starting=false;}
 }
- function pause(){version++;starting=false;wanted=false;stopTimer();stopResume();videoElement()?.pause();if(status.value!=='error')status.value='paused';}
+function pause(){version++;starting=false;wanted=false;stopTimer();stopResume();videoElement()?.pause();if(status.value!=='error')status.value='paused';}
 watch(()=>[props.active,props.reduced,props.autoplay,props.motionEnabled],()=>{if(!props.active||!props.motionEnabled||props.reduced&&!props.autoplay&&!manual)pause();else void start();},{flush:'post'});
 onMounted(()=>{if(typeof window!=='undefined')window.addEventListener(startupStateEvent,startupChanged);if(props.active&&(!props.reduced||props.autoplay)&&props.motionEnabled)void start();});
  onBeforeUnmount(()=>{if(typeof window!=='undefined')window.removeEventListener(startupStateEvent,startupChanged);alive=false;version++;starting=false;wanted=false;stopTimer();stopResume();videoElement()?.pause();});

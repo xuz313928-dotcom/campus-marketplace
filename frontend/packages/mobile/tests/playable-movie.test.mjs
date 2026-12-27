@@ -16,7 +16,7 @@ function movie({reduced=true,autoplay=false,play=async()=>{}}={}){
  const props=vue.reactive({src:'/api/uploads/movie.mp4',poster:'/api/uploads/poster.jpg',active:true,reduced,autoplay,motionEnabled:true,loop:true}),hooks={},events=[],timers=new Map();let timerId=0,plays=0,pauses=0,loads=0;
  const port={muted:true,play:()=>{plays++;return play()},pause:()=>{pauses++},load:()=>{loads++}},scope=vue.effectScope();
  const deps={...vue,defineProps:()=>props,defineEmits:()=>(...args)=>events.push(args),onMounted:fn=>hooks.mount=fn,onBeforeUnmount:fn=>hooks.close=fn,setTimeout:fn=>{timers.set(++timerId,fn);return timerId},clearTimeout:id=>timers.delete(id)};
- const model=scope.run(()=>vm.runInNewContext(code+';({element,status,muted,start,pause,retry,toggleMute,timeUpdated,NativeVideo,onLoadedData})',deps));model.element.value=port;
+ const model=scope.run(()=>vm.runInNewContext(code+';({element,status,muted,start,pause,retry,toggleMute,timeUpdated,NativeVideo,onLoadedData,onWaiting,failed})',deps));model.element.value=port;
  return{...model,props,events,timers,get plays(){return plays},get pauses(){return pauses},get loads(){return loads},mount:()=>hooks.mount(),playing:()=>model.NativeVideo().props.onPlaying(),close:()=>{hooks.close();scope.stop()}};
 }
 test('减少动态效果时仍保留原生 video，用户可主动播放',async()=>{
@@ -70,4 +70,48 @@ test('视频正常播放后不保留轮询定时器，暂停事件仍可恢复�
   assert.equal(h.timers.size,1);const [timer,resume]=[...h.timers.entries()][0];h.timers.delete(timer);resume();await tick();
   assert.equal(h.plays,before+1);assert.equal(h.status.value,'playing');assert.equal(h.timers.size,0);
  }finally{h.close();}
+});
+
+function fireTimer(h){
+ const [id,callback]=[...h.timers][0];
+ h.timers.delete(id);callback();
+}
+
+test('慢网超过原有 12 秒仍保留缓冲，媒体就绪后能自动播放',async()=>{
+ let resolve;const h=movie({autoplay:true,play:()=>new Promise(r=>resolve=r)});
+ try{
+  const v=h.element.value;v.paused=false;v.readyState=0;
+  h.mount();fireTimer(h);
+  assert.equal(h.pauses,0);assert.equal(h.loads,0);
+  v.readyState=3;v.currentTime=.25;v.videoWidth=1280;h.onLoadedData();resolve();await tick();
+  assert.equal(h.status.value,'playing');assert.equal(h.timers.size,0);
+ }finally{h.close()}
+});
+
+test('离屏返回时有声播放受限会退回静音，开关与原生静音状态一致',async()=>{
+ const h=movie({autoplay:true,play:async()=>{if(!h.element.value.muted)throw Object.assign(new Error(),{name:'NotAllowedError'});h.element.value.paused=false}});
+ try{
+  h.mount();await tick();await h.toggleMute();assert.equal(h.muted.value,false);
+  h.props.active=false;await tick();h.element.value.paused=true;h.props.active=true;await tick();
+  assert.equal(h.plays,3);assert.equal(h.muted.value,true);assert.equal(h.element.value.muted,true);
+  assert.equal(h.status.value,'playing');assert.equal(h.timers.size,0);
+ }finally{h.close()}
+});
+
+test('缓冲时停在旧帧不会误报播放，离屏后不再发起恢复请求',async()=>{
+ const h=movie({autoplay:true});
+ try{
+  h.mount();await tick();const v=h.element.value;v.paused=false;v.currentTime=3;v.readyState=2;
+  h.onWaiting();h.timeUpdated();assert.equal(h.status.value,'loading');
+  h.props.active=false;await tick();h.onLoadedData();assert.equal(h.timers.size,0);assert.equal(h.plays,1);
+ }finally{h.close()}
+});
+
+test('网络中断后只自动重载一次，失效的播放请求不再改变状态',async()=>{
+ const h=movie({autoplay:true,play:()=>new Promise(()=>{})});
+ try{
+  h.mount();const v=h.element.value;v.paused=true;v.error={code:2};h.failed();fireTimer(h);
+  assert.equal(h.loads,1);assert.equal(h.plays,2);
+  h.failed();assert.equal(h.status.value,'error');assert.equal(h.timers.size,0);
+ }finally{h.close()}
 });

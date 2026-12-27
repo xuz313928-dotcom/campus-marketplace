@@ -58,15 +58,16 @@ html.campus-web[data-photo-motion="on"] .mine-product-cover .mine-product-image,
 html.campus-web[data-photo-motion="on"] .goods-photo-wrap > uni-image.goods-photo {
   scale: var(--photo-zoom, 1);
 }
-/* The original night film keeps its playback controls and timing. */
-html.campus-web .campus-film-noir :is(.dept-hero-image,.movie-native) {
-  filter: grayscale(1) sepia(.16) contrast(.94);
+/* Keep the poster and first decoded frame aligned under the same title scrim. */
+html.campus-web .campus-book-film :is(.dept-hero-image,.movie-native) {
+  object-position: 59% center;
 }
-html.campus-web .campus-film-noir::after {
+html.campus-web .campus-book-film::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #190f09a3, transparent 65%);
+  z-index: 2;
+  background: linear-gradient(90deg, rgba(22,17,12,.65), rgba(22,17,12,.28) 33%, transparent 64%);
   pointer-events: none;
 }
 @media (min-width: 1024px) {

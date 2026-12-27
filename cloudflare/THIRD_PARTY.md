@@ -13,10 +13,21 @@
 - Homepage desk video and its poster: Vlada Karpovich, Pexels video 4058002, https://www.pexels.com/video/a-woman-drinking-coffee-while-typing-on-her-laptop-4058002/ . Pexels License: https://www.pexels.com/license/ . Used as promotional stock footage, not as a seller's product video or a claim of endorsement.
 - The existing campus objects composition is a project promotional asset. Neither promotional asset creates product stock, reviews or transaction counts.
 
+## Web campaign film — Pass It On
+
+The desktop site pairs its stock HOME banner with a ten-second campus book exchange film and a poster from the first frame. It keeps the original mobile campaign separate. The source footage was trimmed, graded and edited for this promotion under the [Pexels License](https://www.pexels.com/license/). The students are illustrative and do not represent specific sellers or transactions.
+
+- [Campus steps — George Pak](https://www.pexels.com/video/man-and-woman-walking-together-going-inside-the-campus-7969486/)
+- [Choosing a book — Yan Krukau](https://www.pexels.com/video/friends-looking-at-a-book-8199435/)
+- [Pages in sunlight — Dario Fernandez Ruz](https://www.pexels.com/video/a-woman-reading-a-book-7809660/)
+- [Reading together — Yan Krukau](https://www.pexels.com/video/people-reading-books-8199325/)
+
+The new film uses an original ten-second instrumental generated with Sound. All source audio was removed.
+
 ## Opening film and photographic refresh
 
 - An archived, inactive CMS reference embeds the original YouTube player returned by the official Selfridges channel's oEmbed endpoint: https://www.youtube.com/watch?v=Qy2WbushpeE (Selfridges and Disney: A Most Magical Christmas). It is attributed as a reference film, retains the official player's controls/branding, and is not downloaded, rehosted, or represented as a Campus Market production or endorsement. Player integration follows https://developers.google.com/youtube/player_parameters and the IFrame API.
-- Current same-origin opening footage and its poster: Mikhail Nilov, Pexels 6835637, https://www.pexels.com/video/woman-modeling-with-neon-lights-6835637/ . Original 1920x1080 H.264 MP4, 20.72 seconds, silent.
+- Original mobile campaign footage and its poster: Mikhail Nilov, Pexels 6835637, https://www.pexels.com/video/woman-modeling-with-neon-lights-6835637/ . Original 1920x1080 H.264 MP4, 20.72 seconds, silent.
 - Headphones photograph: Pavel Danilyuk, Pexels 8038332, https://www.pexels.com/photo/cordless-headphones-on-pink-background-8038332/ .
 - Fashion photograph: Jace Oner, Pexels 12817683, https://www.pexels.com/photo/young-woman-in-colorful-clothing-12817683/ .
 - The Pexels materials use https://www.pexels.com/license/ for website promotion. They do not create actual listings, inventory, sales, reviews, or claims of endorsement. The old project-created promotional composition remains in source history but is no longer selected for these homepage features.

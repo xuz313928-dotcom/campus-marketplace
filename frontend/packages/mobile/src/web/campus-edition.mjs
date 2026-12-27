@@ -11,7 +11,13 @@ const stockPhotos={
  AUTH:{'a9a26dd4-f855-42b6-a8cc-6dad5b5cc7f7.jpg':'library'}
 }
 export function desktopCampaign(row,photos){
- if(!row||row.desktopImageUrl||row.videoUrl)return row
+ if(!row||row.desktopImageUrl)return row
+ if((row.placement||'HOME')==='HOME'&&photos.film&&photos.poster
+   &&/^\/(?:api\/)?uploads\/f8f9d9a2-b884-41ba-ad91-95f02be1b9d6\.mp4$/.test(row.videoUrl)
+   &&/^\/(?:api\/)?uploads\/1a008430-320c-45f6-8b54-03938149cdfc\.jpg$/.test(row.imageUrl)){
+  return {...row,videoUrl:photos.film,desktopImageUrl:photos.poster,bookFilm:true}
+ }
+ if(row.videoUrl)return row
  const file=row.imageUrl?.match(/^\/(?:api\/)?uploads\/([a-f0-9-]+\.(?:webp|jpg))$/)?.[1]
  const photo=photos[stockPhotos[row.placement]?.[file]]
  if(!photo)return row
