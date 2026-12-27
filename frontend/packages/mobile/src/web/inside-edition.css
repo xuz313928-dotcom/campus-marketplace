@@ -61,6 +61,16 @@
     translate:0 var(--photo-shift,0%);
     scale:var(--photo-zoom,1);
   }
+  .catalogue-picture[data-collection=books]::before {background-image:url('./assets/edition-handover.webp')}
+  .catalogue-picture[data-collection=digital]::before {background-image:url('./assets/edition-library.webp');background-position:center 74%}
+  .catalogue-picture[data-collection=fashion]::before {background-image:url('./assets/edition-wardrobe.webp')}
+  .catalogue-picture[data-collection=sports]::before {background-image:url('./assets/collection-sports.webp')}
+  .catalogue-picture[data-collection=beauty]::before {background-image:url('./assets/collection-beauty.webp')}
+  .catalogue-picture[data-collection=living]::before {background-image:url('./assets/collection-living.webp')}
+  .catalogue-picture[data-collection=office]::before {background-image:url('./assets/edition-studio.webp');background-position:center 74%}
+  .catalogue-picture[data-collection=ride]::before {background-image:url('./assets/campus-bicycle.webp')}
+  .catalogue-picture[data-collection=misc]::before {background-image:url('./assets/campus-camera.webp')}
+  .catalogue-picture[data-collection=entertainment]::before {background-image:url('./assets/edition-sound.webp')}
   html.campus-web[data-web-page] body #app .page.search-page :is(.catalogue-categories,.search-results) {
     grid-row:2!important;
     min-width:0;

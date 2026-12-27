@@ -59,14 +59,14 @@ import EditionTitle from '../components/EditionTitle.vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import {go} from '../lib/api';
 import ride from './assets/edition-ride.webp';
-import courtyard from './assets/campus-courtyard.webp';
-import alternative from './assets/campus-campaign.webp';
+import handover from './assets/edition-handover.webp';
+import alternative from './assets/edition-market.webp';
 import camera from './assets/campus-camera.webp';
 const props=defineProps({categories:Array,scenes:Array,art:Function,target:Function,marketing:Boolean});
 const emit=defineEmits(['browse','category','campaign','private']);
 const lifePhotos=computed(()=>{
  const campus=props.scenes.find(scene=>props.target(scene)?.startsWith('/pages/community/'));
- return [campus?props.art(campus):alternative,camera,courtyard];
+ return [campus?props.art(campus):alternative,camera,handover];
 });
 const ready=ref(false);
 const chosen=ref(null);

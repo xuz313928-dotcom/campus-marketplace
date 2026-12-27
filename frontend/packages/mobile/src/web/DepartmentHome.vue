@@ -105,7 +105,7 @@ import pages from '../pages.json';
 import GoodsCard from '../components/GoodsCard.vue';
 import CategoryThumbnail from '../components/CategoryThumbnail.vue';
 import defaultArtwork from './assets/editorial-style.webp';
-import marketArtwork from './assets/campus-campaign.webp';
+import marketArtwork from './assets/edition-market.webp';
 import PlayableMovie from './PlayableMovie.vue';
 import {defineAsyncComponent} from 'vue';
 import MarketOpening from './MarketOpening.vue';

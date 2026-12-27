@@ -16,14 +16,15 @@
    <view v-if="post.videoUrl||post.images?.length" class="post-media">
     <view v-if="post.videoUrl" class="detail-video" :style="{'--post-video-ratio':videoRatio}"><video id="community-video" :src="media(post.videoUrl)" :poster="post.images?.[0]?media(post.images[0]):''" controls :autoplay="autoplay" :muted="videoMuted" :playsinline="true" webkit-playsinline object-fit="contain" @loadedmetadata="videoMetadata" @error="mediaError='视频暂时无法播放，请刷新重试或使用支持 MP4 的浏览器'"/><button class="detail-video-sound" role="button" tabindex="0" :aria-label="videoMuted?'开启视频声音':'关闭视频声音'" :aria-pressed="!videoMuted" @click.stop="videoMuted=!videoMuted" @keydown.enter.prevent.stop="videoMuted=!videoMuted" @keydown.space.prevent.stop="videoMuted=!videoMuted"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path v-if="videoMuted" d="m16 9 5 6m0-6-5 6"/><template v-else><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></template></svg></span></button></view>
     <view v-else v-scroll-reveal="{key:'post-gallery:'+id,kind:'image',intro:true}" class="post-gallery" :style="{'--post-photo-ratio':photoRatio}">
-     <view class="scroll-image-surface"><swiper :current="photoIndex" :circular="post.images.length>1" @change="photoIndex=$event.detail.current"><swiper-item v-for="(url,index) in post.images" :key="url"><image :src="media(url)" :aria-label="cleanDisplayTitle(post.title)+'，第'+(index+1)+'张图片'" mode="aspectFit" @click="preview(url)" @load="photoLoaded(index,$event)" @error="mediaError='部分图片加载失败，可以刷新后重试'"/></swiper-item></swiper></view>
+     <view class="scroll-image-surface"><swiper :current="photoIndex" :circular="post.images.length>1" @change="photoIndex=$event.detail.current"><swiper-item v-for="(url,index) in post.images" :key="url"><image :src="editorialCover||media(url)" :aria-label="cleanDisplayTitle(post.title)+'，第'+(index+1)+'张图片'" mode="aspectFit" @click="preview(url)" @load="photoLoaded(index,$event)" @error="onPhotoError"/></swiper-item></swiper></view>
+     <button v-if="editorialCover" class="post-original" @click.stop="preview(post.images[0])">查看原图</button>
      <GalleryNavigation :index="photoIndex" :count="post.images.length" @change="photoIndex=$event"/>
      <text v-if="post.images.length>1" class="photo-count">{{photoIndex+1}} / {{post.images.length}}</text>
     </view>
     <text v-if="mediaError" class="media-error">{{mediaError}}</text>
    </view>
    <button v-if="post.goodsId" class="post-goods" @click="go('/pages/goods/detail?id='+post.goodsId)">
-    <image v-if="linkedGoods?.coverImage" :src="media(linkedGoods.coverImage)" mode="aspectFill"/>
+    <image v-if="linkedGoods?.coverImage" :src="(webPortal&&displaySampleCover(linkedGoods))||media(linkedGoods.coverImage)" mode="aspectFill"/>
     <view v-else class="post-goods-placeholder"><uni-icons type="shop" :size="21" color="var(--brand-muted)"/></view>
     <view class="post-goods-copy"><text>{{linkedGoods?.title||'关联商品'}}</text><text>{{linkedGoods?'¥'+money(linkedGoods.price)+' · '+statusText(linkedGoods.status):'查看商品'}}</text></view>
 
@@ -45,6 +46,7 @@
  </view>
 </template>
 <script setup>
+import {webPostCover,displaySampleCover} from '../../web/edition-photos';
 import {vScrollReveal} from '../../lib/scroll-effects.mjs';
 import { ref,computed,watch } from 'vue';
 import { onLoad,onShow,onHide,onUnload } from '@dcloudio/uni-app';
@@ -55,14 +57,19 @@ import GalleryNavigation from '../../components/GalleryNavigation.vue';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 const fromMyWorks=ref(false);
 function backToCollection(){if(fromMyWorks.value)uni.navigateBack({delta:1,fail:()=>go('/pages/mine/index')});else go('/pages/community/index');}
-const photoRatio=ref(4/5);
+const photoRatio=ref(4/5),coverFailed=ref(false);
+const editorialCover=computed(()=>webPortal&&!coverFailed.value?webPostCover(post.value):'');
+function onPhotoError(){
+ if(editorialCover.value)coverFailed.value=true;
+ else mediaError.value='部分图片加载失败，可以刷新后重试';
+}
 const videoRatio=ref(16/9),autoplay=ref(false),videoMuted=ref(false);
 const id=ref(''),post=ref(null),linkedGoods=ref(null),loading=ref(false),error=ref(''),mediaError=ref(''),photoIndex=ref(0),comment=ref(''),replies=ref([]),replyPage=ref(0),replyMore=ref(false),commentsLoading=ref(false),commentError=ref(''),sending=ref(false),liking=ref(false),collecting=ref(false),removing=ref(false),commentFocus=ref(false);
 let revision=0,replyRevision=0,pageActive=false;
 const isOwner=computed(()=>auth.accessToken&&String(auth.user?.id)===String(post.value?.authorId));
 function publishPostUpdate(){if(post.value)queueCommunityUpdate(post.value,auth.accessToken?auth.user?.id:'');}
 function cleanDisplayTitle(value){return String(value||'').replace('【测试】','').replace('[测试]','').trim()||'校园动态';}
-async function load(){if(sending.value||liking.value||collecting.value||removing.value)return;const current=++revision;replyRevision++;loading.value=true;error.value='';post.value=null;linkedGoods.value=null;replies.value=[];mediaError.value='';photoIndex.value=0;photoRatio.value=4/5;videoRatio.value=16/9;try{const data=await request('/posts/'+id.value);if(current!==revision)return;post.value=data;publishPostUpdate();loadReplies(true);if(data.goodsId){try{const goods=await request('/goods/'+data.goodsId);if(current===revision)linkedGoods.value=goods;}catch{}}}catch(e){if(current===revision)error.value=e.message;}finally{if(current===revision)loading.value=false;}}
+async function load(){if(sending.value||liking.value||collecting.value||removing.value)return;const current=++revision;replyRevision++;loading.value=true;error.value='';post.value=null;linkedGoods.value=null;replies.value=[];mediaError.value='';photoIndex.value=0;photoRatio.value=4/5;coverFailed.value=false;videoRatio.value=16/9;try{const data=await request('/posts/'+id.value);if(current!==revision)return;post.value=data;publishPostUpdate();loadReplies(true);if(data.goodsId){try{const goods=await request('/goods/'+data.goodsId);if(current===revision)linkedGoods.value=goods;}catch{}}}catch(e){if(current===revision)error.value=e.message;}finally{if(current===revision)loading.value=false;}}
 async function loadReplies(reset=true){if(commentsLoading.value&&!reset)return;const current=++replyRevision;commentsLoading.value=true;commentError.value='';if(reset){replies.value=[];replyPage.value=0;replyMore.value=false;}try{const data=await request('/replies/post/'+id.value+'?page='+replyPage.value+'&size=20');if(current!==replyRevision)return;if(!Array.isArray(data?.content))throw new Error('评论数据未完整返回');replies.value.push(...data.content);replyMore.value=!data.last;replyPage.value++;}catch(e){if(current===replyRevision)commentError.value=e.message;}finally{if(current===replyRevision)commentsLoading.value=false;}}
 async function sendComment(){if(!post.value||removing.value||sending.value||!comment.value.trim()||!requireAuth())return;const current=revision;sending.value=true;try{await request('/replies','POST',{postId:Number(id.value),content:comment.value.trim()});if(current!==revision)return;comment.value='';post.value.replyCount=(post.value.replyCount||0)+1;publishPostUpdate();await loadReplies(true);}catch(e){if(current===revision)notify(e.message);}finally{if(current===revision)sending.value=false;}}
 async function like(){if(!post.value||removing.value||liking.value||!requireAuth())return;const current=revision,liked=!!post.value.isLiked;liking.value=true;try{await request('/community/posts/'+id.value+'/like',liked?'DELETE':'POST');if(current!==revision)return;post.value.isLiked=!liked;post.value.likeCount=Math.max(0,(post.value.likeCount||0)+(liked?-1:1));publishPostUpdate();}catch(e){if(current===revision)notify(e.message);}finally{if(current===revision)liking.value=false;}}
@@ -107,6 +114,7 @@ onUnload(()=>{pageActive=false;revision++;replyRevision++;stopVideo();
 });
 </script>
 <style scoped>
+.post-gallery .post-original{position:absolute;right:14px;bottom:14px;z-index:2;padding:0 14px;line-height:34px;font-size:14px;background:rgba(20,16,13,.72);color:#fff;border-radius:3px}
 .page.post-detail{--post-media-height:clamp(440px,calc(100dvh - var(--web-header-height,44px) - 112px),740px);width:100%;max-width:1180px;margin:0 auto;padding:20px 24px 40px;min-height:0;background:var(--brand-paper);color:var(--brand-ink)}
 :global(html:not(.campus-web) .post-detail .post-toolbar){display:none}
 .post-toolbar{margin:0 0 20px}.post-toolbar>button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;background:transparent;border-radius:0;font-size:14px;font-weight:500}

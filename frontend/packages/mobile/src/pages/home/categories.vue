@@ -27,7 +27,7 @@
         role="button" tabindex="0" :aria-label="category.name" :aria-pressed="selectedId===String(category.id)" :disabled="returning"
         @click="choose(category.id)" @keydown.enter.space.prevent="choose(category.id)"
       >
-        <view class="category-picture" aria-hidden="true"><CategoryThumbnail :category="category" /></view>
+        <view class="category-picture" aria-hidden="true"><CategoryThumbnail :category="category" :photographic="desktopPortal" /></view>
         <text class="category-name">{{category.name}}</text>
         <uni-icons v-if="selectedId===String(category.id)" type="checkmarkempty" :size="16" color="currentColor" />
       </button>
@@ -133,12 +133,13 @@ html.campus-web[data-web-page] body #app .page.market-categories .market-categor
   min-height:0!important;padding:0!important;text-align:center;
 }
 html.campus-web #app .market-categories .market-category-list .category-picture{
-  flex:0 0 auto;aspect-ratio:1.24;background:#f6f5f2;transition:background-color .35s;
+  position:relative;overflow:hidden;flex:0 0 auto;aspect-ratio:1.24;background:#f6f5f2;transition:background-color .35s;
 }
 html.campus-web #app .market-categories .market-category-list .market-category:nth-child(3n+1) .category-picture{background:#f3f5f6}
 html.campus-web #app .market-categories .market-category-list .market-category:nth-child(3n) .category-picture{background:#f5f3f1}
 html.campus-web #app .market-categories .market-category-list .market-category:is(:hover,:focus-visible,.is-selected) .category-picture{background:var(--brand-accent-soft)}
 html.campus-web #app .market-categories .market-category-list .category-thumbnail{width:74%;height:74%;max-width:172px;max-height:150px}
+html.campus-web #app .market-categories .market-category-list .category-thumbnail.has-photo{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
 html.campus-web #app .market-categories .market-category-list .category-name{flex:none;max-width:100%;line-height:1.5}
 html.campus-web #app .market-categories .market-category-list .market-category>.uni-icons{position:absolute;right:9px;top:9px}
 html.campus-web #app .market-categories .market-category:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}

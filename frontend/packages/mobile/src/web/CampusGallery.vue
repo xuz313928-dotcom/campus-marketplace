@@ -30,15 +30,15 @@ import {computed,ref,onMounted,onBeforeUnmount} from 'vue';
 import {go} from '../lib/api';
 import {galleryRows} from './business.mjs';
 import {catalogPath} from './department.mjs';
-import courtyard from './assets/campus-courtyard.webp';
+import studio from './assets/edition-studio.webp';
 import camera from './assets/campus-camera.webp';
 import bicycle from './assets/campus-bicycle.webp';
-import campus from './assets/campus-campaign.webp';
+import campus from './assets/edition-market.webp';
 import style from './assets/edition-wardrobe.webp';
 import desk from './assets/edition-library.webp';
 import ride from './assets/edition-ride.webp';
 import sound from './assets/edition-sound.webp';
-import friends from '../../../../../cloudflare/content/photography/conversation-wide.webp';
+import friends from './assets/edition-conversation.webp';
 
 const props=defineProps({categories:Array,scenes:Array,art:Function,active:Boolean,target:Function});
 const emit=defineEmits(['private']);
@@ -63,7 +63,7 @@ const rows=computed(()=>{
   {name:'校园动态',title:'Stories',image:stories?props.art(stories):friends,path:'/pages/community/index'},
   category(/文具|办公/,'Study',desk),
   {name:'发布闲置',title:'Share',image:bicycle,path:'/pages/publish/index',private:true},
-  {name:'个人中心',title:'My Space',image:courtyard,path:'/pages/mine/index',private:true}
+  {name:'个人中心',title:'My Space',image:studio,path:'/pages/mine/index',private:true}
  ].filter(Boolean));
 });
 function open(card){if(card.private)emit('private',card.path);else go(card.path);}

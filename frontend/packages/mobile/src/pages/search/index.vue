@@ -1,11 +1,11 @@
 <template>
   <view class="page search-page">
     <view class="catalogue-intro"><EditionTitle class="catalogue-edition" :text="appliedKeyword||!desktopPortal?'Search':'Market'"/><text class="catalogue-title" role="heading" aria-level="1">{{appliedKeyword?'搜索结果':categoryLabel||'闲置集市'}}</text>
-      <view v-if="desktopPortal" class="catalogue-picture" aria-hidden="true"/>
+      <view v-if="desktopPortal" class="catalogue-picture" :data-collection="selectedCollection" aria-hidden="true"/>
     </view>
     <view v-if="desktopPortal" ref="categoryRail" class="catalogue-categories" aria-label="商品分类">
       <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory()" :class="['catalogue-category',!categoryId&&'is-current']" :aria-pressed="!categoryId" @click="openCategory()"><view class="catalogue-category-all"><uni-icons type="shop" :size="30" color="var(--brand-ink)"/></view><text>全部商品</text></button>
-      <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory(entry)" v-for="entry in catalogueCategories" :key="entry.id" :class="['catalogue-category',String(entry.id)===categoryId&&'is-current']" :aria-pressed="String(entry.id)===categoryId" @click="openCategory(entry)"><image v-if="categoryArtwork(entry.name,entry.iconUrl)" :src="media(categoryArtwork(entry.name,entry.iconUrl))" mode="aspectFit"/><view v-else class="catalogue-category-all"><uni-icons type="shop" :size="28" color="var(--brand-muted)"/></view><text>{{entry.name}}</text></button>
+      <button role="button" tabindex="0" @keydown.enter.space.prevent="openCategory(entry)" v-for="entry in catalogueCategories" :key="entry.id" :class="['catalogue-category',String(entry.id)===categoryId&&'is-current']" :aria-pressed="String(entry.id)===categoryId" @click="openCategory(entry)"><image v-if="collectionPhoto(entry)" :src="collectionPhoto(entry)" mode="aspectFill"/><image v-else-if="categoryArtwork(entry.name,entry.iconUrl)" :src="media(categoryArtwork(entry.name,entry.iconUrl))" mode="aspectFit"/><view v-else class="catalogue-category-all"><uni-icons type="shop" :size="28" color="var(--brand-muted)"/></view><text>{{entry.name}}</text></button>
     </view>
     <view v-if="desktopPortal&&catalogueError" class="catalogue-category-error"><text>{{catalogueError}}</text><button @click="loadCatalogue">重新加载分类</button></view>
     <view class="search-header">
@@ -63,9 +63,11 @@ import { searchHistoryScope, normalizeSearchTerm, readSearchHistory, rememberSea
 import GoodsCard from '../../components/GoodsCard.vue';
 import StatePanel from '../../components/StatePanel.vue';
 import ListPager from '../../components/ListPager.vue';
-import { leafCategories,activeCampaigns,catalogPath } from '../../web/department.mjs';
+import { collectionKey } from '../../web/campus-edition.mjs';
+import { collectionPhoto } from '../../web/collection-photos';
+import { leafCategories,catalogPath } from '../../web/department.mjs';
 import { categoryArtwork } from '../../lib/category-artwork.mjs';
-import { sitePresentation,loadSitePresentation } from '../../lib/site-presentation';
+import { loadSitePresentation } from '../../lib/site-presentation';
 // Layout changes at CSS breakpoints. The web catalogue remains available
 // across navigation and resizes, while /mobile/ keeps its search landing.
 const desktopPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
@@ -84,7 +86,6 @@ const searchStorage={
  removeStorageSync:key=>uni.removeStorageSync(key),
 };
 const catalogueCategories=ref([]),catalogueError=ref('');let catalogueVersion=0;
-const catalogueArt=computed(()=>desktopPortal?activeCampaigns(sitePresentation.banners,'FEATURE')[0]?.imageUrl||'':'');
 async function loadCatalogue(){
  if(!desktopPortal||!pageVisible.value)return;const version=++catalogueVersion,context=searchContext();
  void loadSitePresentation();
@@ -95,6 +96,7 @@ function openCategory(entry){if(pageVisible.value)go(catalogPath(entry));}
 let routeKeyword='',routeCategory='',routeCategoryLabel='';
 onLoad(options=>{if(typeof options.keyword==='string')routeKeyword=options.keyword;if(/^[1-9]\d*$/.test(String(options.categoryId||''))){routeCategory=String(options.categoryId);routeCategoryLabel=String(options.categoryName||'分类商品').slice(0,60);}});
 const categoryId=ref(''),categoryLabel=ref('');
+const selectedCollection=computed(()=>collectionKey(catalogueCategories.value.find(item=>String(item.id)===categoryId.value)));
 if(desktopPortal)watch([catalogueCategories,categoryId],revealCategory,{flush:'post'});
 const pageVisible=ref(false),keyword=ref(''),appliedKeyword=ref(''),sort=ref(0),focused=ref(false),inputError=ref(''),history=ref([]);
 const priceSortLabel=computed(()=>sort.value===2?'价格从高到低，切换为从低到高':sort.value===1?'价格从低到高，切换为从高到低':'按价格从低到高排序');

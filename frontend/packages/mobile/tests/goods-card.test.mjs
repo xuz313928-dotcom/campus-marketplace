@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import * as vue from 'vue';
 import { parse,compileScript } from 'vue/compiler-sfc';
 import { availableTags } from '../src/lib/catalog-tags.mjs';
+import {isDisplayOutfit} from '../src/web/campus-edition.mjs';
 import {vScrollReveal} from '../src/lib/scroll-effects.mjs';
 const file=fs.readFileSync(new URL('../src/components/GoodsCard.vue',import.meta.url),'utf8');
 const descriptor=parse(file,{filename:'GoodsCard.vue'}).descriptor;
 const compiled=compileScript(descriptor,{id:'goods-card',inlineTemplate:true}).content
  .replace(/^import\s+\{([^}]+)\}\s+from\s+['"]vue['"];?/gm,(_,names)=>'const {'+names.replace(/\b(\w+)\s+as\s+(\w+)/g,'$1: $2')+'}=vue;')
  .replace(/^import.*$/gm,'').replace('export default','return');
-const createComponent=webPortal=>new Function('vue','money','media','availableTags','vScrollReveal','__CAMPUS_WEB__',compiled)({...vue,resolveComponent:()=> 'uni-icons'},value=>Number(value).toFixed(2),value=>'/api'+value,availableTags,vScrollReveal,webPortal);
+const createComponent=webPortal=>new Function('vue','money','media','availableTags','vScrollReveal','__CAMPUS_WEB__','displaySampleCover',compiled)({...vue,resolveComponent:()=> 'uni-icons'},value=>Number(value).toFixed(2),value=>'/api'+value,availableTags,vScrollReveal,webPortal,goods=>isDisplayOutfit(goods)?'/assets/outfit.webp':'');
 const component=createComponent(true),mobileComponent=createComponent(false);
 const fixture=()=>({id:30,title:'二手电热水壶',price:65,originalPrice:99,categoryName:'生活用品',sellerUsername:'真实卖家',sellerAvatar:'/uploads/avatar.jpg',coverImage:'/uploads/goods/cover.jpg',viewCount:8,tags:[{id:1,name:'宿舍好物'},{id:2,name:'可自提'}]});
 function card(goods=fixture(),viewerId='',extra={},webPortal=true){

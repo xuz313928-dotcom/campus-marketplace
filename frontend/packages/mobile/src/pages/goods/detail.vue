@@ -26,11 +26,12 @@
           <view v-scroll-reveal="!webPortal&&{key:'goods-photo:'+id,kind:'image',intro:true}" class="photo-stage">
             <view class="scroll-image-surface"><swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
               <swiper-item v-for="(url,index) in images" :key="url">
-                <image v-if="!failedPhotos[url]" :class="{'photo-ready':webPortal&&photoRatios[url]}" :src="media(url)" mode="aspectFit" :aria-label="'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
+                <image v-if="!failedPhotos[url]" :class="{'photo-ready':webPortal&&photoRatios[url]}" :src="sampleCover||media(url)" mode="aspectFit" :aria-label="sampleCover?'陈列示例，点击查看原图':'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
                 <view v-else class="image-empty"><uni-icons type="image" size="42" color="var(--brand-muted)"/><text>图片暂时加载失败</text><button class="image-retry" @click="failedPhotos[url]=false">重新加载</button></view>
               </swiper-item>
             </swiper>
             <view v-else class="goods-hero image-empty"><uni-icons type="image" size="44" color="var(--brand-muted)"/><text>卖家暂未上传图片</text></view></view>
+            <text v-if="sampleCover" class="display-sample">陈列示例</text>
             <GalleryNavigation :index="photoIndex" :count="images.length" @change="photoIndex=$event"/>
           </view>
           <view v-if="images.length>1" class="photo-footer">
@@ -128,6 +129,7 @@ import { normalizeMeetupLocation, meetupLocationPayload } from '../../lib/meetup
 import { auth, request, go, requireAuth, money, time, media, statusText, confirm, notify } from '../../lib/api';
 import {takeProduct} from '../../lib/product-continuity.mjs';
 import { createPageSession, pageAccount } from '../../lib/page-session.mjs';
+import {displaySampleCover} from '../../web/edition-photos';
 const webPortal=typeof __CAMPUS_WEB__!=='undefined'&&__CAMPUS_WEB__;
 function back(){
   if(typeof getCurrentPages==='function'&&getCurrentPages().length>1)uni.navigateBack({delta:1,fail:()=>go('/pages/search/index')});
@@ -151,6 +153,7 @@ const visibleTags=computed(()=>(goods.value?.tags||[]).filter(tag=>tag.enabled!=
 const sellerId=computed(()=>goods.value?.seller?.id??goods.value?.sellerId??'');
 const sellerName=computed(()=>goods.value?.seller?.username||goods.value?.sellerUsername||goods.value?.sellerName||'校园卖家');
 const isOwner=computed(()=>!!sellerId.value&&String(sellerId.value)===String(auth.user?.id));
+const sampleCover=computed(()=>webPortal&&displaySampleCover(goods.value));
 const images=computed(()=>goods.value?.images?.length?goods.value.images:[goods.value?.coverImage].filter(Boolean));
 const previewCard=ref(null);
 const photoIndex=ref(0),failedPhotos=ref({}),photoRatios=ref({}),sellerAvatarFailed=ref(false);
@@ -270,6 +273,7 @@ onHide(()=>{checkout.value?.close?.();pageVisible.value=false;session.invalidate
 onBeforeUnmount(()=>{pageVisible.value=false;session.invalidate();loadVersion++;locationPickerVersion.value++;nativeLocationPicking.value=false;});
 </script>
 <style scoped>
+.display-sample{position:absolute;bottom:12px;left:12px;background:#fff;color:var(--brand-ink);padding:4px 10px;font-size:14px;pointer-events:none}
 .goods-page{max-width:1160px;padding:0 0 calc(88px + env(safe-area-inset-bottom));background:var(--brand-paper);color:var(--brand-ink);line-height:1.5}
 .goods-page button{cursor:pointer}
 .goods-page button:focus-visible{outline:2px solid var(--brand-accent);outline-offset:4px}
