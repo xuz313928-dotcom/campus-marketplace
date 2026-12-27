@@ -1,18 +1,19 @@
 export const startupStateEvent='campus-web-startup-state';
 
-// The shell mounts once per document: refresh replays, in-app navigation does not.
-export function claimWebStartup(path,reduced=false){
- return !reduced && path==='/pages/home/index';
+export function claimWebStartup(path){
+ return path==='/pages/home/index';
 }
 
-export function initialStartup(path,reduced){
- return claimWebStartup(path,reduced)?'auto':null;
+export function initialStartup(path,reduced,search=''){
+ if(!claimWebStartup(path))return null;
+ // The explicit full-opening link is also useful in reduced-motion webviews.
+ return reduced&&new URLSearchParams(search).get('intro')!=='1'?'gentle':'auto';
 }
 
-// Measure the real cover once. Returning to the identity transform matches the page
+// Measure the untransformed cover. Returning to the identity transform matches the page
 // even when the window is taller or wider than the artwork.
 export function openingFrame({left,top,width,height},viewportWidth,viewportHeight){
- if(!width||!height||top<0||top>=viewportHeight)return null;
+ if(!width||!height||!viewportWidth||!viewportHeight||top<0)return null;
  return {
   scale:Math.max(1,viewportWidth/width,viewportHeight/height),
   x:(viewportWidth-width)/2-left,

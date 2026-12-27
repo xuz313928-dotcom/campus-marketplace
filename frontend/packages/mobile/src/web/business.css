@@ -20,7 +20,11 @@ html.campus-web #app .market-cover .edition-title{
 }
 .market-cover .edition-letter-mask{padding-top:0}
 .market-cover .edition-letter{animation-delay:calc(250ms + var(--letter-index)*50ms)}
-.market-window,.web-startup .startup-frame{position:relative;display:block;aspect-ratio:16/9;overflow:hidden}
+.market-window,.web-startup .startup-frame{
+ position:relative;display:block;aspect-ratio:16/9;overflow:hidden;
+ background:#342a24 url('./assets/ride-preview.webp') 56% 52%/cover no-repeat
+}
+.market-cover:not(.is-ready) .market-window img{opacity:0}
 .campus-directory .directory-grid .opening-replay{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
  width:100%;margin:0;padding:10px 0;min-height:44px;cursor:pointer;
@@ -226,6 +230,7 @@ html.campus-web[data-web-page="home-index"] .menu-dots{letter-spacing:.09em;font
  html.campus-web #app .page .page-heading-edition.is-long{font-size:10.75vw!important}
  .market-cover h1{font-size:13.5vw;top:-.62em}
  .market-window,.web-startup .startup-frame{aspect-ratio:1}
+ .market-window,.web-startup .startup-frame{background-position:66% 50%}
  .market-window img{object-position:66% 50%}
  .market-impact,.market-life{width:82.5%;display:flex;flex-direction:column;gap:12vw;padding:25vw 0 22.5vw}
  .impact-copy{width:100%}

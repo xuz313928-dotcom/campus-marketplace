@@ -199,7 +199,8 @@ const avatar=computed(()=>media(auth.user?.avatar));
 const navigationRecovery=installNavigationRecovery();
 const loginOpen=ref(false),loginTarget=ref('/pages/home/index');
 const startup=ref(null);
-const startupOpen=ref(initialStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+const openingMode=()=>initialStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches,location.search);
+const startupOpen=ref(openingMode());
 function beginStartup(){
  document.documentElement.dataset.webStartup='playing';
  window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));
@@ -286,7 +287,18 @@ function navigate(path,privatePage=false,replace=false){
   preparePage(path);
   routePending.value=true;navigationBusy=true;const version=++navigationVersion;navigationRecovery.start(path);
   const fail=error=>{if(version!==navigationVersion)return;const recovered=navigationRecovery.recover(error,path);unlock();if(!recovered)notify('页面暂未打开，请重试');};
-  const complete=()=>{if(version===navigationVersion)requestAnimationFrame(syncRoute);};
+  const complete=()=>{
+    if(version!==navigationVersion)return;
+    requestAnimationFrame(()=>{
+      syncRoute();
+      // Re-enter from the home link or wordmark, never on Back or filter updates.
+      if(version===navigationVersion&&!replace&&claimWebStartup(target.path)&&!startupOpen.value&&claimWebStartup(route.value.path)){
+        window.scrollTo({top:0,behavior:'instant'});
+        startupOpen.value=openingMode();
+        beginStartup();
+      }
+    });
+  };
   try{openDesktopPage(path,navigationApi,{currentPath:route.value.path,replace,onFail:fail,onComplete:complete,onMarketEntry:markMarketEntry});}catch(error){fail(error);}
   navigationTimer=setTimeout(()=>{if(version===navigationVersion)unlock();},1000);
 }

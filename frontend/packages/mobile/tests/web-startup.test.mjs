@@ -11,8 +11,20 @@ test('商品和登录深链直接打开目标页面',()=>{
  for(const path of ['/pages/goods/detail','/pages/auth/index','/pages/messages/index'])assert.equal(claimWebStartup(path),false);
 });
 
-test('减少动态效果时不拦截首页',()=>{
- assert.equal(claimWebStartup('/pages/home/index',true),false);
+test('减弱动效的首页也有安静的斜切开场，明确查看完整版则播放原版',()=>{
+ const home='/pages/home/index';
+ assert.equal(initialStartup(home,true,''),'gentle');
+ assert.equal(initialStartup(home,true,'?v=abc&intro=1'),'auto');
+ assert.equal(initialStartup(home,true,'?intro=0'),'gentle');
+ assert.equal(initialStartup('/pages/orders/index',true,'?intro=1'),null);
+});
+
+test('浏览器侧栏伸缩时按实际正方形主图重新计算，极矮窗口也不丢失开场',()=>{
+ for(const [w,h] of [[695,781],[696,779],[480,290]]){
+  const fit=openingFrame({left:0,top:304,width:w,height:w},w,h);
+  assert.ok(fit.scale*w>=h-.01);
+  assert.equal(304+fit.y+w/2,h/2);
+ }
 });
 
 test('斜切画面始终铺满窗口，收幕时回到原图位置且不拉伸',()=>{
@@ -25,11 +37,9 @@ test('斜切画面始终铺满窗口，收幕时回到原图位置且不拉伸',
  }
 });
 
-test('首页和旧开场链接直接开始动画，减少动效仍可跳过',()=>{
+test('普通首页和旧开场链接直接播放，没有等待封面',()=>{
  const home='/pages/home/index';
  assert.equal(initialStartup(home,false,'?v=abc'),'auto');
- assert.equal(initialStartup(home,true,''),null);
- assert.equal(initialStartup(home,true,'?v=abc&intro=1'),null);
  assert.equal(initialStartup(home,false,'?intro=1'),'auto');
  assert.equal(initialStartup(home,false,'?intro=0'),'auto');
  assert.equal(initialStartup('/pages/orders/index',false,'?intro=1'),null);

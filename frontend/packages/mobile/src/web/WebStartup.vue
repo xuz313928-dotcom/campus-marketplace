@@ -1,11 +1,11 @@
 <template>
  <Teleport to="body">
-  <section ref="surface" class="web-startup" :class="{'is-playing':playing}"
+  <section ref="surface" class="web-startup" :class="{'is-playing':playing,'is-gentle':mode==='gentle','has-photo':ready}"
    role="dialog" aria-modal="true" :aria-label="siteName+'开场'" tabindex="-1"
    @click.stop="skip" @keydown.esc.prevent.stop="skip" @keydown.tab.prevent="focusSkip"
    @wheel.passive="leaveOnScroll" @touchmove.passive="skip">
    <div ref="frame" class="startup-frame" :style="shot" aria-hidden="true" @animationend.self="finish()">
-    <img class="startup-photo" :src="ride" alt="" @load="photoLoaded" @error="skip"/>
+    <img class="startup-photo" :src="ride" alt="" fetchpriority="high" @load="ready=true"/>
     <img class="startup-lens" :src="ride" alt=""/>
    </div>
    <div class="startup-matte" aria-hidden="true" @animationend.self="reveal">
@@ -39,7 +39,7 @@ const muteKey='campus-opening-muted';
 const ready=ref(false),buffering=ref(false);
 let cue,startedAt;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-let deadline,previousFocus,background=[],closed=false;
+let deadline,paint,previousFocus,background=[],closed=false,revealed=false;
 
 function focusSkip(){
  const alternate=muteButton.value?.$el||muteButton.value;
@@ -52,25 +52,45 @@ function mute(){
  try{localStorage.setItem(muteKey,'1');}catch{}
  surface.value?.focus({preventScroll:true});
 }
-function onVisibility(){
- if(playing.value||buffering.value){if(document.hidden)skip();return;}
- if(closed)return;
- clearTimeout(deadline);
- if(document.hidden)return;
- if(ready.value)play();
- else deadline=setTimeout(skip,950);
+// Read layout offsets, not a rectangle that already includes the running zoom.
+function fitCover(){
+ const el=frame.value;
+ if(!el)return false;
+ const fit=openingFrame({left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight},
+  window.innerWidth,window.innerHeight);
+ if(!fit)return false;
+ shot.value={'--travel-x':fit.x+'px','--travel-y':fit.y+'px','--fill':fit.scale};
+ return true;
 }
-function onResize(){if(playing.value||buffering.value)skip();}
-function photoLoaded(){
- ready.value=true;
- if(!document.hidden)play();
+function onResize(){
+ if(playing.value||buffering.value)fitCover();
+ else onVisibility();
+}
+function onVisibility(){
+ cancelAnimationFrame(paint);
+ if(closed)return;
+ if(document.hidden){
+  if(playing.value||buffering.value){
+   if(props.mode==='replay'||revealed)return skip();
+   cue?.stop();
+   cue=null;
+   clearTimeout(deadline);
+   playing.value=buffering.value=audible.value=false;
+   startedAt=undefined;
+  }
+  return;
+ }
+ if(playing.value||buffering.value)return;
+ if(props.mode==='replay')return play();
+ // Wait for the browser to actually paint before starting the clock.
+ paint=requestAnimationFrame(()=>{paint=requestAnimationFrame(play);});
 }
 function leaveOnMove(){if(window.scrollY>0)skip();}
 function leaveOnScroll(event){
  if(event.deltaY&&!event.ctrlKey&&!event.metaKey)skip();
 }
 function reveal(){
- if(!closed)emit('reveal');
+ if(!closed){revealed=true;emit('reveal');}
 }
 function finish(reason='ended'){
  if(closed)return;
@@ -82,14 +102,15 @@ function finish(reason='ended'){
 function skip(){finish('skip');}
 defineExpose({finish});
 
-// The cover is preloaded before the route bundle. Share the final layout with
-// MarketOpening so a slow page chunk cannot consume the entire opening timeout.
+// The embedded cover is available even if the full photo is still downloading.
 function play(){
- if(closed||playing.value||buffering.value||!frame.value)return;
- const rect=frame.value.getBoundingClientRect();
- const fit=openingFrame(rect,window.innerWidth,window.innerHeight);
- if(!fit||window.scrollY>0||document.hidden)return skip();
- shot.value={'--travel-x':fit.x+'px','--travel-y':fit.y+'px','--fill':fit.scale};
+ if(closed||playing.value||buffering.value||document.hidden)return;
+ if(window.scrollY>0)return skip();
+ if(!fitCover()){
+  clearTimeout(deadline);
+  deadline=setTimeout(skip,2500);
+  return;
+ }
  clearTimeout(deadline);
  function animate(){
   if(closed||playing.value)return;
@@ -102,22 +123,23 @@ function play(){
  }
  let silent=false;
  try{
-  if(props.mode==='auto')silent=localStorage.getItem(muteKey)==='1';
-  else localStorage.removeItem(muteKey);
+  if(props.mode==='replay')localStorage.removeItem(muteKey);
+  else silent=localStorage.getItem(muteKey)==='1';
  }catch{}
- if(!silent&&typeof Audio==='function'){
+ if(props.mode!=='gentle'&&!silent&&typeof Audio==='function'){
   const track=window.campusOpeningAudio||new Audio(cueUrl);
   window.campusOpeningAudio=track;
   if(track.currentTime)track.currentTime=0;
   cue=openingSound(track,()=>startedAt==null?0:performance.now()-startedAt);
   // Only an explicit play request can wait for the first audio frame.
   // Keep the normal homepage independent of the audio network request.
-  if(props.mode!=='auto'&&track.readyState<3){
+  if(props.mode==='replay'&&track.readyState<3){
    buffering.value=true;
    deadline=setTimeout(animate,2200);
   }
-  cue.start().then(active=>{
-   if(closed)return;
+  const current=cue;
+  current.start().then(active=>{
+   if(closed||current!==cue)return;
    audible.value=active;
    animate();
   });
@@ -134,13 +156,12 @@ onMounted(()=>{
  window.addEventListener('scroll',leaveOnMove,{passive:true});
  motion.addEventListener('change',skip);
  document.addEventListener('visibilitychange',onVisibility);
- // Wait for the foreground before starting either the auto-play timer or the animation.
- const photo=frame.value.querySelector('.startup-photo');
- ready.value=!!photo?.naturalWidth||(props.mode==='replay'&&!!document.querySelector('.market-cover.is-ready'));
+ ready.value=!!frame.value.querySelector('.startup-photo')?.naturalWidth;
  onVisibility();
 });
 onBeforeUnmount(()=>{
  closed=true;
+ cancelAnimationFrame(paint);
  clearTimeout(deadline);
  cue?.stop();
  document.removeEventListener('visibilitychange',onVisibility);
@@ -160,6 +181,7 @@ onBeforeUnmount(()=>{
 .startup-mute::after{display:none}
 .startup-mute:focus-visible{outline:2px solid white;outline-offset:3px}
 .startup-frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:56% 52%}
+.web-startup:not(.has-photo) .startup-frame img{visibility:hidden}
 .startup-lens{opacity:0;filter:brightness(1.14) saturate(1.08)}
 .startup-frame::after{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(circle farthest-side at center,transparent 34%,#ffda9b22 42%,#fff0ce52 45%,#ffe1b421 46%,transparent 54%);mix-blend-mode:screen}
 .startup-matte,.startup-matte i{position:absolute;inset:0;pointer-events:none}
@@ -178,6 +200,18 @@ onBeforeUnmount(()=>{
 .is-playing .startup-frame{animation:startup-land 2.2s both}
 .is-playing .startup-lens{animation:startup-focus 1.95s .25s both}
 .is-playing .startup-frame::after{animation:startup-light 1.95s .25s both}
+/* A stationary X dissolves into the actual page without camera travel. */
+.is-gentle.is-playing .startup-frame{animation:startup-still 1.6s both}
+.is-gentle.is-playing .startup-frame::after,.is-gentle.is-playing .startup-lens{display:none;animation:none}
+.is-gentle.is-playing .startup-matte i{animation:startup-dissolve 1.4s ease-out both}
+.is-gentle .startup-matte .blade-top{transform:translateY(-10%)}
+.is-gentle .startup-matte .blade-bottom{transform:translateY(10%)}
+.is-gentle .startup-matte .blade-left{transform:translateX(-10%)}
+.is-gentle .startup-matte .blade-right{transform:translateX(10%)}
+.is-gentle.is-playing .startup-matte{animation:startup-dissolve 1.25s .25s ease-in both}
+.is-gentle.is-playing .startup-enter{animation-duration:.65s}
+@keyframes startup-dissolve{from{opacity:1}to{opacity:0}}
+@keyframes startup-still{0%,70%{opacity:1}100%{opacity:0}}
 @keyframes startup-enter-out{from{opacity:1}to{opacity:0}}
 @keyframes startup-open{0%{background:#050506}4%,100%{background:transparent}}
 @keyframes startup-slice{from{transform:translate(0,0)}to{transform:translate(var(--dx,0%),var(--dy,0%))}}

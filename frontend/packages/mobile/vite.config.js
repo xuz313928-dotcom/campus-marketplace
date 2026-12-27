@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig({
   define:{__CAMPUS_WEB__:JSON.stringify(process.env.CAMPUS_WEB==='true')},
   resolve: { alias: { '@campus/department-home': fileURLToPath(new URL(process.env.UNI_PLATFORM&&process.env.UNI_PLATFORM!=='h5'?'./src/web/disabled-home.js':'./src/web/DepartmentHome.vue', import.meta.url)), '@campus/web-bootstrap': fileURLToPath(new URL(process.env.CAMPUS_WEB === 'true' ? './src/web/bootstrap.js' : './src/web/disabled.js', import.meta.url)) } },
+  // A delayed cover request must not cost the homepage its opening frame.
+  build:{assetsInlineLimit(file){if(file.endsWith('ride-preview.webp'))return true;}},
   plugins: [uni(), process.env.CAMPUS_WEB==='true' && {
     name:'campus-product-start',
     transformIndexHtml(html,{bundle}) {
