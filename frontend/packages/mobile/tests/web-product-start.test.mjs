@@ -4,18 +4,19 @@ import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 const script=readFileSync(new URL('../src/web/early-product.js',import.meta.url),'utf8')
 const photo='https://cdn.dummyjson.com/product-images/example/1.webp'
-function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[]}={}){
+function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[],silent=false,reduced=false}={}){
  const calls=[],links=[],events={}
  const context={URL,URLSearchParams,AbortSignal,location:{hash,origin:'https://campus.test'},
   document:{documentElement:{dataset:{}},createElement:()=>({}),head:{append:e=>links.push(e)}},
-  localStorage:{getItem:()=>auth},addEventListener:(name,fn)=>events[name]=fn,
+  Audio:class{constructor(src){this.src=src}},matchMedia:()=>({matches:reduced}),
+  localStorage:{getItem:key=>key==='campus-opening-muted'?(silent?'1':null):auth},addEventListener:(name,fn)=>events[name]=fn,
   fetch:async path=>{
    calls.push(path)
    if(failed)throw Error('offline')
    return {status:200,json:async()=>({code:200,data:{id:451,images:[image],content}})}
   }}
  context.window=context
- vm.runInNewContext(script.replace("/* home image */''","'/assets/edition-ride-test.webp'"),context)
+ vm.runInNewContext(script.replace("/* home image */''","'/assets/edition-ride-test.webp'").replace("/* opening sound */''","'/assets/cue.mp3'"),context)
  return {context,calls,links,events}
 }
 test('直接访问公开商品先取详情再预载主图，详情响应只交付一次',async()=>{
@@ -86,4 +87,8 @@ test('仅首页预载斜切主图，首帧不等待页面包',()=>{
  const deep=open({hash:'#/pages/mine/index'})
  assert.equal(deep.context.document.documentElement.dataset.homeEntry,undefined)
  assert.equal(deep.links.length,0)
+ assert.equal(deep.context.campusOpeningAudio,undefined)
+ assert.equal(open({hash:''}).context.campusOpeningAudio.src,'/assets/cue.mp3')
+ assert.equal(open({hash:'',silent:true}).context.campusOpeningAudio,undefined)
+ assert.equal(open({hash:'',reduced:true}).context.campusOpeningAudio,undefined)
 })

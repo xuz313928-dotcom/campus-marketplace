@@ -6,7 +6,7 @@ const session=JSON.parse(await fs.readFile(path.join(root,'.runtime/assets-uploa
 let manifest;try{manifest=JSON.parse(await fs.readFile(path.join(root,'dist/assets-deploy-manifest.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;manifest=JSON.parse(await fs.readFile(path.join(root,'dist/assets-manifest.json'),'utf8'));}
 const byHash=new Map(Object.entries(manifest).map(([name,value])=>[value.hash,name]));
 const current=JSON.parse(await fs.readFile(path.join(root,'dist/assets-manifest.json'),'utf8'));for(const[name,value]of Object.entries(current))byHash.set(value.hash,name);
-const mimes={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.txt':'text/plain','.md':'text/markdown'};
+const mimes={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.mp4':'video/mp4','.mp3':'audio/mpeg','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.txt':'text/plain','.md':'text/markdown'};
 let completed=session.buckets.length?null:session.jwt;
 for(let i=0;i<session.buckets.length;i++){
  const form=new FormData();

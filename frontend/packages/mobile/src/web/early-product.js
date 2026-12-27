@@ -27,6 +27,12 @@
    preload.href=image
    document.head.append(preload)
   }
+  const cue=/* opening sound */''
+  if(cue&&typeof Audio==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   try{
+    if(localStorage.getItem('campus-opening-muted')!=='1')window.campusOpeningAudio=new Audio(cue)
+   }catch{}
+  }
  }
  const entry=entries[home?'pages-home-index':route.slice(2).replaceAll('/','-')]
  if(typeof entry==='string'){
