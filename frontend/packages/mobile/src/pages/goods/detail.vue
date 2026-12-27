@@ -26,7 +26,7 @@
           <view v-scroll-reveal="!webPortal&&{key:'goods-photo:'+id,kind:'image',intro:true}" class="photo-stage">
             <view class="scroll-image-surface"><swiper v-if="images.length" class="goods-hero" :current="photoIndex" :circular="images.length>1" @change="photoIndex=$event.detail.current">
               <swiper-item v-for="(url,index) in images" :key="url">
-                <image v-if="!failedPhotos[url]" :class="{'photo-ready':webPortal&&photoRatios[url]}" :src="sampleCover||media(url)" mode="aspectFit" :aria-label="sampleCover?'陈列示例，点击查看原图':'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="failedPhotos[url]=true" />
+                <image v-if="!failedPhotos[url]" :class="{'photo-ready':webPortal&&photoRatios[url]}" :src="sampleCover||photoSource(url)" mode="aspectFit" :aria-label="sampleCover?'陈列示例，点击查看原图':'商品图片 '+(index+1)+'，点击查看大图'" @load="photoLoaded(url,$event)" @click="preview(url)" @error="photoError(url)" />
                 <view v-else class="image-empty"><uni-icons type="image" size="42" color="var(--brand-muted)"/><text>图片暂时加载失败</text><button class="image-retry" @click="failedPhotos[url]=false">重新加载</button></view>
               </swiper-item>
             </swiper>
@@ -157,6 +157,13 @@ const sampleCover=computed(()=>webPortal&&displaySampleCover(goods.value));
 const images=computed(()=>goods.value?.images?.length?goods.value.images:[goods.value?.coverImage].filter(Boolean));
 const previewCard=ref(null);
 const photoIndex=ref(0),failedPhotos=ref({}),photoRatios=ref({}),sellerAvatarFailed=ref(false);
+const originals=ref({});
+function publishedPreview(url){return webPortal&&typeof window!=='undefined'&&window.productPreview?.(url);}
+function photoSource(url){return originals.value[url]?url:publishedPreview(url)||media(url);}
+function photoError(url){
+  if(webPortal&&!originals.value[url]&&(publishedPreview(url)||(url.startsWith('https://')&&media(url).startsWith('/assets/catalog-'))))originals.value[url]=true;
+  else failedPhotos.value[url]=true;
+}
 const photoRatio=computed(()=>photoRatios.value[images.value[photoIndex.value]]||4/5);
 function photoLoaded(url,event){
   const {width,height}=event.detail||{};
@@ -170,7 +177,7 @@ const sellerScore=computed(()=>{
   const score=sellerCredit.value?.bayesianScore??sellerCredit.value?.creditScore;
   return score!=null&&Number.isFinite(Number(score))?Number(score).toFixed(1):null;
 });
-watch(()=>images.value.join('|'),()=>{photoIndex.value=0;failedPhotos.value={};photoRatios.value={};});
+watch(()=>images.value.join('|'),()=>{photoIndex.value=0;originals.value={};failedPhotos.value={};photoRatios.value={};});
 watch(()=>goods.value?.seller?.avatar,()=>{sellerAvatarFailed.value=false;});
 function scrollToSection(selector){
   // #ifdef H5
@@ -214,7 +221,10 @@ async function load(){
     sellerCredit.value=creditResult.status==='fulfilled'?creditResult.value:null;
   }catch(e){if(current())error.value=e.message;}finally{if(current())loading.value=false;}
 }
-function preview(url){uni.previewImage({current:media(url),urls:images.value.map(media)});}
+function preview(url){
+  const full=src=>originals.value[src]?src:media(src);
+  uni.previewImage({current:full(url),urls:images.value.map(full)});
+}
 function contact(){if(!sellerId.value||isOwner.value)return;if(requireAuth())go('/pages/chat/index?userId='+encodeURIComponent(sellerId.value)+'&name='+encodeURIComponent(sellerName.value)+'&goodsId='+encodeURIComponent(id.value));}
 async function favorite(){
   if(favoriteBusy.value||(!favorited.value&&goods.value?.status!=='APPROVED')||!requireAuth())return;

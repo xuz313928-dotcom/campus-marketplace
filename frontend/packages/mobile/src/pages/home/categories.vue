@@ -24,7 +24,7 @@
       <button
         v-for="category in categories" :key="category.id"
         :class="['market-category', selectedId===String(category.id)&&'is-selected']"
-        role="button" tabindex="0" :aria-label="category.name" :aria-pressed="selectedId===String(category.id)" :disabled="returning"
+        role="button" tabindex="0" :data-product-shelf="desktopPortal?category.id:null" :aria-label="category.name" :aria-pressed="selectedId===String(category.id)" :disabled="returning"
         @click="choose(category.id)" @keydown.enter.space.prevent="choose(category.id)"
       >
         <view class="category-picture" aria-hidden="true"><CategoryThumbnail :category="category" :photographic="desktopPortal" /></view>

@@ -11,7 +11,7 @@ const descriptor=parse(file,{filename:'GoodsCard.vue'}).descriptor;
 const compiled=compileScript(descriptor,{id:'goods-card',inlineTemplate:true}).content
  .replace(/^import\s+\{([^}]+)\}\s+from\s+['"]vue['"];?/gm,(_,names)=>'const {'+names.replace(/\b(\w+)\s+as\s+(\w+)/g,'$1: $2')+'}=vue;')
  .replace(/^import.*$/gm,'').replace('export default','return');
-const createComponent=webPortal=>new Function('vue','money','media','availableTags','vScrollReveal','__CAMPUS_WEB__','displaySampleCover',compiled)({...vue,resolveComponent:()=> 'uni-icons'},value=>Number(value).toFixed(2),value=>'/api'+value,availableTags,vScrollReveal,webPortal,goods=>isDisplayOutfit(goods)?'/assets/outfit.webp':'');
+const createComponent=webPortal=>new Function('vue','money','media','availableTags','vScrollReveal','__CAMPUS_WEB__','displaySampleCover',compiled)({...vue,resolveComponent:()=> 'uni-icons'},value=>Number(value).toFixed(2),value=>value==='https://cdn.dummyjson.com/product-images/test/1.webp'?'/assets/catalog-test.webp':'/api'+value,availableTags,vScrollReveal,webPortal,goods=>isDisplayOutfit(goods)?'/assets/outfit.webp':'');
 const component=createComponent(true),mobileComponent=createComponent(false);
 const fixture=()=>({id:30,title:'二手电热水壶',price:65,originalPrice:99,categoryName:'生活用品',sellerUsername:'真实卖家',sellerAvatar:'/uploads/avatar.jpg',coverImage:'/uploads/goods/cover.jpg',viewCount:8,tags:[{id:1,name:'宿舍好物'},{id:2,name:'可自提'}]});
 function card(goods=fixture(),viewerId='',extra={},webPortal=true){
@@ -19,6 +19,20 @@ function card(goods=fixture(),viewerId='',extra={},webPortal=true){
  const render=scope.run(()=>(webPortal?component:mobileComponent).setup(props,{expose(){},emit:(name,value)=>events.push({name,value})}));
  return{props,events,render:()=>render(props,cache),close:()=>scope.stop()};
 }
+test('同站商品图失败只回退一次原始图片，更换商品时重置',()=>{
+ const original='https://cdn.dummyjson.com/product-images/test/1.webp'
+ const h=card({...fixture(),coverImage:original})
+ try{
+  const img=()=>find(h.render(),'goods-photo')
+  assert.equal(img().props.src,'/assets/catalog-test.webp')
+  img().props.onError()
+  assert.equal(img().props.src,original)
+  img().props.onError()
+  assert.ok(find(h.render(),'photo-placeholder'))
+  h.props.goods={...fixture(),id:46,coverImage:original}
+  assert.equal(img().props.src,'/assets/catalog-test.webp')
+ }finally{h.close()}
+})
 function nodes(node){return !node||typeof node!=='object'?[]:[node,...(Array.isArray(node.children)?node.children.flatMap(nodes):[])];}
 function find(node,cls){return nodes(node).find(child=>String(child.props?.class||'').split(' ').includes(cls));}
 function text(node){if(typeof node==='string')return node;if(!node)return '';if(typeof node.children==='string')return node.children;return Array.isArray(node.children)?node.children.map(text).join(''):'';}

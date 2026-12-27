@@ -2,6 +2,14 @@
 
 已在 Cloudflare 发布网页端、H5 和 Vue 管理后台，后端、数据库、文件、向量索引与信用结算在云端运行，无需保持本机开机。本地 Spring Boot / MySQL / Redis / Qdrant 数据保留，未重启本地服务。复用前端源代码中的登录与注册页面已完善；网页端现采用百货商城布局，接入可管理的视频宣传与专题橱窗。
 
+## 网页端商品图片
+
+在 `cloudflare/` 中执行 `npm run prepare:catalog`，再运行 `npm run build:frontends`。前一步仅从本站匿名在售列表收集 DummyJSON、Open Library 和 Wikimedia Commons 的公开目录图。原始尺寸、格式和商品详情中的来源署名保持不变。用户上传的原文件、账号信息及订单数据不进入构建。准备结果保存在忽略提交的 `.runtime/catalog-images/` 中，更新同一地址的图片可用 `npm run prepare:catalog -- --refresh`。
+
+发布时可将 `CAMPUS_FFMPEG` 设为本机 FFmpeg 可执行文件路径。构建将重新读取公开列表第一页，仅为仍在售且公开可缓存的大图生成最长边不超过 1280 像素的 WebP 预览。预览不跨版本保留，不写入 Git。点击放大仍使用原图。未配置时直接加载原图。
+
+普通离线构建复用已有目录，未准备图片时直接加载原地址。首页及其他页面不会一次下载所有封面。首屏提示只用于提前请求图片，实际展示始终以实时接口返回的地址为准。
+
 ## Pages 访问入口
 
 - [网页端](https://campus-market-xuz313928.pages.dev/)

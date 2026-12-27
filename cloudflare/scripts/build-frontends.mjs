@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { mkdir, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import {publishImages} from './catalog-images.mjs';
 import {stageAssetRelease} from './asset-retention.mjs';
 import {assertH5ApiImports} from './h5-api-imports.mjs';
 
@@ -87,6 +88,14 @@ for(const prefix of ['/','/admin/','/mobile/']){
   const file=path.join(assetsRoot,prefix,'index.html')
   let html=await readFile(file,'utf8')
   if(!process.argv.includes('--verify-only')){
+    if(prefix==='/'){
+      const images=await publishImages(assetsRoot)
+      if(images){
+        const marker='/* catalog images */null'
+        if(!html.includes(marker))throw Error('Missing desktop image index hook')
+        html=html.replace(marker,()=>JSON.stringify(images).replaceAll('<','\\u003c'))
+      }
+    }
     html=html.replace('</head>',register+'</head>')
     await writeBuiltText(file,html)
   }

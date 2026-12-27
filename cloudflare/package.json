@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare:catalog": "node scripts/catalog-images.mjs",
     "build:frontends": "node scripts/build-frontends.mjs",
     "audit": "node scripts/audit-project.mjs",
     "verify:frontends": "node scripts/build-frontends.mjs --verify-only",

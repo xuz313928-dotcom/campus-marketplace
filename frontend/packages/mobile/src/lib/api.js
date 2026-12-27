@@ -73,6 +73,9 @@ export function warmFavorites(){
 export function query(params) { const values = Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null); return values.length ? '?' + values.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&') : ''; }
 export function go(path) {
   if(requestLoginPrompt(path))return;
+  // #ifdef H5
+  if(typeof window!=='undefined'&&typeof path==='string')window.warmProductImages?.(path);
+  // #endif
   // Explicit API members survive UniApp H5 tree shaking; never pass window.uni wholesale.
   const navigation={navigateTo:options=>uni.navigateTo(options),redirectTo:options=>uni.redirectTo(options),switchTab:options=>uni.switchTab(options)};
   openDesktopPage(path,navigation,{onMarketEntry:markMarketEntry,onFail:()=>notify('页面暂未打开，请重试')});
@@ -83,6 +86,12 @@ export function money(value) { return Number(value || 0).toFixed(2); }
 export function time(value) { return value ? String(value).replace('T', ' ').slice(0, 16) : '待定'; }
 export function media(value) {
   if (!value) return '';
+  // #ifdef H5
+  if(typeof window!=='undefined'&&typeof value==='string'&&value.startsWith('https://')){
+    const bundled=window.catalogImage?.(value);
+    if(bundled)return bundled;
+  }
+  // #endif
   if (/^(https?:|data:|blob:)/.test(value)) return value;
   const normalized = String(value).startsWith('/') ? String(value) : '/' + String(value);
   const origin = API_BASE.startsWith('http')

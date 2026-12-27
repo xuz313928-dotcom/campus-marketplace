@@ -4,9 +4,9 @@ import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 const script=readFileSync(new URL('../src/web/early-product.js',import.meta.url),'utf8')
 const photo='https://cdn.dummyjson.com/product-images/example/1.webp'
-function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[],silent=false,reduced=false}={}){
+function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[],catalog=null,saveData=false,silent=false,reduced=false}={}){
  const calls=[],links=[],events={}
- const context={URL,URLSearchParams,AbortSignal,location:{hash,origin:'https://campus.test'},
+ const context={navigator:{connection:{saveData}},URL,URLSearchParams,AbortSignal,location:{hash,origin:'https://campus.test'},
   document:{documentElement:{dataset:{}},createElement:()=>({}),head:{append:e=>links.push(e)}},
   Audio:class{constructor(src){this.src=src}},matchMedia:()=>({matches:reduced}),
   localStorage:{getItem:key=>key==='campus-opening-muted'?(silent?'1':null):auth},addEventListener:(name,fn)=>events[name]=fn,
@@ -16,7 +16,7 @@ function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=f
    return {status:200,json:async()=>({code:200,data:{id:451,images:[image],content}})}
   }}
  context.window=context
- vm.runInNewContext(script.replace("/* home image */''","'/assets/edition-ride-test.webp'").replace("/* opening sound */''","'/assets/cue.mp3'"),context)
+ vm.runInNewContext(script.replace("/* catalog images */null",JSON.stringify(catalog)).replace("/* home image */''","'/assets/edition-ride-test.webp'").replace("/* opening sound */''","'/assets/cue.mp3'"),context)
  return {context,calls,links,events}
 }
 test('直接访问公开商品先取详情再预载主图，详情响应只交付一次',async()=>{
@@ -67,6 +67,39 @@ test('只提前读取默认集市的首屏，上传封面优先，不重复加�
  assert.deepEqual(links.filter(x=>x.rel==='preload').map(x=>x.href),['https://campus.test/api/uploads/cover.png',photo])
  assert.equal(open({hash,auth:'account'}).calls.length,0)
 })
+test('分类首屏与应用并发启动，预载精确命中的同站商品图，重复路由不重复预载',async()=>{
+ const local='/assets/catalog-'+'a'.repeat(32)+'.webp'
+ const catalog={files:{[photo]:local},shelves:{4:[local]},details:{451:local}}
+ const hash='#/pages/search/index?categoryId=4&categoryName=Book'
+ const {context,links,calls}=open({catalog,hash,content:[{images:[photo]}]})
+ const path='/goods?status=APPROVED&categoryId=4&size=20&page=0&sortBy=createdAt&sortDirection=DESC'
+ assert.deepEqual(calls,['/api'+path])
+ assert.equal(links.find(x=>x.as==='image').href,'https://campus.test'+local)
+ await context.takeProductRequest(path)
+ context.warmProductImages('/pages/goods/detail?id=451')
+ assert.equal(links.filter(x=>x.as==='image').length,1)
+ assert.equal(context.catalogImage(photo),local)
+ assert.equal(context.catalogImage(photo+'?changed'),undefined)
+ assert.equal(context.catalogImage('/api/uploads/secret.jpg'),undefined)
+ assert.equal(open({auth:'saved',catalog,hash}).calls.length,0)
+ assert.equal(open({saveData:true,auth:'saved',catalog,hash}).links.some(x=>x.as==='image'),false)
+ for(const suffix of ['&keyword=a','&categoryId=5','x','&sort=price']){
+  assert.equal(open({hash:'#/pages/search/index?categoryId=4'+suffix,catalog}).calls.length,0)
+ }
+})
+
+test('公开上传图片只提前下载商品预览，放大查看仍保留原地址',async()=>{
+ const src='/api/uploads/420a88db-10de-4a7c-97ca-b4b7685361ea.png'
+ const preview='/catalog-preview/catalog-'+'b'.repeat(32)+'.webp'
+ const catalog={files:{},shelves:{all:[preview]},details:{451:preview},previews:{[src]:preview}}
+ const {context,links}=open({catalog,image:src})
+ await context.takeProductRequest('/goods/451')
+ assert.deepEqual(links.filter(x=>x.as==='image').map(x=>x.href),['https://campus.test'+preview])
+ assert.equal(context.productPreview(src),preview)
+ assert.equal(context.productPreview('/api/uploads/other.png'),undefined)
+ assert.equal(context.catalogImage(src),undefined)
+})
+
 test('网页首屏主样式加载失败时只原位重试一次，其他资源不受影响',()=>{
  const {events}=open({hash:'#/pages/messages/index'})
  let count=0
