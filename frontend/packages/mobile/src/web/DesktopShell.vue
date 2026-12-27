@@ -192,7 +192,7 @@ const name=computed(()=>auth.user?.nickname||auth.user?.username||'同学');
 const avatar=computed(()=>media(auth.user?.avatar));
 const navigationRecovery=installNavigationRecovery();
 const loginOpen=ref(false),loginTarget=ref('/pages/home/index');
-const startup=ref(null),startupOpen=ref(claimWebStartup(route.value.path));
+const startup=ref(null),startupOpen=ref(claimWebStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches));
 if(startupOpen.value){document.documentElement.dataset.webStartup='playing';window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));}
 function releaseStartup(){if(document.documentElement.dataset.webStartup==='playing'){delete document.documentElement.dataset.webStartup;window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:false}}));}}
 function completeStartup(){startupOpen.value=false;releaseStartup();}

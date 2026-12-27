@@ -15,7 +15,20 @@
  const landing=location.hash
  const [route,query]=landing.split('?')
  const entries=/* page entries */{}
- const entry=entries[route.slice(2).replaceAll('/','-')]
+ const home=!route||route==='#/'||route==='#/pages/home/index'
+ if(home){
+  document.documentElement.dataset.homeEntry=''
+  const image=/* home image */''
+  if(image){
+   const preload=document.createElement('link')
+   preload.rel='preload'
+   preload.as='image'
+   preload.fetchPriority='high'
+   preload.href=image
+   document.head.append(preload)
+  }
+ }
+ const entry=entries[home?'pages-home-index':route.slice(2).replaceAll('/','-')]
  if(typeof entry==='string'){
   const page=document.createElement('link')
   page.rel='modulepreload'

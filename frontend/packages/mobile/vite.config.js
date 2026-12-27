@@ -17,9 +17,12 @@ export default defineConfig({
         const key=name.match(/^assets\/(pages-[\w-]+)\.[\w-]+\.js$/)?.[1];
         if(key)entries[key]='/'+name;
       }
+      const cover=Object.keys(bundle||{}).find(name=>/^assets\/edition-ride-[\w-]+\.webp$/.test(name));
       const children=readFileSync(new URL('./src/web/early-product.js',import.meta.url),'utf8')
-        .replace('/* page entries */{}',JSON.stringify(entries));
-      const initialStyle='@media(min-width:1024px){#app:empty::before{content:"Campus Market";display:grid;place-content:center;min-height:100vh;font:400 clamp(36px,4.5vw,72px)/1.1 Georgia,serif;letter-spacing:-.035em;color:#de0026}}';
+        .replace('/* page entries */{}',JSON.stringify(entries))
+        .replace("/* home image */''",JSON.stringify(cover?'/'+cover:''));
+      const initialStyle='@media(min-width:1024px){#app:empty::before{content:"Campus Market";display:grid;place-content:center;min-height:100vh;font:400 clamp(36px,4.5vw,72px)/1.1 Georgia,serif;letter-spacing:-.035em;color:#de0026}}'
+        +'@media(prefers-reduced-motion:no-preference){html[data-home-entry] #app:empty::before{content:"";display:block;min-height:100vh;background:#050506 url(/static/branding/campus.svg) no-repeat center/64px 64px}}';
       return html.replace('<meta charset="UTF-8" />','').replace('<head>',()=>`<head><meta charset="UTF-8" /><style>${initialStyle}</style><script>${children}</script>`);
     }
   }, {

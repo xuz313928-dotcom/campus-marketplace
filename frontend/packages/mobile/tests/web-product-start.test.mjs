@@ -7,7 +7,7 @@ const photo='https://cdn.dummyjson.com/product-images/example/1.webp'
 function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=false,content=[]}={}){
  const calls=[],links=[],events={}
  const context={URL,URLSearchParams,AbortSignal,location:{hash,origin:'https://campus.test'},
-  document:{createElement:()=>({}),head:{append:e=>links.push(e)}},
+  document:{documentElement:{dataset:{}},createElement:()=>({}),head:{append:e=>links.push(e)}},
   localStorage:{getItem:()=>auth},addEventListener:(name,fn)=>events[name]=fn,
   fetch:async path=>{
    calls.push(path)
@@ -15,7 +15,7 @@ function open({hash='#/pages/goods/detail?id=451',auth=null,image=photo,failed=f
    return {status:200,json:async()=>({code:200,data:{id:451,images:[image],content}})}
   }}
  context.window=context
- vm.runInNewContext(script,context)
+ vm.runInNewContext(script.replace("/* home image */''","'/assets/edition-ride-test.webp'"),context)
  return {context,calls,links,events}
 }
 test('直接访问公开商品先取详情再预载主图，详情响应只交付一次',async()=>{
@@ -74,4 +74,16 @@ test('网页首屏主样式加载失败时只原位重试一次，其他资源�
  assert.equal(count,0)
  events.error({target:sheet('https://campus.test/assets/index-Ab_7.css')})
  assert.equal(count,1)
+})
+
+test('仅首页预载斜切主图，首帧不等待页面包',()=>{
+ for(const hash of ['','#/','#/pages/home/index?from=site']){
+  const {links,calls,context}=open({hash})
+  assert.equal(context.document.documentElement.dataset.homeEntry,'')
+  assert.ok(links.some(link=>link.rel==='preload'&&link.as==='image'&&link.href==='/assets/edition-ride-test.webp'))
+  assert.equal(calls.length,0)
+ }
+ const deep=open({hash:'#/pages/mine/index'})
+ assert.equal(deep.context.document.documentElement.dataset.homeEntry,undefined)
+ assert.equal(deep.links.length,0)
 })
