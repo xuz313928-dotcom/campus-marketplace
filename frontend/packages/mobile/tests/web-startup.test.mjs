@@ -25,12 +25,12 @@ test('斜切画面始终铺满窗口，收幕时回到原图位置且不拉伸',
  }
 });
 
-test('首页直达预览等用户操作，系统减少动效只阻止自动开场',()=>{
+test('首页和旧开场链接直接开始动画，减少动效仍可跳过',()=>{
  const home='/pages/home/index';
  assert.equal(initialStartup(home,false,'?v=abc'),'auto');
  assert.equal(initialStartup(home,true,''),null);
- assert.equal(initialStartup(home,true,'?v=abc&intro=1'),'preview');
- assert.equal(initialStartup(home,false,'?intro=1'),'preview');
+ assert.equal(initialStartup(home,true,'?v=abc&intro=1'),null);
+ assert.equal(initialStartup(home,false,'?intro=1'),'auto');
  assert.equal(initialStartup(home,false,'?intro=0'),'auto');
  assert.equal(initialStartup('/pages/orders/index',false,'?intro=1'),null);
 });

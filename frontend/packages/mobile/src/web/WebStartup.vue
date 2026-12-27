@@ -1,6 +1,6 @@
 <template>
  <Teleport to="body">
-  <section ref="surface" class="web-startup" :class="{'is-playing':playing,'is-buffering':buffering}"
+  <section ref="surface" class="web-startup" :class="{'is-playing':playing}"
    role="dialog" aria-modal="true" :aria-label="siteName+'开场'" tabindex="-1"
    @click.stop="skip" @keydown.esc.prevent.stop="skip" @keydown.tab.prevent="focusSkip"
    @wheel.passive="leaveOnScroll" @touchmove.passive="skip">
@@ -11,18 +11,14 @@
    <div class="startup-matte" aria-hidden="true" @animationend.self="reveal">
     <i v-for="side in ['top','right','bottom','left']" :key="side" :class="'blade-'+side"/>
    </div>
-   <div v-if="waiting" class="startup-poster" @click.stop>
-    <img :src="ride" alt=""/>
-    <button ref="playButton" type="button" role="button" tabindex="0" class="startup-play"
-     :disabled="!ready" @click.stop="startPreview" @keydown.enter.space.prevent.stop="startPreview">
-     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3L17 10L5 17Z"/></svg>
-     {{ready?'播放有声开场':'正在加载开场'}}
-    </button>
-   </div>
-   <button ref="button" :class="{'startup-skip':waiting}" class="startup-enter" type="button" role="button" tabindex="0" :aria-label="'进入'+siteName"
-    @keydown.enter.space.prevent.stop="skip"><template v-if="waiting">进入集市</template><img v-else :src="logo" alt=""/></button>
+   <button ref="button" class="startup-enter" type="button" role="button" tabindex="0" :aria-label="'进入'+siteName"
+    @keydown.enter.space.prevent.stop="skip"><img :src="logo" alt=""/></button>
    <button v-if="audible" ref="muteButton" class="startup-mute" type="button" role="button" tabindex="0"
-    aria-label="关闭开场音效" @click.stop="mute" @keydown.enter.space.prevent.stop="mute">静音</button>
+    aria-label="关闭开场音效" @click.stop="mute" @keydown.enter.space.prevent.stop="mute" title="静音">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+    </svg>
+   </button>
   </section>
  </Teleport>
 </template>
@@ -40,14 +36,13 @@ const emit=defineEmits(['reveal','complete']);
 const surface=ref(null),button=ref(null),shot=shallowRef(null),playing=ref(false);
 const frame=ref(null),audible=ref(false),muteButton=ref(null);
 const muteKey='campus-opening-muted';
-const waiting=ref(props.mode==='preview'),ready=ref(false),playButton=ref(null),buffering=ref(false);
+const ready=ref(false),buffering=ref(false);
 let cue,startedAt;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let deadline,previousFocus,background=[],closed=false;
 
 function focusSkip(){
- const control=waiting.value&&ready.value?playButton.value:muteButton.value;
- const alternate=control?.$el||control;
+ const alternate=muteButton.value?.$el||muteButton.value;
  const target=alternate&&document.activeElement!==alternate?alternate:button.value?.$el||button.value;
  target?.focus?.({preventScroll:true});
 }
@@ -59,7 +54,7 @@ function mute(){
 }
 function onVisibility(){
  if(playing.value||buffering.value){if(document.hidden)skip();return;}
- if(waiting.value||closed)return;
+ if(closed)return;
  clearTimeout(deadline);
  if(document.hidden)return;
  if(ready.value)play();
@@ -68,13 +63,7 @@ function onVisibility(){
 function onResize(){if(playing.value||buffering.value)skip();}
 function photoLoaded(){
  ready.value=true;
- if(!waiting.value&&!document.hidden)play();
-}
-function startPreview(){
- if(!waiting.value||!ready.value)return;
- waiting.value=false;
- surface.value?.focus({preventScroll:true});
- play();
+ if(!document.hidden)play();
 }
 function leaveOnMove(){if(window.scrollY>0)skip();}
 function leaveOnScroll(event){
@@ -166,18 +155,10 @@ onBeforeUnmount(()=>{
 <style scoped>
 .web-startup{position:fixed;inset:0;z-index:6000;isolation:isolate;overflow:hidden;outline:0;cursor:pointer;background:#050506}
 .web-startup.is-playing{background:transparent}
-.is-buffering .startup-matte{display:none}
-.is-buffering .startup-frame{transform:translate(var(--travel-x),var(--travel-y)) scale(var(--fill));filter:brightness(.54)}
 .startup-frame{overflow:hidden;transform-origin:center}
-.startup-poster{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#141210;cursor:default}
-.startup-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:56% 52%;z-index:-2}
-.startup-poster::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,#100c073d,#100c079e)}
-.startup-play{display:inline-flex;align-items:center;gap:10px;margin:0;padding:0 26px;height:58px;color:#191919;background:white;border:0;border-radius:32px;font:600 17px/1.4 sans-serif;box-shadow:0 4px 26px #0003;cursor:pointer}
-.startup-play svg{color:#dc0023}
-.startup-play:hover{background:#fff3f4}
-.startup-play:focus-visible,.startup-skip:focus-visible{outline:2px solid white;outline-offset:5px}
-.startup-mute,.startup-enter.startup-skip{position:absolute;inset:auto;width:auto;height:auto;right:24px;top:24px;margin:0;padding:0 16px;background:rgba(0,0,0,.52);color:#fff;border:1px solid #ffffff80;border-radius:24px;font:500 14px/38px sans-serif;cursor:pointer}
-.startup-mute:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.startup-mute{position:absolute;top:18px;right:18px;display:grid;place-items:center;margin:0;padding:0;width:44px;height:44px;background:none;border:0;color:white;cursor:pointer;filter:drop-shadow(0 1px 4px #000)}
+.startup-mute::after{display:none}
+.startup-mute:focus-visible{outline:2px solid white;outline-offset:3px}
 .startup-frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:56% 52%}
 .startup-lens{opacity:0;filter:brightness(1.14) saturate(1.08)}
 .startup-frame::after{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(circle farthest-side at center,transparent 34%,#ffda9b22 42%,#fff0ce52 45%,#ffe1b421 46%,transparent 54%);mix-blend-mode:screen}

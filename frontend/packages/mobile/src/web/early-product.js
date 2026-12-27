@@ -30,7 +30,7 @@
   const cue=/* opening sound */''
   if(cue&&typeof Audio==='function'){
    try{
-    if(new URLSearchParams(location.search).get('intro')==='1'||localStorage.getItem('campus-opening-muted')!=='1')window.campusOpeningAudio=new Audio(cue)
+    if(localStorage.getItem('campus-opening-muted')!=='1')window.campusOpeningAudio=new Audio(cue)
    }catch{}
   }
  }

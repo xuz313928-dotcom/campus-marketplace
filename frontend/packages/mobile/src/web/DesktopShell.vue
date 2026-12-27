@@ -77,6 +77,12 @@
         <a v-if="!auth.accessToken" href="#/pages/auth/index" @click.prevent="navigate('/pages/auth/index')">登录 / 注册</a>
         <a v-for="link in webLinks.slice(3)" :key="link.path" :href="'#'+link.path" :aria-current="section===link.section?'page':undefined" @click.prevent="navigate(link.path,link.private)">{{link.label}}</a>
         <a v-for="link in [tasks.refunds,tasks.disputes,tasks.notices]" :key="link.path" :href="'#'+link.path" @click.prevent="navigate(link.path,true)">{{link.label}}</a>
+        <button v-if="claimWebStartup(route.path)" class="opening-replay" type="button" role="button" tabindex="0"
+          @click="replayStartup" @keydown.enter.space.prevent="replayStartup">有声重播开场
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+          </svg>
+        </button>
         <button class="photo-motion-toggle" role="switch" tabindex="0" :aria-checked="photoMotion" @click="togglePhotos" @keydown.enter.space.prevent="togglePhotos">图片滚动动效<span class="switch-track" aria-hidden="true"></span></button>
       </section>
     </nav>
@@ -103,7 +109,7 @@
 import {editorialRoute} from './page-glide.mjs';
 import {motionKey,readPhotoSetting} from './photo-motion.mjs';
 import WebStartup from './WebStartup.vue';
-import {claimWebStartup,initialStartup,startupStateEvent,startupReplayEvent} from './startup.mjs';
+import {claimWebStartup,initialStartup,startupStateEvent} from './startup.mjs';
 import {preparePage,preparePageIntent} from '../lib/page-intent.js';
 import {loadCategoryTree} from '../lib/category-data.mjs';
 import { ref,nextTick,computed,onMounted,onBeforeUnmount,watch,defineAsyncComponent } from 'vue';
@@ -193,7 +199,7 @@ const avatar=computed(()=>media(auth.user?.avatar));
 const navigationRecovery=installNavigationRecovery();
 const loginOpen=ref(false),loginTarget=ref('/pages/home/index');
 const startup=ref(null);
-const startupOpen=ref(initialStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches,location.search));
+const startupOpen=ref(initialStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches));
 function beginStartup(){
  document.documentElement.dataset.webStartup='playing';
  window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));
@@ -201,12 +207,11 @@ function beginStartup(){
 if(startupOpen.value)beginStartup();
 function replayStartup(){
  if(startupOpen.value||!claimWebStartup(route.value.path))return;
+ mobileMenuOpen.value=false;
  window.scrollTo({top:0,behavior:'instant'});
  startupOpen.value='replay';
  beginStartup();
 }
-onMounted(()=>window.addEventListener(startupReplayEvent,replayStartup));
-onBeforeUnmount(()=>window.removeEventListener(startupReplayEvent,replayStartup));
 function releaseStartup(){if(document.documentElement.dataset.webStartup==='playing'){delete document.documentElement.dataset.webStartup;window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:false}}));}}
 function completeStartup(){startupOpen.value=null;releaseStartup();}
 watch(()=>route.value.path,path=>{categories.close();if(startupOpen.value&&path!=='/pages/home/index')startup.value?.finish('navigation');});

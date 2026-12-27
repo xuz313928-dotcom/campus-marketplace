@@ -1,4 +1,3 @@
-export const startupReplayEvent='campus-web-startup-replay';
 export const startupStateEvent='campus-web-startup-state';
 
 // The shell mounts once per document: refresh replays, in-app navigation does not.
@@ -6,9 +5,7 @@ export function claimWebStartup(path,reduced=false){
  return !reduced && path==='/pages/home/index';
 }
 
-// The preview stays still until Play, including with reduced motion enabled.
-export function initialStartup(path,reduced,search){
- if(claimWebStartup(path)&&new URLSearchParams(search).get('intro')==='1')return 'preview';
+export function initialStartup(path,reduced){
  return claimWebStartup(path,reduced)?'auto':null;
 }
 

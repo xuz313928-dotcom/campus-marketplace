@@ -5,12 +5,6 @@
    <a href="#web-catalog" class="market-window" aria-label="逛逛今日集市" @click.prevent="emit('browse')">
     <img :src="ride" alt="学生骑着载有旧书的红色单车驶过校园拱廊" fetchpriority="high" width="1672" height="941" @load="ready=true" @error="fallback"/>
    </a>
-   <button v-if="ready" class="opening-replay" type="button" tabindex="0" role="button"
-    aria-label="播放有声开场" @click.stop="replay" @keydown.enter.space.prevent.stop="replay">
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-     <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-    </svg>播放有声开场
-   </button>
   </div>
   <template v-if="marketing">
    <div class="market-impact">
@@ -64,7 +58,6 @@ import {ref,computed} from 'vue';
 import EditionTitle from '../components/EditionTitle.vue';
 import {vScrollReveal} from '../lib/scroll-effects.mjs';
 import {go} from '../lib/api';
-import {startupReplayEvent} from './startup.mjs';
 import ride from './assets/edition-ride.webp';
 import courtyard from './assets/campus-courtyard.webp';
 import alternative from './assets/campus-campaign.webp';
@@ -75,7 +68,6 @@ const lifePhotos=computed(()=>{
  const campus=props.scenes.find(scene=>props.target(scene)?.startsWith('/pages/community/'));
  return [campus?props.art(campus):alternative,camera,courtyard];
 });
-function replay(){window.dispatchEvent(new Event(startupReplayEvent));}
 const ready=ref(false);
 const chosen=ref(null);
 const desktop=()=>window.matchMedia('(min-width:1024px) and (hover:hover)').matches;

@@ -21,13 +21,14 @@ html.campus-web #app .market-cover .edition-title{
 .market-cover .edition-letter-mask{padding-top:0}
 .market-cover .edition-letter{animation-delay:calc(250ms + var(--letter-index)*50ms)}
 .market-window,.web-startup .startup-frame{position:relative;display:block;aspect-ratio:16/9;overflow:hidden}
-.market-cover .opening-replay{
- position:absolute;right:20px;top:clamp(32px,3.5vw,72px);z-index:2;display:inline-flex;align-items:center;
- gap:8px;margin:0;padding:0 18px;min-height:44px;background:rgba(15,15,15,.76);color:white;
- border:1px solid #ffffff80;border-radius:24px;cursor:pointer;font:500 14px/1.4 sans-serif;
+.campus-directory .directory-grid .opening-replay{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;margin:0;padding:10px 0;min-height:44px;cursor:pointer;
+ color:white;font:400 clamp(15px,1vw,18px)/1.5 var(--reference-body);
+ background:transparent;border:none;border-radius:0;
 }
-.market-cover .opening-replay:hover{background:#111}
-.market-cover .opening-replay:focus-visible{outline:2px solid white;outline-offset:3px}
+.directory-grid .opening-replay::after{display:none}
+.directory-grid .opening-replay:hover{opacity:.82}
 .market-window:after{content:'';position:absolute;inset:0;background:linear-gradient(#ffffffa6,transparent 7%);pointer-events:none}
 .market-window img{width:100%;height:100%;object-fit:cover;object-position:56% 52%;transform-origin:56% 48%;display:block}
 @media(prefers-reduced-motion:no-preference){
