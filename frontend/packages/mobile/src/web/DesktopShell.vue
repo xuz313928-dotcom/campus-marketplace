@@ -1,5 +1,5 @@
 <template>
-  <WebStartup v-if="startupOpen" ref="startup" :replay="replaying" :logo="media(sitePresentation.branding.logoUrl)" :site-name="sitePresentation.branding.siteName" @reveal="releaseStartup" @complete="completeStartup"/>
+  <WebStartup v-if="startupOpen" ref="startup" :mode="startupOpen" :logo="media(sitePresentation.branding.logoUrl)" :site-name="sitePresentation.branding.siteName" @reveal="releaseStartup" @complete="completeStartup"/>
   <div v-if="routePending" class="web-route-pending" role="status"><span class="web-sr-only">正在打开页面</span></div>
   <a class="web-skip-link" href="#app" @click.prevent="focusContent">跳到主要内容</a>
   <header @keydown.esc="searchOpen=false" class="web-header" :class="{'web-header--brand':experience==='auth'}">
@@ -103,7 +103,7 @@
 import {editorialRoute} from './page-glide.mjs';
 import {motionKey,readPhotoSetting} from './photo-motion.mjs';
 import WebStartup from './WebStartup.vue';
-import {claimWebStartup,startupStateEvent,startupReplayEvent} from './startup.mjs';
+import {claimWebStartup,initialStartup,startupStateEvent,startupReplayEvent} from './startup.mjs';
 import {preparePage,preparePageIntent} from '../lib/page-intent.js';
 import {loadCategoryTree} from '../lib/category-data.mjs';
 import { ref,nextTick,computed,onMounted,onBeforeUnmount,watch,defineAsyncComponent } from 'vue';
@@ -192,24 +192,23 @@ const name=computed(()=>auth.user?.nickname||auth.user?.username||'同学');
 const avatar=computed(()=>media(auth.user?.avatar));
 const navigationRecovery=installNavigationRecovery();
 const loginOpen=ref(false),loginTarget=ref('/pages/home/index');
-const startup=ref(null),startupOpen=ref(claimWebStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches));
-const replaying=ref(false);
+const startup=ref(null);
+const startupOpen=ref(initialStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches,location.search));
 function beginStartup(){
  document.documentElement.dataset.webStartup='playing';
  window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:true}}));
 }
 if(startupOpen.value)beginStartup();
 function replayStartup(){
- if(startupOpen.value||!claimWebStartup(route.value.path,window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+ if(startupOpen.value||!claimWebStartup(route.value.path))return;
  window.scrollTo({top:0,behavior:'instant'});
- replaying.value=true;
- startupOpen.value=true;
+ startupOpen.value='replay';
  beginStartup();
 }
 onMounted(()=>window.addEventListener(startupReplayEvent,replayStartup));
 onBeforeUnmount(()=>window.removeEventListener(startupReplayEvent,replayStartup));
 function releaseStartup(){if(document.documentElement.dataset.webStartup==='playing'){delete document.documentElement.dataset.webStartup;window.dispatchEvent(new CustomEvent(startupStateEvent,{detail:{active:false}}));}}
-function completeStartup(){startupOpen.value=false;replaying.value=false;releaseStartup();}
+function completeStartup(){startupOpen.value=null;releaseStartup();}
 watch(()=>route.value.path,path=>{categories.close();if(startupOpen.value&&path!=='/pages/home/index')startup.value?.finish('navigation');});
 function openLogin(target=currentTarget.value){
  categories.close();mobileMenuOpen.value=false;

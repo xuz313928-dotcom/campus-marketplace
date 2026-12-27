@@ -90,5 +90,6 @@ test('仅首页预载斜切主图，首帧不等待页面包',()=>{
  assert.equal(deep.context.campusOpeningAudio,undefined)
  assert.equal(open({hash:''}).context.campusOpeningAudio.src,'/assets/cue.mp3')
  assert.equal(open({hash:'',silent:true}).context.campusOpeningAudio,undefined)
- assert.equal(open({hash:'',reduced:true}).context.campusOpeningAudio,undefined)
+ // Reduced motion still offers manual playback, without playing anything on load.
+ assert.equal(open({hash:'',reduced:true}).context.campusOpeningAudio.src,'/assets/cue.mp3')
 })

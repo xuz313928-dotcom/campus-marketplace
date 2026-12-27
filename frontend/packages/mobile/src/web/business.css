@@ -23,12 +23,11 @@ html.campus-web #app .market-cover .edition-title{
 .market-window,.web-startup .startup-frame{position:relative;display:block;aspect-ratio:16/9;overflow:hidden}
 .market-cover .opening-replay{
  position:absolute;right:20px;top:clamp(32px,3.5vw,72px);z-index:2;display:inline-flex;align-items:center;
- gap:8px;margin:0;padding:0 16px;min-height:40px;background:rgba(0,0,0,.52);color:white;
+ gap:8px;margin:0;padding:0 18px;min-height:44px;background:rgba(15,15,15,.76);color:white;
  border:1px solid #ffffff80;border-radius:24px;cursor:pointer;font:500 14px/1.4 sans-serif;
 }
-.market-cover .opening-replay:hover{background:rgba(0,0,0,.78)}
+.market-cover .opening-replay:hover{background:#111}
 .market-cover .opening-replay:focus-visible{outline:2px solid white;outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.market-cover .opening-replay{display:none}}
 .market-window:after{content:'';position:absolute;inset:0;background:linear-gradient(#ffffffa6,transparent 7%);pointer-events:none}
 .market-window img{width:100%;height:100%;object-fit:cover;object-position:56% 52%;transform-origin:56% 48%;display:block}
 @media(prefers-reduced-motion:no-preference){

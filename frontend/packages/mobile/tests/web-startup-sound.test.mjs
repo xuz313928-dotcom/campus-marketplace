@@ -25,6 +25,23 @@ test('音效正常开始时不回拨，缓冲后追到当前动画位置',async(
  assert.equal(audio.currentTime,1.42)
 })
 
+test('线上音轨尚不支持跳转时不循环触发 seeking',async()=>{
+ const {audio,cue,at}=setup()
+ audio.seekable={length:1,start:()=>0,end:()=>0}
+ await cue.start()
+ at(650)
+ audio.onplaying()
+ assert.equal(audio.currentTime,0)
+ audio.seekable={length:1,start:()=>0,end:()=>2.16}
+ audio.onplaying()
+ assert.equal(audio.currentTime,.65)
+ audio.currentTime=0
+ at(850)
+ assert.equal(audio.onplaying,null)
+ audio.onplaying?.()
+ assert.equal(audio.currentTime,0)
+})
+
 test('浏览器阻止自动播放时不影响视觉开场',async()=>{
  const {audio,cue}=setup()
  audio.play=()=>Promise.reject(new Error('NotAllowedError'))

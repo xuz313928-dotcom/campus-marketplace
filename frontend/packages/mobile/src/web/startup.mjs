@@ -6,6 +6,12 @@ export function claimWebStartup(path,reduced=false){
  return !reduced && path==='/pages/home/index';
 }
 
+// The preview stays still until Play, including with reduced motion enabled.
+export function initialStartup(path,reduced,search){
+ if(claimWebStartup(path)&&new URLSearchParams(search).get('intro')==='1')return 'preview';
+ return claimWebStartup(path,reduced)?'auto':null;
+}
+
 // Measure the real cover once. Returning to the identity transform matches the page
 // even when the window is taller or wider than the artwork.
 export function openingFrame({left,top,width,height},viewportWidth,viewportHeight){

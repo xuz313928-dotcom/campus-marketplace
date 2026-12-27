@@ -28,9 +28,9 @@
    document.head.append(preload)
   }
   const cue=/* opening sound */''
-  if(cue&&typeof Audio==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(cue&&typeof Audio==='function'){
    try{
-    if(localStorage.getItem('campus-opening-muted')!=='1')window.campusOpeningAudio=new Audio(cue)
+    if(new URLSearchParams(location.search).get('intro')==='1'||localStorage.getItem('campus-opening-muted')!=='1')window.campusOpeningAudio=new Audio(cue)
    }catch{}
   }
  }

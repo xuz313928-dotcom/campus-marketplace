@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {claimWebStartup, openingFrame} from '../src/web/startup.mjs';
+import {claimWebStartup, openingFrame, initialStartup} from '../src/web/startup.mjs';
 
 test('每次首页加载都播放开场，不读取上次会话状态',()=>{
  assert.equal(claimWebStartup('/pages/home/index'),true);
@@ -23,6 +23,16 @@ test('斜切画面始终铺满窗口，收幕时回到原图位置且不拉伸',
   assert.ok(Math.abs(rect.left+rect.width/2+x-width/2)<.01);
   assert.ok(Math.abs(rect.top+rect.height/2+y-height/2)<.01);
  }
+});
+
+test('首页直达预览等用户操作，系统减少动效只阻止自动开场',()=>{
+ const home='/pages/home/index';
+ assert.equal(initialStartup(home,false,'?v=abc'),'auto');
+ assert.equal(initialStartup(home,true,''),null);
+ assert.equal(initialStartup(home,true,'?v=abc&intro=1'),'preview');
+ assert.equal(initialStartup(home,false,'?intro=1'),'preview');
+ assert.equal(initialStartup(home,false,'?intro=0'),'auto');
+ assert.equal(initialStartup('/pages/orders/index',false,'?intro=1'),null);
 });
 
 test('首图尚未布局或已滚出屏幕时不播放',()=>{
